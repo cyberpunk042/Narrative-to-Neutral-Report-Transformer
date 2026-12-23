@@ -100,7 +100,7 @@ This is not denial of harm — it is refusal to adjudicate.
 
 Explicit identifiers (e.g. names, badge numbers, employee IDs):
 
-* Are removed from narrative output by default
+* Are removed from the whole output when the person submitting the narrative asks for a **clean report** (see the README). This is their choice, made with the input; it is off by default
 * May be extracted into optional, non-narrative metadata
 * Must not be associated with conclusions or claims
 * Must not alter the meaning of the narrative

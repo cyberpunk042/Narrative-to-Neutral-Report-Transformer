@@ -248,6 +248,21 @@ Until now two separate extractors produced the observed events, and their result
 
 The last row is the fairest estimate for new text. One rule was tightened because of those three stories; nothing was added to find more in them.
 
+### 5.11 The clean report
+
+A choice made with the input (`clean_report`), as [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §6 describes. Code: [`nnrt/nlp/clean_report.py`](../nnrt/nlp/clean_report.py).
+
+1. **Identifiers go before the first pass.** They cannot reach the report, the JSON, the trace, the logs or the saved history.
+2. **The analysis works on stand-in names**, because it must see that "Officer 1" is a person. A label such as "Officer A" lost observed events; with stand-ins, all 23 stories keep every one.
+3. **Stand-ins become labels everywhere in the result**, and positions in the text are recalculated.
+4. **If any step fails, nothing is returned.** There is no fallback to a report with names.
+
+Two people never share a label on purpose: with two Marshes in the story, a bare "Marsh" becomes "Person 1 or Person 2".
+
+**Measured** on 24 sentences written after the rules, scored before any fix: 28 of 31 names and 6 of 8 numbers were replaced, and two pairs of people sharing a surname were merged. The merges, both numbers and one of the names are now fixed and tested. The author of the rules also wrote the sentences, so expect more misses on real text.
+
+**Known misses:** a name the language model takes for a place or a company ("a note for Ingrid"), and a name that is also an everyday word at the start of a sentence ("Rose handed me a rose"). A person can also be recognisable without a name, from the date, the place and the events; those stay.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -305,13 +320,12 @@ The suite now checks only the observed events and the neutralized narrative.
 
 ## 7. Where the documents and the code disagree
 
-**Decided (2026-12-23):** names and badge numbers stay in the report. The project owner's words: "we keep them for now". Until that changes, `SCOPE_AND_ETHICS.md` §6 describes an intention, not the current behaviour.
+**Decided (2026-12-23):** whether a report identifies people is a choice made with the input. The project owner's words: "it will be a choice in input for NNRT". See 5.11.
 
-The other two rows still need a decision, so nothing was changed.
+These rows still need a decision, so nothing was changed.
 
 | Document | Says | The code does |
 |---|---|---|
-| [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §6 | Identifiers "are removed from narrative output by default" | The report prints names and badge numbers |
 | [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §5 | Outputs must "remain first-person" | Observed events are third-person ("Reporter"); the narrative section is first-person |
 | [`road_to_pre_alpha.md`](milestones/road_to_pre_alpha.md) | Phases marked COMPLETE | Its own exit checklist is entirely unticked |
 
@@ -319,7 +333,7 @@ The other two rows still need a decision, so nothing was changed.
 
 In this order, because each step protects the next:
 
-1. **Settle the rest of section 7.** Identifiers are kept for now; revisit that before anyone uses NNRT on real narratives.
+1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
 3. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 

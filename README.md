@@ -41,7 +41,7 @@ NNRT currently ships:
 
 Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](docs/milestones/road_to_pre_alpha.md).
 
-**This is not intended for production use.** A person must compare every report with the original narrative. Some accusations still pass through unchanged, and names and badge numbers are printed, not removed.
+**This is not intended for production use.** A person must compare every report with the original narrative. Some accusations still pass through unchanged, and names and badge numbers are printed unless you ask for a [clean report](#clean-report).
 
 [`docs/STATE_OF_NNRT.md`](docs/STATE_OF_NNRT.md) lists what works, what was broken and what is still wrong.
 
@@ -140,6 +140,7 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | `--pipeline`     | `default`, `raw`, `structured_only`                                   | `default`        | Which registered pipeline to run.                                      |
 | `--profile`      | `base`, `standard`, `law_enforcement`                                 | `law_enforcement`| Policy profile applied at the policy pass.                             |
 | `--mode`         | `strict`, `full`, `timeline`, `events`, `recompose`                   | `strict`         | Atom selection mode for structured output.                             |
+| `--clean-report` | flag                                                                  | off              | Replace names, badge numbers and other identifiers.                    |
 | `--llm`          | flag                                                                  | off              | Enable LLM-assisted rendering (requires the `nlp` extra).              |
 | `--raw`          | flag                                                                  | off              | Debug: emit raw decomposed IR without rewriting.                       |
 | `--no-prose`     | flag                                                                  | off              | Skip prose rendering, return structured data only.                     |
@@ -148,6 +149,23 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | `--version`      | flag                                                                  | —                | Print the installed version and exit.                                  |
 
 Run `nnrt transform --help` for the up-to-date authoritative list.
+
+### Clean report
+
+Whoever submits the narrative chooses whether the report may identify people. It is off by default.
+
+| Where | How |
+|---|---|
+| Web UI | Switch on **Clean report** |
+| Command line | `nnrt transform narrative.txt --clean-report` |
+| Python | `TransformRequest(text=text, clean_report=True)` |
+| Web API | `"clean_report": true` |
+
+| Narrative | Clean report |
+|---|---|
+| Officer Greg Hanson, badge number 4821, grabbed me. Hanson laughed. | Officer 1, badge number [removed], grabbed me. Officer 1 laughed. |
+
+Names inside quotes are replaced too. Dates, places and organizations stay. **Detection is automatic and misses some names**, so read the report before you share it.
 
 ---
 

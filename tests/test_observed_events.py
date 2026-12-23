@@ -96,3 +96,12 @@ def test_one_candidate_is_named(text, expected):
 ])
 def test_how_it_is_stated(text, expected):
     assert events(text) == expected
+
+
+@pytest.mark.parametrize("name", ["Neil Ash", "Philip Sutton", "Raymond Sutton", "Walter Lawson"])
+def test_calling_a_doctor_does_not_depend_on_who_called(name):
+    """The parser reads "called a doctor" like "called me a liar" after some names."""
+    text = f"I was on the floor. The manager, {name}, called a doctor. He called me a liar."
+    events = observed_events(text, [name], lambda verb: verb)
+    assert f"{name} called a doctor." in events
+    assert not any("liar" in event for event in events)

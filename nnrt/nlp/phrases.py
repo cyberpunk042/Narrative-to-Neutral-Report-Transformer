@@ -85,13 +85,30 @@ def noun_phrase(noun: Token) -> str:
     return core_text(noun)
 
 
+def is_called_person(token: Token) -> bool:
+    """
+    The doctor in "The manager called a doctor".
+
+    The parser sometimes reads it like "called me a liar". It needs somebody who
+    is called that, and here there is nobody.
+    """
+    verb = token.head
+    return (
+        token.dep_ == "oprd" and token.pos_ == "NOUN" and verb.lemma_ == "call"
+        and not passive_auxiliaries(verb) and token.i > verb.i
+        and not any(c.dep_ in {"dobj", "dative", "ccomp"} for c in verb.children)
+    )
+
+
 def direct_object(verb: Token) -> Token | None:
     """The noun the action is done to; also in "I called Kevin", read as a naming."""
     for child in verb.children:
         if child.dep_ == "dobj":
             return child
     for child in verb.rights:
-        if child.dep_ == "oprd" and child.pos_ == "PROPN" and not passive_auxiliaries(verb):
+        if child.dep_ == "oprd" and not passive_auxiliaries(verb) and (
+            child.pos_ == "PROPN" or is_called_person(child)
+        ):
             return child
     return None
 

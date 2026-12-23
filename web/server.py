@@ -77,6 +77,7 @@ def transform():
     text = data.get('text', '')
     use_llm = data.get('use_llm', False)
     mode = data.get('mode', 'prose')  # prose, structured, raw
+    clean_report = bool(data.get('clean_report', False))
     no_prose = data.get('no_prose', False)  # Fast mode - skip prose rendering
     
     if not text.strip():
@@ -106,12 +107,14 @@ def transform():
             setup_default_pipeline(engine)
             pipeline_id = 'default'
         
-        request_obj = TransformRequest(text=text)
+        request_obj = TransformRequest(text=text, clean_report=clean_report)
         
         result = engine.transform(request_obj, pipeline_id)
         
         # Build structured output
-        structured = build_structured_output(result, text)
+        # A clean report must not carry the original text along
+        source = (result.cleaned_input or '') if clean_report else text
+        structured = build_structured_output(result, source)
         
         # Organize identifiers by type for easy consumption
         identifiers_by_type = {}
@@ -174,7 +177,7 @@ def transform():
             'id': str(uuid4())[:8],
             'timestamp': datetime.now().isoformat(),
             'status': result.status.value,
-            'input': text,
+            'input': source,
             'rendered_text': rendered_output,
             'statements': [s.model_dump() for s in structured.statements],
             
@@ -221,6 +224,7 @@ def transform():
                 'pipeline': pipeline_id,
                 'mode': mode,
                 'no_prose': no_prose,
+                'clean_report': clean_report,
                 'llm_mode': use_llm,
                 'version': '0.3.0',
             },
@@ -307,6 +311,7 @@ def transform_stream():
     text = data.get('text', '')
     use_llm = data.get('use_llm', False)
     mode = data.get('mode', 'prose')
+    clean_report = bool(data.get('clean_report', False))
     no_prose = data.get('no_prose', False)
     log_level = data.get('log_level', 'info')  # info, verbose, debug
     
@@ -371,7 +376,7 @@ def transform_stream():
                     'timestamp': datetime.now().isoformat()
                 })
                 
-                request_obj = TransformRequest(text=text)
+                request_obj = TransformRequest(text=text, clean_report=clean_report)
                 log_queue.put({
                     'type': 'log', 
                     'level': 'info', 
@@ -434,7 +439,9 @@ def transform_stream():
             yield f"data: {json.dumps({'type': 'error', 'message': result_holder['error']})}\n\n"
         elif result_holder['result']:
             result = result_holder['result']
-            structured = build_structured_output(result, text)
+            # A clean report must not carry the original text along
+            source = (result.cleaned_input or '') if clean_report else text
+            structured = build_structured_output(result, source)
             
             # Build atomic statements
             atomic_statements_output = []
@@ -482,7 +489,7 @@ def transform_stream():
                 'id': str(uuid4())[:8],
                 'timestamp': datetime.now().isoformat(),
                 'status': result.status.value,
-                'input': text,
+                'input': source,
                 'rendered_text': rendered_output,
                 'statements': [s.model_dump() for s in structured.statements],
                 'atomic_statements': atomic_statements_output,
@@ -519,6 +526,7 @@ def transform_stream():
                     'output_length': len(result.rendered_text or ''),
                     'pipeline': mode,
                     'no_prose': no_prose,
+                    'clean_report': clean_report,
                     'llm_mode': use_llm,
                     'version': '0.3.0',
                 },
