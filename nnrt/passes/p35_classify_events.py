@@ -20,6 +20,7 @@ import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.ir.enums import EntityType
 from nnrt.policy.engine import get_policy_engine
 
 PASS_NAME = "p35_classify_events"
@@ -116,6 +117,12 @@ def classify_events(ctx: TransformContext) -> TransformContext:
 
     camera_friendly_count = 0
     disqualified_count = 0
+
+    named_people = {
+        entity.label
+        for entity in ctx.entities
+        if entity.type == EntityType.PERSON and entity.label and entity.label[0].isupper()
+    }
 
     for event in ctx.events:
         # Get description to classify
@@ -304,14 +311,32 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 event.camera_friendly_reason = f"characterization_in_actor:{actor[:30]}"
 
             # Check 4: actor_label should be a proper named entity
-            # Must have either Title+Name pattern OR be known entity like "Reporter"
+            # Must have either Title+Name pattern OR be a known entity: "Reporter",
+            # or a named person p32 extracted ("Officer Smith" is labelled "Smith")
             elif actor != "Reporter":
                 title_match = re.match(r'^(Officer|Sergeant|Detective|Captain|Lieutenant|Deputy|Dr\.?|Mr\.?|Mrs\.?|Ms\.?)\s+[A-Z][a-z]+', actor)
                 proper_name = re.match(r'^[A-Z][a-z]+\s+[A-Z][a-z]+$', actor)  # Two-word proper noun
-                if not title_match and not proper_name:
+                if not title_match and not proper_name and actor not in named_people:
                     event.is_camera_friendly = False
                     event.camera_friendly_confidence = 0.70
                     event.camera_friendly_reason = f"invalid_actor_label:{actor[:30]}"
+
+        # =====================================================================
+        # Step 2.6: Factuality
+        #
+        # An actor+verb+target sentence cannot carry "did not" or "he said
+        # that", so an event the narrator does not assert must never be
+        # rebuilt as one: "I did not hit him" would become "Reporter hit him".
+        # =====================================================================
+
+        if event.factuality != "asserted":
+            event.is_camera_friendly = False
+            event.camera_friendly_confidence = 0.9
+            event.camera_friendly_reason = f"not_asserted_{event.factuality}:{event.factuality_cue}"
+            event.is_follow_up = False
+            event.quality_score = 0.3
+            disqualified_count += 1
+            continue
 
         # =====================================================================
         # Step 3: Construct neutralized_description from resolved components

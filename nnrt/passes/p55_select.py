@@ -368,6 +368,14 @@ def _select_timeline(
         words = description.split()
         first_word = words[0].lower() if words else ''
 
+        # A timeline states what happened. Clauses the narrator only reports,
+        # imagines or wants are excluded in every mode; denials keep their
+        # "did not" because entries are verbatim, so they may stay.
+        linked = ctx.get_event_by_id(entry.event_id) if getattr(entry, 'event_id', None) else None
+        if linked and linked.factuality not in ("asserted", "denied"):
+            result.excluded_timeline.append((entry.id, f"not_asserted_{linked.factuality}"))
+            continue
+
         if mode in (SelectionMode.STRICT, SelectionMode.TIMELINE):
             # Check for fragment starts
             if first_word in FRAGMENT_STARTS:

@@ -39,37 +39,39 @@ rules:
     action: replace
     replacement: "-- reporter infers intent to cause harm --"
 
+  # The replacement keeps the main verb. "He wanted to hit me" must not become
+  # "He appeared to hit me", which says the blow seemed to land. "I" is exempt:
+  # narrators know their own intent. So are benign verbs.
+
   - id: intent_wanted_to_benign
     category: intent_attribution
     priority: 90
-    description: "Replace 'wanted to' with 'appeared to' for neutral verbs"
+    description: "Hedge 'wanted to' as an appearance"
     match:
-      type: phrase
-      patterns: ["wanted to", "meant to"]
-      # Skip when followed by benign verbs (describing the narrator's own desires)
-      exempt_following: [
-        "go", "get", "leave", "return", "sleep", "eat", "rest", "walk", "run",
-        "work", "find", "make", "see", "be", "feel", "stay", "live", "move",
-        "have", "take", "keep", "know", "help", "talk", "call", "ask"
-      ]
+      type: regex
+      patterns: ["(?<!\\bI )\\bwanted to\\b(?!\\s+(go|get|leave|return|sleep|eat|rest|walk|run|work|find|make|see|be|feel|stay|live|move|have|take|keep|know|help|talk|call|ask)\\b)"]
     action: replace
-    replacement: "appeared to"
+    replacement: "appeared to want to"
+
+  - id: intent_meant_to
+    category: intent_attribution
+    priority: 90
+    description: "Hedge 'meant to' as an appearance"
+    match:
+      type: regex
+      patterns: ["(?<!\\bI )\\bmeant to\\b(?!\\s+(go|get|leave|return|sleep|eat|rest|walk|run|work|find|make|see|be|feel|stay|live|move|have|take|keep|know|help|talk|call|ask)\\b)"]
+    action: replace
+    replacement: "appeared to mean to"
 
   - id: intent_tried_to
     category: intent_attribution
     priority: 90
-    description: "Replace 'tried to' with 'appeared to' (except benign verbs)"
+    description: "Hedge 'tried to' as an appearance"
     match:
-      type: phrase
-      patterns: ["tried to"]
-      # Skip when followed by benign verbs
-      exempt_following: [
-        "go", "get", "leave", "return", "sleep", "eat", "rest", "walk", "run",
-        "work", "find", "make", "see", "be", "feel", "stay", "live", "move",
-        "have", "take", "keep", "know", "help", "talk", "call", "ask"
-      ]
+      type: regex
+      patterns: ["(?<!\\bI )\\btried to\\b(?!\\s+(go|get|leave|return|sleep|eat|rest|walk|run|work|find|make|see|be|feel|stay|live|move|have|take|keep|know|help|talk|call|ask)\\b)"]
     action: replace
-    replacement: "appeared to"
+    replacement: "appeared to try to"
 
   - id: intent_intended
     category: intent_attribution

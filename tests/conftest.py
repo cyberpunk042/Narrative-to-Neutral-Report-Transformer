@@ -3,17 +3,21 @@
 NLP-model availability guard
 ----------------------------
 The pipeline's NLP passes require spaCy's ``en_core_web_sm`` language model,
-which is a separate data download (``python -m spacy download en_core_web_sm``)
-that CI does not install by default. Without it, every test that exercises the
+which is a separate data download (``python -m spacy download en_core_web_sm``). Without it, every test that exercises the
 NLP engine raises ``OSError: [E050] Can't find model`` at ``spacy.load`` time.
 
 Rather than let those surface as *failures*, we skip them when the model is
 absent: a test that can't run its subject because an optional data dependency is
 missing is a *skip*, not a failure. Tests that never touch the NLP engine are
-unaffected — the guard only intercepts ``spacy.load``. Install the model (or the
-``nlp`` extra) and the same tests run normally.
+unaffected — the guard only intercepts ``spacy.load``. Install the model and the
+same tests run normally.
+
+CI installs the model and sets ``NNRT_REQUIRE_NLP_MODEL=1``, which turns a missing
+model into an error so the NLP tests can never be skipped there unnoticed.
 """
 from __future__ import annotations
+
+import os
 
 import pytest
 
@@ -30,6 +34,9 @@ def _model_available() -> bool:
 
 
 _NLP_MODEL_AVAILABLE = _model_available()
+
+if os.environ.get("NNRT_REQUIRE_NLP_MODEL") == "1" and not _NLP_MODEL_AVAILABLE:
+    raise RuntimeError(f"NNRT_REQUIRE_NLP_MODEL=1 but spaCy model {SPACY_MODEL!r} cannot be loaded")
 
 
 @pytest.fixture(autouse=True)
@@ -50,7 +57,7 @@ def _skip_when_spacy_model_missing(monkeypatch):
     def _skip_load(*_args, **_kwargs):
         pytest.skip(
             f"spaCy model {SPACY_MODEL!r} not installed "
-            f"(run `python -m spacy download {SPACY_MODEL}` or install the nlp extra)"
+            f"(run `python -m spacy download {SPACY_MODEL}`)"
         )
 
     monkeypatch.setattr(spacy, "load", _skip_load)

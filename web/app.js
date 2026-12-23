@@ -2,7 +2,7 @@
  * NNRT Web Interface — Application Logic (v2 with Filters)
  */
 
-const API_BASE = 'http://localhost:5050/api';
+const API_BASE = '/api';
 
 // State
 let currentResult = null;

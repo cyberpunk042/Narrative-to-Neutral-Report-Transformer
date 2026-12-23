@@ -269,6 +269,8 @@ CHARACTERIZATION_PATTERNS = [
     r'\bfor (?:absolutely )?no reason\b',
 ]
 
+UNRESOLVED_TARGETS = {'it', 'him', 'her', 'them', 'he', 'she', 'they'}
+
 # Compile patterns for efficiency
 CHARACTERIZATION_REGEX = [re.compile(p, re.IGNORECASE) for p in CHARACTERIZATION_PATTERNS]
 
@@ -306,24 +308,23 @@ PHRASAL_VERB_PATTERNS = {
     ],
     # V7.4: Added patterns for observable speech actions
     'twist': [
-        (r'twist(?:ed)?\s+(?:it|arm|wrist)\s+behind\b', 'twisted Reporter\'s arm behind'),
-        (r'twist(?:ed)?\s+(?:my|his|her)\s+arm\b', 'twisted Reporter\'s arm'),
+        (r'twist(?:ed)?\s+my\s+arm\b', 'twisted Reporter\'s arm'),
     ],
     'whisper': [
-        (r'whisper(?:ed)?\s+(?:in\s+(?:my|his|her)\s+ear|menacingly)\b', 'whispered to Reporter'),
+        (r'whisper(?:ed)?\s+(?:\w+\s+)?in\s+my\s+ear\b', 'whispered to Reporter'),
         (r'whisper(?:ed)?\s+to\s+(.+?)(?:\s+and|$)', 'whispered to'),
     ],
     'laugh': [
-        (r'laugh(?:ed)?\s+(?:in\s+(?:my|his|her)\s+face|at\s+(?:me|him|her))\b', 'laughed at Reporter'),
+        (r'laugh(?:ed)?\s+(?:in\s+my\s+face|at\s+me)\b', 'laughed at Reporter'),
         (r'laugh(?:ed)?\s+at\s+(.+?)(?:\s+and|$)', 'laughed at'),
     ],
     # V7.4: Added patterns for actions needing targets
     'put': [
-        (r'put\s+handcuffs\s+on\s+(?:me|him|her|reporter)\b', 'put handcuffs on Reporter'),
+        (r'put\s+handcuffs\s+on\s+(?:me|reporter)\b', 'put handcuffs on Reporter'),
         (r'put\s+handcuffs\s+on\s+(.+?)(?:\s+so|\s+and|$)', 'put handcuffs on'),
     ],
     'threaten': [
-        (r'threaten(?:ed)?\s+(?:me|him|her)\b', 'threatened Reporter'),
+        (r'threaten(?:ed)?\s+me\b', 'threatened Reporter'),
         (r'threaten(?:ed)?\s+(.+?)(?:\s+saying|\s+and|$)', 'threatened'),
     ],
 }
@@ -344,14 +345,13 @@ def extract_phrasal_verb_and_target(verb: str, description: str) -> tuple[str | 
         return None, None
 
     verb_lower = verb.lower().strip()
-    desc_lower = description.lower()
 
     # Check if this verb has phrasal patterns
     if verb_lower not in PHRASAL_VERB_PATTERNS:
         return None, None
 
     for pattern, phrasal_form in PHRASAL_VERB_PATTERNS[verb_lower]:
-        match = re.search(pattern, desc_lower, re.IGNORECASE)
+        match = re.search(pattern, description, re.IGNORECASE)
         if match:
             # V7.4: Handle patterns without capture groups (intransitive like 'stepped back')
             if match.lastindex and match.lastindex >= 1:
@@ -546,6 +546,7 @@ EXCLUDE_EPISTEMIC_TYPES = {
 
 # Verbs that are meaningless without a target/complement
 VERBS_REQUIRING_TARGET = {
+    'twist', 'twisted',
     # Content-only speech verbs (go to QUOTES section)
     'say', 'said', 'ask', 'asked', 'tell', 'told', 'explain', 'explained',
     'state', 'stated',
@@ -853,10 +854,10 @@ def generate_strict_events(
             if not ev.target_object and phrasal_target:
                 target = phrasal_target
             else:
-                target = ev.target_object
+                target = ev.target_object or ev.target_label
         else:
             # 4. Get target (from event or parse from description)
-            target = ev.target_object
+            target = ev.target_object or ev.target_label
             # V7.4: Skip target extraction for standalone verbs - they don't need one
             # and extracting can pollute with quote content
             verb_lower = verb.lower().strip() if verb else ''
@@ -867,6 +868,20 @@ def generate_strict_events(
         if target:
             target = replace_pronouns_in_target(target)
             target = strip_characterization(target)
+
+        # "twisted it", "pushed him": who or what is unresolved
+        if (target or "").lower().split(" ")[0] in UNRESOLVED_TARGETS:
+            results.append(GeneratedEvent(
+                sentence="",
+                actor=actor,
+                verb=verb,
+                target=target,
+                confidence=0.0,
+                source_segment=seg_id or "",
+                original_text=original_text[:80] if original_text else "",
+                exclusion_reason=f"Unresolved target: '{target}'",
+            ))
+            continue
 
         # 5.5. Check verb quality (some verbs need targets to be meaningful)
         is_meaningful, verb_reason = is_verb_meaningful(verb, target, actor)
@@ -893,20 +908,6 @@ def generate_strict_events(
         sentence = sentence.strip()
         sentence = re.sub(r'\s+', ' ', sentence)
         sentence = re.sub(r'\s+\.', '.', sentence)
-
-        # 6.5: Capitalize proper nouns (officer names, etc.)
-        def capitalize_proper_nouns(text):
-            """Capitalize known proper nouns in text."""
-            # Names that should be capitalized
-            names = ['jenkins', 'rodriguez', 'williams', 'chen', 'foster', 'monroe', 'thompson', 'walsh', 'marcus', 'patricia', 'amanda', 'sarah', 'michael', 'jennifer']
-            for name in names:
-                # Capitalize when it appears as word boundary
-                text = re.sub(r'\b' + name + r'\b', name.capitalize(), text, flags=re.IGNORECASE)
-            # Also capitalize 'officers' when followed by names
-            text = re.sub(r'\bofficers\s+', 'Officers ', text, flags=re.IGNORECASE)
-            return text
-
-        sentence = capitalize_proper_nouns(sentence)
 
         # 7. Deduplicate
         sentence_key = sentence.lower()
@@ -967,75 +968,67 @@ def get_strict_event_sentences(
 
     # V10: Also use enhanced sentence-level extraction
     v10_sentences = []
-    try:
-        from nnrt.nlp.enhanced_event_extractor import get_enhanced_events
+    from nnrt.nlp.enhanced_event_extractor import get_enhanced_events
 
-        # Build full text from segments
-        if segments:
-            full_text = ' '.join(s.text for s in segments if hasattr(s, 'text') and s.text)
+    # Build full text from segments
+    if segments:
+        full_text = ' '.join(s.text for s in segments if hasattr(s, 'text') and s.text)
 
-            # Get entity names for pronoun resolution
-            entity_names = []
-            if entities:
-                for e in entities:
-                    if hasattr(e, 'label') and e.label:
-                        entity_names.append(e.label)
+        # Get entity names for pronoun resolution
+        entity_names = []
+        if entities:
+            for e in entities:
+                if hasattr(e, 'label') and e.label:
+                    entity_names.append(e.label)
 
-            # Extract enhanced events
-            enhanced = get_enhanced_events(full_text, entity_names)
+        # Extract enhanced events
+        enhanced = get_enhanced_events(full_text, entity_names)
 
-            # Apply additional quality filters
-            for ev in enhanced:
-                sentence = ev.get('sentence', '')
+        # Apply additional quality filters
+        for ev in enhanced:
+            sentence = ev.get('sentence', '')
 
-                # Skip low-quality events
-                if not sentence or len(sentence) < 10:
+            # Skip low-quality events
+            if not sentence or len(sentence) < 10:
+                continue
+
+            # Skip incomplete targets (ends with 'at.' or 'with.')
+            if sentence.endswith(' at.') or sentence.endswith(' with.'):
+                continue
+
+            # Skip malformed text with multiple consecutive periods
+            if '..' in sentence:
+                continue
+
+            # Skip known malformed patterns
+            if 'stop Reporter' in sentence or 'tell from' in sentence:
+                continue
+
+            # Skip sentences starting with unresolved pronouns
+            if sentence.startswith(('She ', 'He ', 'It ', 'They ')):
+                continue
+
+            # Skip sentences with base-form verbs (wrong tense)
+            # Pattern: "Actor verb" where verb is base form
+            words = sentence.split()
+            if len(words) >= 2:
+                potential_verb = words[1].lower().rstrip('.')
+                base_form_verbs = {'grab', 'walk', 'run', 'jump', 'take', 'put',
+                                   'slam', 'search', 'come', 'go', 'call', 'document'}
+                if potential_verb in base_form_verbs:
                     continue
 
-                # Skip incomplete targets (ends with 'at.' or 'with.')
-                if sentence.endswith(' at.') or sentence.endswith(' with.'):
-                    continue
+            # Skip nonsensical combinations
+            if ' documented slammed ' in sentence.lower():
+                continue
+            if ' walk at night' in sentence.lower():
+                continue
 
-                # Skip malformed text with multiple consecutive periods
-                if '..' in sentence:
-                    continue
+            # Skip events with unresolved "it" as target
+            if ' it ' in sentence.lower() and 'Reporter' not in sentence:
+                continue
 
-                # Skip known malformed patterns
-                if 'stateReporternt' in sentence:
-                    continue
-                if 'stop Reporter' in sentence or 'tell from' in sentence:
-                    continue
-
-                # Skip sentences starting with unresolved pronouns
-                if sentence.startswith(('She ', 'He ', 'It ', 'They ')):
-                    continue
-
-                # Skip sentences with base-form verbs (wrong tense)
-                # Pattern: "Actor verb" where verb is base form
-                words = sentence.split()
-                if len(words) >= 2:
-                    potential_verb = words[1].lower().rstrip('.')
-                    base_form_verbs = {'grab', 'walk', 'run', 'jump', 'take', 'put',
-                                       'slam', 'search', 'come', 'go', 'call', 'document'}
-                    if potential_verb in base_form_verbs:
-                        continue
-
-                # Skip nonsensical combinations
-                if ' documented slammed ' in sentence.lower():
-                    continue
-                if ' walk at night' in sentence.lower():
-                    continue
-
-                # Skip events with unresolved "it" as target
-                if ' it ' in sentence.lower() and 'Reporter' not in sentence:
-                    continue
-
-                v10_sentences.append(sentence)
-
-    except ImportError:
-        pass  # Enhanced extractor not available
-    except Exception:
-        pass  # Don't crash on errors
+            v10_sentences.append(sentence)
 
     # Combine and deduplicate
     seen_keys = set()
@@ -1045,7 +1038,7 @@ def get_strict_event_sentences(
         """Normalize sentence for deduplication key generation."""
         s = sentence.lower()
         # Remove title prefixes for consistent matching
-        s = s.replace('mrs. ', '').replace('mr. ', '').replace('dr. ', '').replace('ms. ', '')
+        s = re.sub(r'\b(mrs|mr|dr|ms)\. |\b(officer|sergeant|detective|deputy) ', '', s)
         # Normalize common verb variants
         s = s.replace('searched through ', 'searched ').replace('came out onto ', 'came onto ')
         # Get first 4 words
@@ -1066,41 +1059,8 @@ def get_strict_event_sentences(
             seen_keys.add(key)
             combined.append(s)
 
-    # V10.2: Final quality filter for known misattributions (A1.2 fix)
-    # These are specific patterns we know to be problematic
-    filtered_combined = []
-    for s in combined:
-        s_lower = s.lower()
-
-        # Fix: "Rodriguez jumped out" is wrong - only Jenkins jumped out
-        # Rodriguez "got out of the passenger side"
-        if 'rodriguez' in s_lower and 'jumped out' in s_lower:
-            continue  # Skip this misattribution
-
-        # Fix: Skip duplicate twisted arm events (keep the one with Officer prefix)
-        if 'jenkins twisted' in s_lower and 'officer' not in s_lower:
-            continue  # Skip variant without Officer prefix
-
-        filtered_combined.append(s)
-
-    # V10.2: Post-process to fix incomplete event descriptions (A2.1, A2.2 fixes)
-    final_events = []
-    for s in filtered_combined:
-        fixed = s
-
-        # A2.1: "recorded on his phone" -> "recorded the incident on his phone"
-        if 'recorded on his phone' in fixed.lower() or 'recorded on her phone' in fixed.lower():
-            fixed = fixed.replace('recorded on his phone', 'recorded the incident on his phone')
-            fixed = fixed.replace('recorded on her phone', 'recorded the incident on her phone')
-
-        # A2.2: "pulled Officers Jenkins and Rodriguez" -> "pulled Officers Jenkins and Rodriguez aside"
-        if 'pulled officers' in fixed.lower() and 'aside' not in fixed.lower():
-            fixed = fixed.rstrip('.') + ' aside.'
-
-        final_events.append(fixed)
-
     # Return up to max events
-    return final_events[:max_events]
+    return combined[:max_events]
 
 
 def get_excluded_events_summary(

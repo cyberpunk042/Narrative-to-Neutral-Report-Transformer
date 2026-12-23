@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.ir.enums import StatementType
+from nnrt.nlp.factuality import assess_factuality
 from nnrt.nlp.spacy_loader import get_nlp
 
 PASS_NAME = "p26_decompose"
@@ -215,6 +216,7 @@ def decompose(ctx: TransformContext) -> TransformContext:
                     clause_type=clause["clause_type"],
                     connector=clause.get("connector"),
                     flags=clause.get("flags", []),
+                    polarity=clause["polarity"],
                     is_complete_sentence=clause.get("is_complete", True),
                 )
                 all_statements.append(stmt)
@@ -292,6 +294,16 @@ def _extract_clauses(doc, segment) -> list[dict]:
     - connector: the word linking this clause (and, because, etc.)
     - type_hint: preliminary statement type
     """
+    clauses = _split_clauses(doc)
+    for clause in clauses:
+        # Judged on the full parse: once "that I hit him" is split from
+        # "he said", the clause no longer shows that it is only reported.
+        clause["polarity"] = assess_factuality(clause.pop("head")).value.value
+    return clauses
+
+
+def _split_clauses(doc) -> list[dict]:
+    """Split a parsed segment into clause dicts, each with its head token."""
     clauses = []
 
     # Find all clause heads
@@ -343,6 +355,7 @@ def _extract_clauses(doc, segment) -> list[dict]:
         # V7.5: Check sentence completeness using NLP
         is_complete = _is_complete_clause(list(doc))
         return [{
+            "head": head["token"],
             "text": doc.text,
             "start": 0,
             "end": len(doc.text),
@@ -453,6 +466,7 @@ def _extract_clauses(doc, segment) -> list[dict]:
         is_complete = _is_complete_clause(subtree_for_check)
 
         clauses.append({
+            "head": head["token"],
             "text": clause_text,
             "start": start_idx,
             "end": end_idx,

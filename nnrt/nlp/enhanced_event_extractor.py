@@ -6,7 +6,8 @@ Instead of relying solely on dependency parsing, we:
 1. Split text into sentences
 2. For each sentence, identify the subject and main verb
 3. Extract complete action descriptions
-4. Resolve pronouns using simple recency-based rules
+4. Resolve pronouns only when a single candidate exists (see referents.py)
+5. Keep only events the narrator asserts (see factuality.py)
 
 This is ADDITIONAL to the existing spaCy extraction - not a replacement.
 It catches events that dependency parsing misses.
@@ -17,6 +18,8 @@ from dataclasses import dataclass
 
 import structlog
 
+from nnrt.nlp.factuality import assess_factuality
+from nnrt.nlp.referents import ReferentTracker, infer_gender
 from nnrt.nlp.spacy_loader import get_nlp
 
 log = structlog.get_logger("nnrt.enhanced_event_extractor")
@@ -89,58 +92,6 @@ FEMALE_PRONOUNS = {'she', 'her', 'hers', 'herself'}
 FIRST_PERSON = {'i', 'me', 'my', 'myself', 'mine'}
 PLURAL_PRONOUNS = {'they', 'them', 'their', 'themselves'}
 
-# Male indicators in names/titles
-# Note: Use full forms with periods to avoid 'mr' matching 'mrs'
-MALE_INDICATORS = {'officer', 'sergeant', 'detective', 'mr.', 'sir',
-                   'officer jenkins', 'officer rodriguez', 'sergeant williams'}
-# Female indicators - check these BEFORE male to avoid 'mr' matching 'mrs'
-FEMALE_INDICATORS = {'ms.', 'mrs.', 'mrs', 'ms', 'miss', 'madam', 'dr. amanda',
-                     'patricia', 'sarah', 'amanda', 'jennifer'}
-
-# Common male first names for gender detection
-MALE_FIRST_NAMES = {'marcus', 'michael', 'james', 'john', 'robert', 'david',
-                    'william', 'richard', 'joseph', 'thomas', 'charles', 'daniel'}
-
-# Common female first names for gender detection
-FEMALE_FIRST_NAMES = {'patricia', 'sarah', 'amanda', 'jennifer', 'mary', 'linda',
-                      'elizabeth', 'barbara', 'susan', 'jessica', 'karen', 'nancy'}
-
-
-def _get_actor_gender(actor: str) -> str:
-    """
-    Determine the gender of an actor for pronoun replacement.
-
-    Returns:
-        'male', 'female', or 'neutral'
-    """
-    if not actor:
-        return 'neutral'
-
-    actor_lower = actor.lower()
-
-    # Check female indicators FIRST (to avoid 'mr' matching 'mrs')
-    for indicator in FEMALE_INDICATORS:
-        if indicator in actor_lower:
-            return 'female'
-
-    # Check male indicators
-    for indicator in MALE_INDICATORS:
-        if indicator in actor_lower:
-            return 'male'
-
-    # Check first name in multi-word names (e.g., "Marcus Johnson" → "marcus")
-    words = actor.split()
-    if words:
-        first_name = words[0].lower()
-        if first_name in MALE_FIRST_NAMES:
-            return 'male'
-        if first_name in FEMALE_FIRST_NAMES:
-            return 'female'
-
-    # Default to neutral if unknown
-    return 'neutral'
-
-
 @dataclass
 class ExtractedAction:
     """A single extracted action."""
@@ -172,56 +123,20 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
     doc = nlp(text)
 
     results = []
-    last_male_entity = None
-    last_female_entity = None
-
-    # Build entity gender map from provided entities
-    # Use name patterns to determine gender
-    entity_genders = {}
-    for entity in (entities or []):
-        entity_lower = entity.lower()
-        # Male indicators
-        if 'officer' in entity_lower or 'sergeant' in entity_lower or 'mr.' in entity_lower:
-            entity_genders[entity] = 'male'
-            if not last_male_entity:
-                last_male_entity = entity
-        # Female indicators (more specific names)
-        elif any(name in entity_lower for name in ['patricia', 'sarah', 'amanda', 'jennifer', 'mrs.', 'ms.']):
-            entity_genders[entity] = 'female'
-            if not last_female_entity:
-                last_female_entity = entity
+    referents = ReferentTracker(entities or [])
 
     # Process each sentence
+    previous_sent = None
     for sent in doc.sents:
+        if previous_sent is not None:
+            referents.finish_sentence(previous_sent)
+        previous_sent = sent
+
         sent_text = sent.text.strip()
 
         # Skip very short sentences
         if len(sent_text) < 10:
             continue
-
-        # FIRST: Scan for named entity mentions to update tracking
-        # This ensures pronouns in the NEXT sentence resolve correctly
-        sent_lower = sent_text.lower()
-
-        # Check for specific female names that should update last_female_entity
-        if 'patricia chen' in sent_lower or 'mrs. patricia' in sent_lower:
-            last_female_entity = 'Patricia Chen'
-        if 'amanda foster' in sent_lower or 'dr. amanda' in sent_lower:
-            last_female_entity = 'Amanda Foster'
-        if 'sarah monroe' in sent_lower or 'detective sarah' in sent_lower:
-            last_female_entity = 'Sarah Monroe'
-        if 'jennifer walsh' in sent_lower:
-            last_female_entity = 'Jennifer Walsh'
-
-        # Check for male entity mentions
-        if 'officer jenkins' in sent_lower:
-            last_male_entity = 'Officer Jenkins'
-        if 'officer rodriguez' in sent_lower:
-            last_male_entity = 'Officer Rodriguez'
-        if 'sergeant williams' in sent_lower:
-            last_male_entity = 'Sergeant Williams'
-        if 'marcus johnson' in sent_lower:
-            last_male_entity = 'Marcus Johnson'
 
         # Skip sentences that are mostly quoted speech
         quote_chars = sent_text.count('"') + sent_text.count("'")
@@ -239,9 +154,14 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
 
         # For each action verb, extract actor-action-target
         for verb_token in action_verbs_found:
+            # "I did not hit him" / "he said I hit him" are not events
+            if not assess_factuality(verb_token).is_asserted:
+                continue
+
             # Find the subject (actor)
             actor = None
             actor_resolved = None
+            actor_token = None
 
             # Look for nsubj or nsubjpass
             for child in verb_token.children:
@@ -249,6 +169,7 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
                     # Get full noun phrase
                     actor_tokens = sorted(child.subtree, key=lambda t: t.i)
                     actor = ' '.join(t.text for t in actor_tokens)
+                    actor_token = child
                     break
 
             # If no explicit subject, try alternative strategies
@@ -261,6 +182,7 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
                         if child.dep_ in ('nsubj', 'nsubjpass'):
                             actor_tokens = sorted(child.subtree, key=lambda t: t.i)
                             actor = ' '.join(t.text for t in actor_tokens)
+                            actor_token = child
                             break
 
             if not actor:
@@ -272,6 +194,7 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
                     for child in head_verb.children:
                         if child.dep_ in ('nsubj', 'nsubjpass'):
                             actor = child.text
+                            actor_token = child
                             break
 
             if not actor:
@@ -296,7 +219,6 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
 
             # V10: If actor is a verbose phrase, try to extract the proper name
             # Pattern: "an elderly woman named Mrs. Patricia Chen who..." → "Patricia Chen"
-            import re
             if len(actor) > 30 or ' who ' in actor.lower() or ' named ' in actor.lower():
                 # Try to extract a proper name pattern
                 # Group(1) captures just the name without the title prefix
@@ -311,30 +233,12 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
 
             if actor_lower in FIRST_PERSON:
                 actor_resolved = 'Reporter'
-            elif actor_lower in MALE_PRONOUNS:
-                # Only resolve if we have a recent male entity
-                if last_male_entity:
-                    actor_resolved = last_male_entity
-                else:
-                    actor_resolved = actor  # Keep as unresolved
-            elif actor_lower in FEMALE_PRONOUNS:
-                # Only resolve if we have a recent female entity
-                if last_female_entity:
-                    actor_resolved = last_female_entity
-                else:
-                    actor_resolved = actor  # Keep as unresolved
-            elif actor_lower in PLURAL_PRONOUNS:
-                actor_resolved = 'Officers'  # Common case in police narratives
+            elif actor_token is not None and actor_lower in MALE_PRONOUNS | FEMALE_PRONOUNS:
+                actor_resolved = referents.resolve_singular(actor_token) or actor
+            elif actor_token is not None and actor_lower in PLURAL_PRONOUNS:
+                actor_resolved = referents.resolve_plural(actor_token) or actor
             else:
                 actor_resolved = actor
-                # Update last seen entities ONLY for clearly named entities
-                # Check if the actor contains a proper name (multiple words, not just title)
-                words = actor.split()
-                if len(words) >= 2:  # "Officer Jenkins", "Patricia Chen", etc.
-                    if any(ind in actor_lower for ind in ('officer', 'sergeant', 'detective')):
-                        last_male_entity = actor
-                    elif any(name in actor_lower for name in ('patricia', 'sarah', 'amanda', 'jennifer', 'mrs', 'ms')):
-                        last_female_entity = actor
 
             # Extract target (direct object and/or prepositional object)
             target = None
@@ -400,41 +304,11 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             if phrasal_target:
                 target = phrasal_target
 
-            # Resolve pronouns in target too
+            # First-person targets are the reporter. Third-person possessives stay as
+            # written: "Rodriguez grabbed his phone" does not say whose phone.
             if target:
-                target_lower = target.lower()
-                if 'my ' in target_lower or target_lower.startswith('me'):
-                    target = target.replace('my ', "Reporter's ").replace('me', 'Reporter')
-                elif 'his ' in target_lower and last_male_entity:
-                    # IMPORTANT: Don't resolve "his" to the actor (e.g., "Rodriguez grabbed his phone"
-                    # should NOT become "Rodriguez grabbed Rodriguez's phone")
-                    # "his" in target likely refers to someone OTHER than the actor
-                    if actor_resolved and actor_resolved.lower() == last_male_entity.lower():
-                        # Actor is male - look for another male entity in the sentence
-                        # e.g., "Rodriguez ran to Marcus and grabbed his phone" → "his" = Marcus
-                        other_male = None
-                        for male_name in ['marcus johnson', 'marcus']:
-                            if male_name in sent_lower and 'marcus' not in actor_resolved.lower():
-                                other_male = 'Marcus Johnson' if 'johnson' in sent_lower else 'Marcus'
-                                break
-                        if other_male:
-                            target = target.replace('his ', f"{other_male}'s ")
-                        # else: leave as "his" for manual review
-                    else:
-                        target = target.replace('his ', f"{last_male_entity}'s ")
-                elif 'her ' in target_lower and last_female_entity:
-                    # Same logic for "her"
-                    if actor_resolved and actor_resolved.lower() == last_female_entity.lower():
-                        # Look for another female entity
-                        other_female = None
-                        for female_name in ['patricia chen', 'patricia']:
-                            if female_name in sent_lower and 'patricia' not in actor_resolved.lower():
-                                other_female = 'Patricia Chen' if 'chen' in sent_lower else 'Patricia'
-                                break
-                        if other_female:
-                            target = target.replace('her ', f"{other_female}'s ")
-                    else:
-                        target = target.replace('her ', f"{last_female_entity}'s ")
+                target = re.sub(r'\bmy\b', "Reporter's", target, flags=re.IGNORECASE)
+                target = re.sub(r'\bme\b', 'Reporter', target, flags=re.IGNORECASE)
 
             # Build result
             results.append(ExtractedAction(
@@ -587,18 +461,6 @@ def get_enhanced_events(text: str, entities: list[str] = None) -> list[dict]:
         if skip_false_context:
             continue
 
-        # QUALITY FILTER 6.8: Prevent "got out" being reported as "jumped out" (A1.2 fix)
-        # Check for actor disambiguation on phrasal verbs involving cars
-        if 'jumped out' in verb_lower or 'got out' in verb_lower:
-            # In original: Jenkins jumped out, Rodriguez got out (passenger side)
-            # Make sure we're not confusing them
-            if 'rodriguez' in actor.lower() and 'passenger' in sentence_lower:
-                # Rodriguez got out of passenger side - shouldn't be "jumped"
-                verb = 'got out of'
-            elif 'got out' in verb_lower and 'jumped' not in sentence_lower:
-                # Keep as "got out" if that's what the original said
-                pass  # verb stays as-is
-
         # QUALITY FILTER 7: Skip generic verbs without meaningful targets
         # Note: Most speech verbs already filtered above
         generic_verbs = {'explain', 'explained', 'respond', 'responded'}
@@ -616,10 +478,9 @@ def get_enhanced_events(text: str, entities: list[str] = None) -> list[dict]:
             target = re.sub(r'\bmy\b', "Reporter's", target)
             target = re.sub(r'\bto me\b', 'to Reporter', target)
 
-            # Clean up redundant possessives like "Marcus Johnson's phone" when actor is Marcus Johnson
+            # "Marcus Johnson's phone" when Marcus Johnson is the actor
             if actor in target:
-                gender = _get_actor_gender(actor)
-                pronoun = "his " if gender == 'male' else ("her " if gender == 'female' else "their ")
+                pronoun = {'male': 'his ', 'female': 'her '}.get(infer_gender(actor), 'their ')
                 target = target.replace(f"{actor}'s ", pronoun)
 
         # QUALITY FILTER 10: Remove subjective language
@@ -650,12 +511,8 @@ def get_enhanced_events(text: str, entities: list[str] = None) -> list[dict]:
             continue
         if target and target.endswith("with"):  # Incomplete prep
             continue
-        if "stateReporternt" in target:  # Known broken text
-            continue
         if ', and' in target:  # Broken conjunction
             continue
-        if verb == 'slammed' and 'Amanda Foster' in actor:
-            continue  # Wrong attribution - Amanda didn't slam
 
         # QUALITY FILTER 15: Skip broken verb forms
         if verb in ('tell', 'stop', 'walk', 'found') and not target:

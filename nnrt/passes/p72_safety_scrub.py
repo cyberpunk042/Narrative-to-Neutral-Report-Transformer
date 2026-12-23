@@ -388,8 +388,8 @@ def _clean_artifacts(text: str) -> str:
 
     # Fix article agreement: "an person" → "a person", "a individual" → "an individual"
     # When a word is removed, we may have wrong article
-    result = re.sub(r'\ban\s+([bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ])', r'a \1', result)
-    result = re.sub(r'\ba\s+([aeiouAEIOU])', r'an \1', result)
+    result = re.sub(r'\ban\s+(?!hour|hono|honest|heir)([bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ])', r'a \1', result)
+    result = re.sub(r'\ba\s+(?!uni(?:[tvqo]|form|son)|us[ei]|euro|one\b|once\b)([aeiouAEIOU])', r'an \1', result)
 
     # Remove leftover broken attributions (empty or whitespace only)
     result = re.sub(r'--\s+--', '', result)

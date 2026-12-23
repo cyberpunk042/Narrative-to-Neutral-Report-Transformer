@@ -250,6 +250,15 @@ class Event(BaseModel):
     is_uncertain: bool = Field(False, description="Explicitly uncertain")
     requires_context: bool = Field(False, description="References external context")
 
+    # Factuality: only "asserted" events may be presented as having occurred
+    factuality: str = Field(
+        "asserted",
+        description="asserted|denied|reported|hypothetical|unrealized|uncertain|question|quoted",
+    )
+    factuality_cue: str | None = Field(
+        None, description="Word that decided the factuality (e.g. 'not', 'said', 'if')"
+    )
+
     # =========================================================================
     # V7 / Stage 0: Classification Fields
     # These fields are populated by p35_classify_events and p54_neutralize

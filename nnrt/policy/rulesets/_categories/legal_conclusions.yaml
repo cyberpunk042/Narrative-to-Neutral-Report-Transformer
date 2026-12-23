@@ -12,9 +12,19 @@ rules:
     description: "Soften 'torture' accusation"
     match:
       type: keyword
-      patterns: ["torture", "tortured", "torturing"]
+      patterns: ["torture"]
     action: reframe
     reframe_template: "alleged {original}"
+
+  - id: legal_torture_verb
+    category: legal_conclusions
+    priority: 85
+    description: "Soften 'tortured'/'torturing' used as a verb"
+    match:
+      type: keyword
+      patterns: ["tortured", "torturing"]
+    action: reframe
+    reframe_template: "allegedly {original}"
 
   - id: legal_crimes
     category: legal_conclusions
@@ -72,9 +82,10 @@ rules:
     description: "Replace assault used as action verb"
     match:
       type: regex
-      patterns: ["\\b(attacked|assaulted)\\s+(me|him|her|them|us)"]
+      # Lookahead only: the pronoun says who was attacked and must survive
+      patterns: ["\\b(attacked|assaulted)(?=\\s+(me|him|her|them|us)\\b)"]
     action: replace
-    replacement: "made physical contact with me"
+    replacement: "made physical contact with"
 
   - id: legal_assaulting
     category: legal_conclusions

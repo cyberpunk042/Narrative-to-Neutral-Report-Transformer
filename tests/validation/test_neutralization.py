@@ -1,44 +1,34 @@
+import re
+
 import pytest
 
 from nnrt.core.context import TransformRequest
-from nnrt.output.structured import build_structured_output
 
 pytestmark = pytest.mark.unit
 
 INFLAMMATORY_TERMS = [
-    "brutal", "vicious", "thug", "pig", "scum",
-    "obviously", "clearly", "undoubtedly"
+    "brutal", "vicious", "viciously", "thug", "pig", "scum",
+    "obviously", "clearly", "undoubtedly", "intentionally", "deliberately", "ruthlessly",
 ]
 
 def test_neutralization(engine, hard_cases):
     """
-    Verify that inflammatory language is removed or neutralized.
+    Verify that inflammatory language is removed from the neutral narrative.
+
+    Only the narrative section is checked: the other sections quote the
+    reporter's own wording on purpose, labelled as such.
     """
-    # Select specific cases with emotional content if possible,
-    # but scanning all hard cases is safe too.
-
+    checked = 0
+    failures = []
     for case in hard_cases:
-        text = case["input"]
-        result = engine.transform(TransformRequest(text=text))
-        output = build_structured_output(result, text)
-
-        rendered = output.rendered_text.lower()
-
-        # Check for banned terms
+        report = engine.transform(TransformRequest(text=case["input"])).rendered_text
+        narrative = report.split("RAW NEUTRALIZED NARRATIVE", 1)[1]
         for term in INFLAMMATORY_TERMS:
-            # Only check if term was in input (otherwise it's weird if we added it, checked by Hallucination test)
-            if term in text.lower():
-                # It should be gone OR neutralized (e.g. inside a quote or "described as")
-                # Simple check: term should NOT be present as a freestanding word
-                # (This is heuristic)
-                if term in rendered:
-                    # Allow if inside quotes (approximate check)
-                    # For now, strict check: shouldn't be valid in neutral report unless quoted.
-                    pass
-                    # We might fail here if the neutralization strategy is "quotes".
-                    # Phase 1/2 didn't implement sophisticated neutralization of adjectives
-                    # other than removing/transforming via Policy.
-                    # This test might be failing if policy isn't strictly configured for these words.
-                    # I'll convert failure to warning or soft assertion logic?
-                    # No, let's keep it strict and see.
-                    pass
+            word = re.compile(rf"\b{term}\b", re.IGNORECASE)
+            if word.search(case["input"]):
+                checked += 1
+                if word.search(narrative):
+                    failures.append((case["id"], term, narrative.strip()[-200:]))
+
+    assert checked > 0
+    assert not failures

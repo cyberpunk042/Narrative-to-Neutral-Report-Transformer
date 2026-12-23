@@ -147,6 +147,10 @@ class EventOutput(BaseModel):
     targets: list[str] = Field(default_factory=list, description="Entity IDs")
     source_statement: str = Field(..., description="Statement ID")
     confidence: float = Field(default=0.8)
+    factuality: str = Field(
+        default="asserted",
+        description="asserted|denied|reported|hypothetical|unrealized|uncertain|question|quoted",
+    )
 
 
 # ============================================================================
@@ -538,7 +542,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             reporter_legal_characterizations.append(atomic_out)
         elif epistemic_type == "conspiracy_claim":
             reporter_conspiracy_claims.append(atomic_out)
-        elif epistemic_type == "direct_event":
+        elif epistemic_type == "direct_event" and polarity == "asserted":
             # Physical actions observable by third party (camera could see)
             observed_events.append(atomic_out)
         elif epistemic_type == "self_report":
@@ -611,7 +615,8 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             actors=[evt.actor_id] if evt.actor_id else [],
             targets=[evt.target_id] if evt.target_id else [],
             source_statement="unknown",  # Linking logic to be refined
-            confidence=evt.confidence
+            confidence=evt.confidence,
+            factuality=evt.factuality,
         ))
 
     # Build diff data from segment transforms (NEW)

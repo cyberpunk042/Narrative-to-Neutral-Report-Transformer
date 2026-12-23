@@ -1,5 +1,7 @@
 # NNRT — Road to Pre-Alpha
 
+> **Note (2026-12-23):** the phases below are marked COMPLETE, but the exit checklist at the end is not ticked, and an audit found that "no new facts" did not hold. See [The State of NNRT](../STATE_OF_NNRT.md) for the current position.
+
 ## The Promise (Recap)
 
 > NNRT will produce a **neutral, structured representation** that makes explicit:

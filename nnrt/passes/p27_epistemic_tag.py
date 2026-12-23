@@ -507,7 +507,9 @@ def tag_epistemic(ctx: TransformContext) -> TransformContext:
         epistemic_type, evidence_source, confidence = _classify_epistemic(stmt.text)
 
         # Classify polarity
-        polarity = _classify_polarity(stmt.text)
+        # The decomposer reads it off the parse ("he said I hit him" -> reported);
+        # the text patterns add hedges it does not cover ("it seemed like").
+        polarity = stmt.polarity if stmt.polarity != "asserted" else _classify_polarity(stmt.text)
 
         # Set the fields
         stmt.epistemic_type = epistemic_type

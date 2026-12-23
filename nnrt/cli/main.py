@@ -3,6 +3,7 @@ NNRT CLI — Command-line interface for transformations.
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -202,6 +203,13 @@ def setup_structured_only_pipeline(engine: Engine, profile: str = "law_enforceme
     engine.register_pipeline(structured_pipeline)
 
 
+PIPELINE_SETUPS = {
+    "default": setup_default_pipeline,
+    "raw": setup_raw_pipeline,
+    "structured_only": setup_structured_only_pipeline,
+}
+
+
 def main() -> int:
     """Main CLI entry point."""
     parser = argparse.ArgumentParser(
@@ -238,7 +246,7 @@ def main() -> int:
     )
     transform_parser.add_argument(
         "--pipeline",
-        type=str,
+        choices=list(PIPELINE_SETUPS),
         default="default",
         help="Pipeline to use (default: default)",
     )
@@ -278,7 +286,7 @@ def main() -> int:
         type=str,
         choices=["silent", "info", "verbose", "debug"],
         default=None,
-        help="Log verbosity level (default: info, or NNRT_LOG_LEVEL env var)",
+        help="Log verbosity level (default: silent, or NNRT_LOG_LEVEL env var; logs go to stderr)",
     )
     transform_parser.add_argument(
         "--log-channel",
@@ -304,7 +312,8 @@ def run_transform(args: argparse.Namespace) -> int:
     # Configure logging first
     from nnrt.core.logging import configure_logging
 
-    log_level = getattr(args, 'log_level', None)
+    # Quiet by default: errors still reach the user as diagnostics in the output
+    log_level = getattr(args, 'log_level', None) or os.environ.get("NNRT_LOG_LEVEL", "silent")
     log_channel = getattr(args, 'log_channel', None)
 
     channels = None
@@ -322,7 +331,7 @@ def run_transform(args: argparse.Namespace) -> int:
         text = sys.stdin.read()
     elif len(args.input) < 256 and Path(args.input).exists():
         # Only check as path if it's short enough to be a valid path
-        text = Path(args.input).read_text()
+        text = Path(args.input).read_text(encoding="utf-8")
     else:
         text = args.input
 
@@ -335,18 +344,18 @@ def run_transform(args: argparse.Namespace) -> int:
     no_prose = getattr(args, 'no_prose', False)
 
     if use_raw:
-        setup_raw_pipeline(engine, profile=profile)
         pipeline_id = "raw"
     elif no_prose:
-        setup_structured_only_pipeline(engine, profile=profile)
         pipeline_id = "structured_only"
     else:
-        setup_default_pipeline(engine, profile=profile)
         pipeline_id = args.pipeline
+    PIPELINE_SETUPS[pipeline_id](engine, profile=profile)
 
     # Enable LLM rendering if requested (only for full pipeline)
     if args.llm and not use_raw and not no_prose:
-        import os
+        from nnrt.render.constrained import is_available
+        if not is_available():
+            print("nnrt: --llm needs the 'nlp' extra; using rule-based rendering.", file=sys.stderr)
         os.environ["NNRT_USE_LLM"] = "1"
 
     # Run transformation
@@ -382,7 +391,7 @@ def run_transform(args: argparse.Namespace) -> int:
 
     # Write output
     if args.output:
-        Path(args.output).write_text(output)
+        Path(args.output).write_text(output, encoding="utf-8")
     else:
         print(output)
 
