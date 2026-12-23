@@ -43,7 +43,7 @@ class ItemDiscovered:
 
 # Patterns that indicate discovery/seizure of items (V1 lines 835-839)
 DISCOVERY_PATTERNS = [
-    r'(?:he|she|they|officer|rodriguez|jenkins)\s+found\s+(.+?)(?:\.|$)',
+    r'(?:he|she|they|officer(?:\s+\w+)?)\s+found\s+(.+?)(?:\.|$)',
     r'(?:he|she|they)\s+(?:took|seized|grabbed|confiscated)\s+(.+?)(?:\.|$)',
     r'(?:searched|searching).+?(?:found|discovered)\s+(.+?)(?:\.|$)',
 ]

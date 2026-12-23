@@ -113,8 +113,10 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
         changes_made.append("orphan_like_a")
 
     # 12. Article agreement: "a" before vowel should be "an"
-    if re.search(r'\ba\s+[aeiouAEIOU]', text):
-        text = re.sub(r'\ba\s+([aeiouAEIOU])', r'an \1', text)
+    # (not before a "yoo"/"wuh" sound: "a uniform", "a one-way street")
+    a_before_vowel = r'\ba\s+(?!uni(?:[tvqo]|form|son)|us[ei]|euro|one\b|once\b)([aeiouAEIOU])'
+    if re.search(a_before_vowel, text):
+        text = re.sub(a_before_vowel, r'an \1', text)
         changes_made.append("article_agreement")
 
     # 13. V7.4 FIX: Remove duplicate phrases (e.g., "with a history with a history")
@@ -245,7 +247,7 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
 
     # 27. Strip and ensure proper ending
     text = text.strip()
-    if text and text[-1] not in ".!?":
+    if text and text[-1] not in ".!?═─":  # not after a section rule
         text += "."
 
     ctx.rendered_text = text

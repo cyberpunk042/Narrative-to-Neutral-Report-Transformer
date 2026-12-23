@@ -194,23 +194,6 @@ def resolve_quotes(ctx: TransformContext) -> TransformContext:
                     resolution_method = "reaction_verb"
                     validation = "valid"
 
-            # "Marcus Johnson... spoke loudly" pattern
-            if not speaker_label:
-                witness_match = re.search(r'(Marcus\s+Johnson|Patricia\s+Chen)\s+.*?(?:spoke|shouted|yelled|called)', raw, re.IGNORECASE)
-                if witness_match:
-                    speaker_label = witness_match.group(1)
-                    resolution_method = "witness_match"
-                    validation = "valid"
-
-            # "he just said" with Sergeant context
-            if not speaker_label and 'he just said' in raw.lower():
-                # Previous sentence likely mentions the speaker
-                # For "Not today" after Sergeant context
-                if 'sergeant' in raw.lower():
-                    speaker_label = "Sergeant Williams"
-                    resolution_method = "pronoun_context"
-                    validation = "valid"
-
         # =====================================================================
         # Update SpeechAct fields
         # =====================================================================

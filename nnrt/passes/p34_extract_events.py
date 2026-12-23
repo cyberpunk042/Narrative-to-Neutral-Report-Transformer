@@ -11,6 +11,7 @@ This pass:
 - Does NOT directly access spaCy (that's the backend's job)
 """
 
+import re
 from uuid import uuid4
 
 from nnrt.core.context import TransformContext
@@ -66,9 +67,6 @@ def extract_events(ctx: TransformContext) -> TransformContext:
     # Build Entity Lookup for linking
     text_to_entity = _build_entity_lookup(ctx.entities)
 
-    # V9: Track previous segment for cross-sentence pronoun resolution
-    previous_segment_text = None
-
     # Process each segment using the interface
     for segment in ctx.segments:
         # V9: Use resolved_text (with pronouns resolved) if available
@@ -83,13 +81,9 @@ def extract_events(ctx: TransformContext) -> TransformContext:
                 result,
                 text_to_entity,
                 segment.id,
-                previous_segment_text=previous_segment_text,  # V9: Pass context
             )
             if event:
                 events.append(event)
-
-        # V9: Update previous segment for next iteration (use resolved if available)
-        previous_segment_text = segment_text
 
     ctx.events = events
 
@@ -113,45 +107,47 @@ def extract_events(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
+# Titles and roles describe many people; "officer" alone must not pick one of them.
+_SHARED_WORDS = {
+    "officer", "officers", "sergeant", "detective", "deputy", "captain", "lieutenant",
+    "police", "cop", "cops", "doctor", "mrs", "miss", "the", "individual", "unidentified",
+}
+
+
 def _build_entity_lookup(entities: list[Entity]) -> dict[str, Entity]:
-    """Build a text -> entity lookup from existing entities."""
-    lookup: dict[str, Entity] = {}
+    """Build a text -> entity lookup. Text that fits several entities is left out."""
+    candidates: dict[str, list[Entity]] = {}
+
+    def add(text: str, ent: Entity) -> None:
+        known = candidates.setdefault(text.lower(), [])
+        if not any(k.id == ent.id for k in known):
+            known.append(ent)
 
     for ent in entities:
-        # Map mentions to entity
         for mention in ent.mentions:
-            # Handle both span IDs (span_XXX) and text fallbacks (text:XXX)
-            if isinstance(mention, str):
-                if mention.startswith("text:"):
-                    text = mention[5:]  # Strip "text:" prefix
-                    lookup[text.lower()] = ent
-                elif not mention.startswith("span_"):
-                    # Legacy plain text mentions
-                    lookup[mention.lower()] = ent
+            # Mentions are span IDs (span_XXX), text fallbacks (text:XXX) or plain text
+            if isinstance(mention, str) and not mention.startswith("span_"):
+                add(mention.removeprefix("text:"), ent)
 
-        # Also map label parts for flexible matching
         if ent.label:
-            lookup[ent.label.lower()] = ent
-            for part in ent.label.split():
-                if len(part) > 2:  # Skip initials
-                    lookup[part.lower()] = ent
+            add(ent.label, ent)
+            for part in re.findall(r"[\w'-]+", ent.label):
+                if len(part) > 2 and part.lower() not in _SHARED_WORDS:
+                    add(part, ent)
 
-    return lookup
+    return {text: ents[0] for text, ents in candidates.items() if len(ents) == 1}
 
 
 def _result_to_event(
     result: EventExtractResult,
     entity_lookup: dict[str, Entity],
     segment_id: str,
-    previous_segment_text: str = None,  # V9: Previous segment for pronoun context
 ) -> Event | None:
     """
     Convert an EventExtractResult to an Event IR object.
-
-    V9: Enhanced with cross-sentence pronoun resolution using previous segment.
     """
     # V5: Pronouns that need resolution
-    PRONOUNS = {'he', 'she', 'they', 'it', 'him', 'her', 'them', 'i', 'we'}
+    PRONOUNS = {'he', 'she', 'they', 'it', 'him', 'her', 'them', 'i', 'me', 'myself', 'we', 'us', 'you'}
 
     def find_entity(mention: str) -> Entity | None:
         """Find entity from mention text."""
@@ -174,130 +170,29 @@ def _result_to_event(
                 if ent:
                     return ent
 
-        # Try each word in the mention
-        for word in mention_lower.split():
-            if len(word) > 2:  # Skip tiny words
-                ent = entity_lookup.get(word)
-                if ent:
-                    return ent
+        # Fall back to the name inside the mention, ignoring any apposition
+        # ("Officer Lee, badge number 12"). A surname decides: "Detective Priya
+        # Kaplan" is not "Priya Mitchell". Several names are not one entity.
+        head = re.split(r"\s*,", mention)[0]
+        if re.search(r"\band\b", head):
+            return None
+        names = [
+            w for w in re.findall(r"[\w'-]+", head)
+            if w[0].isupper() and len(w) > 2 and w.lower() not in _SHARED_WORDS
+        ]
+        return entity_lookup.get(names[-1].lower()) if names else None
 
-        return None
-
-    def resolve_pronoun(pronoun: str, source_sentence: str) -> Entity | None:
+    def resolve_pronoun(pronoun: str) -> Entity | None:
         """
-        V9: Improved pronoun resolution with gender-awareness and better context.
+        Resolve first-person pronouns to the reporter.
 
-        Strategy:
-        1. 'I'/'me' → Always Reporter
-        2. 'she'/'her' → Look for female entities (Mrs., Woman, etc.)
-        3. 'he'/'him' → Look for male entities (Officer, Mr., etc.)
-        4. 'they'/'them' → Multiple officers or unresolved
+        Third-person pronouns stay unresolved: this pass sees one clause at a
+        time, which is not enough to tell who "he" is. An unresolved actor
+        fails the EVENT_HAS_ACTOR invariant instead of naming someone.
         """
-        if not source_sentence:
+        if pronoun not in {'i', 'me', 'my', 'myself'}:
             return None
-
-        pronoun_lower = pronoun.lower().strip()
-        sentence_lower = source_sentence.lower()
-
-        # =================================================================
-        # RULE 1: First-person pronouns → Reporter
-        # =================================================================
-        if pronoun_lower in {'i', 'me', 'my', 'myself'}:
-            for ent in entity_lookup.values():
-                if ent.role == EntityRole.REPORTER:
-                    return ent
-            return None  # If no Reporter entity, leave unresolved
-
-        # =================================================================
-        # RULE 2: Find named entities mentioned in sentence
-        # Only match FULL entity labels, not partial word matches
-        # =================================================================
-        mentioned_entities = []
-        for key, ent in entity_lookup.items():
-            # Skip pronouns and short words
-            if key in PRONOUNS or len(key) < 3:
-                continue
-            # Skip if already in list
-            if ent in mentioned_entities:
-                continue
-            # Match only full words (prevents "police officers" matching "Officer Rodriguez")
-            import re
-            if re.search(r'\b' + re.escape(key) + r'\b', sentence_lower):
-                # Skip generic terms that shouldn't match to specific entities
-                if key in {'officer', 'officers', 'police', 'cops', 'cop', 'sergeant'}:
-                    continue
-                mentioned_entities.append(ent)
-
-        # =================================================================
-        # RULE 3: Gender-based resolution for 'she'/'her'
-        # V9: Also look in previous segment if not found in current
-        # =================================================================
-        if pronoun_lower in {'she', 'her', 'herself'}:
-            # Look for female entities in current sentence
-            for ent in mentioned_entities:
-                label = ent.label.lower()
-                # Female indicators
-                if any(x in label for x in ['mrs', 'ms', 'miss', 'woman', 'lady']):
-                    return ent
-                # Female first names (common)
-                FEMALE_NAMES = {'patricia', 'amanda', 'sarah', 'jennifer', 'maria', 'linda', 'susan'}
-                if any(name in label for name in FEMALE_NAMES):
-                    return ent
-
-            # V9: If not found in current sentence, check previous segment
-            if previous_segment_text:
-                prev_lower = previous_segment_text.lower()
-                for key, ent in entity_lookup.items():
-                    if key in PRONOUNS or len(key) < 3:
-                        continue
-                    if key in {'officer', 'officers', 'police', 'cops', 'cop', 'sergeant'}:
-                        continue
-                    import re
-                    if re.search(r'\b' + re.escape(key) + r'\b', prev_lower):
-                        label = ent.label.lower()
-                        # Check for female entity
-                        if any(x in label for x in ['mrs', 'ms', 'miss', 'woman', 'lady']):
-                            return ent
-                        FEMALE_NAMES = {'patricia', 'amanda', 'sarah', 'jennifer', 'maria', 'linda', 'susan'}
-                        if any(name in label for name in FEMALE_NAMES):
-                            return ent
-
-            # If no female entity found, leave unresolved
-            return None
-
-        # =================================================================
-        # RULE 4: Gender-based resolution for 'he'/'him'
-        # =================================================================
-        if pronoun_lower in {'he', 'him', 'his', 'himself'}:
-            # Look for male entities in sentence
-            for ent in mentioned_entities:
-                label = ent.label.lower()
-                # Officer context
-                if 'officer' in label or 'sergeant' in label:
-                    return ent
-                # Male indicators
-                if any(x in label for x in ['mr', 'dr.']):
-                    return ent
-            # If only one entity mentioned, use it
-            if len(mentioned_entities) == 1:
-                return mentioned_entities[0]
-            return None
-
-        # =================================================================
-        # RULE 5: 'they'/'them' - usually refers to police officers (multiple)
-        # =================================================================
-        if pronoun_lower in {'they', 'them', 'their', 'themselves'}:
-            # In police context, "they" usually means officers
-            if 'officer' in sentence_lower or 'police' in sentence_lower:
-                # Could return first officer, but safer to leave unresolved
-                return None
-            # If only one entity mentioned, could refer to it
-            if len(mentioned_entities) == 1:
-                return mentioned_entities[0]
-            return None
-
-        # Default: unresolved
-        return None
+        return next((e for e in entity_lookup.values() if e.role == EntityRole.REPORTER), None)
 
     # Resolve actor
     actor_id = None
@@ -309,7 +204,7 @@ def _result_to_event(
         if mention_lower in PRONOUNS:
             # V6: CRITICAL - Pronoun MUST be resolved or actor_label stays None
             # This ensures events with unresolved pronouns fail the invariant
-            resolved = resolve_pronoun(mention_lower, result.source_sentence)
+            resolved = resolve_pronoun(mention_lower)
             if resolved:
                 actor_id = resolved.id
                 actor_label = resolved.label
@@ -342,7 +237,7 @@ def _result_to_event(
 
         if mention_lower in PRONOUNS:
             # V6: Target is pronoun - must resolve or leave as None
-            resolved = resolve_pronoun(mention_lower, result.source_sentence)
+            resolved = resolve_pronoun(mention_lower)
             if resolved:
                 target_id = resolved.id
                 target_label = resolved.label
@@ -391,7 +286,9 @@ def _result_to_event(
         action_verb=result.action_verb,
         target_label=target_label,  # None if unresolved pronoun
         target_object=target_object,  # Non-entity target (e.g., "the door")
-        is_uncertain=False,
+        is_uncertain=result.factuality == "uncertain",
+        factuality=result.factuality,
+        factuality_cue=result.factuality_cue,
     )
 
 

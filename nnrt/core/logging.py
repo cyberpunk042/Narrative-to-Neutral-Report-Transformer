@@ -167,7 +167,7 @@ def configure_logging(
 
     logging.basicConfig(
         format="%(message)s",
-        stream=sys.stdout,
+        stream=sys.stderr,  # stdout carries the report or JSON
         level=stdlib_level,
         force=True,
     )

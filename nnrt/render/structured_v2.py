@@ -490,22 +490,15 @@ def _render_observed_events(
     # =========================================================================
     # V7: Use event_generator for high-quality sentences
     # =========================================================================
-    strict_sentences = []
+    from nnrt.render.event_generator import get_strict_event_sentences
 
-    try:
-        from nnrt.render.event_generator import get_strict_event_sentences
-
-        if events and segments:
-            strict_sentences = get_strict_event_sentences(
-                events=events,
-                segments=segments,
-                atomic_statements=atomic_statements or [],
-                entities=entities,
-                max_events=25,
-            )
-    except Exception as e:
-        # Fall back to neutralized_description if event_generator fails
-        pass
+    strict_sentences = get_strict_event_sentences(
+        events=events or [],
+        segments=segments or [],
+        atomic_statements=atomic_statements or [],
+        entities=entities,
+        max_events=25,
+    ) if events and segments else []
 
     if strict_sentences:
         # Use high-quality sentences from event_generator
@@ -515,15 +508,7 @@ def _render_observed_events(
         for sentence in strict_sentences:
             lines.append(f"  • {sentence}")
     else:
-        # Fallback: Use neutralized_description from p35
-        lines.append("ℹ️ Fully normalized: Actor + action + object. No pronouns, quotes, or fragments.")
-        lines.append("")
-
-        for event_id in sel.observed_events:
-            event = event_lookup.get(event_id)
-            if event:
-                text = getattr(event, 'neutralized_description', None) or event.description
-                lines.append(f"  • {text}")
+        lines.append("  (No event could be stated as actor + action + object; see the excerpts below.)")
 
     lines.append("")
 
@@ -705,76 +690,18 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
         for sa in metadata.speech_acts:
             speech_act_lookup[sa.id] = sa
 
-    # Build entity name lookup for pronoun resolution
-    officer_names = []
-    witness_names = []
-    if entities:
-        for e in entities:
-            label = getattr(e, 'label', '')
-            role = getattr(e, 'role', '')
-            if hasattr(role, 'value'):
-                role = role.value
-            role_str = str(role).lower()
-            if 'officer' in role_str or 'subject' in role_str:
-                if label:
-                    officer_names.append(label)
-            elif 'witness' in role_str:
-                if label:
-                    witness_names.append(label)
-
-
-    def resolve_pronoun_speaker(speaker: str, content: str) -> str:
-        """Resolve pronoun speakers to named entities based on context."""
-        if not speaker:
-            return speaker
-
-        speaker_lower = speaker.lower().strip()
-        content_lower = content.lower() if content else ""
-
-        # "He" likely refers to an officer in context
-        if speaker_lower in ('he', 'he also', 'he then'):
-            # V7.4: Context-aware resolution for specific quotes
-            # "Not today" is said by Sergeant Williams after "You can go"
-            if 'not today' in content_lower:
-                return "Sergeant Williams"
-            # Check content for officer context
-            if officer_names:
-                # Use first officer as default (Jenkins is usually the main actor)
-                return officer_names[0]
-            return "Officer"
-
-        # "She" likely refers to a female mentioned (Detective Monroe, Dr. Foster)
-        if speaker_lower in ('she', 'she also', 'she then'):
-            # Check content for context clues
-            content_lower = content.lower() if content else ""
-            if 'investigate' in content_lower or 'detective' in content_lower:
-                return "Detective Monroe"
-            if 'injur' in content_lower or 'force' in content_lower or 'medical' in content_lower:
-                return "Dr. Foster"
-            return "The witness"
-
-        # "They" plural
-        if speaker_lower == 'they':
-            # V7.4: Context-aware resolution for specific plural quotes
-            # "Sure you did" is said by Officer Jenkins (who laughed and said it)
-            if 'sure you did' in content_lower:
-                return "Officer Jenkins"
-            return "The officers"
-
-        # "they say" pattern
-        if speaker_lower == 'they say' or 'they all say' in speaker_lower:
-            return "Officer Jenkins"  # Context suggests Jenkins
-
-        # "I" / "Reporter"
-        if speaker_lower in ('i', 'i also', 'i then', 'reporter'):
-            return "Reporter"
-
-        # Return as-is if already a name
-        return speaker
+    # A speaker is only shown as resolved if the narrative names them. Pronouns
+    # and roles stay visible but go to SPEAKER UNRESOLVED: choosing a name here
+    # would attribute words to a specific person on a guess.
+    UNNAMED_SPEAKERS = {
+        'he', 'she', 'they', 'it', 'we', 'you', 'who', 'someone', 'unknown',
+        'he also', 'she also', 'he then', 'she then', 'they say',
+    }
 
     # Collect and dedupe resolved quotes
     seen_content = set()
     resolved_quotes = []
+    unresolved_quotes = []  # (content, reason)
 
     if sel.preserved_quotes:
         for quote_id in sel.preserved_quotes:
@@ -790,16 +717,15 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
                     continue
                 seen_content.add(content_key)
 
-                # Resolve pronoun speakers
-                resolved_speaker = resolve_pronoun_speaker(speaker, content)
+                speaker = speaker.strip()
+                if speaker.lower() in {'i', 'i also', 'i then'}:
+                    speaker = "Reporter"
 
-                # Skip low-quality speakers
-                if resolved_speaker and len(resolved_speaker) < 2:
-                    continue
-                if resolved_speaker and resolved_speaker[0].islower():
+                if speaker.lower() in UNNAMED_SPEAKERS or len(speaker) < 2 or speaker[0].islower():
+                    unresolved_quotes.append((content, f'speaker given only as "{speaker}"'))
                     continue
 
-                resolved_quotes.append((resolved_speaker, verb, content))
+                resolved_quotes.append((speaker, verb, content))
 
     if resolved_quotes:
         lines.append("PRESERVED QUOTES (SPEAKER RESOLVED)")
@@ -815,65 +741,28 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
 
         lines.append("")
 
-    if sel.quarantined_quotes:
-        # V7: Try to resolve quarantined quotes at render time
-        still_unresolved = []
-        last_chance_resolved = []
+    for quote_id, reason in sel.quarantined_quotes:
+        quote = speech_act_lookup.get(quote_id)
+        if not quote:
+            continue
+        content = getattr(quote, 'content', None) or ''
+        content_key = content.strip().lower()[:50]
+        if content_key in seen_content:
+            continue
+        seen_content.add(content_key)
+        unresolved_quotes.append((content, reason))
 
-        for quote_id, reason in sel.quarantined_quotes[:15]:
-            quote = speech_act_lookup.get(quote_id)
-            if not quote:
-                continue
+    if unresolved_quotes:
+        lines.append("QUOTES (SPEAKER UNRESOLVED)")
+        lines.append("─" * 70)
+        lines.append("  ⚠️ The narrative does not name who said these:")
+        lines.append("")
 
-            content = getattr(quote, 'content', str(quote))
-            content_lower = content.lower() if content else ""
+        for content, reason in unresolved_quotes:
+            lines.append(f'  ❌ "{content}"')
+            lines.append(f"      Reason: {reason}")
 
-            # Last-chance resolution based on content patterns
-            resolved_speaker = None
-
-            # "You're hurting me!" - Reporter
-            if 'you\'re hurting me' in content_lower or 'please stop' in content_lower:
-                resolved_speaker = "Reporter"
-            # "There's been a misunderstanding" - Sergeant (authority figure)
-            elif 'misunderstanding' in content_lower or 'you can go' in content_lower:
-                resolved_speaker = "Sergeant Williams"
-            # "Hey! What are you doing" - Witness intervention
-            elif 'what are you doing' in content_lower or 'that\'s my neighbor' in content_lower:
-                resolved_speaker = "Marcus Johnson"
-            # "Sure you did" - Mocking officer
-            elif 'sure you did' in content_lower or 'that\'s what they all say' in content_lower:
-                resolved_speaker = "Officer Jenkins"
-            # "within policy" - Official statement
-            elif 'within policy' in content_lower:
-                resolved_speaker = "Internal Affairs"
-
-            if resolved_speaker:
-                last_chance_resolved.append((resolved_speaker, "said", content))
-            else:
-                still_unresolved.append((quote_id, reason, content))
-
-        # Add last-chance resolved to the resolved section
-        if last_chance_resolved:
-            for speaker, verb, content in last_chance_resolved:
-                # Dedupe
-                content_key = content.strip().lower()[:50]
-                if content_key not in seen_content:
-                    seen_content.add(content_key)
-                    lines.insert(-1, f"  • {speaker} {verb}: {content}")  # Add before blank line
-
-        # Show remaining unresolved
-        if still_unresolved:
-            lines.append("QUOTES (SPEAKER UNRESOLVED)")
-            lines.append("─" * 70)
-            lines.append("  ⚠️ These quotes could not be attributed to a speaker:")
-            lines.append("")
-
-            for quote_id, reason, content in still_unresolved[:10]:
-                content_display = content[:60] if content else ""
-                lines.append(f'  ❌ "{content_display}..."')
-                lines.append(f"      Reason: {reason}")
-
-            lines.append("")
+        lines.append("")
 
 
 def _render_actor_unresolved_events(lines: list[str], events: list[Any]) -> None:

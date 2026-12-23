@@ -1,0 +1,190 @@
+# The State of NNRT
+
+> **Date:** 2026-12-23 · **Version:** 0.3.0 (Pre-Alpha)
+> This page says what NNRT really does today, how that was checked, and what is still wrong.
+> It is a point-in-time audit. Where an older document disagrees with it, trust this page, and trust the tests over both.
+
+## Contents
+
+1. [Summary](#1-summary)
+2. [What NNRT promises](#2-what-nnrt-promises)
+3. [What was broken](#3-what-was-broken)
+4. [Why a green test suite did not show it](#4-why-a-green-test-suite-did-not-show-it)
+5. [How it works now](#5-how-it-works-now)
+6. [Known gaps](#6-known-gaps)
+7. [Where the documents and the code disagree](#7-where-the-documents-and-the-code-disagree)
+8. [What to do next](#8-what-to-do-next)
+9. [Reproduce every number here](#9-reproduce-every-number-here)
+
+---
+
+## 1. Summary
+
+NNRT is a real, working, local pipeline: 30 passes run by default, on a typed intermediate representation, with YAML policy rules and no network calls. It is worth building on.
+
+It was also breaking its most important promise. It could turn a **denial** into an **observed event**, turn an **accusation** into a **fact**, and credit quotes to **people who were not in the narrative**. Those cases are fixed and tested. Other gaps remain, and [section 6](#6-known-gaps) lists them.
+
+| Question | Answer |
+|---|---|
+| Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
+| Can it state something the narrator did not say? | The cases found are fixed. It depends on a statistical parser, so this is **not guaranteed**. |
+| Is the output fully neutral? | **No.** Several accusations pass through unchanged. |
+| Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
+
+## 2. What NNRT promises
+
+The [road to pre-alpha](milestones/road_to_pre_alpha.md) puts it this way:
+
+> NNRT will produce a **neutral, structured representation** […] **Without adding information or resolving ambiguity.**
+
+For someone describing an encounter with authority, this is the promise that matters. A report that is too emotional is a weak report. A report that says "Reporter hit Officer Smith" when the person wrote "I did **not** hit Officer Smith" can hurt them.
+
+## 3. What was broken
+
+All of these were observed by running the code as it stood at commit `c1860fd`.
+
+### 3.1 The report said things the narrator did not
+
+| Narrative | Before | Now |
+|---|---|---|
+| "I did not hit Officer Smith." | Observed event: *Reporter hit Officer Smith.* | Not an observed event |
+| "Officer Smith […] shouted that I was resisting." (the README's own example) | Observed event: *Reporter resisted.* | Kept as **reported** speech, not an event |
+| "The man attacked her." | *The man made physical contact with **me*** | *… with **her*** |
+| "I tried to defend myself." | *I **appeared to** defend myself* | Unchanged |
+| "The thug hit me." | *The **officer** hit me* | *The **individual** hit me* |
+| "He tortured me for an hour." | *He **alleged** tortured me for **a** hour* | *He allegedly tortured me for an hour* |
+
+### 3.2 It had learned one story by heart
+
+The code contained the names from its own test narrative. With every person renamed, the report still attributed quotes to "Officer Jenkins", "Dr. Foster" and "Marcus Johnson", none of whom were in the text. Those names, the guesses built on them and the invented filler (such as "the incident") are gone. A test now runs the same story with a renamed cast.
+
+### 3.3 First contact failed
+
+| Area | Problem | Now |
+|---|---|---|
+| Install | The quickstart failed on a clean install: the spaCy model was never mentioned | Documented |
+| CLI | `--pipeline raw` and `structured_only` ended in `PIPELINE_NOT_FOUND` | Both work |
+| CLI | Logs were written to stdout, so `--format json` was not valid JSON | Logs go to stderr and are silent by default |
+| Report | The same event was listed as observed and as rejected ("Actor is not a proper noun: 'Smith'") | Listed once |
+| Web | CSS and JavaScript returned 404 | Served |
+| Web | Saving history accepted a crafted ID and wrote **outside its folder** | IDs are validated |
+| Web | Any website could call the local API (open CORS), with debug mode on | CORS removed, debug off, bound to `127.0.0.1` |
+
+## 4. Why a green test suite did not show it
+
+- **CI skipped the language tests.** Without the spaCy model, 187 tests were skipped and 417 passed, and that was reported as success. CI now installs the model and treats a missing one as an error.
+- **The tests did not cover it.** With the model installed, the original code passed 594 tests. After the first round of fixes it passed the same 594. The suite could not tell the difference.
+- **One validation could not fail.** `tests/validation/test_neutralization.py` ended in `pass`. It now makes real assertions.
+
+`tests/test_fact_integrity.py`, `tests/test_cli.py` and `tests/test_web.py` cover the failures above.
+
+## 5. How it works now
+
+### 5.1 Factuality
+
+Every event now records whether the narrator **asserts** it (`nnrt/nlp/factuality.py`):
+
+| Value | Example, for the verb "hit" |
+|---|---|
+| `asserted` | I hit him. |
+| `denied` | I did not hit him. |
+| `reported` | He said I hit him. |
+| `hypothetical` | If I had hit him… · He may have hit me. |
+| `unrealized` | He tried to hit me. |
+| `uncertain` | Maybe I hit him. |
+| `question` | Did I hit him? |
+| `quoted` | "You hit him!" he yelled. |
+
+Only `asserted` events can be listed as observed. The structured JSON output carries the value for each event. The idea of labelling events this way comes from published work on event factuality and veridicality (for example [veridicality research](https://www.asc.ohio-state.edu/demarneffe.1/papers/coli_veridicality.pdf)).
+
+The rule runs in both directions: "I hit Officer Smith" is still reported as an observed event. NNRT must not favour the narrator either.
+
+### 5.2 Names
+
+A pronoun is replaced with a name only if exactly **one** person fits (`nnrt/nlp/referents.py`). With two officers present, "He grabbed my arm" stays unresolved. A job title says nothing about gender.
+
+**The cost is real:** more quotes and events are now listed as unresolved. That is deliberate. A visible gap can be corrected by a reader; a wrong name cannot be noticed.
+
+## 6. Known gaps
+
+### 6.1 Meaning can still be lost
+
+| Input | Output | Problem |
+|---|---|---|
+| "They were not brutal." | *They were not.* | The adjective is deleted and the sentence breaks |
+| "The officer was not aggressive." | *… was not described as aggressive.* | A denial becomes a statement about descriptions |
+
+### 6.2 Accusations that pass through unchanged
+
+"He **falsely accused** me", "I was **illegally** searched", "The officer **lied** to me", "They **murdered** my brother".
+
+### 6.3 Structure
+
+- Denials appear in the excerpts, the timeline and the full narrative. They have no section of their own, though a denial is often the most important thing a narrator says.
+- `p43` (actor resolution) still replaces pronouns by its own, older rules.
+- `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
+- Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
+
+### 6.4 Stress suite: 6 of 17 pass
+
+`python -m stress_tests.runner` passes 6 of 17 cases, the same count as before this work. From reading the failures, at least some come from the suite: it searches the whole report, including sections that repeat the original wording, and it expects replacements that the current rules do not use. **Each failure still needs a decision:** fix the rule or fix the expectation.
+
+`scripts/validate_pre_alpha.py` prints "PRE-ALPHA READY" and printed it while the bugs in section 3 were present. Do not use it as proof.
+
+### 6.5 Engineering
+
+- `mypy nnrt/` reports 490 errors, and CI does not run it.
+- `nnrt/render/structured_backup_20260118.py` (2,363 lines) is a backup file kept in the source tree.
+- `web/server.py` kills whatever process already uses port 5050 when it starts.
+- The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
+
+### 6.6 Not tested
+
+- `--llm` with a real model.
+- Real narratives. Everything here ran on synthetic text.
+- Languages other than English.
+
+## 7. Where the documents and the code disagree
+
+These need a decision from the project owner, so nothing was changed.
+
+| Document | Says | The code does |
+|---|---|---|
+| [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §6 | Identifiers "are removed from narrative output by default" | The report prints names and badge numbers |
+| [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §5 | Outputs must "remain first-person" | Observed events are third-person ("Reporter"); the narrative section is first-person |
+| [`road_to_pre_alpha.md`](milestones/road_to_pre_alpha.md) | Phases marked COMPLETE | Its own exit checklist is entirely unticked |
+
+## 8. What to do next
+
+In this order, because each step protects the next:
+
+1. **Decide section 7.** Identifier handling comes first: it is an ethical commitment the default output does not keep.
+2. **Give denials their own section** in the report.
+3. **Fix the deleted adjectives** (6.1). Rules that delete a word need to know whether the sentence still stands without it.
+4. **Settle the 11 failing stress cases**, then run that suite in CI.
+5. **Neutralize the accusations in 6.2**, with a test for each.
+6. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
+7. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
+
+## 9. Reproduce every number here
+
+```bash
+pip install -e ".[dev]"
+python -m spacy download en_core_web_sm
+```
+
+```bash
+NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
+```
+
+Result on 2026-12-23: **705 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+
+```bash
+python -m stress_tests.runner
+```
+
+```bash
+mypy nnrt/
+```
+
+To see the original failures, check out `c1860fd` and run the sentences from section 3.1.

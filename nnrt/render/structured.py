@@ -394,8 +394,8 @@ def format_structured_output(
         result = ' '.join(result.split())
 
         # Fix article agreement after stripping
-        result = re.sub(r'\ban\s+([bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ])', r'a \1', result)
-        result = re.sub(r'\ba\s+([aeiouAEIOU])', r'an \1', result)
+        result = re.sub(r'\ban\s+(?!hour|hono|honest|heir)([bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ])', r'a \1', result)
+        result = re.sub(r'\ba\s+(?!uni(?:[tvqo]|form|son)|us[ei]|euro|one\b|once\b)([aeiouAEIOU])', r'an \1', result)
 
         # Clean up trailing punctuation artifacts
         result = re.sub(r'\s+\.', '.', result)  # " ." -> "."
@@ -818,7 +818,7 @@ def format_structured_output(
 
     # Patterns that indicate discovery/seizure of items
     DISCOVERY_PATTERNS = [
-        r'(?:he|she|they|officer|rodriguez|jenkins)\s+found\s+(.+?)(?:\.|$)',
+        r'(?:he|she|they|officer(?:\s+\w+)?)\s+found\s+(.+?)(?:\.|$)',
         r'(?:he|she|they)\s+(?:took|seized|grabbed|confiscated)\s+(.+?)(?:\.|$)',
         r'(?:searched|searching).+?(?:found|discovered)\s+(.+?)(?:\.|$)',
     ]
@@ -1333,8 +1333,6 @@ def format_structured_output(
                             r'(Dr\.\s+\w+)\s*$',
                             r'(Mrs?\.\s+\w+(?:\s+\w+)?)\s*$',
                             r'(Ms\.\s+\w+(?:\s+\w+)?)\s*$',
-                            r'(Marcus\s+Johnson)\s*$',  # Known witness
-                            r'(Patricia\s+Chen)\s*$',
                             r'(\w+\s+\w+)\s*$',  # Generic two-word name at end
                             r'([Hh]e|[Ss]he|[Tt]hey)\s*$',  # Pronouns at end
                         ]
@@ -1630,49 +1628,10 @@ def format_structured_output(
                 if any(desc_lower.startswith(starter) for starter in fragment_starters):
                     continue
 
-                # V10.5: Instead of skipping pronoun starts, try to resolve them
-                # Only resolve pronouns at the START, not throughout the text
-                if desc_lower.startswith('he '):
-                    # Look for context clues in the description itself
-                    # Marcus: recording, walking dog, neighbor context
-                    if ('recording' in desc_lower and 'yelled' in desc_lower) or 'neighbor' in desc_lower or 'dog' in desc_lower:
-                        full_desc = 'Marcus Johnson' + full_desc[2:]  # Replace "He"
-                    elif 'uncuffed' in desc_lower or 'badge' in desc_lower or 'sergeant' in desc_lower or 'misunderstanding' in desc_lower:
-                        full_desc = 'Sergeant Williams' + full_desc[2:]
-                    elif 'searched' in desc_lower or 'handcuff' in desc_lower or 'rodriguez' in desc_lower or 'found' in desc_lower or 'wallet' in desc_lower or 'apron' in desc_lower or 'pocket' in desc_lower:
-                        full_desc = 'Officer Rodriguez' + full_desc[2:]
-                    else:
-                        # Default to Officer Jenkins for yelled, grabbed, twisted, etc.
-                        full_desc = 'Officer Jenkins' + full_desc[2:]
-
-                elif desc_lower.startswith('his '):
-                    # Replace "His" at start with contextual actor
-                    if 'dog' in desc_lower or 'neighbor' in desc_lower:
-                        full_desc = "Marcus Johnson's" + full_desc[3:]
-                    else:
-                        full_desc = "Officer Jenkins'" + full_desc[3:]
-
-                elif desc_lower.startswith('she '):
-                    # Female actor - look for context
-                    if 'documented' in desc_lower or 'bruise' in desc_lower or 'hospital' in desc_lower:
-                        full_desc = 'Amanda Foster' + full_desc[3:]
-                    elif '911' in desc_lower or 'porch' in desc_lower or 'chen' in desc_lower:
-                        full_desc = 'Patricia Chen' + full_desc[3:]
-                    elif 'statement' in desc_lower or 'investigate' in desc_lower:
-                        full_desc = 'Sarah Monroe' + full_desc[3:]
-                    else:
-                        continue  # Skip if we can't resolve
-
-                elif desc_lower.startswith('her '):
-                    # Skip "Her" starts - too ambiguous
+                # Entries starting with an unresolved pronoun keep it: picking a
+                # name from keywords would attribute the act on a guess.
+                if desc_lower.startswith('her '):
                     continue
-
-                elif desc_lower.startswith('they ') or desc_lower.startswith('their '):
-                    # Resolve "they" to "Officers" in police context
-                    if desc_lower.startswith('they '):
-                        full_desc = 'Officers' + full_desc[4:]
-                    else:
-                        full_desc = "Officers'" + full_desc[5:]
 
                 # V10.3: Skip entries starting with conjunctions (fluidity fix)
                 # Only skip "but" - keep "and" for continuation
@@ -1812,8 +1771,7 @@ def format_structured_output(
 
                 # V10.3: Skip orphaned fragments (very short, no clear actor)
                 if len(clean_desc) < 25 and not any(x in clean_desc for x in [
-                    'Reporter', 'Officer', 'Sergeant', 'Detective', 'Marcus',
-                    'Patricia', 'Williams', 'Jenkins', 'Rodriguez'
+                    'Reporter', 'Officer', 'Sergeant', 'Detective'
                 ]):
                     continue  # Skip orphaned fragment
 

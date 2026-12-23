@@ -77,13 +77,12 @@ ALL_PRONOUNS = FIRST_PERSON | MALE_PRONOUNS | FEMALE_PRONOUNS | NEUTRAL_PRONOUNS
 # Gender inference from names (expandable)
 MALE_INDICATORS = {
     "officer", "sergeant", "detective", "captain", "mr", "sir",
-    "james", "john", "robert", "michael", "william", "david", "marcus",
-    "jenkins", "rodriguez", "williams", "johnson", "smith", "brown"
+    "james", "john", "robert", "michael", "william", "david", "marcus"
 }
 FEMALE_INDICATORS = {
     "ms", "mrs", "miss", "madam",
     "mary", "patricia", "jennifer", "linda", "sarah", "amanda",
-    "foster", "chen", "lisa", "nancy"
+    "lisa", "nancy"
 }
 
 

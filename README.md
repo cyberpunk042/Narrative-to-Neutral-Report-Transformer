@@ -12,7 +12,7 @@
 
 NNRT is a **local text‑to‑text transformer** that runs a deterministic, inspectable pipeline over a raw narrative and emits a constrained output that:
 
-- Preserves first‑person perspective.
+- Keeps the narrator's own account in the first person, and lists events separately in the third person ("Reporter").
 - Foregrounds observable actions and direct statements.
 - Removes legal conclusions, intent attribution, and charged terminology.
 - Exposes structure (atomic statements, entities, events, identifiers, timeline) when requested.
@@ -32,7 +32,7 @@ NNRT is not a reporting platform, a complaint submission system, a verification 
 NNRT currently ships:
 
 - A multi-pipeline CLI (`default`, `raw`, `structured_only`).
-- ~36 pipeline passes spanning normalization, segmentation, decomposition, classification, entity/event extraction, coreference, timeline, policy, selection, and rendering.
+- A default pipeline of 30 passes spanning normalization, segmentation, decomposition, classification, entity/event extraction, coreference, timeline, policy, selection, and rendering.
 - A typed Intermediate Representation (**IR v0.1.0** — see [`docs/IR_SPEC_v0_1.md`](docs/IR_SPEC_v0_1.md)).
 - Three policy profiles (`base`, `standard`, `law_enforcement`).
 - Five selection modes (`strict`, `full`, `timeline`, `events`, `recompose`).
@@ -41,7 +41,9 @@ NNRT currently ships:
 
 Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](docs/milestones/road_to_pre_alpha.md).
 
-This is not yet intended for production use.
+**This is not intended for production use.** A person must compare every report with the original narrative. Some accusations still pass through unchanged, and names and badge numbers are printed, not removed.
+
+[`docs/STATE_OF_NNRT.md`](docs/STATE_OF_NNRT.md) lists what works, what was broken and what is still wrong.
 
 ---
 
@@ -54,7 +56,10 @@ git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transforme
 cd Narrative-to-Neutral-Report-Transformer
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+python -m spacy download en_core_web_sm
 ```
+
+The last line is **required**: NNRT cannot read a narrative without this language model, and `pip` does not install it.
 
 ### Optional extras
 
@@ -62,10 +67,11 @@ The package declares optional dependency groups in [`pyproject.toml`](pyproject.
 
 | Extra        | Installs                                           | When you need it                                              |
 | ------------ | -------------------------------------------------- | ------------------------------------------------------------- |
-| `dev`        | `pytest`, `pytest-cov`, `ruff`, `mypy`             | Contributing — running tests, lint, type checks.              |
+| `dev`        | `pytest`, `pytest-cov`, `ruff`, `mypy`, `flask`    | Contributing — running tests, lint, type checks.              |
 | `nlp`        | `transformers`, `torch`, `spacy`, `accelerate`, …  | LLM-assisted rendering (`--llm`) and richer event extraction. |
+| `web`        | `flask`                                            | Running the web UI.                                           |
 | `production` | `pyyaml`, `structlog`                              | Structured logging and YAML config in deployment.             |
-| `all`        | `dev` + `nlp` + `production`                       | One-shot install for full-stack development.                  |
+| `all`        | `dev` + `nlp` + `web` + `production`                 | One-shot install for full-stack development.                  |
 
 Example: `pip install -e ".[all]"`.
 
@@ -73,10 +79,19 @@ Example: `pip install -e ".[all]"`.
 
 ## Quickstart
 
-Transform a short narrative to neutral prose:
+Turn a short narrative into a neutral report (parties, observed events, unresolved items, timeline and the neutralized narrative):
 
 ```bash
 nnrt transform "Officer Smith grabbed me and shouted that I was resisting."
+```
+
+The report lists `Officer Smith grabbed Reporter.` as an observed event. It does **not** list "Reporter resisted", because that is what the officer said, not what the narrator says happened.
+
+For the rewritten prose alone, use the `raw` pipeline:
+
+```bash
+nnrt transform "The man attacked her." --pipeline raw
+# The man made physical contact with her.
 ```
 
 Or read from a file or stdin (`-`):
@@ -116,7 +131,7 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | `--llm`          | flag                                                                  | off              | Enable LLM-assisted rendering (requires the `nlp` extra).              |
 | `--raw`          | flag                                                                  | off              | Debug: emit raw decomposed IR without rewriting.                       |
 | `--no-prose`     | flag                                                                  | off              | Skip prose rendering, return structured data only.                     |
-| `--log-level`    | `silent`, `info`, `verbose`, `debug`                                  | `info`           | Log verbosity (or `NNRT_LOG_LEVEL`).                                   |
+| `--log-level`    | `silent`, `info`, `verbose`, `debug`                                  | `silent`         | Log verbosity (or `NNRT_LOG_LEVEL`). Logs go to stderr.                |
 | `--log-channel`  | comma-separated subset of `pipeline,transform,extract,policy,render,system` | all       | Restrict log output to specific channels.                              |
 | `--version`      | flag                                                                  | —                | Print the installed version and exit.                                  |
 
@@ -140,9 +155,11 @@ The pipeline is a sequence of small, named **passes** (`p00_normalize` → `p90_
 A minimal Flask app under [`web/`](web/) exposes the same pipelines via a browser interface, with side-by-side input/output panels and live streaming logs.
 
 ```bash
-pip install flask flask-cors    # only required for the web UI
+pip install -e ".[web]"
 python -m web.server            # serves on http://localhost:5050
 ```
+
+It listens on your own machine only. It has no login, and it saves narratives as plain files in `web/history/`. Do not expose it to a network. On start it stops any process already using port 5050.
 
 Endpoints: `/api/transform`, `/api/transform-stream` (SSE), `/api/history`, `/api/examples`. Source: [`web/server.py`](web/server.py).
 
@@ -154,6 +171,7 @@ Start at [`docs/README.md`](docs/README.md) — the canonical documentation inde
 
 Frequently linked entry points:
 
+- [`docs/STATE_OF_NNRT.md`](docs/STATE_OF_NNRT.md) — what really works today, and what does not.
 - [`docs/SCOPE_AND_ETHICS.md`](docs/SCOPE_AND_ETHICS.md) — design boundaries and ethical position.
 - [`docs/IR_SPEC_v0_1.md`](docs/IR_SPEC_v0_1.md) — Intermediate Representation v0.1.
 - [`docs/architecture/architecture_guide.md`](docs/architecture/architecture_guide.md) — architecture overview.

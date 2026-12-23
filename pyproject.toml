@@ -46,6 +46,7 @@ dev = [
     "pytest-cov>=4.0",
     "ruff>=0.1",
     "mypy>=1.0",
+    "flask>=3.0",  # tests/test_web.py
 ]
 nlp = [
     # spaCy is now a core dependency; this extra adds the heavy local-LLM stack.
@@ -55,10 +56,13 @@ nlp = [
     "sentencepiece>=0.1.99",
     "google-generativeai>=0.3",  # V10: LLM-based event extraction
 ]
+web = [
+    "flask>=3.0",
+]
 all = [
     # structlog, pyyaml and spaCy are now core dependencies; `all` adds the
     # dev tooling plus the heavy local-LLM stack.
-    "nnrt[dev,nlp]",
+    "nnrt[dev,nlp,web]",
 ]
 
 [project.scripts]

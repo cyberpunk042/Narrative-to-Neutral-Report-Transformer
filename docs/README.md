@@ -14,6 +14,7 @@ You want to run NNRT or understand what it produces.
 
 | Doc | What it covers |
 |-----|----------------|
+| [**State of NNRT**](STATE_OF_NNRT.md) | What works today, what was broken, known gaps and next steps (2026-12-23) |
 | [Repository README](../README.md) | Project overview, motivation, what NNRT is and is not |
 | [CLI reference](#cli-reference) *(planned — see [WOR-14](#planned-pages))* | Flags, env vars, formats, pipelines, profiles, selection modes |
 | [Web app guide](#web-app-guide) *(planned — see [WOR-18](#planned-pages))* | The Flask + SSE backend in `web/` and its browser frontend |

@@ -33,9 +33,40 @@ rules:
     description: "Replace derogatory officer terms"
     match:
       type: keyword
-      patterns: ["thug", "pig", "goon", "bully"]
+      patterns: ["pig"]
     action: replace
     replacement: "officer"
+
+  # An insult does not say who someone is. "The thug hit me" must not become
+  # "The officer hit me" when the narrator never said the person was police.
+  - id: le_insult_noun
+    category: law_enforcement
+    priority: 80
+    description: "Replace insults that carry no role with 'individual'"
+    match:
+      type: regex
+      patterns: ["\\b(thug|goon|bully)\\b(?!\\s+(cop|officer))"]
+    action: replace
+    replacement: "individual"
+
+  - id: le_insult_modifier
+    category: law_enforcement
+    priority: 80
+    description: "Drop the insult when a role follows it ('thug cop')"
+    match:
+      type: regex
+      patterns: ["\\b(thug|goon|bully)\\s+(?=(cop|officer))"]
+    action: remove
+
+  - id: le_insult_noun_plural
+    category: law_enforcement
+    priority: 80
+    description: "Replace plural insults that carry no role with 'individuals'"
+    match:
+      type: regex
+      patterns: ["\\b(thugs|goons|bullies)\\b(?!\\s+(with badges|in uniform))"]
+    action: replace
+    replacement: "individuals"
 
   # Law enforcement specific phrases
   - id: le_police_brutality

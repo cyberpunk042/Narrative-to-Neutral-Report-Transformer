@@ -15,12 +15,17 @@ This pass:
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.ir.enums import SpeechActType
 from nnrt.ir.schema_v0_1 import Entity, Event, SpeechAct
+from nnrt.nlp.factuality import is_quoted
 from nnrt.nlp.spacy_loader import get_nlp
+
+if TYPE_CHECKING:
+    from spacy.tokens import Token
 
 PASS_NAME = "p40_build_ir"
 log = get_pass_logger(PASS_NAME)
@@ -105,14 +110,15 @@ def build_ir(ctx: TransformContext) -> TransformContext:
         span_ids = [s.id for s in segment_spans]
 
         for token in doc:
-            if token.lemma_.lower() in SPEECH_ACT_VERBS:
+            # Verbs inside the quote ("that's what they all say") don't introduce it
+            if token.lemma_.lower() in SPEECH_ACT_VERBS and not is_quoted(token):
                 speech_type = SPEECH_ACT_VERBS.get(token.lemma_.lower(), SpeechActType.STATEMENT)
                 speech_verb = token.text.lower()  # V5: Capture the actual verb form
 
                 # Find speaker by matching subject to known entities
                 speaker_id = None
                 speaker_label = None
-                for child in token.children:
+                for child in _speech_verb_subjects(token):
                     if child.dep_ == "nsubj":
                         subject_text = child.text.lower()
 
@@ -187,6 +193,20 @@ def build_ir(ctx: TransformContext) -> TransformContext:
     )
 
     return ctx
+
+
+def _speech_verb_subjects(verb: Token) -> list[Token]:
+    """
+    Children of the verb that can hold its subject.
+
+    A coordinated verb takes the subject of the verb it is joined to:
+    "Officer Lee laughed and said ..." -> Lee said it.
+    """
+    while verb.dep_ in {"conj", "advcl", "xcomp"} and not any(c.dep_ == "nsubj" for c in verb.children):
+        if verb.head.pos_ not in {"VERB", "AUX"}:
+            break
+        verb = verb.head
+    return list(verb.children)
 
 
 def _resolve_speaker(text: str, entities: list[Entity]) -> str | None:

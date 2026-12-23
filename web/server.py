@@ -23,15 +23,17 @@ from pathlib import Path
 from uuid import uuid4
 
 from flask import Flask, jsonify, request, send_from_directory, Response
-from flask_cors import CORS
 
 from nnrt.core.context import TransformRequest
 from nnrt.core.engine import Engine
 from nnrt.cli.main import setup_default_pipeline, setup_raw_pipeline, setup_structured_only_pipeline
 from nnrt.output.structured import build_structured_output
 
-app = Flask(__name__, static_folder='static', static_url_path='')
-CORS(app)
+# The page is served from here, so no cross-origin access is needed. Leaving CORS
+# off keeps other websites from reading saved narratives through the browser.
+app = Flask(__name__, static_folder=None)
+
+UI_ASSETS = {'styles.css', 'app.js'}
 
 # History storage directory
 HISTORY_DIR = Path(__file__).parent / "history"
@@ -56,7 +58,15 @@ def get_engine():
 @app.route('/')
 def index():
     """Serve the main interface."""
-    return send_from_directory('.', 'index.html')
+    return send_from_directory(Path(__file__).parent, 'index.html')
+
+
+@app.route('/<asset>')
+def ui_asset(asset):
+    """Serve the interface's own files, and nothing else from this directory."""
+    if asset not in UI_ASSETS:
+        return jsonify({'error': 'Not found'}), 404
+    return send_from_directory(Path(__file__).parent, asset)
 
 
 @app.route('/api/transform', methods=['POST'])
@@ -532,6 +542,13 @@ def transform_stream():
     return Response(generate(), mimetype='text/event-stream')
 
 
+def _history_path(item_id):
+    """Path of a history item, or None if the id is not a plain identifier."""
+    if not re.fullmatch(r'[A-Za-z0-9-]{1,64}', str(item_id or '')):
+        return None
+    return HISTORY_DIR / f"{item_id}.json"
+
+
 @app.route('/api/history', methods=['GET'])
 def get_history():
     """Get transformation history."""
@@ -558,10 +575,10 @@ def save_history():
     """Save transformation to history."""
     data = request.json
     
-    if not data.get('id'):
-        return jsonify({'error': 'No id provided'}), 400
+    filepath = _history_path(data.get('id'))
+    if filepath is None:
+        return jsonify({'error': 'Missing or invalid id'}), 400
     
-    filepath = HISTORY_DIR / f"{data['id']}.json"
     with open(filepath, 'w') as f:
         json.dump(data, f, indent=2)
     
@@ -571,9 +588,9 @@ def save_history():
 @app.route('/api/history/<item_id>', methods=['GET'])
 def get_history_item(item_id):
     """Get a specific history item."""
-    filepath = HISTORY_DIR / f"{item_id}.json"
+    filepath = _history_path(item_id)
     
-    if not filepath.exists():
+    if filepath is None or not filepath.exists():
         return jsonify({'error': 'Not found'}), 404
     
     with open(filepath) as f:
@@ -652,4 +669,4 @@ if __name__ == '__main__':
     print("   Open: http://localhost:5050")
     # Note: use_reloader=False prevents terminal signal issues (SIGTSTP)
     # that can occur with Flask's stat reloader in some environments
-    app.run(debug=True, port=5050, use_reloader=False)
+    app.run(host='127.0.0.1', port=5050, use_reloader=False)

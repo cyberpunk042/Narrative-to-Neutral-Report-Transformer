@@ -199,6 +199,12 @@ class Event:
     target_id: str | None           # Entity receiving action (if any)
     temporal_marker: str | None     # Time reference (if any)
     
+    # Factuality: does the narrator assert that this happened?
+    # asserted | denied | reported | hypothetical | unrealized |
+    # uncertain | question | quoted
+    factuality: str                 # Only "asserted" events may be shown as observed
+    factuality_cue: str | None      # The word that decided it ("not", "said")
+    
     # Flags
     is_uncertain: bool              # Explicitly uncertain
     requires_context: bool          # References external context

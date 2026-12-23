@@ -8,6 +8,7 @@ NLP interfaces for pluggable backend support.
 from __future__ import annotations
 
 from nnrt.ir.enums import EntityRole, EntityType, EventType
+from nnrt.nlp.factuality import assess_factuality
 from nnrt.nlp.interfaces import (
     EntityExtractor,
     EntityExtractResult,
@@ -409,6 +410,8 @@ class SpacyEventExtractor(EventExtractor):
             elif actor_mention:
                 confidence = 0.8
 
+            factuality = assess_factuality(token)
+
             results.append(EventExtractResult(
                 description=description,
                 type=event_type,
@@ -419,6 +422,8 @@ class SpacyEventExtractor(EventExtractor):
                 action_verb=action_verb,
                 target_mention=target_mention,
                 source_sentence=source_sentence,
+                factuality=factuality.value.value,
+                factuality_cue=factuality.cue,
             ))
 
         return results

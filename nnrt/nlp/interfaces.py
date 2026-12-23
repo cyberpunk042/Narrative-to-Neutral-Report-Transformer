@@ -58,6 +58,10 @@ class EventExtractResult:
     # V5: Source sentence for context-aware pronoun resolution
     source_sentence: str | None = None
 
+    # Whether the narrator asserts the event (see nnrt.nlp.factuality)
+    factuality: str = "asserted"
+    factuality_cue: str | None = None
+
 
 class SpanTagger(ABC):
     """
