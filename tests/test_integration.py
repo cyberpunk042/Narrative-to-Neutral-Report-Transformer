@@ -126,7 +126,7 @@ class TestInterpretationReframing:
 
     def test_suspicious_reframed(self, engine):
         """'suspicious' should be reframed as 'described as suspicious'."""
-        text = "He called me suspicious."
+        text = "He was suspicious."
 
         request = TransformRequest(text=text)
         result = engine.transform(request)

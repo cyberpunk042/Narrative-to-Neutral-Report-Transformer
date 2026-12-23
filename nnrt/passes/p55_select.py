@@ -146,6 +146,7 @@ def select(ctx: TransformContext, mode: SelectionMode = None) -> TransformContex
     # =========================================================================
 
     result = _select_statements(ctx, result, mode)
+    result = _select_denials(ctx, result)
 
     # =========================================================================
     # V7 / Stage 2: Identifier Selection
@@ -461,6 +462,29 @@ def _select_statements(
             total=len(ctx.atomic_statements),
         )
 
+    return result
+
+
+# An opinion about someone else ("they were not brutal", "he didn't care") is
+# listed in its own section. It is not a statement that an act did not happen.
+_OPINION_TYPES = (
+    "characterization", "inference", "interpretation", "intent_attribution",
+    "conspiracy_claim", "legal_claim",
+)
+
+
+def _select_denials(ctx: TransformContext, result: SelectionResult) -> SelectionResult:
+    """Select what the narrator says did not happen, in every mode."""
+    for stmt in ctx.atomic_statements:
+        # p27b withholds some claims entirely ("..., which proves they conspired")
+        if getattr(stmt, "is_aberrated", False):
+            continue
+        # Otherwise the narrator's own conduct is not filtered by type: "I did not
+        # assault him" counts, whatever the word "assault" is classified as.
+        if stmt.denial == "reporter":
+            result.reporter_denials.append(stmt.id)
+        elif stmt.denial == "other" and not stmt.epistemic_type.startswith(_OPINION_TYPES):
+            result.other_denials.append(stmt.id)
     return result
 
 

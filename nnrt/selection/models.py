@@ -141,6 +141,14 @@ class SelectionResult:
     admin_actions: list[str] = field(default_factory=list)
     """AtomicStatement IDs with epistemic_type='admin_action' — for ADMINISTRATIVE ACTIONS."""
 
+    # === Denials ===
+
+    reporter_denials: list[str] = field(default_factory=list)
+    """AtomicStatement IDs where the narrator denies their own conduct — for DENIALS."""
+
+    other_denials: list[str] = field(default_factory=list)
+    """AtomicStatement IDs where the narrator says others did not do something — for DENIALS."""
+
     # === V7 / Stage 2: Identifier Selections ===
 
     identifiers_by_type: dict[str, list[str]] = field(default_factory=dict)

@@ -105,14 +105,48 @@ A pronoun is replaced with a name only if exactly **one** person fits (`nnrt/nlp
 
 **The cost is real:** more quotes and events are now listed as unresolved. That is deliberate. A visible gap can be corrected by a reader; a wrong name cannot be noticed.
 
+### 5.3 Denials
+
+What the narrator says did **not** happen has its own section, directly after the observed events:
+
+```text
+DENIALS (as stated by Reporter)
+  ABOUT REPORTER:
+    • I did not hit Officer Smith.
+  ABOUT OTHERS:
+    • Officer Smith never told me why I was stopped.
+```
+
+- **Whole sentences only.** "I did not hit him until he hit me" is never shortened to "I did not hit him".
+- **Only the narrator's denials.** "He said he did not hit me" and "Officer Smith said I did not cooperate" are not listed.
+- **Not verified.** The section says so.
+- In the JSON, each atomic statement has a `denial` field: `reporter`, `other` or `null`.
+
+### 5.4 Removing words without breaking the sentence
+
+Many rules delete or reframe one loaded word. They could not see the sentence around it, so they broke it or, worse, changed a denial. `nnrt/nlp/modifiers.py` now checks the parse first:
+
+| Narrative | Before | Now |
+|---|---|---|
+| "I did not intentionally push him." | *I did not push him.* | Unchanged |
+| "I was not completely unconscious." | *I was not unconscious.* | Unchanged |
+| "They were not brutal." | *They were not.* | Unchanged |
+| "They were brutal." | *They were.* | *They were described as brutal.* |
+| "The aggressive officer shouted." | *The described as aggressive officer shouted.* | *The officer described as aggressive shouted.* |
+| "He acted viciously." | *He acted.* | *He acted in a manner described as vicious.* |
+| "The maniacs attacked me." | *The s made physical contact with me.* | *The individuals made physical contact with me.* |
+| 'He yelled "You are a psychotic maniac!"' | *He yelled "You are a!"* | Unchanged: it is a quote |
+
+- **Negation:** a word inside a denial is never removed.
+- **The narrator's own admissions** ("I was aggressive") are left alone, not turned into someone else's description.
+
 ## 6. Known gaps
 
-### 6.1 Meaning can still be lost
+### 6.1 Loaded words that are kept on purpose
 
-| Input | Output | Problem |
-|---|---|---|
-| "They were not brutal." | *They were not.* | The adjective is deleted and the sentence breaks |
-| "The officer was not aggressive." | *… was not described as aggressive.* | A denial becomes a statement about descriptions |
+NNRT now keeps a loaded word if removing it would break the sentence or change what it says (5.4). So some stay in the neutralized text: "He became violent", "He kept threatening me", "He treated me like an animal".
+
+Whether a word is safe to remove depends on the parse, so unusual grammar can still go wrong.
 
 ### 6.2 Accusations that pass through unchanged
 
@@ -120,7 +154,12 @@ A pronoun is replaced with a name only if exactly **one** person fits (`nnrt/nlp
 
 ### 6.3 Structure
 
-- Denials appear in the excerpts, the timeline and the full narrative. They have no section of their own, though a denial is often the most important thing a narrator says.
+- The denials section (5.3) leaves some denials out:
+  - opinions about others ("They were not brutal"), which have their own section
+  - sentences NNRT withholds as unattributable, for example "I was never charged with any crime, which proves…"
+  - refusals and inability ("I refused to answer", "I couldn't breathe"), and "He grabbed me without warning me"
+- A denied act can still appear as a line in the timeline, in the narrator's words.
+- `polarity` in the JSON can say `denied` for someone else's denial ("Officer Smith said I did not cooperate"). Use `denial` instead.
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
@@ -161,12 +200,10 @@ The other two rows still need a decision, so nothing was changed.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Identifiers are kept for now; revisit that before anyone uses NNRT on real narratives.
-2. **Give denials their own section** in the report.
-3. **Fix the deleted adjectives** (6.1). Rules that delete a word need to know whether the sentence still stands without it.
-4. **Settle the 11 failing stress cases**, then run that suite in CI.
-5. **Neutralize the accusations in 6.2**, with a test for each.
-6. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
-7. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
+2. **Settle the 11 failing stress cases**, then run that suite in CI.
+3. **Neutralize the accusations in 6.2**, with a test for each.
+4. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
+5. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
 
@@ -179,7 +216,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **705 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **782 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

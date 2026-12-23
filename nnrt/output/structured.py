@@ -72,6 +72,10 @@ class AtomicStatementOutput(BaseModel):
     source: str = Field(default="reporter", description="Who is speaking: reporter|witness|medical|investigator|document")
     epistemic_type: str = Field(default="unknown", description="Content type: direct_event|self_report|interpretation|legal_claim|quote|etc")
     polarity: str = Field(default="asserted", description="asserted|denied|uncertain|hypothetical")
+    denial: str | None = Field(
+        default=None,
+        description="reporter|other: whose conduct the narrator says did not happen (null = not a denial)",
+    )
     evidence_source: str = Field(default="self_report", description="What supports this: direct_observation|self_report|document|inference")
 
     derived_from: list[str] = Field(default_factory=list, description="IDs of source statements")
@@ -526,6 +530,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             source=source,
             epistemic_type=epistemic_type,
             polarity=polarity,
+            denial=getattr(atomic, 'denial', None),
             evidence_source=evidence_source,
             derived_from=atomic.derived_from,
             flags=atomic.flags if epistemic_type == 'unknown' else atomic.flags + [f"V4_{epistemic_type.upper()}"],

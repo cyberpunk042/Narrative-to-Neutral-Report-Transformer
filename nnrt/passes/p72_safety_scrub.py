@@ -21,6 +21,8 @@ import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.nlp.modifiers import fit_modifiers
+from nnrt.nlp.spacy_loader import get_nlp
 
 PASS_NAME = "p72_safety_scrub"
 log = get_pass_logger(PASS_NAME)
@@ -177,24 +179,52 @@ INVECTIVE_SCRUB_PATTERNS = [
     (r'\bcorrupt\s+cop\b', "officer"),
     (r'\bviolent\s+cops\b', "officers"),
     (r'\bviolent\s+cop\b', "officer"),
-    (r'\bpsychotic\s*,?\s*', ""),  # Remove with possible trailing comma/space
-    (r'\bmaniac\s*', ""),
-    (r'\bsadist(ic)?\s*', ""),
-    (r'\bmonster\s*', ""),
-    (r'\bfascist\s*', ""),
-    (r'\bbrutally\s*', ""),
-    (r'\bviciously\s*', ""),
-    (r'\bsavagely\s*', ""),
     # V5 STRESS TEST: Additional invective patterns
-    # V7.2 FIX: Added \b at end to prevent matching 'brutal' inside 'brutality'
-    (r'\bbrutal\b,?\s*', ""),  # "brutal, psychotic cops" or "brutal cops"
     (r'\bviolent\s+offender\b', "individual with history"),
     (r'\bcriminal\s+behavior\b', "alleged conduct"),
     (r'\bhorrifying\b', "concerning"),
-    (r'\bmenacingly\b', ""),
-    (r'\baggressively\b', "in a manner described as aggressive"),
-    (r'\btorture\b', "treatment"),
 ]
+
+# Loaded words whose removal depends on the sentence (see nnrt.nlp.modifiers)
+MODIFIER_REPLACEMENTS = {
+    "psychotic": "", "brutal": "", "sadistic": "",
+    "maniac": "", "maniacs": "", "monster": "", "monsters": "",
+    "sadist": "", "sadists": "", "fascist": "", "fascists": "",
+    "brutally": "", "viciously": "", "savagely": "", "menacingly": "",
+    "aggressively": "in a manner described as aggressive",
+    "torture": "treatment",
+}
+_MODIFIER_PATTERN = re.compile(rf"\b({'|'.join(MODIFIER_REPLACEMENTS)})\b", re.IGNORECASE)
+_LINE_PREFIX = re.compile(r"[\W_]*")
+
+
+def _scrub_modifiers(text: str) -> tuple[str, int]:
+    """Scrub loaded words line by line, without breaking sentences or quotes."""
+    count = 0
+    lines = text.split("\n")
+
+    for i, line in enumerate(lines):
+        if not _MODIFIER_PATTERN.search(line):
+            continue
+        # Parse the sentence without its bullet, but keep an opening quote mark
+        prefix = _LINE_PREFIX.match(line).group().rstrip("\"'“‘(")
+        body = line[len(prefix):]
+        matches = list(_MODIFIER_PATTERN.finditer(body))
+        fits = fit_modifiers(get_nlp()(body), [(m.start(), m.end(), True) for m in matches])
+
+        edits = []
+        for match, fit in zip(matches, fits, strict=True):
+            if fit.apply_rule:
+                edits.append((*match.span(), MODIFIER_REPLACEMENTS[match.group().lower()]))
+            else:
+                edits.extend((e.start, e.end, e.replacement) for e in fit.edits)
+
+        for start, end, replacement in sorted(edits, reverse=True):
+            body = body[:start] + replacement + body[end:]
+        lines[i] = prefix + body
+        count += len(edits)
+
+    return "\n".join(lines), count
 
 
 def safety_scrub(ctx: TransformContext) -> TransformContext:
@@ -276,6 +306,9 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
             scrubbed = new_text
             scrub_count += count
             log.info("invective_scrub", pattern=pattern[:30], count=count)
+
+    scrubbed, count = _scrub_modifiers(scrubbed)
+    scrub_count += count
 
     # Always clean up artifacts (article agreement, double spaces, etc.)
     # This must run even if no scrubs were applied, since policy may have
@@ -389,7 +422,7 @@ def _clean_artifacts(text: str) -> str:
     # Fix article agreement: "an person" → "a person", "a individual" → "an individual"
     # When a word is removed, we may have wrong article
     result = re.sub(r'\ban\s+(?!hour|hono|honest|heir)([bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ])', r'a \1', result)
-    result = re.sub(r'\ba\s+(?!uni(?:[tvqo]|form|son)|us[ei]|euro|one\b|once\b)([aeiouAEIOU])', r'an \1', result)
+    result = re.sub(r'(\ba|(?<!\w )\bA)\s+(?!uni(?:[tvqo]|form|son)|us[ei]|euro|one\b|once\b)([aeiouAEIOU])', r'\1n \2', result)
 
     # Remove leftover broken attributions (empty or whitespace only)
     result = re.sub(r'--\s+--', '', result)
