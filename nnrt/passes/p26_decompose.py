@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.ir.enums import StatementType
-from nnrt.nlp.factuality import assess_factuality
+from nnrt.nlp.factuality import assess_denial, assess_factuality
 from nnrt.nlp.spacy_loader import get_nlp
 
 PASS_NAME = "p26_decompose"
@@ -70,6 +70,10 @@ class AtomicStatement:
     # Polarity: Is this asserted, denied, or uncertain?
     # Values: asserted, denied, uncertain, hypothetical
     polarity: str = "asserted"
+
+    # Denial: the narrator says this did not happen. Whose conduct is it about?
+    # Values: "reporter", "other", None (not a denial by the narrator)
+    denial: str | None = None
 
     # Evidence Source: What type of evidence supports this?
     # Values: direct_observation, self_report, third_party, document, inference
@@ -217,6 +221,7 @@ def decompose(ctx: TransformContext) -> TransformContext:
                     connector=clause.get("connector"),
                     flags=clause.get("flags", []),
                     polarity=clause["polarity"],
+                    denial=clause["denial"],
                     is_complete_sentence=clause.get("is_complete", True),
                 )
                 all_statements.append(stmt)
@@ -298,7 +303,9 @@ def _extract_clauses(doc, segment) -> list[dict]:
     for clause in clauses:
         # Judged on the full parse: once "that I hit him" is split from
         # "he said", the clause no longer shows that it is only reported.
-        clause["polarity"] = assess_factuality(clause.pop("head")).value.value
+        head = clause.pop("head")
+        clause["polarity"] = assess_factuality(head).value.value
+        clause["denial"] = assess_denial(head)
     return clauses
 
 

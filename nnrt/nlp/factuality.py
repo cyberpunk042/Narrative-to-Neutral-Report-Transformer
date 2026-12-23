@@ -88,12 +88,25 @@ _REPORTING_NOUNS = {
 }
 
 
+# "I told him I did not do it", "I swear I did not": the narrator's own words.
+_NARRATOR_COMMITS = {
+    "say", "tell", "state", "explain", "insist", "repeat", "maintain", "swear",
+    "promise", "know", "yell", "shout", "scream", "reply", "answer",
+}
+_CERTAIN = {"sure", "certain", "positive"}
+_FIRST_PERSON = {"i", "we"}
+
+
 def assess_factuality(verb: Token) -> FactualityResult:
     """Classify how the narrator commits to the event expressed by ``verb``."""
     if is_quoted(verb):
         return FactualityResult(Factuality.QUOTED)
 
     local = _assess_own_clause(verb)
+    if local.value is Factuality.DENIED:
+        # "Smith said I did not cooperate" is Smith's claim, not a denial.
+        outer = _assess_embedding(verb)
+        return local if outer.is_asserted or _narrator_commits(verb) else outer
     if not local.is_asserted:
         return local
 
@@ -102,6 +115,56 @@ def assess_factuality(verb: Token) -> FactualityResult:
         return FactualityResult(Factuality.QUESTION, "?")
 
     return _assess_embedding(verb)
+
+
+def assess_denial(verb: Token) -> str | None:
+    """
+    Does the narrator say that this did not happen, and whose conduct is it about?
+
+    Returns "reporter" ("I did not hit him", "I deny hitting him"), "other"
+    ("he never told me why"), or None when the narrator denies nothing here.
+    A denial made by someone else ("he said he did not hit me") is None.
+    """
+    if verb.sent.text.rstrip(" \"'”’").endswith("?"):
+        return None
+    if verb.lemma_.lower() == "deny":
+        return "reporter" if assess_factuality(verb).is_asserted and _is_narrator(verb) else None
+    if assess_factuality(verb).value is not Factuality.DENIED:
+        return None
+    return "reporter" if _is_narrator(verb) else "other"
+
+
+def _is_narrator(verb: Token) -> bool:
+    """True if the verb's subject, own or shared by coordination, is I/we."""
+    current = verb
+    while True:
+        subjects = [c for c in current.children if c.dep_ in {"nsubj", "nsubjpass"}]
+        if subjects:
+            return subjects[0].lower_ in _FIRST_PERSON
+        if current.dep_ != "conj":
+            return False
+        current = current.head
+
+
+def _narrator_commits(verb: Token) -> bool:
+    """True if the clause is embedded only in the narrator's own assertion."""
+    clause = verb
+    while clause.dep_ == "conj":
+        clause = clause.head
+    if clause.dep_ != "ccomp":
+        return False
+    governor = clause.head
+    if governor.lemma_.lower() in _CERTAIN:
+        governor = governor.head  # "I am sure": the subject hangs on "am"
+    elif governor.lemma_.lower() not in _NARRATOR_COMMITS:
+        return False
+    if not _is_narrator(governor):
+        return False
+    if any(c.dep_ == "nsubjpass" for c in governor.children):
+        return False
+    if not _assess_own_clause(governor).is_asserted:
+        return False
+    return _assess_embedding(governor).is_asserted
 
 
 def _assess_own_clause(verb: Token) -> FactualityResult:

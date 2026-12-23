@@ -162,6 +162,11 @@ def format_structured_output_v2(
     _render_observed_events(lines, sel, event_lookup, events, segments, atomic_statements, entities, identifiers)
 
     # =========================================================================
+    # SECTION 3.5: DENIALS
+    # =========================================================================
+    denied_segments = _render_denials(lines, sel, statement_lookup, segments)
+
+    # =========================================================================
     # SECTION 4: FOLLOW-UP ACTIONS
     # =========================================================================
     _render_follow_up_events(lines, sel, event_lookup)
@@ -174,7 +179,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 6: NARRATIVE EXCERPTS
     # =========================================================================
-    _render_narrative_excerpts(lines, sel, event_lookup)
+    _render_narrative_excerpts(lines, sel, event_lookup, denied_segments)
 
     # =========================================================================
     # SECTION 7: SOURCE-DERIVED INFORMATION
@@ -229,7 +234,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 20.5: EVENTS (ACTOR UNRESOLVED) - Transparency about filtering
     # =========================================================================
-    _render_actor_unresolved_events(lines, events)
+    _render_actor_unresolved_events(lines, events, denied_segments)
 
     # =========================================================================
     # SECTION 21: RECONSTRUCTED TIMELINE
@@ -512,6 +517,56 @@ def _render_observed_events(
 
     lines.append("")
 
+def _render_denials(
+    lines: list[str],
+    sel: "SelectionResult",
+    statement_lookup: dict,
+    segments: list[Any] | None,
+) -> set[str]:
+    """Render DENIALS and return the IDs of the segments it shows.
+
+    Each denial is shown as the narrator's whole sentence. A shortened clause
+    can change it: "I did not hit him until he hit me" is not "I did not hit him".
+    """
+    segment_text = {s.id: s.text for s in segments or []}
+    groups = [
+        ("ABOUT REPORTER", sel.reporter_denials),
+        ("ABOUT OTHERS", sel.other_denials),
+    ]
+    shown: set[str] = set()
+    body: list[str] = []
+
+    for title, statement_ids in groups:
+        sentences = []
+        for statement_id in statement_ids:
+            stmt = statement_lookup.get(statement_id)
+            if not stmt or stmt.segment_id in shown:
+                continue
+            shown.add(stmt.segment_id)
+            sentences.append(" ".join(segment_text.get(stmt.segment_id, stmt.text).split()))
+        if sentences:
+            body.append(f"  {title}:")
+            body.extend(f"    • {sentence}" for sentence in sentences)
+            body.append("")
+
+    if body:
+        lines.append("DENIALS (as stated by Reporter)")
+        lines.append("─" * 70)
+        lines.append("ℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.")
+        lines.append("")
+        lines.extend(body)
+
+    return shown
+
+
+def _is_shown_denial(event: Any, denied_segments: set[str]) -> bool:
+    """True if DENIALS already shows this event, so it is not an unresolved one."""
+    return (
+        getattr(event, 'factuality', 'asserted') == 'denied'
+        and any(span in denied_segments for span in event.source_spans)
+    )
+
+
 def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_lookup: dict) -> None:
     """Render FOLLOW-UP ACTIONS section.
 
@@ -582,9 +637,19 @@ def _render_source_derived(lines: list[str], sel: "SelectionResult", event_looku
     lines.append("")
 
 
-def _render_narrative_excerpts(lines: list[str], sel: "SelectionResult", event_lookup: dict) -> None:
+def _render_narrative_excerpts(
+    lines: list[str],
+    sel: "SelectionResult",
+    event_lookup: dict,
+    denied_segments: set[str],
+) -> None:
     """Render NARRATIVE EXCERPTS section."""
-    if not sel.narrative_excerpts:
+    excerpts = [
+        (event_lookup[event_id], reason)
+        for event_id, reason in sel.narrative_excerpts
+        if event_id in event_lookup and not _is_shown_denial(event_lookup[event_id], denied_segments)
+    ]
+    if not excerpts:
         return
 
     lines.append("NARRATIVE EXCERPTS (UNNORMALIZED)")
@@ -594,10 +659,8 @@ def _render_narrative_excerpts(lines: list[str], sel: "SelectionResult", event_l
 
     # Group by reason
     by_reason = defaultdict(list)
-    for event_id, reason in sel.narrative_excerpts:
-        event = event_lookup.get(event_id)
-        if event:
-            by_reason[reason].append(event.description)
+    for event, reason in excerpts:
+        by_reason[reason].append(event.description)
 
     REASON_LABELS = {
         'pronoun_actor_unresolved': 'Pronoun without named actor',
@@ -765,7 +828,11 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
         lines.append("")
 
 
-def _render_actor_unresolved_events(lines: list[str], events: list[Any]) -> None:
+def _render_actor_unresolved_events(
+    lines: list[str],
+    events: list[Any],
+    denied_segments: set[str],
+) -> None:
     """Render EVENTS (ACTOR UNRESOLVED) section.
 
     V7: Shows events that were filtered from STRICT section with reasons.
@@ -773,6 +840,8 @@ def _render_actor_unresolved_events(lines: list[str], events: list[Any]) -> None
     """
     if not events:
         return
+
+    events = [e for e in events if not _is_shown_denial(e, denied_segments)]
 
     # Find events that failed camera-friendly validation
     failed_events = []
