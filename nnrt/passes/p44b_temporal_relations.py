@@ -91,17 +91,35 @@ def _find_expression_between(
     return None
 
 
-def _get_event_position(event: Event, text: str) -> int:
-    """Estimate the character position of an event in the text."""
-    # Try to find a keyword from the event description
-    if event.description:
-        keywords = event.description.lower().split()
-        for word in keywords:
-            if len(word) > 3:  # Skip short words
-                pos = text.lower().find(word)
-                if pos >= 0:
-                    return pos
-    return -1
+def event_span(event: Event, ctx: TransformContext) -> tuple[int, int] | None:
+    """Where the event's own words stand in the text, or None if they are not found."""
+    text = ctx.normalized_text or " ".join(s.text for s in ctx.segments)
+    description = event.description or ""
+    if not description:
+        return None
+
+    for segment in ctx.segments:
+        if segment.id in event.source_spans:
+            offset = segment.text.find(description)
+            if offset >= 0:
+                start = segment.start_char + offset
+                return start, start + len(description)
+
+    # Events without a segment: the words themselves, else the first telling word
+    start = text.lower().find(description.lower())
+    if start >= 0:
+        return start, start + len(description)
+    for word in description.lower().split():
+        if len(word) > 3:
+            start = text.lower().find(word)
+            if start >= 0:
+                return start, start + len(word)
+    return None
+
+
+def _get_event_position(event: Event, ctx: TransformContext) -> int:
+    span = event_span(event, ctx)
+    return span[0] if span else -1
 
 
 def _check_pattern_between(
@@ -150,8 +168,8 @@ def extract_temporal_relations(ctx: TransformContext) -> TransformContext:
         event_b = events[i + 1]
 
         # Get approximate positions
-        pos_a = _get_event_position(event_a, text)
-        pos_b = _get_event_position(event_b, text)
+        pos_a = _get_event_position(event_a, ctx)
+        pos_b = _get_event_position(event_b, ctx)
 
         # Default: narrative order implies BEFORE
         relation = AllenRelation.BEFORE
@@ -227,7 +245,7 @@ def extract_temporal_relations(ctx: TransformContext) -> TransformContext:
             # Find events near this marker and potentially create DURING relations
             nearby_events = []
             for event in events:
-                pos = _get_event_position(event, text)
+                pos = _get_event_position(event, ctx)
                 # Event should be within 200 chars of the marker
                 if pos >= 0 and abs(pos - expr.start_char) < 200:
                     nearby_events.append((event, pos))

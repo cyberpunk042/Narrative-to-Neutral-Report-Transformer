@@ -192,6 +192,29 @@ An accusation joins an act to a judgment. NNRT keeps the act and marks the judgm
 
 "I was falsely arrested" was listed as the observed event *Reporter arrested.*, and "Officer Smith was hit by Marcus Johnson" as *Officer Smith hit.* The person something is done to is no longer taken for the person who did it: *Reporter was arrested.* · *Marcus Johnson hit Smith.*
 
+### 5.9 Whole stories with known facts
+
+[`data/narratives/narratives.yaml`](../data/narratives/narratives.yaml) holds 16 invented stories: a workplace dispute, a traffic stop, neighbours, a hospital, a non-native speaker, a landlord, a school, online harassment, a car accident, a protest and others. For each one the file lists the facts: who did what, what the narrator denies, who is who, and which dates are named. `tests/test_narratives.py` compares the report with that list.
+
+The facts are written from the story, not copied from NNRT's output. Twelve stories came first. Four more were written after the fixes for those twelve, to test the fixes on unseen text, and they found further faults.
+
+| Part of the report | Before | Now |
+|---|---|---|
+| Who did it | "A white van driven by Oscar Lund came out…" → *Oscar Lund came out of a side street.* | *A white van came out of a side street.* |
+| What was done | "I stopped paying rent in March" → *Reporter stopped.* | *Reporter stopped paying rent in March.* |
+| Misread grammar | "I am cleaning lady in hotel" → *Reporter cleaned lady.* | Not an event |
+| Parties | Everyone without a title was "(Witness)", also the accused supervisor | *Karen Doyle (Reporter's supervisor)*, or only the name if the story does not say |
+| Officers | "(Subject Officer)", also for one who helped | "(Officer)" |
+| Dates | "I have worked there for six years" → *Date: six years* | Durations are not dates; every date named is listed |
+| Context line | *An encounter occurred […] Reporter reports feeling frightened* for "I was shocked" | Removed. It joined the first date, the first time and every officer into one event |
+| Timeline days | One "three months later" was counted again for later events: day 91, 181, 271 | Counted once. A time belongs only to the sentence that states it |
+| Timeline order | "released at 2 AM" listed before the arrest | The order in which the Reporter tells it |
+| Descriptions | An insult *quoted from* the harasser was listed as the Reporter's own description | Left out |
+| Narrative | "I am not saying he meant to hurt her" → *…he appeared to mean to hurt her* | Unchanged |
+| Narrative | "I braked but I could not stop" → *I braked. But I could not stop* | One sentence |
+
+The truth list had mistakes too. It left out true events such as "Reporter drove a blue Honda"; those were added after checking them against the story.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -212,6 +235,9 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
   - opinions about others ("They were not brutal"), which have their own section
   - sentences NNRT withholds as unattributable, for example "I was never charged with any crime, which proves…"
   - refusals and inability ("I refused to answer", "I couldn't breathe"), and "He grabbed me without warning me"
+- **True events are often missing from OBSERVED EVENTS.** The section leaves out what it cannot attribute with confidence ("He grabbed the steering wheel", "a passenger spat on me"). The excerpts and the narrative still have them.
+- An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
+- A day heading in the timeline applies until the narrator names another day. A remark such as "I never hit Robert" can therefore stand under a later day.
 - A denied act can still appear as a line in the timeline, in the narrator's words.
 - `polarity` in the JSON can say `denied` for someone else's denial ("Officer Smith said I did not cooperate"). Use `denial` instead.
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
@@ -241,7 +267,7 @@ The suite now checks only the observed events and the neutralized narrative.
 ### 6.6 Not tested
 
 - `--llm` with a real model.
-- Real narratives. Everything here ran on synthetic text.
+- Real narratives. Everything here ran on synthetic text, written by the same author as the fixes. The 16 stories (5.9) make regressions visible; they do not show how NNRT does on what real people write.
 - Languages other than English.
 
 ## 7. Where the documents and the code disagree
@@ -275,7 +301,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **890 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **1052 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

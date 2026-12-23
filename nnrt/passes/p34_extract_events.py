@@ -110,7 +110,8 @@ def extract_events(ctx: TransformContext) -> TransformContext:
 # Titles and roles describe many people; "officer" alone must not pick one of them.
 _SHARED_WORDS = {
     "officer", "officers", "sergeant", "detective", "deputy", "captain", "lieutenant",
-    "police", "cop", "cops", "doctor", "mrs", "miss", "the", "individual", "unidentified",
+    "police", "cop", "cops", "doctor", "nurse", "constable", "principal", "judge", "attorney",
+    "mrs", "miss", "the", "individual", "unidentified",
 }
 
 
@@ -172,8 +173,9 @@ def _result_to_event(
 
         # Fall back to the name inside the mention, ignoring any apposition
         # ("Officer Lee, badge number 12"). A surname decides: "Detective Priya
-        # Kaplan" is not "Priya Mitchell". Several names are not one entity.
-        head = re.split(r"\s*,", mention)[0]
+        # Kaplan" is not "Priya Mitchell". Several names are not one entity, and
+        # "the car of Oscar Lund" is not Oscar Lund.
+        head = re.split(r"\s*,|\s(?:of|by|with|from|in|on|at|to|near|behind)\s", mention)[0]
         if re.search(r"\band\b", head):
             return None
         names = [
@@ -231,6 +233,7 @@ def _result_to_event(
     target_id = None
     target_label = None  # V6: Don't default to raw mention for pronouns
     target_object = None  # For non-entity targets like "the door"
+    complement = result.complement
 
     if result.target_mention:
         mention_lower = result.target_mention.lower().strip()
@@ -241,7 +244,9 @@ def _result_to_event(
             if resolved:
                 target_id = resolved.id
                 target_label = resolved.label
-            # If not resolved, target_label stays None (pronoun dropped)
+            else:
+                # "I blocked him" must not shrink to "Reporter blocked"
+                complement = result.target_mention
         else:
             # Not a pronoun - try entity lookup
             target_ent = find_entity(result.target_mention)
@@ -286,6 +291,7 @@ def _result_to_event(
         action_verb=result.action_verb,
         target_label=target_label,  # None if unresolved pronoun
         target_object=target_object,  # Non-entity target (e.g., "the door")
+        complement=complement,
         is_uncertain=result.factuality == "uncertain",
         factuality=result.factuality,
         factuality_cue=result.factuality_cue,

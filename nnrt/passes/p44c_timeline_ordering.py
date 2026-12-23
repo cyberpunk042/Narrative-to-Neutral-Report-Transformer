@@ -17,10 +17,11 @@ Design decisions:
 - Events are the primary timeline items
 - Atomic statements can also be included if linked to events
 - Multi-day support through day_offset field
-- Normalized times for within-day ordering
+- Within a day, the order in which the Reporter tells it
 """
 
 import re
+from datetime import date, timedelta
 
 import structlog
 
@@ -34,6 +35,7 @@ from nnrt.ir.schema_v0_1 import (
     TemporalExpression,
     TimelineEntry,
 )
+from nnrt.passes.p44b_temporal_relations import event_span
 
 log = structlog.get_logger("nnrt.p44c_timeline_ordering")
 
@@ -46,10 +48,7 @@ PASS_NAME = "p44c_timeline_ordering"
 
 # Patterns that indicate transition to the next day
 NEXT_DAY_PATTERNS = [
-    re.compile(r'\bthe\s+next\s+day\b', re.I),
-    re.compile(r'\bthe\s+following\s+day\b', re.I),
-    re.compile(r'\bthe\s+following\s+morning\b', re.I),
-    re.compile(r'\bnext\s+morning\b', re.I),
+    re.compile(r'\b(?:next|following)\s+(?:day|morning|afternoon|evening|night)\b', re.I),
 ]
 
 # Patterns with explicit day offset
@@ -65,40 +64,52 @@ DAY_OFFSET_PATTERNS = [
 ]
 
 
-def _estimate_event_position(event: Event, text: str) -> int:
-    """Estimate character position of an event in the text."""
-    if event.description:
-        keywords = event.description.lower().split()
-        for word in keywords:
-            if len(word) > 3:
-                pos = text.lower().find(word)
-                if pos >= 0:
-                    return pos
-    return -1
+# "for six years", "within ten minutes": how long, not when
+_DURATION = re.compile(r"\b(?:years?|months?|weeks?|days?|hours?|minutes?|seconds?)\s*$", re.I)
+_SENTENCE_END = re.compile(r"(?<!\b[ap]\.m)[.!?][\"')]*\s+(?=[\"'(]?[A-Z])|\n\s*\n")
 
 
-def _find_nearest_expression(
-    position: int,
-    expressions: list[TemporalExpression],
-    max_distance: int = 100,
-) -> TemporalExpression | None:
-    """Find the temporal expression nearest to a position."""
-    best = None
-    best_dist = max_distance + 1
+def _says_when(expr: TemporalExpression) -> bool:
+    if expr.anchor_type == "duration":
+        return False
+    has_anchor = expr.normalized_value or expr.anchor_type
+    return bool(has_anchor) or not _DURATION.search(expr.original_text)
+
+
+def _assign_expressions(
+    events: list[Event], expressions: list[TemporalExpression], ctx: TransformContext, text: str
+) -> dict[str, list[TemporalExpression]]:
+    """
+    Give each time expression to the one event it dates.
+
+    That is the event whose words contain it, else the nearest one in the same
+    sentence. An expression never dates another sentence: in "I left. Two days
+    later I was suspended", two days later is not when the Reporter left.
+    """
+    spans = {e.id: span for e in events if (span := event_span(e, ctx))}
+    assigned: dict[str, list[TemporalExpression]] = {}
 
     for expr in expressions:
-        # Prefer expressions BEFORE the event (they likely describe it)
-        dist = position - expr.end_char
-        if 0 <= dist < best_dist:
-            best = expr
-            best_dist = dist
-        # Also consider expressions after, but with higher distance threshold
-        elif expr.start_char - position < best_dist // 2:
-            if abs(expr.start_char - position) < best_dist:
-                best = expr
-                best_dist = abs(expr.start_char - position)
+        if not _says_when(expr):
+            continue
+        best: tuple[tuple[int, int], str] | None = None
+        for event_id, (start, end) in spans.items():
+            if start <= expr.start_char and expr.end_char <= end:
+                rank = (0, end - start)
+            elif expr.end_char <= start and not _SENTENCE_END.search(text[expr.end_char:start + 1]):
+                rank = (1, start - expr.end_char)
+            elif end <= expr.start_char and not _SENTENCE_END.search(
+                text[end:expr.start_char + 1]
+            ):
+                rank = (2, expr.start_char - end)
+            else:
+                continue
+            if best is None or rank < best[0]:
+                best = (rank, event_id)
+        if best:
+            assigned.setdefault(best[1], []).append(expr)
 
-    return best
+    return assigned
 
 
 def _compute_day_offset(expr: TemporalExpression, current_day: int, text: str) -> int:
@@ -109,7 +120,7 @@ def _compute_day_offset(expr: TemporalExpression, current_day: int, text: str) -
     lower_text = expr.original_text.lower()
 
     # Check for next day
-    if 'next day' in lower_text or 'following day' in lower_text or 'following morning' in lower_text:
+    if any(pattern.search(lower_text) for pattern in NEXT_DAY_PATTERNS):
         return current_day + 1
 
     # Check for explicit day offsets
@@ -180,22 +191,10 @@ def build_timeline_ordering(ctx: TransformContext) -> TransformContext:
     # Phase 1: Create timeline entries for each event
     # =========================================================================
 
-    # Track which expressions have been assigned to events
-    # TIME expressions should only be used once
-    used_time_expression_ids: set = set()
+    assigned = _assign_expressions(events, expressions, ctx, text)
+    first_date: date | None = None  # The date of day 0
 
     for event in events:
-        position = _estimate_event_position(event, text)
-
-        # Find nearest temporal expression
-        expr = _find_nearest_expression(position, expressions)
-
-        # Check if this TIME expression was already used
-        if expr and expr.type == TemporalExpressionType.TIME and expr.id in used_time_expression_ids:
-            # Skip - this TIME was already assigned to a previous event
-            expr = None
-
-        # Determine time source and values
         normalized_time = None
         normalized_date = None
         absolute_time = None
@@ -205,32 +204,35 @@ def build_timeline_ordering(ctx: TransformContext) -> TransformContext:
         confidence = 0.5
         temporal_expression_id = None
 
-        if expr:
-            temporal_expression_id = expr.id
+        for expr in assigned.get(event.id, []):
+            temporal_expression_id = temporal_expression_id or expr.id
 
             if expr.type == TemporalExpressionType.TIME and expr.normalized_value:
                 normalized_time = expr.normalized_value
                 absolute_time = expr.original_text
                 time_source = TimeSource.EXPLICIT
                 confidence = 0.9
-                # Mark as used so subsequent events don't inherit this time
-                used_time_expression_ids.add(expr.id)
 
             elif expr.type == TemporalExpressionType.DATE and expr.normalized_value:
                 normalized_date = expr.normalized_value
                 date_str = expr.original_text
                 time_source = TimeSource.EXPLICIT
-                confidence = 0.85
+                confidence = max(confidence, 0.85)
+                try:
+                    day = date.fromisoformat(normalized_date)
+                except ValueError:  # "13/45/2025"
+                    continue
+                if first_date is None:
+                    first_date = day - timedelta(days=current_day_offset)
+                elif day >= first_date:
+                    current_day_offset = (day - first_date).days
 
             elif expr.type in (TemporalExpressionType.RELATIVE, TemporalExpressionType.DURATION):
-                relative_time = expr.original_text
-                time_source = TimeSource.RELATIVE
-                confidence = 0.7
-
-                # Check for day boundary transition
-                new_day = _compute_day_offset(expr, current_day_offset, text)
-                if new_day != current_day_offset:
-                    current_day_offset = new_day
+                relative_time = relative_time or expr.original_text
+                if time_source is TimeSource.INFERRED:
+                    time_source = TimeSource.RELATIVE
+                    confidence = 0.7
+                current_day_offset = _compute_day_offset(expr, current_day_offset, text)
 
         # Create the entry
         entry = TimelineEntry(
@@ -255,14 +257,10 @@ def build_timeline_ordering(ctx: TransformContext) -> TransformContext:
     # Phase 2: Compute final sequence order
     # =========================================================================
 
-    # Sort by: (day_offset, normalized_time_minutes, narrative_order)
+    # By day, then as told. Clock times are shown but do not reorder: most events
+    # have none, and sorting the few that do put "released at 2 AM" before the arrest.
     def sort_key(entry: TimelineEntry) -> tuple:
-        time_minutes = _normalize_time_for_sort(entry.normalized_time)
-        return (
-            entry.day_offset,
-            time_minutes,
-            entry.sequence_order,  # Tiebreaker: narrative order
-        )
+        return (entry.day_offset, entry.sequence_order)
 
     # Sort and reassign sequence numbers
     timeline_entries.sort(key=sort_key)

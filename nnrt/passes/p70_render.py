@@ -158,7 +158,7 @@ def _render_template(ctx: TransformContext) -> TransformContext:
     rendered_segments: list[str] = []
     total_transforms = 0
 
-    for segment in ctx.segments:
+    for index, segment in enumerate(ctx.segments):
         # Apply policy rules WITH segment context
         # The policy engine will:
         # 1. Find matching rules
@@ -171,7 +171,7 @@ def _render_template(ctx: TransformContext) -> TransformContext:
         total_transforms += len(decisions)
 
         # Store per-segment neutral text for traceability
-        cleaned_rendered = _clean_text(rendered)
+        cleaned_rendered = _clean_text(rendered, continues=_continues(ctx, index))
         if cleaned_rendered != segment.text:
             segment.neutral_text = cleaned_rendered
 
@@ -225,7 +225,25 @@ def _render_template(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _clean_text(text: str) -> str:
+def _continues(ctx: TransformContext, index: int) -> bool:
+    """
+    True if the narrator's sentence goes on in the next segment.
+
+    The parser sometimes splits one sentence in two. A period there would make
+    "I braked but I could not stop" into "I braked. But I could not stop".
+    """
+    if index + 1 >= len(ctx.segments):
+        return False
+    segment, following = ctx.segments[index], ctx.segments[index + 1]
+    if segment.text.rstrip().rstrip("\"'”’").endswith((".", "!", "?")):
+        return False
+    source = ctx.normalized_text or ctx.raw_text
+    if "\n" in source[segment.end_char:following.start_char]:
+        return False
+    return following.text.lstrip()[:1].islower()
+
+
+def _clean_text(text: str, *, continues: bool = False) -> str:
     """
     Clean up artifacts from transformations.
 
@@ -263,7 +281,7 @@ def _clean_text(text: str) -> str:
     result = unmask_verbatim(result, quotes).strip()
 
     # Ensure proper sentence ending (which may sit inside a closing quote)
-    if result and not result.rstrip("\"'”’").endswith((".", "!", "?")):
+    if result and not continues and not result.rstrip("\"'”’").endswith((".", "!", "?")):
         result += "."
 
     return result

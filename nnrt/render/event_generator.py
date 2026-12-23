@@ -631,6 +631,14 @@ def is_verb_meaningful(verb: str, target: str | None, actor: str) -> tuple[bool,
         if "reporter's complaint" in target_lower:
             return False, "Target contains self-referential content"
 
+    # Nobody can observe these, whoever has them
+    MENTAL_STATES = {
+        'think', 'feel', 'know', 'believe', 'want', 'like', 'love', 'hate', 'fear', 'wish',
+        'hope', 'understand', 'expect', 'doubt', 'enjoy', 'suffer',
+    }
+    if verb_lower in MENTAL_STATES:
+        return False, f"Mental state: '{verb}'"
+
     # Special case: Reporter's generic actions are less useful in STRICT section
     REPORTER_GENERIC_VERBS = {
         # Base forms - Internal/mental actions not camera-friendly
@@ -673,7 +681,7 @@ def is_verb_meaningful(verb: str, target: str | None, actor: str) -> tuple[bool,
 
     # V7.4: Verbs that MUST have a target to be meaningful
     VERBS_MUST_HAVE_TARGET = {
-        'put', 'threaten', 'threatened',
+        'put', 'threaten', 'threatened', 'call', 'get', 'move', 'stop', 'take', 'give', 'bring',
     }
     if verb_lower in VERBS_MUST_HAVE_TARGET and not target:
         return False, f"Verb '{verb}' requires explicit target"
@@ -853,7 +861,9 @@ def generate_strict_events(
         if phrasal_verb:
             verb_past = phrasal_verb
             # Use phrasal target if no explicit target
-            if not ev.target_object and phrasal_target:
+            if not phrasal_target:
+                target = None  # "stepped back", "pulled him aside": complete as it is
+            elif not ev.target_object:
                 target = phrasal_target
             else:
                 target = ev.target_object or ev.target_label
@@ -865,6 +875,11 @@ def generate_strict_events(
             verb_lower = verb.lower().strip() if verb else ''
             if not target and verb_lower not in STANDALONE_VERBS:
                 target = clean_description_for_target(ev.description)
+            if not target:
+                target = getattr(ev, 'complement', None)
+                first = verb.split()[-1].lower()
+                if target and ' ' in verb and target.lower().split()[0] == first:
+                    target = target[len(first):].strip() or None  # "move in" + "in ..."
 
         # 5. Replace pronouns in target
         if target:
@@ -944,7 +959,7 @@ def get_strict_event_sentences(
     segments: list,
     atomic_statements: list,
     entities: list = None,
-    max_events: int = 25,
+    max_events: int = 200,
 ) -> list[str]:
     """
     Convenience function to get just the sentence strings for STRICT section.
@@ -1054,10 +1069,19 @@ def get_strict_event_sentences(
             seen_keys.add(key)
             combined.append(s)
 
-    # Add V9 events that aren't duplicates
+    def words_of(sentence: str) -> str:
+        s = re.sub(r"\b(officer|sergeant|detective|deputy|nurse|mrs\.?|mr\.?|dr\.?|ms\.?) ", '',
+                   sentence.lower().rstrip('.') + ' ')
+        if s.startswith('reporter '):
+            s = re.sub(r"\b(?:their|the) ", "reporter's ", s)
+        return s
+
+    # Add V9 events that aren't duplicates, or a shorter version of one
+    # ("Hanson pushed Reporter" beside "Officer Hanson pushed Reporter to the ground")
     for s in v9_sentences:
         key = normalize_for_dedup(s)
-        if key not in seen_keys:
+        shorter = any(words_of(c).startswith(words_of(s)) for c in combined)
+        if key not in seen_keys and not shorter:
             seen_keys.add(key)
             combined.append(s)
 

@@ -7,6 +7,8 @@ NLP interfaces for pluggable backend support.
 
 from __future__ import annotations
 
+import re
+
 from nnrt.ir.enums import EntityRole, EntityType, EventType
 from nnrt.nlp.factuality import assess_factuality
 from nnrt.nlp.interfaces import (
@@ -16,6 +18,14 @@ from nnrt.nlp.interfaces import (
     EventExtractResult,
     SpanTagResult,
 )
+from nnrt.nlp.phrases import (
+    direct_object,
+    is_job_title_misparse,
+    noun_phrase,
+    verb_complement,
+)
+from nnrt.nlp.quotes import find_quotes, straighten_quotes
+from nnrt.nlp.relations import find_relations
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.nlp.voice import passive_agent, passive_auxiliaries
 
@@ -96,6 +106,13 @@ VERB_TYPE_MAP = {
 # Entity Extractor
 # =============================================================================
 
+
+_TITLED_NAME = re.compile(
+    r"\b(?:Officer|Deputy|Sergeant|Detective|Lieutenant|Captain|Constable|Trooper)\s+"
+    r"([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)\b"
+)
+
+
 class SpacyEntityExtractor(EntityExtractor):
     """
     spaCy-based entity extraction.
@@ -144,9 +161,9 @@ class SpacyEntityExtractor(EntityExtractor):
 
             # Check for role indicators in preceding context
             if "dr." in context or "doctor" in context or "nurse" in context:
-                role = EntityRole.WITNESS  # Will be upgraded to MEDICAL_PROVIDER in pass
+                role = EntityRole.UNKNOWN  # p32 sets MEDICAL_PROVIDER from the title
             elif "attorney" in context or "lawyer" in context:
-                role = EntityRole.WITNESS  # Will be upgraded to LEGAL_COUNSEL in pass
+                role = EntityRole.UNKNOWN  # p32 sets LEGAL_COUNSEL from the title
             elif "sergeant" in ent_lower or "sgt" in ent_lower:
                 role = EntityRole.AUTHORITY
             elif "officer" in ent_lower or "deputy" in ent_lower:
@@ -227,8 +244,6 @@ class SpacyEntityExtractor(EntityExtractor):
         # THIRD: V4 Pattern-based extraction for compound names spaCy misses
         # =======================================================================
         # Handle patterns like "Officers Jenkins and Rodriguez"
-        import re
-
         # Pattern: "Officer(s) Name and Name"
         compound_pattern = r'\b(?:Officer|Officers|Deputy|Deputies|Detective|Detectives)\s+([A-Z][a-z]+)\s+and\s+([A-Z][a-z]+)\b'
         for match in re.finditer(compound_pattern, text):
@@ -258,6 +273,27 @@ class SpacyEntityExtractor(EntityExtractor):
                     mentions=[(match.start(2), match.end(2), name2)],
                     is_new=True,
                 ))
+
+        # "Officer Trent", "my friend Jamal Price": the words before the name say
+        # that it is a person, also where the model does not recognize the name
+        named = [
+            (m.start(1), m.end(1), m.group(), EntityRole.AUTHORITY)
+            for m in _TITLED_NAME.finditer(text)
+        ] + [(r.start, r.end, r.name, EntityRole.UNKNOWN) for r in find_relations(text)]
+        for start, end, label, role in named:
+            known = {r.label.lower() for r in results if r.label}
+            if label.lower() in known or any(
+                s < end and start < e for s, e in processed_spans
+            ):
+                continue
+            results.append(EntityExtractResult(
+                label=label,
+                type=EntityType.PERSON,
+                role=role,
+                confidence=0.85,
+                mentions=[(start, end, text[start:end])],
+                is_new=True,
+            ))
 
         return results
 
@@ -300,21 +336,7 @@ class SpacyEventExtractor(EventExtractor):
         results = []
         processed_verbs = set()
 
-        # Find quoted regions to skip
-        quote_regions = []
-        in_quote = False
-        quote_start = 0
-        for i, char in enumerate(text):
-            if char in '"\'':
-                if not in_quote:
-                    in_quote = True
-                    quote_start = i
-                else:
-                    quote_regions.append((quote_start, i))
-                    in_quote = False
-
-        def is_in_quote(idx: int) -> bool:
-            return any(start <= idx <= end for start, end in quote_regions)
+        quotes = find_quotes(straighten_quotes(text))
 
         for token in doc:
             if token.pos_ != "VERB":
@@ -326,7 +348,7 @@ class SpacyEventExtractor(EventExtractor):
             processed_verbs.add(token.i)
 
             # Skip verbs inside quoted speech
-            if is_in_quote(token.idx):
+            if any(start <= token.idx < end for start, end in quotes):
                 continue
 
             # Skip ALL_CAPS verbs
@@ -343,6 +365,9 @@ class SpacyEventExtractor(EventExtractor):
             # Only process ROOT or main clause verbs
             # V7.4: Added 'conj' to capture compound verbs like "grabbed and twisted"
             if token.dep_ not in ("ROOT", "relcl", "advcl", "ccomp", "xcomp", "conj"):
+                continue
+
+            if is_job_title_misparse(token):
                 continue
 
             # V4.2: Get VERBATIM text from subtree instead of reconstruction
@@ -376,17 +401,14 @@ class SpacyEventExtractor(EventExtractor):
             nsubj = next((c for c in token.children if c.dep_ in ("nsubj", "nsubjpass")), None)
             actor_mention = None
             if nsubj:
-                # Get full noun phrase by traversing subtree
-                nsubj_tokens = sorted(nsubj.subtree, key=lambda t: t.i)
-                actor_mention = " ".join(t.text for t in nsubj_tokens)
+                actor_mention = noun_phrase(nsubj)
             elif token.dep_ == "conj":
                 # V7.4: Inherit actor from head verb (for "grabbed and twisted" patterns)
                 head_verb = token.head
                 if head_verb and head_verb.pos_ == "VERB":
                     head_nsubj = next((c for c in head_verb.children if c.dep_ in ("nsubj", "nsubjpass")), None)
                     if head_nsubj:
-                        head_nsubj_tokens = sorted(head_nsubj.subtree, key=lambda t: t.i)
-                        actor_mention = " ".join(t.text for t in head_nsubj_tokens)
+                        actor_mention = noun_phrase(head_nsubj)
 
             # V5: Extract action verb (may include particle)
             action_verb = token.lemma_
@@ -395,17 +417,22 @@ class SpacyEventExtractor(EventExtractor):
                 action_verb = f"{token.lemma_} {prt.text}"
 
             # V5: Extract target with full noun phrase
-            dobj = next((c for c in token.children if c.dep_ == "dobj"), None)
+            dobj = direct_object(token)
             target_mention = None
             if dobj:
-                dobj_tokens = sorted(dobj.subtree, key=lambda t: t.i)
-                target_mention = " ".join(t.text for t in dobj_tokens)
+                target_mention = noun_phrase(dobj)
+
+            complement = None if target_mention else verb_complement(token)
 
             # "I was hit by Smith": the subject is who it was done to, not who did it
             if passive_auxiliaries(token):
                 target_mention = actor_mention
                 agent = passive_agent(token)
-                actor_mention = " ".join(t.text for t in agent.subtree) if agent else None
+                actor_mention = noun_phrase(agent) if agent else None
+                if dobj and target_mention:  # "I was given an injection": to whom and what
+                    receiver = "me" if target_mention.lower() == "i" else target_mention
+                    complement = f"{receiver} {noun_phrase(dobj)}"
+                    target_mention = None
 
             # V5: Get source sentence for pronoun resolution
             source_sentence = token.sent.text.strip()
@@ -428,6 +455,7 @@ class SpacyEventExtractor(EventExtractor):
                 actor_mention=actor_mention,
                 action_verb=action_verb,
                 target_mention=target_mention,
+                complement=complement,
                 source_sentence=source_sentence,
                 factuality=factuality.value.value,
                 factuality_cue=factuality.cue,

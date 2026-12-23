@@ -293,6 +293,9 @@ def extract_temporal_expressions(ctx: TransformContext) -> TransformContext:
                     elif re.search(r'(minutes?|hours?)', ent.text, re.I):
                         expr_type = TemporalExpressionType.DURATION
                         anchor_type = 'duration'
+                    elif re.search(r'\b(next|following)\s+(morning|afternoon|evening|night)', ent.text, re.I):
+                        expr_type = TemporalExpressionType.RELATIVE
+                        anchor_type = 'next_day'
                     else:
                         expr_type = TemporalExpressionType.VAGUE
                         anchor_type = None

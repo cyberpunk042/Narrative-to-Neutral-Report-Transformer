@@ -104,7 +104,7 @@ def test_left_as_written(engine, text):
         ("I was searched by Officer Smith.", ["Officer Smith searched Reporter."]),
         ("Officer Smith was hit by Marcus Johnson.", ["Marcus Johnson hit Smith."]),
         ("Marcus Johnson was arrested.", ["Marcus Johnson was arrested."]),
-        ("I lied to the officer.", ["Reporter lied."]),
+        ("I lied to the officer.", ["Reporter lied to the officer."]),
         # Accusations are not observations
         ("I was raped by Officer Smith.", []),
         ("Officer Smith was robbed by Marcus Johnson.", []),

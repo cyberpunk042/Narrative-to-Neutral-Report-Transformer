@@ -19,6 +19,14 @@ from dataclasses import dataclass
 import structlog
 
 from nnrt.nlp.factuality import assess_factuality
+from nnrt.nlp.phrases import (
+    core_text,
+    direct_object,
+    is_job_title_misparse,
+    noun_phrase,
+    place_adverbs,
+    verb_complement,
+)
 from nnrt.nlp.referents import ReferentTracker, infer_gender
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.nlp.voice import passive_agent, passive_auxiliaries
@@ -101,7 +109,13 @@ class ExtractedAction:
     verb: str
     target: str
     full_sentence: str
+    direct_object: str = ''
     confidence: float = 0.8
+
+
+def _name_reporter(phrase: str) -> str:
+    phrase = re.sub(r'\bmy\b', "Reporter's", phrase, flags=re.IGNORECASE)
+    return re.sub(r'\bme\b', 'Reporter', phrase, flags=re.IGNORECASE)
 
 
 def extract_sentence_events(text: str, entities: list[str] = None) -> list[ExtractedAction]:
@@ -157,7 +171,7 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
         # For each action verb, extract actor-action-target
         for verb_token in action_verbs_found:
             # "I did not hit him" / "he said I hit him" are not events
-            if not assess_factuality(verb_token).is_asserted:
+            if not assess_factuality(verb_token).is_asserted or is_job_title_misparse(verb_token):
                 continue
 
             # Find the subject (actor)
@@ -169,8 +183,7 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             for child in verb_token.children:
                 if child.dep_ in ('nsubj', 'nsubjpass'):
                     # Get full noun phrase
-                    actor_tokens = sorted(child.subtree, key=lambda t: t.i)
-                    actor = ' '.join(t.text for t in actor_tokens)
+                    actor = noun_phrase(child)
                     actor_token = child
                     break
 
@@ -182,8 +195,7 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
                     head_verb = verb_token.head
                     for child in head_verb.children:
                         if child.dep_ in ('nsubj', 'nsubjpass'):
-                            actor_tokens = sorted(child.subtree, key=lambda t: t.i)
-                            actor = ' '.join(t.text for t in actor_tokens)
+                            actor = noun_phrase(child)
                             actor_token = child
                             break
 
@@ -219,17 +231,6 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             if not actor:
                 continue
 
-            # V10: If actor is a verbose phrase, try to extract the proper name
-            # Pattern: "an elderly woman named Mrs. Patricia Chen who..." → "Patricia Chen"
-            if len(actor) > 30 or ' who ' in actor.lower() or ' named ' in actor.lower():
-                # Try to extract a proper name pattern
-                # Group(1) captures just the name without the title prefix
-                name_match = re.search(r'(?:Mrs?\.?\s*|Ms\.?\s*|Dr\.?\s*)?([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)', actor)
-                if name_match:
-                    # Use group(1) to get just the name, not the title
-                    extracted_name = name_match.group(1).strip()
-                    # Prefer the clean name
-                    actor = extracted_name
             # Resolve pronouns
             actor_lower = actor.lower().strip()
 
@@ -240,7 +241,8 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             elif actor_token is not None and actor_lower in PLURAL_PRONOUNS:
                 actor_resolved = referents.resolve_plural(actor_token) or actor
             else:
-                actor_resolved = actor
+                # "My car hit the van"
+                actor_resolved = re.sub(r'^my\b', "Reporter's", actor, flags=re.IGNORECASE)
 
             # Extract target (direct object and/or prepositional object)
             target = None
@@ -248,24 +250,22 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             prep_target = None
 
             for child in verb_token.children:
-                if child.dep_ == 'dobj' and not dobj_target:
-                    target_tokens = sorted(child.subtree, key=lambda t: t.i)
-                    dobj_target = ' '.join(t.text for t in target_tokens)
-                elif child.dep_ == 'prep' and not prep_target:
+                if child == direct_object(verb_token):
+                    dobj_target = " ".join([noun_phrase(child), *place_adverbs(verb_token, child)])
+                elif child.dep_ == 'prep' and child.i > verb_token.i and not prep_target:
                     # Skip comparative preps like "like a maniac"
                     if child.text.lower() in ('like', 'as'):
                         continue
                     # Get full PP (take the FIRST meaningful prep)
-                    pp_tokens = sorted(child.subtree, key=lambda t: t.i)
-                    prep_target = ' '.join(t.text for t in pp_tokens)
+                    prep_target = core_text(child)
 
             # Combine dobj and prep for patterns like "put handcuffs on me"
             if dobj_target and prep_target:
                 target = f"{dobj_target} {prep_target}"
             elif dobj_target:
                 target = dobj_target
-            elif prep_target:
-                target = prep_target
+            else:
+                target = verb_complement(verb_token) or prep_target
 
             # Get particles for phrasal verbs AND their complements
             # "jumped out of the car" → verb="jumped out of", target="the car"
@@ -306,6 +306,10 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             # to avoid duplication like "came out onto onto her porch"
             if phrasal_target:
                 target = phrasal_target
+            elif target and not dobj_target:
+                particle = verb_with_particle[len(verb_token.text):].strip()
+                if particle and target.split()[0] == particle:
+                    target = target[len(particle):].strip()  # "got out" + "out"
 
             # "I was searched" is something done to Reporter, not by Reporter
             if passive:
@@ -315,16 +319,16 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
 
             # First-person targets are the reporter. Third-person possessives stay as
             # written: "Rodriguez grabbed his phone" does not say whose phone.
-            if target:
-                target = re.sub(r'\bmy\b', "Reporter's", target, flags=re.IGNORECASE)
-                target = re.sub(r'\bme\b', 'Reporter', target, flags=re.IGNORECASE)
+            target = _name_reporter(target or '')
+            dobj_target = _name_reporter(dobj_target or '')
 
             # Build result
             results.append(ExtractedAction(
                 actor=actor_resolved,
                 verb=verb_with_particle,
-                target=target or '',
+                target=target,
                 full_sentence=sent_text,
+                direct_object=dobj_target,
                 confidence=0.85 if actor_resolved not in PLURAL_PRONOUNS else 0.6,
             ))
 
@@ -497,10 +501,12 @@ def get_enhanced_events(text: str, entities: list[str] = None) -> list[dict]:
             verb = verb.replace(phrase, '').strip()
             target = target.replace(phrase, '').strip() if target else ''
 
-        # QUALITY FILTER 11: Clean up verbose targets (max 40 chars)
-        if len(target) > 40:
-            target_words = target.split()[:4]
-            target = ' '.join(target_words)
+        # QUALITY FILTER 11: Shorten verbose targets, but only at a phrase boundary.
+        # Four words of "my apartment on February 1st" is "my apartment on February".
+        if len(target) > 40 and action.direct_object:
+            target = action.direct_object
+        if len(target) > 80:
+            continue
 
         # QUALITY FILTER 12: Remove trailing punctuation and broken text
         if target.endswith(',') or target.endswith('and') or target.endswith(' ,'):
@@ -542,7 +548,7 @@ def get_enhanced_events(text: str, entities: list[str] = None) -> list[dict]:
             continue
 
         # QUALITY FILTER 17: Skip very short/vague events
-        if not target and verb_lower in ('stepped', 'went', 'came', 'asked', 'found'):
+        if not target and verb_lower in ('stepped', 'went', 'came', 'asked', 'found', 'called', 'found out'):
             continue  # Need context
 
         # Build sentence

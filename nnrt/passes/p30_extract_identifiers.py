@@ -16,6 +16,7 @@ from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.ir.enums import IdentifierType
 from nnrt.ir.schema_v0_1 import Identifier
+from nnrt.nlp.relations import find_relations
 from nnrt.nlp.spacy_loader import get_nlp
 
 PASS_NAME = "p30_extract_identifiers"
@@ -70,7 +71,7 @@ IDENTIFIER_PATTERNS = {
 
 # Invalid time patterns - these are parsing artifacts, not real times
 INVALID_TIME_PATTERNS = [
-    r'^\d{1,2}\s*(PM|AM|pm|am)$',  # "30 PM" - minute without hour
+    r'^(?:0|00|1[3-9]|[2-9]\d)\s*(PM|AM|pm|am)$',  # "30 PM" - minute without hour
     r'^:\d{2}',                    # ":30" - orphaned minutes
 ]
 
@@ -78,6 +79,11 @@ INVALID_TIME_PATTERNS = [
 DURATION_PATTERNS = [
     r'(?:about|around|approximately)?\s*\d+\s*(?:minutes?|hours?|mins?|hrs?)',
 ]
+
+_COUNT = (
+    r"\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"twenty|thirty|few|several|many|some|couple"
+)
 
 # Vague temporal - low confidence markers
 VAGUE_TEMPORAL_PATTERNS = [
@@ -133,6 +139,10 @@ def _is_valid_time(value: str) -> tuple[bool, float]:
             )
             return (False, 0.0)  # Reject - should be DURATION type
 
+    # "one night", "that evening" name no clock time
+    if not re.search(r'\d|\b(?:noon|midnight|midday|o\'clock)\b', value, re.IGNORECASE):
+        return (False, 0.0)
+
     # If no AM/PM and no colon, it's low confidence
     if not re.search(r'(AM|PM|am|pm|:|hour)', value):
         return (True, 0.5)  # Low confidence
@@ -152,6 +162,12 @@ def _is_valid_date(value: str) -> tuple[bool, float]:
     """
     value = value.strip()
     value_lower = value.lower()
+
+    # "six years", "the past two days": how long, not when
+    if re.search(r'\b(years?|months?|weeks?|days?|hours?|minutes?)$', value_lower) and re.match(
+        rf'^(?:about |around |over |almost |nearly |the |past |last )*(?:{_COUNT})\b', value_lower
+    ):
+        return (False, 0.0)
 
     # V4 ALPHA: Reject unanchored relative dates
     # These are relative and cannot be resolved without external context
@@ -217,6 +233,12 @@ def _looks_like_person_name(text: str, doc) -> bool:
         for ent in doc.ents:
             if ent.label_ == "PERSON" and ent.text.lower() == text_lower:
                 return True
+
+        # "Jamal", after "my friend Jamal Price"
+        if len(words) == 1 and any(
+            text_lower in relation.name.lower().split() for relation in find_relations(doc.text)
+        ):
+            return True
 
         # Single capitalized word - likely a name (surname)
         if len(words) == 1 and not any(kw in text_lower for kw in ["street", "avenue", "hospital", "cafe", "store", "building"]):

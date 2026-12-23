@@ -1,0 +1,124 @@
+"""Whole stories, checked against facts written down before NNRT read them."""
+
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+from nnrt.cli.main import setup_default_pipeline
+from nnrt.core.context import TransformRequest
+from nnrt.core.engine import Engine
+from nnrt.nlp.quotes import find_quotes, straighten_quotes
+
+pytestmark = pytest.mark.integration
+
+PATH = Path(__file__).parent.parent / "data" / "narratives" / "narratives.yaml"
+CASES = yaml.safe_load(PATH.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def reports():
+    engine = Engine()
+    setup_default_pipeline(engine)
+    return {
+        case["id"]: engine.transform(TransformRequest(text=case["text"]), "default").rendered_text
+        for case in CASES
+    }
+
+
+def section(report: str, header: str) -> list[str]:
+    """The bullets of one section."""
+    match = re.search(rf"^{header}[^\n]*\n─+\n(.*?)(?=^[^\s─ℹ⚠].*\n[─═]|\Z)", report, re.S | re.M)
+    if not match:
+        return []
+    return [m.strip() for m in re.findall(r"^\s+• (.+)$", match.group(1), re.M)]
+
+
+def narrative(report: str) -> str:
+    return report.split("Review for accuracy.", 1)[1]
+
+
+def matches(patterns: list[str], line: str) -> bool:
+    return any(re.fullmatch(p, line.rstrip(".")) for p in patterns)
+
+
+def for_each(field=None):
+    cases = [c for c in CASES if field is None or c.get(field)]
+    return pytest.mark.parametrize("case", cases, ids=[c["id"] for c in cases])
+
+
+@for_each()
+def test_every_observed_event_is_true(reports, case):
+    events = section(reports[case["id"]], "OBSERVED EVENTS")
+    assert [e for e in events if not matches(case["true_events"], e)] == []
+
+
+@for_each("must_observe")
+def test_clear_events_are_observed(reports, case):
+    events = section(reports[case["id"]], "OBSERVED EVENTS")
+    missing = [p for p in case["must_observe"] if not any(matches([p], e) for e in events)]
+    assert missing == [], events
+
+
+@for_each("denials")
+def test_denials_are_listed(reports, case):
+    listed = section(reports[case["id"]], "DENIALS")
+    assert [d for d in case["denials"] if d not in listed] == [], listed
+
+
+@for_each()
+def test_narrative_keeps_the_facts(reports, case):
+    text = narrative(reports[case["id"]])
+    assert [k for k in case.get("keep", []) if k not in text] == []
+    assert [a for a in case.get("avoid", []) if a.lower() in text.lower()] == []
+
+
+@for_each()
+def test_quotes_survive(reports, case):
+    text = straighten_quotes(" ".join(case["text"].split()))
+    quotes = [text[start:end] for start, end in find_quotes(text)]
+    assert [q for q in quotes if q not in narrative(reports[case["id"]])] == []
+
+
+@for_each()
+def test_parties_are_what_the_story_says(reports, case):
+    report = reports[case["id"]]
+    parties = section(report, "PARTIES")
+    assert set(parties) - {"Reporter", "Individual (Unidentified)"} == set(case["parties"])
+
+
+@for_each()
+def test_only_stated_dates_are_dates(reports, case):
+    dates = re.findall(r"^    Date: (.+)$", reports[case["id"]], re.M)
+    assert sorted(dates) == sorted(case["dates"])
+
+
+def test_quoted_insult_is_not_the_reporters_description(reports):
+    assert section(reports["online_harassment"], "REPORTER DESCRIPTIONS") == []
+
+
+@for_each()
+def test_report_states_no_guessed_context(reports, case):
+    """No sentence that joins separate facts into an encounter or a feeling."""
+    report = reports[case["id"]]
+    assert "encountered" not in report
+    assert "feeling frightened" not in report
+
+
+def test_timeline_dates_only_what_the_reporter_dates(reports):
+    timeline = reports["workplace_dispute"].split("RECONSTRUCTED TIMELINE", 1)[1]
+    first_day, later = timeline.split("DAY 2", 1)
+    assert "I never shouted at her" in first_day
+    assert "[Two days later] Two days later I was suspended" in later
+    assert timeline.count("[Two days later]") == 1
+
+
+def test_next_morning_is_the_next_day(reports):
+    timeline = reports["borrowed_car"].split("RECONSTRUCTED TIMELINE", 1)[1]
+    assert "he left the keys" in timeline.split("DAY 4", 1)[1]
+
+
+def test_timeline_keeps_the_order_of_the_story(reports):
+    timeline = reports["arrest_two_officers"].split("RECONSTRUCTED TIMELINE", 1)[1]
+    assert timeline.index("stopped me") < timeline.index("[2 AM] I was released")
