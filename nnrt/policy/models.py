@@ -137,6 +137,9 @@ class PolicyRule:
     action: RuleAction
     replacement: str | None = None
     reframe_template: str | None = None
+    # The replacement is milder than what the narrator reports ("slammed" ->
+    # "pushed"), so the report must also list the original word.
+    keep_original: bool = False
     diagnostic: RuleDiagnostic | None = None
     condition: RuleCondition | None = None  # Context-aware condition
     enabled: bool = True

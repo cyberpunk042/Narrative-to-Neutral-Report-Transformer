@@ -47,6 +47,7 @@ class TransformDetail:
     reason_code: str        # Machine-readable code (e.g., "intent_attribution")
     reason_message: str     # Human-readable explanation
     rule_id: str            # ID of the rule that triggered this
+    keep_original: bool = False  # Report must also list the original word
 
 
 # Decides how each removal or reframing fits the sentence. Takes the text and
@@ -301,8 +302,10 @@ class PolicyEngine:
         # Only text-modifying rules (REMOVE, REPLACE, REFRAME, STRIP) consume spans.
         # V7.1 FIX: Added GROUP to this list - GROUP rules categorize but don't transform text.
         # V7.2 FIX: Added EXTRACT - extraction rules also don't modify text.
+        # CONTEXT rules only label a segment. While they consumed spans, "slammed" was
+        # labelled as force and its replacement silently never ran.
 
-        CLASSIFICATION_ACTIONS = {RuleAction.DETECT, RuleAction.CLASSIFY, RuleAction.DISQUALIFY, RuleAction.GROUP, RuleAction.EXTRACT}
+        CLASSIFICATION_ACTIONS = {RuleAction.DETECT, RuleAction.CLASSIFY, RuleAction.DISQUALIFY, RuleAction.GROUP, RuleAction.EXTRACT, RuleAction.CONTEXT}
 
         sorted_by_priority = sorted(
             unprotected_matches,
@@ -389,6 +392,7 @@ class PolicyEngine:
                 reason_code=primary_rule.category or "policy",
                 reason_message=primary_rule.description or f"Applied rule: {primary_rule.id}",
                 rule_id=primary_rule.id,
+                keep_original=primary_rule.keep_original,
             ))
 
         # Apply transformations in reverse order (to preserve positions)

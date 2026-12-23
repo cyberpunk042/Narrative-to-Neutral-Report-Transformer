@@ -137,12 +137,12 @@ tests:
         - "officers"
         
         # Transformed phrases
-        - "without stated cause"  # from "for no reason"
+        - "reporter states no cause was given"  # from "for no reason"
         - "appeared to"  # from intent attribution
         - "alleged"  # for legal conclusions
         - "use of force"  # from "brutality"
         - "pushed"  # from "slammed"
-        - "spoke loudly"  # from "yelled/screamed"
+        - "yelled"  # from "screamed"
         
         # Softened language
         - "frightened"  # from "terrified"
@@ -194,13 +194,13 @@ tests:
           to: "officer"
         
         - from: "screaming at me"
-          to: "speaking loudly"
+          to: "yelling at me"
         
         - from: "brutally slammed"
           to: "pushed"
         
         - from: "for absolutely no reason"
-          to: "without stated cause"
+          to: "reporter states no cause was given"
         
         - from: "police brutality"
           to: "police use of force"

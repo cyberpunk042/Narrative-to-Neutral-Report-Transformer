@@ -171,7 +171,7 @@ rules:
   
   - id: neut_phrase_suddenly
     category: neutralization
-    priority: 80
+    priority: 86  # before the rule that strips 'violently' alone
     description: "Strip dramatic temporal phrases"
     match:
       type: phrase

@@ -104,7 +104,7 @@ def fit_modifiers(doc: Doc, spans: Sequence[tuple[int, int, bool]]) -> list[Fit]
             fits.append(_KEEP)
         elif re.search(r"\s", doc.text[start:end]):
             fits.append(_fit_phrase(token))
-        elif token.lower_ in _ADJECTIVES:
+        elif token.lower_ in _ADJECTIVES or (removes and token.pos_ == "ADJ"):
             fits.append(_fit_adjective(token, matched, removes, moved))
         elif token.lower_.rstrip("s") in _PERSON_NOUNS:
             fits.append(_fit_person_noun(token))

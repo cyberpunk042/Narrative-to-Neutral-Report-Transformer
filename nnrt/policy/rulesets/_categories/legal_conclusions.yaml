@@ -63,8 +63,8 @@ rules:
     match:
       type: keyword
       patterns: ["illegal"]
-    action: replace
-    replacement: "allegedly unlawful"
+    action: reframe
+    reframe_template: "allegedly unlawful"
 
   - id: legal_fabricated
     category: legal_conclusions
@@ -86,6 +86,7 @@ rules:
       patterns: ["\\b(attacked|assaulted)(?=\\s+(me|him|her|them|us)\\b)"]
     action: replace
     replacement: "made physical contact with"
+    keep_original: true
 
   - id: legal_assaulting
     category: legal_conclusions
@@ -96,6 +97,7 @@ rules:
       patterns: ["assaulting"]
     action: replace
     replacement: "making physical contact with"
+    keep_original: true
 
   - id: legal_criminal_noun
     category: legal_conclusions
@@ -104,5 +106,5 @@ rules:
     match:
       type: keyword
       patterns: ["criminal"]
-    action: replace
-    replacement: "alleged criminal"
+    action: reframe  # Not replace: "he's not a criminal" must stay as it is
+    reframe_template: "alleged {original}"

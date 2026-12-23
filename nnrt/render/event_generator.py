@@ -1059,6 +1059,12 @@ def get_strict_event_sentences(
             seen_keys.add(key)
             combined.append(s)
 
+    # These sentences are built from the original text, so the policy rule that turns
+    # "cop" into "officer" in the narrative has not seen them.
+    combined = [
+        re.sub(r'\bcop(s?)\b', r'officer\1', s, flags=re.IGNORECASE) for s in combined
+    ]
+
     # Return up to max events
     return combined[:max_events]
 

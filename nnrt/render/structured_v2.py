@@ -10,6 +10,8 @@ This is what the renderer SHOULD look like after Stage 3 completion.
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
+from nnrt.render.verbatim import DENIALS_HEADER, ORIGINAL_WORDING_HEADER
+
 if TYPE_CHECKING:
     from nnrt.selection.models import SelectionResult
 
@@ -245,6 +247,11 @@ def format_structured_output_v2(
     # SECTION 22: INVESTIGATION QUESTIONS
     # =========================================================================
     _render_investigation_questions(lines, time_gaps, atomic_statements, events)
+
+    # =========================================================================
+    # SECTION 22.5: ORIGINAL WORDING
+    # =========================================================================
+    _render_original_wording(lines, segments)
 
     # =========================================================================
     # SECTION 23: RAW NARRATIVE
@@ -517,6 +524,29 @@ def _render_observed_events(
 
     lines.append("")
 
+def _render_original_wording(lines: list[str], segments: list[Any] | None) -> None:
+    """Pair each milder word in the narrative with the word Reporter used."""
+    body = []
+    for segment in segments or []:
+        kept = sorted(
+            (t for t in getattr(segment, 'transforms', []) if t.keep_original),
+            key=lambda t: t.start_offset,
+        )
+        if not kept:
+            continue
+        for change in kept:
+            body.append(f'  • "{change.original_text}" → "{change.replacement_text}"')
+        body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
+        body.append("")
+
+    if body:
+        lines.append(ORIGINAL_WORDING_HEADER)
+        lines.append("─" * 70)
+        lines.append("ℹ️ The narrative below describes these physical acts in milder words.")
+        lines.append("")
+        lines.extend(body)
+
+
 def _render_denials(
     lines: list[str],
     sel: "SelectionResult",
@@ -550,7 +580,7 @@ def _render_denials(
             body.append("")
 
     if body:
-        lines.append("DENIALS (as stated by Reporter)")
+        lines.append(DENIALS_HEADER)
         lines.append("─" * 70)
         lines.append("ℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.")
         lines.append("")

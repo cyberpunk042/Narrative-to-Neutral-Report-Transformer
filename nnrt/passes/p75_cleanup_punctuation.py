@@ -14,6 +14,7 @@ import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.render.verbatim import mask_verbatim, unmask_verbatim
 
 PASS_NAME = "p75_cleanup_punctuation"
 log = get_pass_logger(PASS_NAME)
@@ -30,7 +31,7 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
         return ctx
 
     original = ctx.rendered_text
-    text = original
+    text, verbatim_lines = mask_verbatim(original)
 
     # Track changes for diagnostics
     changes_made = []
@@ -250,7 +251,7 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
     if text and text[-1] not in ".!?═─":  # not after a section rule
         text += "."
 
-    ctx.rendered_text = text
+    ctx.rendered_text = unmask_verbatim(text, verbatim_lines)
 
     if changes_made:
         log.info("cleaned",

@@ -177,6 +177,7 @@ def _render_template(ctx: TransformContext) -> TransformContext:
                 reason_code=td.reason_code,
                 reason_message=td.reason_message,
                 policy_rule_id=td.rule_id,
+                keep_original=td.keep_original,
             ))
 
         # Record decisions for each affected span (for downstream traceability)

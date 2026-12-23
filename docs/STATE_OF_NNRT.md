@@ -140,6 +140,23 @@ Many rules delete or reframe one loaded word. They could not see the sentence ar
 - **Negation:** a word inside a denial is never removed.
 - **The narrator's own admissions** ("I was aggressive") are left alone, not turned into someone else's description.
 
+### 5.5 Milder words, with the original beside them
+
+Some rules describe a physical act in milder words. The project owner's decision (2026-12-23): "we keep the rules but we keep the original words too, we do it structured". The narrative uses the milder word, and the report pairs it with the narrator's own:
+
+```text
+ORIGINAL WORDING (Reporter's own words)
+  • "slammed" → "pushed"
+  • "threw" → "moved"
+      Reporter's sentence: Officer Smith slammed me against the car and threw me to the ground.
+```
+
+- A rule opts in with `keep_original: true`. Today: "slammed", "threw" / "thrown" (a person), "attacked" / "assaulted" and "assaulting".
+- This section and the denials are shielded from the passes that rewrite the finished report (`nnrt/render/verbatim.py`).
+- In the JSON, `original_wording` lists the word, its replacement, the whole sentence and the rule.
+- "slammed" → "pushed" had never run: rules that only *label* text were blocking rules that change it.
+- Observed events are built from the original text, so they still say "slammed".
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -164,20 +181,31 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
 
-### 6.4 Stress suite: 6 of 17 pass
+### 6.4 Quotes can still be edited by the final scrub
 
-`python -m stress_tests.runner` passes 6 of 17 cases, the same count as before this work. From reading the failures, at least some come from the suite: it searches the whole report, including sections that repeat the original wording, and it expects replacements that the current rules do not use. **Each failure still needs a decision:** fix the rule or fix the expectation.
+`p72_safety_scrub` edits the whole report as text and does not recognise quotation marks. 'He yelled "The cop wanted to kill me"' becomes 'He yelled "The cop -- reporter infers intent to cause harm --"'. The policy rules do protect quotes; this pass does not.
+
+### 6.5 The stress suite is a floor, not proof
+
+`python -m stress_tests.runner` passes 17 of 17 and runs in CI. It passed 6 of 17 before. The 11 failures were:
+
+| Cause | Cases |
+|---|---|
+| The suite searched sections that repeat the narrator's words on purpose, or expected wording the rules no longer use ("spoke loudly", "without stated cause") | 8 |
+| Real bugs: "slammed" was never replaced (two cases), and observed events said "cop" | 3 |
+
+The suite now checks only the observed events and the neutralized narrative.
 
 `scripts/validate_pre_alpha.py` prints "PRE-ALPHA READY" and printed it while the bugs in section 3 were present. Do not use it as proof.
 
-### 6.5 Engineering
+### 6.6 Engineering
 
 - `mypy nnrt/` reports 490 errors, and CI does not run it.
 - `nnrt/render/structured_backup_20260118.py` (2,363 lines) is a backup file kept in the source tree.
 - `web/server.py` kills whatever process already uses port 5050 when it starts.
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 
-### 6.6 Not tested
+### 6.7 Not tested
 
 - `--llm` with a real model.
 - Real narratives. Everything here ran on synthetic text.
@@ -200,7 +228,7 @@ The other two rows still need a decision, so nothing was changed.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Identifiers are kept for now; revisit that before anyone uses NNRT on real narratives.
-2. **Settle the 11 failing stress cases**, then run that suite in CI.
+2. **Protect quotes in the final scrub** (6.4).
 3. **Neutralize the accusations in 6.2**, with a test for each.
 4. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
 5. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
@@ -216,7 +244,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **782 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **799 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

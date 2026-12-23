@@ -94,7 +94,7 @@ tests:
       preserved:
         - '"STOP RIGHT THERE!"'
       must_contain:
-        - "spoke loudly"
+        - "yelled"
 
   # ============================================================================
   # VERB TENSE PRESERVATION
@@ -103,9 +103,9 @@ tests:
     input: "He screamed at me."
     criteria:
       must_contain:
-        - "spoke loudly"
+        - "yelled"  # p75 (V7.4) prefers "yelled" to "spoke loudly"
       must_not_contain:
-        - "speaking loudly"
+        - "yelling"
 
   - name: "Verb Tense - 'slammed' no double against"
     input: "They slammed me against the wall."

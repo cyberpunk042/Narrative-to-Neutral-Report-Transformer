@@ -77,6 +77,22 @@ GRAMMAR_BUG_PATTERNS = [
 ]
 
 
+def neutralized_text(report: str) -> str:
+    """
+    The parts of a report that claim to be neutral: observed events and narrative.
+
+    Other sections repeat the narrator's words on purpose (excerpts, denials,
+    original wording), so finding "clearly" there is not a failure.
+    """
+    narrative = report.split("Review for accuracy.", 1)[-1].strip().rstrip("═").strip()
+    match = re.search(r"^OBSERVED EVENTS \(STRICT.*?(?=^[A-Z][^\n]*\n─)", report, re.S | re.M)
+    events = [
+        line.strip() for line in (match.group(0).splitlines() if match else [])
+        if line.strip().startswith("•")
+    ]
+    return "\n".join([*events, narrative])
+
+
 class StressTestRunner:
     """Runs NNRT stress tests with validation."""
     
@@ -98,7 +114,7 @@ class StressTestRunner:
         engine = self._get_engine()
         req = TransformRequest(text=text)
         result = engine.transform(req)
-        return result.rendered_text or ""
+        return neutralized_text(result.rendered_text or "")
     
     def run_suite(self, suite_path: Path) -> SuiteResult:
         """Run all tests in a suite file."""

@@ -50,6 +50,9 @@ class SegmentTransform(BaseModel):
     start_offset: int = Field(..., description="Start position within segment.text")
     end_offset: int = Field(..., description="End position within segment.text")
     policy_rule_id: str | None = Field(None, description="ID of the policy rule that triggered this")
+    keep_original: bool = Field(
+        default=False, description="Replacement is milder, so the report lists the original word"
+    )
 
 
 class Segment(BaseModel):
