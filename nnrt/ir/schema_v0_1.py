@@ -155,6 +155,9 @@ class Entity(BaseModel):
     type: EntityType = Field(default=EntityType.UNKNOWN, description="Entity type")
     label: str | None = Field(None, description="Human readable label")
     role: EntityRole = Field(..., description="Role enum")
+    relation: str | None = Field(
+        None, description="What the narrator calls this person to them ('supervisor')"
+    )
     mentions: list[str] = Field(default_factory=list, description="Span IDs that reference this")
     extracted_identifiers: list[ExtractedIdentifier] | None = Field(
         None, description="Optional extracted identifiers"
@@ -248,6 +251,9 @@ class Event(BaseModel):
     action_verb: str | None = Field(None, description="The action verb")
     target_label: str | None = Field(None, description="Resolved target name")
     target_object: str | None = Field(None, description="Non-entity target (e.g., 'the door')")
+    complement: str | None = Field(
+        None, description="What completes a verb without object ('on his door', 'paying rent')"
+    )
 
     # Flags
     is_uncertain: bool = Field(False, description="Explicitly uncertain")

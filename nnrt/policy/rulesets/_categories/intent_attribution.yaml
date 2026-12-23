@@ -11,11 +11,13 @@ rules:
   # narrator's own "I wanted to hurt him". The rule below covers them all.
   # The replacement keeps the main verb. "He wanted to hit me" must not become
   # "He appeared to hit me", which says the blow seemed to land. "I" is exempt:
-  # narrators know their own intent. So are benign verbs.
+  # narrators know their own intent. So are benign verbs. `claim: true` leaves out
+  # denials and reported speech: "I am not saying he meant to hurt her".
 
   - id: intent_wanted_to_benign
     category: intent_attribution
     priority: 90
+    claim: true
     description: "Hedge 'wanted to' as an appearance"
     match:
       type: regex
@@ -26,6 +28,7 @@ rules:
   - id: intent_meant_to
     category: intent_attribution
     priority: 90
+    claim: true
     description: "Hedge 'meant to' as an appearance"
     match:
       type: regex
@@ -36,6 +39,7 @@ rules:
   - id: intent_tried_to
     category: intent_attribution
     priority: 90
+    claim: true
     description: "Hedge 'tried to' as an appearance"
     match:
       type: regex
@@ -46,6 +50,7 @@ rules:
   - id: intent_intended
     category: intent_attribution
     priority: 90
+    claim: true
     description: "Replace 'intended to' with 'appeared to intend'"
     match:
       type: phrase

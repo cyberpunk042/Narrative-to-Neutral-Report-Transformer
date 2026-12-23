@@ -54,6 +54,7 @@ class EventExtractResult:
     actor_mention: str | None = None      # Raw text mention (may be pronoun)
     action_verb: str | None = None        # The verb/action itself
     target_mention: str | None = None     # Raw text mention
+    complement: str | None = None         # What completes a verb without object ("over to me")
 
     # V5: Source sentence for context-aware pronoun resolution
     source_sentence: str | None = None

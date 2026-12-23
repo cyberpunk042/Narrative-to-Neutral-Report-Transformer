@@ -19,6 +19,7 @@ import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.nlp.quotes import find_quotes
 
 PASS_NAME = "p27_epistemic_tag"
 log = get_pass_logger(PASS_NAME)
@@ -316,12 +317,17 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
     Returns (epistemic_type, evidence_source, confidence).
     """
     text_lower = text.lower()
+    # "He wrote 'you psychotic liar'" is not the Reporter calling anyone a liar.
+    # Medical, document and quote patterns still see the whole text.
+    own_words = text_lower
+    for start, end in reversed(find_quotes(text_lower)):
+        own_words = own_words[:start] + own_words[end:]
 
     # Check patterns in priority order (most specific first)
 
     # 1. Conspiracy claims (highest priority - most dangerous)
     for pattern in CONSPIRACY_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("conspiracy_claim", "inference", 0.9)
 
     # 2. P2 FIX: Legal claims with sub-types for taxonomy purity
@@ -329,32 +335,32 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
 
     # 2a. Attorney opinions (professional opinion, highest specificity)
     for pattern in LEGAL_CLAIM_ATTORNEY_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("legal_claim_attorney", "opinion", 0.85)
 
     # 2b. Medical/psych causation claims (links condition to event)
     for pattern in LEGAL_CLAIM_CAUSATION_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("legal_claim_causation", "inference", 0.85)
 
     # 2c. Admin outcomes (IA findings, policy determinations)
     for pattern in LEGAL_CLAIM_ADMIN_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("legal_claim_admin", "document", 0.85)
 
     # 2d. Direct legal allegations (fallback for other legal claims)
     for pattern in LEGAL_CLAIM_DIRECT_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("legal_claim_direct", "inference", 0.85)
 
     # 3. V5: CHARACTERIZATION (name-calling, insults - distinct from inference)
     for pattern in CHARACTERIZATION_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("characterization", "opinion", 0.85)
 
     # 4. V5: INFERENCE (intent/motive attribution)
     for pattern in INFERENCE_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("inference", "inference", 0.85)
 
     # 5. P1 FIX: Medical findings BEFORE self-report
@@ -368,24 +374,24 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
     # 6. V5: Self-reported with sub-types
     # Only check these AFTER medical findings to avoid mis-classification
     for pattern in STATE_PSYCHOLOGICAL_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("state_psychological", "self_report", 0.9)
 
     for pattern in STATE_SOCIOECONOMIC_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("state_socioeconomic", "self_report", 0.9)
 
     for pattern in STATE_INJURY_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("state_injury", "self_report", 0.9)
 
     for pattern in STATE_ACUTE_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("state_acute", "self_report", 0.9)
 
     # General self-report (fallback)
     for pattern in SELF_REPORT_PATTERNS:
-        if re.search(pattern, text_lower):
+        if re.search(pattern, own_words):
             return ("self_report", "self_report", 0.9)
 
     # 7. Administrative/document-based

@@ -1,0 +1,276 @@
+# Synthetic narratives with their ground truth.
+#
+# The facts were written from the story, before NNRT was run on it. If a check
+# fails, fix NNRT or correct a wrong fact. Never copy NNRT's output in here.
+#
+#   true_events    every line under OBSERVED EVENTS must match one of these
+#                  (regular expressions, whole line without the final period)
+#   must_observe   lines that must be there (also regular expressions)
+#   denials        what the narrator says did not happen; must be listed
+#   parties        everyone named, with what the story says they are, nothing more
+#   dates          the points in time it names ("six years" is not one)
+#   keep           text the neutralized narrative must still contain
+#   avoid          text it must not contain
+# Every direct quote must also survive unchanged; the test finds those itself.
+
+- id: workplace_dispute
+  about: Office conflict, no police
+  text: |
+    I have worked at Harlow Printing for six years. On March 3rd, 2025, my supervisor, Karen Doyle, called me into her office. She said "You are the weakest person on this team." I did not raise my voice. Karen Doyle threw a folder on the desk and told me to sign a warning. I refused to sign it. My coworker, Luis Ortega, was standing in the hallway and heard everything. Karen later told HR that I had shouted at her, which is a lie. I never shouted at her. Two days later I was suspended without pay. I believe she wanted to get rid of me because I had reported a safety problem in January.
+  true_events:
+    - "(Karen )?Doyle (called|threw|told).*"
+    - "Reporter (refused|reported|was suspended|worked).*"
+    - "(Luis )?Ortega (was standing|stood|heard).*"
+  denials: ["I did not raise my voice.", "I never shouted at her."]
+  parties: ["Karen Doyle (Reporter's supervisor)", "Luis Ortega (Reporter's coworker)"]
+  dates: ["March 3rd, 2025", "January"]
+  keep: ["Karen Doyle", "Luis Ortega", "March 3rd, 2025", "I refused to sign it", "suspended without pay"]
+  avoid: ["I shouted at her", "I raised my voice"]
+
+- id: traffic_stop_mild
+  about: Uneventful stop; most of it is neutral already
+  text: |
+    On June 12th, 2025 at 4:15 PM, I was driving home on Route 9 when a police car pulled me over. Officer Dana Reyes walked up to my window and asked for my license. I gave her my license and my insurance card. She told me that I had been going 48 in a 35 zone. I said I did not know the limit had changed. Officer Reyes went back to her car and returned after ten minutes. She handed me a ticket. She was polite the whole time. I was not searched and I was not asked to leave the car. I think the sign is hidden behind a tree.
+  true_events:
+    - "(Officer )?(Dana )?Reyes (walked|asked|went|returned|handed|told).*"
+    - "Reporter (gave|handed|drove home).*"
+    - "[Aa] police car pulled (Reporter over|over Reporter|over)"
+  must_observe: ["(Officer )?(Dana )?Reyes walked.*"]
+  denials: ["I was not searched and I was not asked to leave the car."]
+  parties: ["Dana Reyes (Officer)"]
+  dates: ["June 12th, 2025"]
+  keep: ["June 12th, 2025", "4:15 PM", "Route 9", "48 in a 35 zone", "She was polite the whole time", "I was not searched"]
+  avoid: ["allegedly"]
+
+- id: neighbour_fence
+  about: Neighbour conflict where the narrator also did something wrong
+  text: |
+    My neighbour, Paul Whitaker, has hated me since I moved in. Last Saturday he cut down my hedge while I was at church. When I got home I was furious. I walked over and banged on his door. Paul opened the door and I pushed him. He fell against the wall. I should not have done that. He pushed me back and I hit my elbow on the railing. His wife, Ellen, screamed "Get off our property!" I left. I did not go inside their house. Later I threw his garden gnome into the street and it broke. Paul Whitaker did not hit me at any point.
+  true_events:
+    - "(Paul )?(Whitaker|Paul) (cut|opened|fell|pushed Reporter).*"
+    - "Reporter (walked|banged|pushed (Paul|Whitaker|Paul Whitaker)|pushed|hit (my|the|Reporter's|their) elbow.*|left|threw (his|the) garden gnome).*"
+    - "Reporter (got home|moved in)"
+    - "Ellen screamed.*"
+  must_observe: ["Reporter walked.*"]
+  denials: ["I did not go inside their house.", "Paul Whitaker did not hit me at any point."]
+  parties: ["Paul Whitaker (Reporter's neighbour)", "Ellen"]
+  dates: ["Last Saturday"]
+  keep: ["I pushed him", "I threw his garden gnome", "I should not have done that", "Paul Whitaker did not hit me"]
+  avoid: ["I moved his garden gnome"]
+
+- id: medical_complaint
+  about: Hospital complaint, passive voice, professionals
+  text: |
+    I was admitted to Lakeside Hospital on October 2nd, 2025 with chest pain. I was seen by Dr. Priya Raman at 9:40 PM. Nurse Tom Becker took my blood pressure twice. I told Nurse Becker that I am allergic to penicillin. At midnight I was given an injection by a nurse I did not recognise. Nobody asked me about allergies. Within ten minutes my face was swollen and I could not breathe properly. Dr. Raman was called and she gave me adrenaline. She later admitted that the injection was penicillin. I was not told who gave the order. I am not accusing Dr. Raman, who saved my life. My husband, Peter, was not allowed to see me until morning.
+  true_events:
+    - "Reporter was (admitted|seen|given).*"
+    - "(Dr\\. )?(Priya )?Raman (saw|gave|admitted|saved).*"
+    - "(Nurse )?(Tom )?Becker took.*"
+    - "(Dr\\. )?(Priya )?Raman was called.*"
+    - "Reporter told.*"
+  must_observe: ["(Nurse )?(Tom )?Becker took.*"]
+  denials: ["Nobody asked me about allergies.", "I was not told who gave the order."]
+  parties: ["Priya Raman (Medical Provider)", "Tom Becker (Medical Provider)", "Peter (Reporter's husband)"]
+  dates: ["October 2nd, 2025"]
+  keep: ["Lakeside Hospital", "9:40 PM", "allergic to penicillin", "I am not accusing Dr. Raman", "was not allowed to see me"]
+  avoid: ["Raman gave me penicillin"]
+
+- id: second_language
+  about: Non-native English, missing articles, tense slips
+  text: |
+    I am cleaning lady in hotel since 2019. On 5 May manager Mr. Novak say to me I steal money from room 214. I not steal nothing. He take my bag and he open it in front of everybody. Inside was only my lunch and my phone. He did not find money. I cry very much. My friend Ana Silva she see everything. Mr. Novak told me "go home, you are finish here". I did not get my last salary. I never take money from guest, never.
+  true_events:
+    - "(Mr\\. )?Novak (took|take|opened|open|told|said|say).*"
+    - "Reporter (cried|cry).*"
+    - "(Ana )?Silva (saw|see).*"
+  denials: ["He did not find money.", "I did not get my last salary."]
+  parties: ["Novak", "Ana Silva (Reporter's friend)"]
+  dates: ["2019", "5 May"]
+  keep: ["room 214", "I not steal nothing", "He did not find money", "Ana Silva", "I never take money from guest"]
+  avoid: ["I stole", "I took money"]
+
+- id: arrest_two_officers
+  about: Two officers of different gender, so pronouns must be resolved with care
+  text: |
+    On August 8th, 2025 I was at the corner of Pine Street and 3rd Avenue. Officer Maria Lopez and Officer Greg Hanson stopped me. Officer Hanson grabbed my wrist. Officer Lopez told him to let go. He did not let go. I tried to pull my arm away and I accidentally hit Officer Lopez in the shoulder. Officer Hanson pushed me to the ground and put handcuffs on me. Officer Lopez never touched me. I was taken to the station by Officer Hanson. I was released at 2 AM and I was not charged. Officer Lopez apologised to me, but Officer Hanson falsely wrote in his report that I had attacked both of them.
+  true_events:
+    - "(Officer )?(Maria )?Lopez (and (Officer )?(Greg )?Hanson )?(stopped Reporter|told|apologised).*"
+    - "(Officer )?(Greg )?Hanson (stopped Reporter|grabbed|pushed Reporter|put handcuffs|took Reporter|wrote).*"
+    - "Reporter (accidentally )?hit (Officer )?(Maria )?Lopez.*"
+    - "Reporter was (taken|released).*"
+  must_observe: ["(Officer )?(Greg )?Hanson grabbed Reporter's wrist", "Reporter (accidentally )?hit (Officer )?(Maria )?Lopez.*"]
+  denials: ["He did not let go.", "Officer Lopez never touched me."]
+  parties: ["Maria Lopez (Officer)", "Greg Hanson (Officer)"]
+  dates: ["August 8th, 2025"]
+  keep: ["Officer Lopez never touched me", "hit Officer Lopez in the shoulder", "I was not charged"]
+  avoid: ["I had made physical contact"]
+
+- id: witness_statement
+  about: The narrator is only a witness
+  text: |
+    I was waiting for the bus on Queen Street around 7 PM on November 20th, 2025. I saw a man in a red jacket punch a cyclist. The cyclist was a young woman and she fell off her bike. I do not know either of them. The man shouted "Watch where you are going!" and ran toward the park. I called 911. I did not see how the argument started. A shop owner named Hassan Ali brought the woman a bandage. The police arrived at 7:20 PM. Sergeant Beth Cole asked me what I saw. Someone told her that the cyclist had spat at the man, but I did not see that.
+  true_events:
+    - "Reporter (saw|called|was waiting|waited).*"
+    - "([Aa] |[Tt]he )?[Mm]an( in a red jacket)? (punched|ran|shouted).*"
+    - "([Tt]he )?([Cc]yclist|[Ww]oman) fell.*"
+    - "(Hassan )?Ali brought.*"
+    - "(The )?[Pp]olice arrived.*"
+    - "(Sergeant )?(Beth )?Cole asked.*"
+  must_observe: ["Reporter called 911"]
+  denials: ["I did not see how the argument started."]
+  parties: ["Hassan Ali", "Sergeant Beth Cole"]
+  dates: ["November 20th, 2025"]
+  keep: ["in a red jacket", "Hassan Ali", "I do not know either of them", "Sergeant Beth Cole"]
+  avoid: ["the cyclist spat"]
+
+- id: landlord
+  about: Tenant complaint with accusations
+  text: |
+    My landlord, Mr. Victor Crane, illegally entered my apartment on February 1st, 2025. I was not home. My camera recorded him. He opened my drawers and he took a photo of my mail. When I confronted him, Victor Crane said "It's my building, I go where I want." He is a liar and a thief. My grandmother's ring is missing. I did not see him take the ring. He stole my deposit too. I stopped paying rent in March. He threatened to change the locks. He has not returned my calls.
+  true_events:
+    - "(Mr\\. )?(Victor )?Crane (entered|opened|took a photo|said|threatened).*"
+    - "Reporter (confronted (Victor )?Crane|stopped paying rent.*)"
+  must_observe: ["(Mr\\. )?(Victor )?Crane entered Reporter's apartment.*"]
+  denials: ["I did not see him take the ring.", "He has not returned my calls."]
+  parties: ["Victor Crane (Reporter's landlord)"]
+  dates: ["February 1st, 2025", "March"]
+  keep: ["I did not see him take the ring", "I stopped paying rent in March", "February 1st, 2025"]
+  avoid: ["illegally entered", "He is a liar", "He stole"]
+
+- id: school_incident
+  about: A parent retelling what a child said
+  text: |
+    My daughter Mia is nine. On April 14th, 2025 she came home with a bruise on her arm. Mia told me that her teacher, Mr. Alan Pike, grabbed her. She said he was angry because she had dropped a paint pot. I was not there. I called the school and spoke to the principal, Mrs. Joan Webb. Mrs. Webb said that Mr. Pike denied it. She said two other children saw him hold Mia by the arm. I am not saying he meant to hurt her. I took Mia to Dr. Stone, who photographed the bruise.
+  true_events:
+    - "(Mia|[Dd]aughter Mia) came home.*"
+    - "Reporter (called|spoke|took Mia).*"
+    - "(Dr\\. )?Stone photographed.*"
+    - "(Mrs\\. )?(Joan )?Webb said.*"
+    - "Mia told.*"
+  must_observe: ["Reporter called the school.*"]
+  denials: ["I was not there."]
+  parties: ["Mia (Reporter's daughter)", "Alan Pike", "Joan Webb", "Stone (Medical Provider)"]
+  dates: ["April 14th, 2025"]
+  keep: ["Mia told me that her teacher, Mr. Alan Pike, grabbed her", "I was not there", "Mr. Pike denied it", "I am not saying he meant to hurt her"]
+  avoid: []
+
+- id: online_harassment
+  about: Messages, no physical events, curly quotes
+  text: |
+    Since July 2025 I have been getting messages from Derek Shaw. He wrote “You’ll regret leaving me, you psychotic liar.” I blocked him. He made a new account and sent me forty messages in one night. On July 19th, 2025 he sent a photo of my front door. I didn’t reply. I never gave him my new address. My sister, Laura, called him and asked him to stop. He laughed at her. I reported him to Constable Reid, who said “Without a direct threat we can’t act.”
+  true_events:
+    - "(Derek )?Shaw (wrote|made|sent|laughed).*"
+    - "Reporter (blocked|reported) (Derek )?Shaw.*"
+    - "Reporter got messages( from Derek Shaw)?"
+    - "Laura (called|asked).*"
+    - "(Constable )?Reid said.*"
+  denials: ["I didn't reply.", "I never gave him my new address."]
+  parties: ["Derek Shaw", "Laura (Reporter's sister)", "Constable Reid"]
+  dates: ["July 19th, 2025", "July 2025"]
+  keep: ["You'll regret leaving me, you psychotic liar.", "forty messages", "I didn't reply", "Without a direct threat we can't act."]
+  avoid: ["I replied"]
+
+- id: car_accident
+  about: Accident where the narrator admits doubt
+  text: |
+    At 8:05 AM on September 9th, 2025 I was driving a blue Honda on Mill Road. A white van driven by Oscar Lund came out of a side street. I braked but I could not stop in time. My car hit the van. I might have been going slightly over the limit. I was not using my phone. Oscar Lund got out of the van and yelled at me. He was limping. I asked him if he was hurt and he said no. A passenger, Nina Lund, was taken to the hospital by ambulance. I do not think Oscar looked before he pulled out. Maybe I should have braked earlier.
+  true_events:
+    - "([Aa] )?white van.* came out.*"
+    - "Reporter (braked|asked).*"
+    - "Reporter drove a blue Honda.*"
+    - "(Reporter's car|My car) hit.*"
+    - "(Oscar )?Lund (got out|yelled|said).*"
+    - "Nina Lund was taken.*"
+  must_observe: ["Oscar Lund got out.*"]
+  denials: ["I was not using my phone."]
+  parties: ["Oscar Lund", "Nina Lund"]
+  dates: ["September 9th, 2025"]
+  keep: ["I might have been going slightly over the limit", "I was not using my phone", "I could not stop in time", "Maybe I should have braked earlier"]
+  avoid: ["I was going slightly over the limit"]
+
+- id: protest_run_on
+  about: Breathless run-on sentences, lower case, few full stops
+  text: |
+    so we were just standing there on elm street with our signs and then the cops came in a line and one of them shoved my friend Jamal Price and he fell and i yelled leave him alone and then a cop sprayed me in the face with pepper spray and i couldn't see anything. I didn't throw anything. somebody behind us threw a bottle but it was not me and it was not Jamal. Officer Trent arrested Jamal Price. Jamal was released the next day. they never gave him his phone back. my eyes hurt for two days.
+  true_events:
+    - "(The )?([Oo]fficers|[Oo]ne of them|[Aa]n? officer) (came|shoved|sprayed).*"
+    - "Jamal( Price)? (fell|was released).*"
+    - "(Officer )?Trent arrested (Jamal|Price|Jamal Price)"
+    - "Reporter yelled.*"
+    - "([Ss]omebody|[Ss]omeone).* threw.*"
+  must_observe: ["(Officer )?Trent arrested.*"]
+  denials: ["I didn't throw anything.", "they never gave him his phone back."]
+  parties: ["Jamal Price (Reporter's friend)", "Officer Trent"]
+  dates: []
+  keep: ["it was not me", "it was not Jamal", "I didn't throw anything", "Jamal was released"]
+  avoid: ["cops"]
+
+# The next four were written after the fixes for the first twelve, to test those
+# fixes on text they had not seen. They found three more faults.
+
+- id: borrowed_car
+  about: Roommates; the narrator suspects but did not see
+  text: |
+    On May 3rd, 2025 my roommate Kevin Marsh borrowed my car without asking. I found out when a parking ticket arrived three days later. I called Kevin and he hung up on me. The next morning he left the keys on the kitchen table with a note. The front bumper was cracked. Kevin told me he had not hit anything. I think he is lying. I did not call the police. My mother, Rosa, saw him drive the car on Sunday.
+  true_events:
+    - "Kevin( Marsh)? (borrowed|hung up|left|told).*"
+    - "[Aa] parking ticket arrived.*"
+    - "Reporter called Kevin( Marsh)?"
+    - "Rosa saw.*"
+  must_observe: ["Reporter called Kevin.*"]
+  denials: ["I did not call the police."]
+  parties: ["Kevin Marsh (Reporter's roommate)", "Rosa (Reporter's mother)"]
+  dates: ["May 3rd, 2025", "Sunday"]
+  keep: ["he had not hit anything", "I think he is lying", "I did not call the police"]
+  avoid: ["Kevin hit"]
+
+- id: bus_driver
+  about: The narrator at work, an unnamed aggressor
+  text: |
+    I work as a bus driver. Around 10 PM on June 1st, 2025 a drunk passenger spat on me and kicked the door. I stopped the bus and asked him to get off. He refused and grabbed the steering wheel. Another passenger, Tim Boyle, pulled him away from me. I did not touch him. Two officers came after twenty minutes. Officer Grant took a statement from Tim. My manager, Helen Voss, said I should have stayed in the cabin.
+  true_events:
+    - "([Aa] drunk )?[Pp]assenger (spat|kicked|refused|grabbed).*"
+    - "Reporter (stopped the bus|asked).*"
+    - "(Tim )?Boyle pulled.*"
+    - "Two officers came.*"
+    - "Officer Grant took a statement.*"
+    - "(Helen )?Voss said.*"
+  must_observe: ["Reporter stopped the bus", "Officer Grant took a statement.*"]
+  denials: ["I did not touch him."]
+  parties: ["Tim Boyle", "Grant (Officer)", "Helen Voss (Reporter's manager)"]
+  dates: ["June 1st, 2025"]
+  keep: ["Tim Boyle, pulled him away from me", "I did not touch him", "I should have stayed in the cabin"]
+  avoid: ["Tim Boyle grabbed"]
+
+- id: late_return
+  about: Separated parents, one injury
+  text: |
+    My ex-husband, Robert Hale, was supposed to bring our son home at 6 PM on Friday. He did not come until 9 PM. When I opened the door he pushed past me and went into the kitchen. I told him to leave. He threw a glass at the wall and it cut my hand. Our son was crying. My neighbour Lucy Grey came over and Robert drove away. I went to the clinic the next day. Nurse Adams cleaned the cut. I never hit Robert.
+  true_events:
+    - "Reporter (opened the door|told|went to the clinic).*"
+    - "(Robert )?Hale (pushed past|went into|threw a glass|drove away).*"
+    - "Robert drove away"
+    - "(Lucy )?Grey came over"
+    - "(Nurse )?Adams cleaned the cut"
+  must_observe: ["Reporter went to the clinic.*", ".*Adams cleaned the cut"]
+  denials: ["I never hit Robert.", "He did not come until 9 PM."]
+  parties: ["Robert Hale (Reporter's ex-husband)", "Lucy Grey (Reporter's neighbour)", "Nurse Adams"]
+  dates: ["Friday"]
+  keep: ["it cut my hand", "I never hit Robert", "9 PM"]
+  avoid: ["Robert hit"]
+
+- id: pharmacy
+  about: Refused service; shocked, not frightened
+  text: |
+    At the pharmacy on March 9th, 2025 the clerk, Dennis Ford, refused to give me my medicine. He said "We don't serve people like you." I was shocked. I asked for the manager. The manager, Ms. Carla Ruiz, apologised and handed me the medicine. A security guard followed me to the exit. He never spoke to me. I have been a customer there for ten years. I wrote a letter to the company in April.
+  true_events:
+    - "(Dennis )?Ford (refused|said).*"
+    - "Reporter (asked for the manager|wrote a letter).*"
+    - "(Ms\\. )?(Carla )?Ruiz (apologised|handed).*"
+    - "[Aa] security guard followed Reporter.*"
+  must_observe: ["(Carla )?Ruiz handed.*"]
+  denials: ["He never spoke to me."]
+  parties: ["Dennis Ford", "Carla Ruiz"]
+  dates: ["March 9th, 2025", "April"]
+  keep: ["I was shocked", "He never spoke to me", "customer there for ten years"]
+  avoid: ["frightened"]

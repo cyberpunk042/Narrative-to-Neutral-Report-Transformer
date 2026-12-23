@@ -23,6 +23,7 @@ from nnrt.ir.enums import EntityRole, EntityType, IdentifierType, UncertaintyTyp
 from nnrt.ir.schema_v0_1 import Entity, SemanticSpan, UncertaintyMarker
 from nnrt.nlp.backends.spacy_backend import get_entity_extractor
 from nnrt.nlp.interfaces import EntityExtractor, EntityExtractResult
+from nnrt.nlp.relations import find_relations
 
 PASS_NAME = "p32_extract_entities"
 log = get_pass_logger(PASS_NAME)
@@ -70,10 +71,14 @@ AUTHORITY_TITLES = {
 # "Officer", "Detective" without a name should be rejected
 BARE_TITLES = {
     "officer", "deputy", "sergeant", "detective", "lieutenant",
-    "chief", "sheriff", "trooper", "captain", "commander",
+    "chief", "sheriff", "trooper", "captain", "commander", "constable",
     "dr", "dr.", "doctor", "nurse", "emt", "paramedic",
     "attorney", "lawyer", "counselor",
     "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "miss",
+}
+
+STREET_WORDS = {
+    "street", "road", "avenue", "ave", "boulevard", "blvd", "drive", "lane", "highway", "square",
 }
 
 # Bare roles - relationships, not named individuals
@@ -128,6 +133,10 @@ def _is_valid_entity(label: str) -> tuple[bool, str]:
     # ==========================================================================
     if label.isdigit() or label_lower.replace(" ", "").isdigit():
         return (False, "invalid")  # "4821" is not a person name
+
+    # "Mill Road", "3rd Avenue"
+    if len(words) > 1 and words[-1].rstrip(".") in STREET_WORDS:
+        return (False, "invalid")
 
     # ==========================================================================
     # REJECT: Single-word bare titles without any name
@@ -423,6 +432,18 @@ def _deduplicate_entities(entities: list[Entity]) -> list[Entity]:
         if ent.label and len(ent.label.split()) > 1:
             multi_word_labels.add(ent.label.lower())
 
+    # "Officer Hanson" is "Greg Hanson", if only one Hanson has a first name
+    def full_form(label: str) -> Entity | None:
+        first, _, rest = label.lower().partition(" ")
+        if first not in BARE_TITLES or not rest or " " in rest:
+            return None
+        full = {
+            e.label.lower(): e for e in reversed(entities)
+            if e.label and e.label.lower().split()[-1:] == [rest]
+            and len([w for w in e.label.lower().split() if w not in BARE_TITLES]) > 1
+        }
+        return next(iter(full.values())) if len(full) == 1 else None
+
     # Check if a single word is a substring of any multi-word label
     def is_fragment(label: str) -> bool:
         if not label:
@@ -460,6 +481,12 @@ def _deduplicate_entities(entities: list[Entity]) -> list[Entity]:
                 label=ent.label,
                 reason="single_token_in_multiword_entity",
             )
+            continue
+
+        full = full_form(ent.label) if ent.label else None
+        if full:
+            full.mentions += [m for m in ent.mentions if m not in full.mentions]
+            fragment_count += 1
             continue
 
         # Check for exact duplicate
@@ -544,6 +571,12 @@ def _refine_entity_roles(entities: list[Entity], source_text: str) -> list[Entit
             r"supervisor\s+{name}",  # Workplace supervisor, not police
             r"call\s+my\s+\w+\s+{name}\s+to\s+verify",
         ],
+        # Only where the narrator uses the word. Being named is not witnessing.
+        EntityRole.WITNESS: [
+            r"\b(?:witness|bystander|onlooker)(?:es|s)?,?\s+(?:named\s+|called\s+)?{name}",
+            r"{name},?\s+(?:is\s+|was\s+)?(?:a|an|another|the|my)\s+(?:\w+\s+)?"
+            r"(?:witness|bystander|onlooker)\b",
+        ],
     }
 
     # Title prefixes that indicate roles (for labels that already have them)
@@ -613,6 +646,11 @@ def _refine_entity_roles(entities: list[Entity], source_text: str) -> list[Entit
                 if found:
                     break
 
+
+    for relation in find_relations(source_text):
+        for ent in entities:
+            if ent.label and ent.label.lower() == relation.name.lower():
+                ent.relation = relation.relation
 
     if refined_count:
         log.info(
@@ -794,7 +832,7 @@ def _seed_from_identifiers(
                 continue
 
             is_authority = any(t in ident.value.lower() for t in AUTHORITY_TITLES)
-            role = EntityRole.AUTHORITY if is_authority else EntityRole.WITNESS
+            role = EntityRole.AUTHORITY if is_authority else EntityRole.UNKNOWN
 
             # Apply V4 role classification
             role = _classify_role(ident.value, role)
@@ -881,7 +919,9 @@ def _process_extraction_result(
     # V4: Classify role using new taxonomy
     # ==========================================================================
     classified_role = result.role
-    if result.label and result.role in {EntityRole.AUTHORITY, EntityRole.WITNESS}:
+    if result.label and result.role in {
+        EntityRole.AUTHORITY, EntityRole.WITNESS, EntityRole.UNKNOWN
+    }:
         classified_role = _classify_role(result.label, result.role)
 
     # Check if this is a Reporter mention

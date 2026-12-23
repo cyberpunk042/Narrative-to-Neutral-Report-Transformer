@@ -7,9 +7,11 @@ Just formatting pre-selected, pre-classified atoms.
 This is what the renderer SHOULD look like after Stage 3 completion.
 """
 
+import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
+from nnrt.ir.enums import EntityRole
 from nnrt.render.verbatim import DENIALS_HEADER, ORIGINAL_WORDING_HEADER
 
 if TYPE_CHECKING:
@@ -161,7 +163,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 3: OBSERVED EVENTS (STRICT)
     # =========================================================================
-    _render_observed_events(lines, sel, event_lookup, events, segments, atomic_statements, entities, identifiers)
+    _render_observed_events(lines, sel, event_lookup, events, segments, atomic_statements, entities)
 
     # =========================================================================
     # SECTION 3.5: DENIALS
@@ -291,24 +293,21 @@ def _render_parties(lines: list[str], sel: "SelectionResult", entity_lookup: dic
         for entity_id in sel.incident_participants:
             entity = entity_lookup.get(entity_id)
             if entity:
-                role = _get_role_display(entity)
-                lines.append(f"    • {entity.label} ({role})")
+                lines.append(_party_line(entity))
 
     if sel.post_incident_pros:
-        lines.append("  POST-INCIDENT PROFESSIONALS:")
+        lines.append("  PROFESSIONALS (MEDICAL, LEGAL, INVESTIGATIVE):")
         for entity_id in sel.post_incident_pros:
             entity = entity_lookup.get(entity_id)
             if entity:
-                role = _get_role_display(entity)
-                lines.append(f"    • {entity.label} ({role})")
+                lines.append(_party_line(entity))
 
     if sel.mentioned_contacts:
         lines.append("  MENTIONED CONTACTS:")
         for entity_id in sel.mentioned_contacts:
             entity = entity_lookup.get(entity_id)
             if entity:
-                role = _get_role_display(entity)
-                lines.append(f"    • {entity.label} ({role})")
+                lines.append(_party_line(entity))
 
     lines.append("")
 
@@ -337,11 +336,12 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
     dates = ident_by_type.get('date', [])
     times = ident_by_type.get('time', [])
     if dates or times:
-        lines.append("  INCIDENT DATETIME:")
-        if dates:
-            lines.append(f"    Date: {dates[0]}")
-        if times:
-            lines.append(f"    Time: {times[0]}")
+        # Which of several dates is "the incident" is not ours to decide
+        lines.append("  DATES AND TIMES (as stated by Reporter):")
+        for value in _deduplicate(sorted(dates, key=_date_vagueness)):
+            lines.append(f"    Date: {value}")
+        for value in _deduplicate(times):
+            lines.append(f"    Time: {value}")
         lines.append("")
 
     # INCIDENT LOCATION sub-section
@@ -363,7 +363,9 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
     if entities:
         for entity in entities:
             label = getattr(entity, 'label', None)
-            if label and any(t in label.lower() for t in officer_titles):
+            role = getattr(entity, 'role', None)
+            is_officer = role in {EntityRole.SUBJECT_OFFICER, EntityRole.WITNESS_OFFICIAL}
+            if label and (is_officer or any(t in label.lower() for t in officer_titles)):
                 badge = getattr(entity, 'badge_number', None)
                 if badge:
                     officer_lines.append(f"    • {label} (Badge #{badge})")
@@ -410,7 +412,6 @@ def _render_observed_events(
     segments: list[Any] = None,
     atomic_statements: list[Any] = None,
     entities: list[Any] = None,
-    identifiers: list[Any] = None,
 ) -> None:
     """Render OBSERVED EVENTS (STRICT) section.
 
@@ -423,81 +424,8 @@ def _render_observed_events(
     lines.append("OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)")
     lines.append("─" * 70)
 
-    # =========================================================================
-    # V7: Context Summary (matching V1 format)
-    # =========================================================================
-    context_parts = []
-
-    # Get date/time/location from identifiers
-    ident_by_type = defaultdict(list)
-    if identifiers:
-        for ident in identifiers:
-            ident_type = getattr(ident, 'type', None)
-            if hasattr(ident_type, 'value'):
-                ident_type = ident_type.value
-            ident_type = str(ident_type) if ident_type else 'unknown'
-            value = getattr(ident, 'value', str(ident))
-            ident_by_type[ident_type].append(value)
-
-    date_val = ident_by_type.get('date', [None])[0]
-    time_val = ident_by_type.get('time', [None])[0]
-    location_val = ident_by_type.get('location', [None])[0]
-
-    # Build datetime string
-    if date_val or time_val:
-        datetime_str = ""
-        if date_val:
-            datetime_str = f"on {date_val}"
-        if time_val:
-            datetime_str += f" at approximately {time_val}" if datetime_str else f"at approximately {time_val}"
-        context_parts.append(datetime_str)
-
-    # Add location
-    if location_val:
-        context_parts.append(f"near {location_val}")
-
-    # Get officer names from entities
-    officer_names = []
-    if entities:
-        for e in entities:
-            label = getattr(e, 'label', '')
-            role = getattr(e, 'role', '')
-            if hasattr(role, 'value'):
-                role = role.value
-            if str(role).lower() == 'subject_officer' and label:
-                officer_names.append(label)
-
-    # Build context summary
-    if context_parts or officer_names:
-        context_summary = "ℹ️ Context: "
-
-        if officer_names:
-            officers_str = " and ".join(officer_names[:2])
-            if len(officer_names) > 2:
-                officers_str = ", ".join(officer_names[:-1]) + f", and {officer_names[-1]}"
-            context_summary += f"Reporter encountered {officers_str}"
-        else:
-            context_summary += "An encounter occurred"
-
-        if context_parts:
-            context_summary += " " + " ".join(context_parts)
-
-        context_summary += "."
-
-        # Add self-reported state if available (look for acute emotional states)
-        if atomic_statements:
-            for stmt in atomic_statements:
-                epistemic = getattr(stmt, 'epistemic_type', '')
-                if hasattr(epistemic, 'value'):
-                    epistemic = epistemic.value
-                text = getattr(stmt, 'text', str(stmt))
-                if str(epistemic) == 'state_acute':
-                    if any(word in text.lower() for word in ['terrified', 'scared', 'frightened', 'shock']):
-                        context_summary += " Reporter reports feeling frightened during this encounter."
-                        break
-
-        lines.append(context_summary)
-        lines.append("")
+    # There is no "Context:" line. It joined the first date, the first time and every
+    # officer into one encounter, and read "I was shocked" as "feeling frightened".
 
     # =========================================================================
     # V7: Use event_generator for high-quality sentences
@@ -509,7 +437,6 @@ def _render_observed_events(
         segments=segments or [],
         atomic_statements=atomic_statements or [],
         entities=entities,
-        max_events=25,
     ) if events and segments else []
 
     if strict_sentences:
@@ -678,7 +605,9 @@ def _render_narrative_excerpts(
     excerpts = [
         (event_lookup[event_id], reason)
         for event_id, reason in sel.narrative_excerpts
-        if event_id in event_lookup and not _is_shown_denial(event_lookup[event_id], denied_segments)
+        if event_id in event_lookup
+        and not _is_shown_denial(event_lookup[event_id], denied_segments)
+        and event_lookup[event_id].factuality != "quoted"  # Listed whole under QUOTES
     ]
     if not excerpts:
         return
@@ -707,8 +636,7 @@ def _render_narrative_excerpts(
         label = REASON_LABELS.get(reason, reason.replace('_', ' ').title())
         lines.append(f"  [{label}]")
         for text in texts[:5]:
-            display = text[:80] + '...' if len(text) > 80 else text
-            lines.append(f"    - {display}")
+            lines.append(f"    - {_shorten(text)}")
 
     lines.append("")
 
@@ -872,7 +800,11 @@ def _render_actor_unresolved_events(
     if not events:
         return
 
-    events = [e for e in events if not _is_shown_denial(e, denied_segments)]
+    events = [
+        e for e in events
+        if not _is_shown_denial(e, denied_segments)
+        and getattr(e, 'factuality', None) != "quoted"
+    ]
 
     # Find events that failed camera-friendly validation
     failed_events = []
@@ -896,7 +828,7 @@ def _render_actor_unresolved_events(
     lines.append("")
 
     for event, reason in failed_events[:10]:  # Limit to 10
-        desc = getattr(event, 'description', str(event))[:80]
+        desc = _shorten(getattr(event, 'description', str(event)))
 
         # Format reason nicely
         if reason.startswith('bare_role:'):
@@ -943,7 +875,8 @@ def _render_timeline(
     lines.append("")
     lines.append("RECONSTRUCTED TIMELINE")
     lines.append("─" * 70)
-    lines.append("Events ordered by reconstructed chronology.")
+    lines.append("In the order the Reporter tells them. A day heading holds until the "
+                 "Reporter names another day.")
     lines.append("")
 
     # Group by day
@@ -978,11 +911,14 @@ def _render_timeline(
                 continue
 
             time_info = ""
-            if entry.absolute_time or entry.relative_time:
-                time_val = entry.absolute_time or entry.relative_time
-                time_info = f"[{time_val}] "
+            relative = entry.relative_time or ""
+            if relative.lower() in {"then", "while", "during", "meanwhile"}:
+                relative = ""  # Order, not time
+            when = [w for w in (entry.date, entry.absolute_time, relative) if w]
+            if when:
+                time_info = f"[{', '.join(when)}] "
 
-            lines.append(f"  │  {time_info}{desc[:80]}")
+            lines.append(f"  │  {time_info}{_shorten(desc)}")
 
         lines.append("  │")
 
@@ -1280,12 +1216,44 @@ def _render_admin_actions(lines: list[str], sel: "SelectionResult", statement_lo
 # HELPER FUNCTIONS
 # =============================================================================
 
+def _shorten(text: str, limit: int = 80) -> str:
+    """Cut at a word, visibly: "February 1st, 2" would look like a date."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(" ,;") + " …"
+
+
 def _get_role_display(entity: Any) -> str:
-    """Get displayable role string from entity."""
+    """What the narrative says this person is, or "" if it does not say."""
+    relation = getattr(entity, 'relation', None)
+    if relation:
+        return f"Reporter's {relation}"
     role = getattr(entity, 'role', 'unknown')
     if hasattr(role, 'value'):
         role = role.value
+    if role in {'unknown', 'subject', 'authority', 'other'}:
+        return ""
+    if role == 'subject_officer':
+        return "Officer"  # "Subject" would say that the complaint is about them
     return str(role).replace('_', ' ').title()
+
+
+def _date_vagueness(value: str) -> int:
+    """0 for a full date, 1 for a day, 2 for anything vaguer ("last Saturday")."""
+    if re.search(r"\b\d{4}\b", value) and re.search(r"\d{1,2}(?!\d)", value):
+        return 0
+    return 1 if re.search(r"\b\d{1,2}(?:st|nd|rd|th)?\b", value) else 2
+
+
+_TITLES = {"Officer", "Deputy", "Sergeant", "Detective", "Lieutenant", "Captain", "Constable",
+           "Trooper", "Nurse", "Doctor", "Dr.", "Reporter"}
+
+
+def _party_line(entity: Any) -> str:
+    role = _get_role_display(entity)
+    if (entity.label or "").split(" ")[0] in _TITLES:
+        role = ""  # "Officer Trent" says it already
+    return f"    • {entity.label} ({role})" if role else f"    • {entity.label}"
 
 
 def _deduplicate(items: list[str]) -> list[str]:

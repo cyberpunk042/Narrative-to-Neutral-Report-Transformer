@@ -93,6 +93,7 @@ _NARRATOR_COMMITS = {
     "say", "tell", "state", "explain", "insist", "repeat", "maintain", "swear",
     "promise", "know", "yell", "shout", "scream", "reply", "answer",
 }
+_OPINION = {"think", "believe", "suppose", "guess", "imagine", "feel"}
 _CERTAIN = {"sure", "certain", "positive"}
 _FIRST_PERSON = {"i", "we"}
 
@@ -131,6 +132,8 @@ def assess_denial(verb: Token) -> str | None:
         return "reporter" if assess_factuality(verb).is_asserted and _is_narrator(verb) else None
     if assess_factuality(verb).value is not Factuality.DENIED:
         return None
+    if verb.lemma_.lower() in _OPINION and any(c.dep_ == "ccomp" for c in verb.children):
+        return None  # "I do not think he looked" is an opinion about him
     return "reporter" if _is_narrator(verb) else "other"
 
 

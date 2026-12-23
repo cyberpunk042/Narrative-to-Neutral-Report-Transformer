@@ -213,6 +213,16 @@ def _fit_person_noun(token: Token) -> Fit:
         return Fit(edits=[_deletion(token)])
     if token.dep_ == "attr" and token.head.lemma_ == "be":
         return _KEEP if _about_narrator(token.head) else Fit(edits=[_attribution(token)])
+    if token.dep_ == "conj":
+        # "He is a liar and a thief": one description, attributed once
+        first = token
+        while first.dep_ == "conj" and first.head.pos_ in {"NOUN", "PROPN", "ADJ"}:
+            first = first.head
+        if first.dep_ in _PREDICATIVE and first.head.lemma_ == "be":
+            attributed = first.lower_.rstrip("s") in _PERSON_NOUNS or first.lower_ in _ADJECTIVES
+            if attributed or _about_narrator(first.head):
+                return _KEEP
+            return Fit(edits=[_attribution(token)])
     if token.head.lower_ == "like" and token.head.dep_ == "prep":
         if token.head.head.lemma_ in _NEEDS_SIMILE:
             return _KEEP
