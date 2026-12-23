@@ -10,7 +10,7 @@ The engine is NOT where domain logic lives.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from nnrt.core.context import TransformContext, TransformRequest
 from nnrt.ir.schema_v0_1 import TransformResult, TransformStatus
@@ -61,6 +61,28 @@ class Engine:
         Returns:
             TransformResult with IR, trace, and diagnostics
         """
+        if not request.clean_report:
+            return self._run(request, pipeline_id)
+
+        # Imported here: a plain transformation does not need it
+        from nnrt.nlp.clean_report import clean_text
+        try:
+            clean = clean_text(request.text)
+            result = self._run(replace(request, text=clean.text), pipeline_id)
+            return clean.finish(result)
+        except Exception as e:
+            # Never fall back to a report with the names in it
+            ctx = TransformContext.from_request(replace(request, text=""))
+            ctx.status = TransformStatus.ERROR
+            ctx.add_diagnostic(
+                level="error",
+                code="CLEAN_REPORT_FAILED",
+                message=f"The clean report could not be made ({type(e).__name__}); nothing was produced",
+                source="engine",
+            )
+            return ctx.to_result()
+
+    def _run(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
         pipeline_id = pipeline_id or "default"
 
         if pipeline_id not in self._pipelines:

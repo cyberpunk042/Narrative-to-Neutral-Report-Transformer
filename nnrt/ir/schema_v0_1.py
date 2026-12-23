@@ -936,6 +936,9 @@ class TransformResult(BaseModel):
 
     # Output
     rendered_text: str | None = Field(None, description="Final rendered output")
+    cleaned_input: str | None = Field(
+        None, description="With clean_report: the narrative as processed, without identifiers"
+    )
     status: TransformStatus = Field(..., description="Transformation status")
     processing_duration_ms: float = Field(
         0.0, description="Total wall-clock time for transformation"

@@ -20,6 +20,7 @@ from nnrt.nlp.factuality import assess_factuality, is_quoted
 from nnrt.nlp.phrases import (
     core_tokens,
     direct_object,
+    is_called_person,
     is_job_title_misparse,
     noun_phrase,
 )
@@ -176,7 +177,7 @@ def _is_told_event(verb: Token) -> bool:
     if aims and not complete and (lemma not in _WITH_ACTION or lemma == "stop"):
         return False
     # "called me a liar"
-    if any(c.dep_ == "oprd" and c.pos_ != "PROPN" for c in verb.children):
+    if any(c.dep_ == "oprd" and c.pos_ != "PROPN" and not is_called_person(c) for c in verb.children):
         return False
     return assess_factuality(verb).is_asserted
 

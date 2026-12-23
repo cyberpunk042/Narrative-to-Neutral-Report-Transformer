@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-_RELATIONS = (
+RELATIONS = (
     "aunt|boss|boyfriend|brother|carer|caseworker|classmate|co-worker|colleague|coworker|cousin|"
     "daughter|dad|doctor|employee|employer|ex-boyfriend|ex-girlfriend|ex-husband|ex-wife|father|"
     "fiance|fiancee|flatmate|friend|girlfriend|grandfather|grandmother|husband|landlady|landlord|"
@@ -14,7 +14,7 @@ _RELATIONS = (
     "therapist|uncle|wife"
 )
 _MY_RELATION = re.compile(
-    rf"\b[Mm]y\s+(?:(?:best|old|older|younger|next-door|former|ex)\s+)?({_RELATIONS}),?\s+"
+    rf"\b[Mm]y\s+(?:(?:best|old|older|younger|next-door|former|ex)\s+)?({RELATIONS}),?\s+"
     r"(?:(?:Mr|Mrs|Ms|Dr)\.?\s+|Miss\s+)?"
     r"([A-Z][a-z]+(?:[ '-][A-Z][a-z]+)*)"
 )

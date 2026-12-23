@@ -13,6 +13,7 @@ let useLLM = false;
 let showLogs = false;
 let showMetadata = false;
 let outputMode = 'prose';  // prose, structured, raw
+let cleanReport = false;   // replace names and other identifiers
 let fastMode = false;      // no_prose mode
 let logLevel = 'info';     // info, verbose, debug
 let logChannelFilter = 'all';  // all, PIPELINE, TRANSFORM, EXTRACT, POLICY, RENDER, SYSTEM
@@ -46,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
         llmToggle: document.getElementById('llmToggle'),
         logsToggle: document.getElementById('logsToggle'),
         modeSelect: document.getElementById('modeSelect'),
+        cleanReportToggle: document.getElementById('cleanReportToggle'),
         fastModeToggle: document.getElementById('fastModeToggle'),
         statusIndicator: document.getElementById('statusIndicator'),
         statusText: document.getElementById('statusText'),
@@ -110,6 +112,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Fast mode (no prose)
+    elements.cleanReportToggle?.addEventListener('change', (e) => {
+        cleanReport = e.target.checked;
+        savePrefs();
+        addLog(cleanReport ? 'Clean report: names and identifiers are replaced' : 'Clean report off');
+    });
+
     elements.fastModeToggle?.addEventListener('change', (e) => {
         fastMode = e.target.checked;
         savePrefs();
@@ -775,6 +783,7 @@ async function transformDirect(text) {
             text,
             use_llm: useLLM,
             mode: outputMode,
+            clean_report: cleanReport,
             no_prose: fastMode
         }),
     });
@@ -795,6 +804,7 @@ async function transformWithStreaming(text) {
             text,
             use_llm: useLLM,
             mode: outputMode,
+            clean_report: cleanReport,
             no_prose: fastMode,
             log_level: logLevel
         });
@@ -1402,6 +1412,10 @@ function loadPrefs() {
             outputMode = p.outputMode;
             elements.modeSelect.value = outputMode;
         }
+        if (p.cleanReport && elements.cleanReportToggle) {
+            cleanReport = true;
+            elements.cleanReportToggle.checked = true;
+        }
         if (p.fastMode && elements.fastModeToggle) {
             fastMode = true;
             elements.fastModeToggle.checked = true;
@@ -1410,7 +1424,7 @@ function loadPrefs() {
 }
 
 function savePrefs() {
-    localStorage.setItem('nnrt_prefs', JSON.stringify({ useLLM, showLogs, showMetadata, outputMode, fastMode }));
+    localStorage.setItem('nnrt_prefs', JSON.stringify({ useLLM, showLogs, showMetadata, outputMode, fastMode, cleanReport }));
 }
 
 // =============================================================================

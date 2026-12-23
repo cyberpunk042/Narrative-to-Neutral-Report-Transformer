@@ -39,7 +39,7 @@ _MALE_TITLES = {"mr", "sir"}
 
 # First names are weak evidence; they only rule a candidate out for the
 # opposite pronoun. Job titles say nothing about gender.
-_MALE_FIRST_NAMES = {
+MALE_FIRST_NAMES = {
     "marcus", "michael", "james", "john", "robert", "david", "william",
     "richard", "joseph", "thomas", "charles", "daniel", "paul", "peter", "mark",
     "steven", "kevin", "brian", "edward", "anthony", "luis", "carlos",
@@ -52,7 +52,7 @@ _MALE_FIRST_NAMES = {
     "roger", "ronald", "ryan", "scott", "sergio", "simon", "stephen", "timothy", "tyler",
     "vladimir", "walter", "yusuf", "zachary",
 }
-_FEMALE_FIRST_NAMES = {
+FEMALE_FIRST_NAMES = {
     "patricia", "sarah", "amanda", "jennifer", "mary", "linda", "elizabeth",
     "barbara", "susan", "jessica", "karen", "nancy", "maria", "anna", "ana",
     "laura", "emily", "helen", "lisa", "sandra", "ellen", "lucy", "rosa",
@@ -101,7 +101,7 @@ def infer_gender(label: str) -> str | None:
     for female, male in (
         (_FEMALE_TITLES, _MALE_TITLES),
         (_FEMALE_NOUNS, _MALE_NOUNS),
-        (_FEMALE_FIRST_NAMES, _MALE_FIRST_NAMES),
+        (FEMALE_FIRST_NAMES, MALE_FIRST_NAMES),
     ):
         if any(w in female for w in words):
             return "female"

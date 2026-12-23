@@ -60,6 +60,8 @@ class TransformRequest:
     text: str
     request_id: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    # Replace names, badge numbers and other identifiers (see nnrt.nlp.clean_report)
+    clean_report: bool = False
 
     def __post_init__(self) -> None:
         if self.request_id is None:

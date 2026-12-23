@@ -286,6 +286,11 @@ def main() -> int:
         help="Skip prose rendering, output structured data only (faster).",
     )
     transform_parser.add_argument(
+        "--clean-report",
+        action="store_true",
+        help='Replace names, badge numbers and other identifiers ("Officer 1", "[removed]")',
+    )
+    transform_parser.add_argument(
         "--mode",
         type=str,
         choices=["strict", "full", "timeline", "events", "recompose"],
@@ -376,9 +381,12 @@ def run_transform(args: argparse.Namespace) -> int:
     selection_mode = getattr(args, 'mode', 'strict')
     request = TransformRequest(
         text=text,
-        metadata={'selection_mode': selection_mode}
+        metadata={'selection_mode': selection_mode},
+        clean_report=args.clean_report,
     )
     result = engine.transform(request, pipeline_id)
+    if args.clean_report:
+        text = result.cleaned_input or ""  # The original must not reach the output
 
     # Format output
     if use_raw:
