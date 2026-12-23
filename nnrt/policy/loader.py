@@ -63,7 +63,7 @@ def load_ruleset(name: str = "base") -> PolicyRuleset:
     if not path.exists():
         raise FileNotFoundError(f"Ruleset not found: {path}")
 
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     return parse_ruleset(data)
@@ -79,7 +79,7 @@ def load_profile(name: str) -> PolicyRuleset:
     if not profile_path.exists():
         raise FileNotFoundError(f"Profile not found: {profile_path}")
 
-    with open(profile_path) as f:
+    with open(profile_path, encoding="utf-8") as f:
         profile_data = yaml.safe_load(f)
 
     # Get profile metadata
@@ -124,7 +124,7 @@ def _load_category_file(relative_path: str) -> list[PolicyRule]:
         print(f"Warning: Category file not found: {full_path}")
         return []
 
-    with open(full_path) as f:
+    with open(full_path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     rules = []
@@ -150,7 +150,7 @@ def _apply_override(rules: list[PolicyRule], override: dict) -> None:
 
 def load_ruleset_from_path(path: Path) -> PolicyRuleset:
     """Load a ruleset from an arbitrary path."""
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return parse_ruleset(data)
 

@@ -20,10 +20,10 @@ def from_json(json_str: str) -> TransformResult:
 def save(result: TransformResult, path: str | Path) -> None:
     """Save a TransformResult to a JSON file."""
     path = Path(path)
-    path.write_text(to_json(result))
+    path.write_text(to_json(result), encoding="utf-8")
 
 
 def load(path: str | Path) -> TransformResult:
     """Load a TransformResult from a JSON file."""
     path = Path(path)
-    return from_json(path.read_text())
+    return from_json(path.read_text(encoding="utf-8"))

@@ -556,7 +556,7 @@ def get_history():
     
     for file in sorted(HISTORY_DIR.glob('*.json'), reverse=True)[:50]:
         try:
-            with open(file) as f:
+            with open(file, encoding='utf-8') as f:
                 item = json.load(f)
                 history.append({
                     'id': item.get('id'),
@@ -579,7 +579,7 @@ def save_history():
     if filepath is None:
         return jsonify({'error': 'Missing or invalid id'}), 400
     
-    with open(filepath, 'w') as f:
+    with open(filepath, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2)
     
     return jsonify({'saved': True})
@@ -593,7 +593,7 @@ def get_history_item(item_id):
     if filepath is None or not filepath.exists():
         return jsonify({'error': 'Not found'}), 404
     
-    with open(filepath) as f:
+    with open(filepath, encoding='utf-8') as f:
         return jsonify(json.load(f))
 
 
@@ -603,7 +603,7 @@ def get_examples():
     examples_file = Path(__file__).parent / 'examples.json'
     
     try:
-        with open(examples_file, 'r') as f:
+        with open(examples_file, encoding='utf-8') as f:
             examples = json.load(f)
         return jsonify(examples)
     except FileNotFoundError:
@@ -661,7 +661,7 @@ def kill_existing_server(port: int = 5050) -> bool:
 
 
 if __name__ == '__main__':
-    print("🚀 NNRT Web Interface starting...")
+    print("NNRT Web Interface starting...")
     
     # Auto-kill any existing server on this port
     kill_existing_server(5050)

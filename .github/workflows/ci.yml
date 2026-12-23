@@ -38,3 +38,59 @@ jobs:
 
       - name: Stress suite
         run: python -m stress_tests.runner
+
+  windows:
+    name: Windows (Python 3.13)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      # The commands of the README, as a Windows user types them.
+      - name: Install the web UI
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -e ".[web]"
+          .venv\Scripts\python -m spacy download en_core_web_sm
+
+      - name: Start the web UI and use it
+        run: |
+          $server = Start-Process .venv\Scripts\python -ArgumentList "-m","web.server" -PassThru -NoNewWindow -RedirectStandardOutput out.log -RedirectStandardError err.log
+          $url = "http://localhost:5050"
+          foreach ($i in 1..60) {
+            if ($server.HasExited) { break }
+            try { Invoke-WebRequest $url -UseBasicParsing | Out-Null; break } catch { Start-Sleep 1 }
+          }
+          try {
+            foreach ($path in "/", "/app.js", "/api/history") {
+              Invoke-WebRequest "$url$path" -UseBasicParsing | Out-Null
+            }
+            $examples = Invoke-RestMethod "$url/api/examples"
+            if ($examples.Count -lt 5) { throw "Only $($examples.Count) examples" }
+            $body = @{ text = "Officer Smith almost hit me. He grabbed my arm." } | ConvertTo-Json
+            $report = Invoke-RestMethod "$url/api/transform" -Method Post -ContentType "application/json" -Body $body
+            if (-not $report.rendered_text) { throw "No report" }
+          } finally {
+            Get-Content out.log, err.log | Select-Object -Last 40
+            Stop-Process $server -ErrorAction SilentlyContinue
+          }
+
+      - name: Redirect a report to a file
+        run: .venv\Scripts\python -m nnrt.cli.main transform "He grabbed my arm." > report.txt
+
+      - name: Test (pytest)
+        env:
+          NNRT_REQUIRE_NLP_MODEL: "1"
+        run: |
+          .venv\Scripts\python -m pip install -e ".[dev]"
+          .venv\Scripts\python -m pytest tests/ --tb=short -q --no-cov

@@ -118,7 +118,7 @@ class StressTestRunner:
     
     def run_suite(self, suite_path: Path) -> SuiteResult:
         """Run all tests in a suite file."""
-        with open(suite_path) as f:
+        with open(suite_path, encoding="utf-8") as f:
             suite_data = yaml.safe_load(f)
         
         suite_name = suite_data.get("name", suite_path.stem)

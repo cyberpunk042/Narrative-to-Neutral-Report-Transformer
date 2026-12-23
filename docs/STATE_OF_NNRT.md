@@ -287,7 +287,7 @@ The suite now checks only the observed events and the neutralized narrative.
 
 - `mypy nnrt/` reports 490 errors, and CI does not run it.
 - `nnrt/render/structured_backup_20260118.py` (2,363 lines) is a backup file kept in the source tree.
-- `web/server.py` kills whatever process already uses port 5050 when it starts.
+- `web/server.py` kills whatever process already uses port 5050 when it starts (Linux and macOS).
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 
 ### 6.6 Not tested
@@ -327,7 +327,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **1154 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **1157 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

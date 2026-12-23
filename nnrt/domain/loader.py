@@ -36,7 +36,7 @@ def load_domain(path: Path | str, validate: bool = True) -> Domain:
     if not path.exists():
         raise FileNotFoundError(f"Domain file not found: {path}")
 
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     # Parse with Pydantic (validates automatically)

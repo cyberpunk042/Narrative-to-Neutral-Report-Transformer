@@ -14,7 +14,7 @@ def hard_cases():
     if not HARD_CASES_FILE.exists():
         return []
 
-    with open(HARD_CASES_FILE) as f:
+    with open(HARD_CASES_FILE, encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return data.get("cases", [])
 

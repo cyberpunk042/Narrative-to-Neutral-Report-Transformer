@@ -41,7 +41,7 @@ def engine():
 
 def load_hard_cases():
     """Load hard cases from YAML."""
-    with open(HARD_CASES_FILE) as f:
+    with open(HARD_CASES_FILE, encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return data.get("cases", [])
 
