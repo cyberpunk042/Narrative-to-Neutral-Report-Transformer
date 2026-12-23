@@ -5,7 +5,9 @@
 #
 #   true_events    every line under OBSERVED EVENTS must match one of these
 #                  (regular expressions, whole line without the final period)
-#   must_observe   lines that must be there (also regular expressions)
+#   events         every act in the story that a camera would show. Speech is not
+#                  among them; it belongs to the quotes section
+#   missing        those of "events" that NNRT does not find yet, with the reason
 #   denials        what the narrator says did not happen; must be listed
 #   parties        everyone named, with what the story says they are, nothing more
 #   dates          the points in time it names ("six years" is not one)
@@ -21,6 +23,11 @@
     - "(Karen )?Doyle (called|threw|told).*"
     - "Reporter (refused|reported|was suspended|worked).*"
     - "(Luis )?Ortega (was standing|stood|heard).*"
+  events:
+    - "(Karen )?Doyle called Reporter.*"
+    - "(Karen )?Doyle threw a folder.*"
+    - "(Luis )?Ortega (stood|was standing) in the hallway"
+    - "Reporter was suspended.*"
   denials: ["I did not raise my voice.", "I never shouted at her."]
   parties: ["Karen Doyle (Reporter's supervisor)", "Luis Ortega (Reporter's coworker)"]
   dates: ["March 3rd, 2025", "January"]
@@ -35,7 +42,14 @@
     - "(Officer )?(Dana )?Reyes (walked|asked|went|returned|handed|told).*"
     - "Reporter (gave|handed|drove home).*"
     - "[Aa] police car pulled (Reporter over|over Reporter|over)"
-  must_observe: ["(Officer )?(Dana )?Reyes walked.*"]
+  events:
+    - "[Aa] police car pulled (Reporter over|over Reporter)"
+    - "Reporter was driving home on Route 9"
+    - "(Officer )?(Dana )?Reyes walked up to Reporter's window"
+    - "Reporter gave ((Officer )?(Dana )?Reyes )?Reporter's license.*"
+    - "(Officer )?(Dana )?Reyes went back.*"
+    - "(Officer )?(Dana )?Reyes returned.*"
+    - "(Officer )?(Dana )?Reyes handed (Reporter )?a ticket.*"
   denials: ["I was not searched and I was not asked to leave the car."]
   parties: ["Dana Reyes (Officer)"]
   dates: ["June 12th, 2025"]
@@ -51,7 +65,18 @@
     - "Reporter (walked|banged|pushed (Paul|Whitaker|Paul Whitaker)|pushed|hit (my|the|Reporter's|their) elbow.*|left|threw (his|the) garden gnome).*"
     - "Reporter (got home|moved in)"
     - "Ellen screamed.*"
-  must_observe: ["Reporter walked.*"]
+  events:
+    - "Paul( Whitaker)? cut down Reporter's hedge.*"
+    - "Reporter got home"
+    - "Reporter walked over"
+    - "Reporter banged on (his|the) door"
+    - "Paul( Whitaker)? opened the door"
+    - "Reporter pushed Paul( Whitaker)?"
+    - "Paul( Whitaker)? fell against the wall"
+    - "Paul( Whitaker)? pushed Reporter( back)?"
+    - "Reporter hit (their|Reporter's) elbow.*"
+    - "Reporter left"
+    - "Reporter threw (his|the) garden gnome.*"
   denials: ["I did not go inside their house.", "Paul Whitaker did not hit me at any point."]
   parties: ["Paul Whitaker (Reporter's neighbour)", "Ellen"]
   dates: ["Last Saturday"]
@@ -68,7 +93,13 @@
     - "(Nurse )?(Tom )?Becker took.*"
     - "(Dr\\. )?(Priya )?Raman was called.*"
     - "Reporter told.*"
-  must_observe: ["(Nurse )?(Tom )?Becker took.*"]
+  events:
+    - "Reporter was admitted to Lakeside Hospital.*"
+    - "(Dr\\. )?(Priya )?Raman saw Reporter.*"
+    - "(Nurse )?(Tom )?Becker took Reporter's blood pressure.*"
+    - "(A nurse gave Reporter|Reporter was given) an injection.*"
+    - "(Dr\\. )?(Priya )?Raman was called"
+    - "(Dr\\. )?(Priya )?Raman gave Reporter adrenaline"
   denials: ["Nobody asked me about allergies.", "I was not told who gave the order."]
   parties: ["Priya Raman (Medical Provider)", "Tom Becker (Medical Provider)", "Peter (Reporter's husband)"]
   dates: ["October 2nd, 2025"]
@@ -83,6 +114,13 @@
     - "(Mr\\. )?Novak (took|take|opened|open|told|said|say).*"
     - "Reporter (cried|cry).*"
     - "(Ana )?Silva (saw|see).*"
+  events:
+    - "(Mr\\. )?Novak took Reporter's bag"
+    - "(Mr\\. )?Novak opened (it|the bag|Reporter's bag).*"
+    - "Reporter cried.*"
+  missing:
+    - "(Mr\\. )?Novak opened (it|the bag|Reporter's bag).*"  # "it" is not resolved
+    - "Reporter cried.*"  # "I cry" could be a habit
   denials: ["He did not find money.", "I did not get my last salary."]
   parties: ["Novak", "Ana Silva (Reporter's friend)"]
   dates: ["2019", "5 May"]
@@ -98,7 +136,15 @@
     - "(Officer )?(Greg )?Hanson (stopped Reporter|grabbed|pushed Reporter|put handcuffs|took Reporter|wrote).*"
     - "Reporter (accidentally )?hit (Officer )?(Maria )?Lopez.*"
     - "Reporter was (taken|released).*"
-  must_observe: ["(Officer )?(Greg )?Hanson grabbed Reporter's wrist", "Reporter (accidentally )?hit (Officer )?(Maria )?Lopez.*"]
+  events:
+    - "(Officer )?(Maria )?Lopez and (Officer )?(Greg )?Hanson stopped Reporter"
+    - "(Officer )?(Greg )?Hanson grabbed Reporter's wrist"
+    - "Reporter (accidentally )?hit (Officer )?(Maria )?Lopez.*"
+    - "(Officer )?(Greg )?Hanson pushed Reporter( to the ground)?"
+    - "(Officer )?(Greg )?Hanson put handcuffs on Reporter"
+    - "(Officer )?(Greg )?Hanson took Reporter.*"
+    - "Reporter was released.*"
+    - "(Officer )?(Maria )?Lopez apologised to Reporter"
   denials: ["He did not let go.", "Officer Lopez never touched me."]
   parties: ["Maria Lopez (Officer)", "Greg Hanson (Officer)"]
   dates: ["August 8th, 2025"]
@@ -116,7 +162,14 @@
     - "(Hassan )?Ali brought.*"
     - "(The )?[Pp]olice arrived.*"
     - "(Sergeant )?(Beth )?Cole asked.*"
-  must_observe: ["Reporter called 911"]
+  events:
+    - "Reporter (waited|was waiting) for the bus.*"
+    - "([Aa]|[Tt]he) man (in a red jacket )?punched (a|the) cyclist"
+    - "([Tt]he cyclist|[Aa] young woman) fell off (her|the|their) bike"
+    - "[Tt]he man ran toward the park"
+    - "Reporter called 911"
+    - "(Hassan )?Ali brought.* a bandage"
+    - "[Tt]he police arrived.*"
   denials: ["I did not see how the argument started."]
   parties: ["Hassan Ali", "Sergeant Beth Cole"]
   dates: ["November 20th, 2025"]
@@ -129,8 +182,14 @@
     My landlord, Mr. Victor Crane, illegally entered my apartment on February 1st, 2025. I was not home. My camera recorded him. He opened my drawers and he took a photo of my mail. When I confronted him, Victor Crane said "It's my building, I go where I want." He is a liar and a thief. My grandmother's ring is missing. I did not see him take the ring. He stole my deposit too. I stopped paying rent in March. He threatened to change the locks. He has not returned my calls.
   true_events:
     - "(Mr\\. )?(Victor )?Crane (entered|opened|took a photo|said|threatened).*"
+    - "Reporter's camera recorded Victor Crane"
     - "Reporter (confronted (Victor )?Crane|stopped paying rent.*)"
-  must_observe: ["(Mr\\. )?(Victor )?Crane entered Reporter's apartment.*"]
+  events:
+    - "(Mr\\. )?(Victor )?Crane entered Reporter's apartment.*"
+    - "(Mr\\. )?(Victor )?Crane opened Reporter's drawers"
+    - "(Mr\\. )?(Victor )?Crane took a photo.*"
+    - "Reporter confronted (Mr\\. )?(Victor )?Crane"
+    - "Reporter stopped paying rent.*"
   denials: ["I did not see him take the ring.", "He has not returned my calls."]
   parties: ["Victor Crane (Reporter's landlord)"]
   dates: ["February 1st, 2025", "March"]
@@ -147,7 +206,12 @@
     - "(Dr\\. )?Stone photographed.*"
     - "(Mrs\\. )?(Joan )?Webb said.*"
     - "Mia told.*"
-  must_observe: ["Reporter called the school.*"]
+  events:
+    - "Mia came home.*"
+    - "Reporter called the school"
+    - "Reporter spoke to the principal.*"
+    - "Reporter took Mia to Dr\\. Stone"
+    - "(Dr\\. )?Stone photographed the bruise"
   denials: ["I was not there."]
   parties: ["Mia (Reporter's daughter)", "Alan Pike", "Joan Webb", "Stone (Medical Provider)"]
   dates: ["April 14th, 2025"]
@@ -164,6 +228,15 @@
     - "Reporter got messages( from Derek Shaw)?"
     - "Laura (called|asked).*"
     - "(Constable )?Reid said.*"
+  events:
+    - "Reporter (had been getting|got) messages from Derek Shaw"
+    - "Reporter blocked (Derek )?Shaw"
+    - "(Derek )?Shaw made a new account"
+    - "(Derek )?Shaw sent Reporter forty messages.*"
+    - "(Derek )?Shaw sent a photo.*"
+    - "Laura called (Derek )?Shaw"
+    - "(Derek )?Shaw laughed at Laura"
+    - "Reporter reported (Derek )?Shaw to Constable Reid"
   denials: ["I didn't reply.", "I never gave him my new address."]
   parties: ["Derek Shaw", "Laura (Reporter's sister)", "Constable Reid"]
   dates: ["July 19th, 2025", "July 2025"]
@@ -181,7 +254,15 @@
     - "(Reporter's car|My car) hit.*"
     - "(Oscar )?Lund (got out|yelled|said).*"
     - "Nina Lund was taken.*"
-  must_observe: ["Oscar Lund got out.*"]
+    - "Oscar Lund was limping"
+  events:
+    - "Reporter was driving a blue Honda.*"
+    - "[Aa] white van came out of a side street"
+    - "Reporter braked"
+    - "Reporter's car hit the van"
+    - "(Oscar )?Lund got out of the van"
+    - "(Oscar )?Lund yelled at Reporter"
+    - "Nina Lund was taken to the hospital.*"
   denials: ["I was not using my phone."]
   parties: ["Oscar Lund", "Nina Lund"]
   dates: ["September 9th, 2025"]
@@ -198,7 +279,17 @@
     - "(Officer )?Trent arrested (Jamal|Price|Jamal Price)"
     - "Reporter yelled.*"
     - "([Ss]omebody|[Ss]omeone).* threw.*"
-  must_observe: ["(Officer )?Trent arrested.*"]
+  events:
+    - "(The )?[Oo]fficers came.*"
+    - "(One of the officers|An officer) shoved (Reporter's friend )?Jamal Price"
+    - "Jamal( Price)? fell"
+    - "Reporter yelled.*"
+    - "[Aa]n officer sprayed Reporter.*"
+    - "[Ss]omebody( behind Reporter)? threw a bottle"
+    - "(Officer )?Trent arrested Jamal( Price)?"
+    - "Jamal( Price)? was released.*"
+  missing:
+    - "Jamal( Price)? fell"  # "he" could be the officer
   denials: ["I didn't throw anything.", "they never gave him his phone back."]
   parties: ["Jamal Price (Reporter's friend)", "Officer Trent"]
   dates: []
@@ -217,7 +308,12 @@
     - "[Aa] parking ticket arrived.*"
     - "Reporter called Kevin( Marsh)?"
     - "Rosa saw.*"
-  must_observe: ["Reporter called Kevin.*"]
+  events:
+    - "Kevin( Marsh)? borrowed Reporter's car.*"
+    - "[Aa] parking ticket arrived.*"
+    - "Reporter called Kevin( Marsh)?"
+    - "Kevin( Marsh)? hung up.*"
+    - "Kevin( Marsh)? left the keys.*"
   denials: ["I did not call the police."]
   parties: ["Kevin Marsh (Reporter's roommate)", "Rosa (Reporter's mother)"]
   dates: ["May 3rd, 2025", "Sunday"]
@@ -235,7 +331,19 @@
     - "Two officers came.*"
     - "Officer Grant took a statement.*"
     - "(Helen )?Voss said.*"
-  must_observe: ["Reporter stopped the bus", "Officer Grant took a statement.*"]
+  events:
+    - "(A|The) (drunk )?passenger spat on Reporter"
+    - "(A|The) (drunk )?passenger kicked the door"
+    - "Reporter stopped the bus"
+    - "(A|The) (drunk )?passenger grabbed the steering wheel"
+    - "(Tim )?Boyle pulled the (drunk )?passenger away.*"
+    - "Two officers came.*"
+    - "Officer Grant took a statement from Tim( Boyle)?"
+  missing:
+    - "(A|The) (drunk )?passenger spat on Reporter"  # the parser reads "spat" as a noun
+    - "(A|The) (drunk )?passenger kicked the door"  # same sentence
+    - "(A|The) (drunk )?passenger grabbed the steering wheel"  # "he" depends on that sentence
+    - "(Tim )?Boyle pulled the (drunk )?passenger away.*"  # "him" depends on it too
   denials: ["I did not touch him."]
   parties: ["Tim Boyle", "Grant (Officer)", "Helen Voss (Reporter's manager)"]
   dates: ["June 1st, 2025"]
@@ -252,7 +360,21 @@
     - "Robert drove away"
     - "(Lucy )?Grey came over"
     - "(Nurse )?Adams cleaned the cut"
-  must_observe: ["Reporter went to the clinic.*", ".*Adams cleaned the cut"]
+  events:
+    - "Reporter opened the door"
+    - "Robert( Hale)? pushed past Reporter"
+    - "Robert( Hale)? went into the kitchen"
+    - "Robert( Hale)? threw a glass.*"
+    - "(The|A) glass cut Reporter's hand"
+    - "(Lucy )?Grey came over"
+    - "Robert( Hale)? drove away"
+    - "Reporter went to the clinic.*"
+    - "(Nurse )?Adams cleaned the cut"
+  missing:
+    - "Robert( Hale)? pushed past Reporter"  # "he" could be the son
+    - "Robert( Hale)? went into the kitchen"  # same
+    - "Robert( Hale)? threw a glass.*"  # same
+    - "(The|A) glass cut Reporter's hand"  # "it" is not resolved
   denials: ["I never hit Robert.", "He did not come until 9 PM."]
   parties: ["Robert Hale (Reporter's ex-husband)", "Lucy Grey (Reporter's neighbour)", "Nurse Adams"]
   dates: ["Friday"]
@@ -268,9 +390,212 @@
     - "Reporter (asked for the manager|wrote a letter).*"
     - "(Ms\\. )?(Carla )?Ruiz (apologised|handed).*"
     - "[Aa] security guard followed Reporter.*"
-  must_observe: ["(Carla )?Ruiz handed.*"]
+  events:
+    - "(Dennis )?Ford refused to give.*"
+    - "(Ms\\. )?(Carla )?Ruiz apologised"
+    - "(Ms\\. )?(Carla )?Ruiz handed (Reporter )?the medicine"
+    - "[Aa] security guard followed Reporter.*"
+    - "Reporter wrote a letter.*"
   denials: ["He never spoke to me."]
   parties: ["Dennis Ford", "Carla Ruiz"]
   dates: ["March 9th, 2025", "April"]
   keep: ["I was shocked", "He never spoke to me", "customer there for ten years"]
   avoid: ["frightened"]
+
+# Written as unseen text for the clause-based observed events.
+
+- id: gym
+  about: Injury at a gym; the narrator tears up a form
+  text: |
+    On September 4th, 2025 I was at the gym on Baker Street. A trainer, Colin Marsh, dropped a weight on my foot. He laughed. A woman at the desk brought me ice and she called an ambulance. Two paramedics carried me out. The manager told me to sign a form. I tore the form up. Colin nearly hit me again when he moved the bench. My wife, Sofia, drove to the hospital and she took photos of my foot.
+  events:
+    - "Colin Marsh dropped a weight on Reporter's foot"
+    - "Colin Marsh laughed"
+    - "A woman at the desk brought Reporter ice"
+    - "The woman called an ambulance"
+    - "Two paramedics carried Reporter out"
+    - "Reporter tore the form up"
+    - "Colin Marsh moved (the|a) bench"
+    - "Sofia drove to the hospital"
+    - "Sofia took photos of Reporter's foot"
+  denials: []
+  parties: ["Colin Marsh", "Sofia (Reporter's wife)"]
+  dates: ["September 4th, 2025"]
+  keep: ["Colin nearly hit me again"]
+  avoid: []
+
+- id: eviction
+  about: Landlady and her son; the narrator slaps back
+  text: |
+    My landlady, Mrs. Greta Holm, sent me a letter on May 2nd, 2025. She gave me three days to leave. I packed my books. On May 5th her son broke the lock and he carried my chairs into the street. A neighbour filmed him. I asked him to stop, but he pushed me against the wall. Then Mrs. Holm arrived and she slapped me. I slapped her back. I was going to call the police but my phone was dead. Later she returned my keys to me.
+  events:
+    - "(Mrs\\. )?(Greta )?Holm sent Reporter a letter.*"
+    - "(Mrs\\. )?(Greta )?Holm gave Reporter three days.*"
+    - "Reporter packed Reporter's books"
+    - "(Holm's|The) son broke the lock"
+    - "(Holm's|The) son carried Reporter's chairs.*"
+    - "A neighbour filmed (Holm's|the) son"
+    - "(Holm's|The) son pushed Reporter against the wall"
+    - "(Mrs\\. )?(Greta )?Holm arrived"
+    - "(Mrs\\. )?(Greta )?Holm slapped Reporter"
+    - "Reporter slapped (Greta )?Holm back"
+    - "(Mrs\\. )?(Greta )?Holm returned Reporter's keys.*"
+  missing:
+    - "(Holm's|The) son carried Reporter's chairs.*"  # "her son" cannot be named yet, so "he" is not resolved
+    - "A neighbour filmed (Holm's|the) son"  # same
+    - "(Holm's|The) son pushed Reporter against the wall"  # same
+    - "Reporter slapped (Greta )?Holm back"  # "her" could be the neighbour
+    - "(Mrs\\. )?(Greta )?Holm returned Reporter's keys.*"  # same
+  denials: []
+  parties: ["Greta Holm (Reporter's landlady)"]
+  dates: ["May 2nd, 2025", "May 5th"]
+  keep: ["I slapped her back", "my phone was dead"]
+  avoid: ["called the police"]
+
+- id: school_bus
+  about: Fight on a bus; several unnamed people
+  text: |
+    Our bus stopped on Hill Road at 8 AM. Two boys were fighting at the back. The driver walked to the back and pulled them apart. One of the boys, Ethan Cole, bit the driver. A girl was crying. I held her hand. The driver opened the door and pushed Ethan off the bus. He fell on the road. A man in a truck stopped and helped him. The driver told the man to go away, and he drove off.
+  events:
+    - "Two boys were fighting at the back"
+    - "The driver walked to the back"
+    - "The driver pulled the boys apart"
+    - "Ethan Cole bit the driver"
+    - "A girl was crying"
+    - "Reporter held (the|the girl's) hand"
+    - "The driver opened the door"
+    - "The driver pushed Ethan( Cole)? off the bus"
+    - "Ethan Cole fell on the road"
+    - "A man in a truck stopped"
+    - "The man helped Ethan Cole"
+    - "The man drove off"
+  missing:
+    - "The driver pulled the boys apart"  # "them" is resolved for police only
+    - "Ethan Cole bit the driver"  # the parser misreads "bit"
+    - "Ethan Cole fell on the road"  # "he" could be the driver
+    - "A man in a truck stopped"  # "stopped" alone is read as unfinished
+    - "The man helped Ethan Cole"  # "him" could be the driver
+    - "The man drove off"  # "he" could be the driver
+  denials: []
+  parties: ["Ethan Cole"]
+  dates: []
+  keep: ["He fell on the road", "One of the boys, Ethan Cole, bit the driver"]
+  avoid: []
+
+- id: dog_walk
+  about: Arrest with a dog bite; the narrator kept walking
+  text: |
+    I was walking my dog when Officer Ruth Adler stopped me. She asked for my name. I kept walking. She grabbed my jacket and I turned around. My dog bit her. Officer Adler kicked my dog. Another officer, Sam Doyle, ran over and he tackled me. They handcuffed me and searched my bag. I was put in a car. I was held for six hours. Sergeant Blake gave my bag back to me. He apologised to me. I barely touched Officer Adler.
+  events:
+    - "Reporter was walking Reporter's dog"
+    - "Officer Ruth Adler stopped Reporter"
+    - "(Officer )?(Ruth )?Adler grabbed Reporter's jacket"
+    - "Reporter turned around"
+    - "Reporter's dog bit (Ruth )?Adler"
+    - "Officer Adler kicked Reporter's dog"
+    - "Sam Doyle ran over"
+    - "Sam Doyle tackled Reporter"
+    - "The officers handcuffed Reporter"
+    - "The officers searched Reporter's bag"
+    - "Reporter was put in a car"
+    - "Reporter was held for six hours"
+    - "Sergeant Blake gave Reporter's bag back to Reporter"
+    - "Sergeant Blake apologised to Reporter"
+  missing:
+    - "The officers handcuffed Reporter"  # "they" needs a group mentioned before
+    - "The officers searched Reporter's bag"  # same
+    - "Sergeant Blake apologised to Reporter"  # "he" could be Sam Doyle
+  denials: []
+  parties: ["Ruth Adler (Officer)", "Sam Doyle", "Sergeant Blake"]
+  dates: []
+  keep: ["I barely touched Officer Adler", "I kept walking"]
+  avoid: ["I touched Officer Adler"]
+
+# A second unseen set. It showed that "he" must be unique in the whole story so far.
+
+- id: market
+  about: Permit check; the narrator kicks a guard
+  text: |
+    On October 11th, 2025 I was selling flowers at the market in Dale Square. An inspector, Mrs. Paula Finch, walked up and asked for my permit. I showed her the permit. She took it and put it in her bag. I asked her to give it back. She laughed and called two security guards. One of them knocked over my table. The other guard held my arms behind my back. I kicked him. My brother tried to help me, but they pushed him away. A customer recorded everything. Mrs. Finch left before the police came. An officer named Joel Stone wrote down my name and gave me a paper.
+  events:
+    - "Reporter was selling flowers.*"
+    - "Paula Finch walked up"
+    - "Reporter showed (Paula Finch|her) the permit"
+    - "Paula Finch took the permit"
+    - "Paula Finch put the permit in the bag"
+    - "Paula Finch laughed"
+    - "Paula Finch called two security guards"
+    - "One of the guards knocked over Reporter's table"
+    - "The other guard held Reporter's arms.*"
+    - "Reporter kicked the (other )?guard"
+    - "The guards pushed Reporter's brother away"
+    - "A customer recorded everything"
+    - "(Mrs\\. )?(Paula )?Finch left"
+    - "The police came"
+    - "Joel Stone wrote down Reporter's name"
+    - "Joel Stone gave Reporter a paper"
+  missing:
+    - "Paula Finch took the permit"
+    - "Paula Finch put the permit in the bag"
+    - "One of the guards knocked over Reporter's table"
+    - "Reporter kicked the (other )?guard"
+    - "The guards pushed Reporter's brother away"
+    - "A customer recorded everything"
+    - "The police came"
+  denials: []
+  parties: ["Paula Finch", "Joel Stone"]
+  dates: ["October 11th, 2025"]
+  keep: ["I kicked him"]
+  avoid: []
+
+- id: nursing_home
+  about: A son or daughter finds their father on the floor
+  text: |
+    My father lives at Willow House. On Tuesday I visited him and found him on the floor. A carer, Dawn Pratt, was sitting in the hallway with her phone. I lifted him into the bed. Dawn came in and shouted at me. She grabbed the blanket from my hands. I almost pushed her. The manager, Mr. Neil Ash, called a doctor. He examined my father and cleaned the wound. They moved my father to another room. Nobody has explained how he fell.
+  events:
+    - "Reporter visited Reporter's father"
+    - "Dawn Pratt was sitting in the hallway.*"
+    - "Reporter lifted Reporter's father into the bed"
+    - "Dawn Pratt came in"
+    - "Dawn Pratt shouted at Reporter"
+    - "Dawn Pratt grabbed the blanket from Reporter's hands"
+    - "(Mr\\. )?Neil Ash called a doctor"
+    - "The doctor examined Reporter's father"
+    - "The doctor cleaned the wound"
+    - "The staff moved Reporter's father to another room"
+  missing:
+    - "Reporter lifted Reporter's father into the bed"
+    - "The doctor examined Reporter's father"
+    - "The doctor cleaned the wound"
+    - "The staff moved Reporter's father to another room"
+  denials: []
+  parties: ["Dawn Pratt", "Neil Ash"]
+  dates: ["Tuesday"]
+  keep: ["I almost pushed her"]
+  avoid: ["I pushed her"]
+
+- id: taxi
+  about: Nobody has a name; the narrator had been drinking
+  text: |
+    I got into a taxi at midnight. The driver locked the doors and drove past my street. I told him to stop. He refused. I hit the window with my shoe and it cracked. He stopped the car and dragged me out by my coat. I fell on the pavement and he threw my bag at me. A woman helped me up. She walked me home. I had been drinking that evening. I reported the driver to the police in June.
+  events:
+    - "Reporter got into a taxi.*"
+    - "The driver locked the doors"
+    - "The driver drove past Reporter's street"
+    - "Reporter hit the window with Reporter's shoe"
+    - "The window cracked"
+    - "The driver stopped the car"
+    - "The driver dragged Reporter out.*"
+    - "Reporter fell on the pavement"
+    - "The driver threw Reporter's bag at Reporter"
+    - "A woman helped Reporter up"
+    - "The woman walked Reporter home"
+    - "Reporter reported the driver to the police"
+  missing:
+    - "The window cracked"
+    - "The woman walked Reporter home"
+  denials: []
+  parties: []
+  dates: ["June"]
+  keep: ["I had been drinking that evening"]
+  avoid: []

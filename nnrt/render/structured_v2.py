@@ -433,11 +433,9 @@ def _render_observed_events(
     from nnrt.render.event_generator import get_strict_event_sentences
 
     strict_sentences = get_strict_event_sentences(
-        events=events or [],
         segments=segments or [],
-        atomic_statements=atomic_statements or [],
         entities=entities,
-    ) if events and segments else []
+    )
 
     if strict_sentences:
         # Use high-quality sentences from event_generator

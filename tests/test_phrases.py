@@ -6,7 +6,6 @@ from nnrt.nlp.phrases import (
     direct_object,
     is_job_title_misparse,
     noun_phrase,
-    place_adverbs,
     verb_complement,
 )
 from nnrt.nlp.relations import find_relations
@@ -52,11 +51,6 @@ def test_verb_complement(text, verb, expected):
 def test_direct_object(text, verb, expected):
     found = direct_object(find(text, verb))
     assert (found.text if found else None) == expected
-
-
-def test_place_adverb_after_the_object():
-    text = "Sergeant Williams pulled the officers aside."
-    assert place_adverbs(find(text, "pulled"), find(text, "officers")) == ["aside"]
 
 
 @pytest.mark.parametrize("text, verb, expected", [

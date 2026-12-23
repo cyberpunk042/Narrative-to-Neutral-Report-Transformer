@@ -1,0 +1,98 @@
+"""One clause at a time: what counts as an observed event, and how it is stated."""
+
+import pytest
+
+from nnrt.nlp.observed_events import observed_events
+from nnrt.render.event_generator import conjugate_past_tense
+
+NAMES = ["Smith", "Marcus Johnson", "Karen Doyle", "Laura Shaw", "Webb", "Pike", "Jones"]
+
+
+def events(text: str) -> list[str]:
+    return observed_events(text, NAMES, conjugate_past_tense)
+
+
+@pytest.mark.parametrize("text", [
+    # It did not happen, or not quite
+    "Officer Smith almost hit me with his car.",
+    "I nearly fell down the stairs.",
+    "I barely touched Officer Smith.",
+    "Officer Smith was going to hit me.",
+    "Officer Smith would have hit me.",
+    "Officer Smith wanted to grab me.",
+    "Officer Smith pretended to search my car.",
+    "Officer Smith supposedly searched my car.",
+    "In my dream Officer Smith shot me.",
+    # Someone else says so, or nobody does
+    "I was told that Officer Smith had searched my house.",
+    "Everyone knows that Officer Smith kicked my dog.",
+    "Did Officer Smith push me?",
+    "I don't remember if he grabbed me.",
+    # A habit, a label, a judgment, a figure of speech
+    "Karen Doyle used to throw folders at me.",
+    "Officer Smith called me a liar.",
+    "The incident left me shaken.",
+    "I was raped by Officer Smith.",
+    "I was assaulted.",
+])
+def test_not_an_observed_event(text):
+    assert events(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "Karen Doyle hit Laura Shaw and she pushed her.",
+    "Officer Smith hit Marcus Johnson. He fell on the ground.",
+    "Officer Smith talked to my brother. He kicked the door.",
+    "I saw Officer Smith's partner. He pushed me.",
+    "Marcus Johnson's brother came in. He pushed me.",
+    "A man and another man came in. He punched me.",
+    "Marcus Johnson helped Officer Smith. I thanked him. He gave me a card.",
+    "I found my father on the floor. Laura Jones was in the hallway. I kicked him.",
+    "My father was hurt. When Dr. Jones came in I pushed him.",
+])
+def test_two_candidates_name_nobody(text):
+    for pronoun_event in ("pushed", "fell", "kicked", "punched", "gave"):
+        assert not [e for e in events(text) if pronoun_event in e]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Mrs. Webb called Mr. Pike. He hung up on her.", "Pike hung up on Webb."),
+    ("Marcus Johnson was there. Karen Doyle came in. She pushed me.",
+     "Karen Doyle pushed Reporter."),
+    ("A passenger stood up. He kicked the door.", "The passenger kicked the door."),
+    ("A nurse gave me a pill and she closed the door.", "The nurse closed the door."),
+    ("I work as a bus driver. Marcus Johnson came in. He grabbed the wheel.",
+     "Marcus Johnson grabbed the wheel."),
+    ("Officer Smith came in. I was not ready. He took my phone.", "Smith took Reporter's phone."),
+])
+def test_one_candidate_is_named(text, expected):
+    assert expected in events(text)
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("I was leaving the house.", ["Reporter was leaving the house."]),
+    ("I was hit by a car.", ["A car hit Reporter."]),
+    ("I was bitten by a dog.", ["A dog bit Reporter."]),
+    ("Officer Smith was hit by Marcus Johnson.", ["Marcus Johnson hit Officer Smith."]),
+    ("I was held for six hours.", ["Reporter was held for six hours."]),
+    ("Marcus Johnson was taken to the hospital by ambulance.",
+     ["Marcus Johnson was taken to the hospital."]),
+    ("Officer Smith stopped hitting me.", ["Officer Smith stopped hitting Reporter."]),
+    ("Karen Doyle refused to help me.", ["Karen Doyle refused to help Reporter."]),
+    ("I saw a man in a red jacket punch a cyclist.",
+     ["A man in a red jacket punched a cyclist."]),
+    ("I took him to Dr. Stone, who photographed the bruise.",
+     ["Dr. Stone photographed the bruise."]),
+    ("One of the boys, Marcus Johnson, bit the driver.", ["Marcus Johnson bit the driver."]),
+    ("My roommate Marcus Johnson borrowed my car.", ["Marcus Johnson borrowed Reporter's car."]),
+    ("On June 1st, 2025 a tall passenger kicked the door.", ["A tall passenger kicked the door."]),
+    ("A drunk passenger kicked the door.", ["A passenger kicked the door."]),
+    ("I called 911 to report a fight.", ["Reporter called 911."]),
+    ("Officer Smith forced me to sit down.", []),
+    ("Officer Smith approached me with his hand on his gun.",
+     ["Officer Smith approached Reporter."]),
+    ("Officer Smith grabbed my arm with excessive force.",
+     ["Officer Smith grabbed Reporter's arm."]),
+])
+def test_how_it_is_stated(text, expected):
+    assert events(text) == expected

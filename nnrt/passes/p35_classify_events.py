@@ -21,6 +21,7 @@ import re
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.ir.enums import EntityType
+from nnrt.nlp.observed_events import ACCUSATION_VERBS
 from nnrt.policy.engine import get_policy_engine
 
 PASS_NAME = "p35_classify_events"
@@ -54,14 +55,6 @@ IRREGULAR_VERBS = {
     # Added: more common verbs
     'attack': 'attacked', 'start': 'started', 'pull': 'pulled',
     'push': 'pushed', 'step': 'stepped', 'record': 'recorded',
-}
-
-
-# Verbs that already pass judgment. See rulesets/_categories/accusations.yaml.
-ACCUSATION_VERBS = {
-    "abduct", "abuse", "assault", "attack", "blackmail", "bribe", "defraud", "extort",
-    "fabricate", "falsify", "frame", "harass", "kidnap", "lie", "molest", "murder",
-    "plant", "rape", "rob", "steal", "violate",
 }
 
 

@@ -75,6 +75,8 @@ _HYPOTHETICAL_MODALS = {
 _HEDGES = {
     "maybe", "perhaps", "possibly", "probably", "allegedly", "supposedly",
     "apparently", "reportedly", "presumably", "purportedly", "seemingly",
+    # "He almost hit me": he did not. "He barely touched me" is not "he touched me".
+    "almost", "nearly", "practically", "virtually", "hardly", "barely", "scarcely",
 }
 _NEGATORS = {"not", "n't", "n’t", "never", "nobody", "none", "neither", "nor"}
 _NEGATIVE_PREPOSITIONS = {"without"}
@@ -194,6 +196,10 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
             return FactualityResult(Factuality.UNCERTAIN, word)
         if child.dep_ in {"aux", "auxpass"} and word in _HYPOTHETICAL_MODALS and child.tag_ == "MD":
             return FactualityResult(Factuality.HYPOTHETICAL, word)
+        if child.dep_ == "prep" and any(
+            c.lemma_.lower() in {"dream", "nightmare", "imagination"} for c in child.children
+        ):
+            return FactualityResult(Factuality.HYPOTHETICAL, child.text)
         if word == "according":
             return FactualityResult(Factuality.REPORTED, "according to")
 
@@ -280,6 +286,8 @@ def is_quoted(token: Token) -> bool:
 
 
 def _quote_ranges(doc: Doc) -> list[tuple[int, int]]:
+    if "quote_ranges" in doc.user_data:
+        return doc.user_data["quote_ranges"]
     ranges: list[tuple[int, int]] = []
     start: int | None = None
     for token in doc:
@@ -290,4 +298,5 @@ def _quote_ranges(doc: Doc) -> list[tuple[int, int]]:
         else:
             ranges.append((start, token.i))
             start = None
+    doc.user_data["quote_ranges"] = ranges
     return ranges
