@@ -15,6 +15,7 @@ from uuid import uuid4
 from nnrt.ir.enums import PolicyAction
 from nnrt.ir.schema_v0_1 import PolicyDecision
 from nnrt.nlp.modifiers import Fit
+from nnrt.nlp.quotes import find_quotes
 from nnrt.policy.loader import get_ruleset
 from nnrt.policy.models import (
     MatchType,
@@ -47,11 +48,11 @@ class TransformDetail:
     reason_code: str        # Machine-readable code (e.g., "intent_attribution")
     reason_message: str     # Human-readable explanation
     rule_id: str            # ID of the rule that triggered this
+    keep_original: bool = False  # Report must also list the original word
 
 
-# Decides how each removal or reframing fits the sentence. Takes the text and
-# (start, end, removes) spans. See nnrt.nlp.modifiers.
-Fitter = Callable[[str, list[tuple[int, int, bool]]], list[Fit]]
+# Decides how each match fits the sentence. See nnrt.nlp.modifiers and nnrt.nlp.claims.
+Fitter = Callable[[str, list[RuleMatch]], list[Fit]]
 
 
 class PolicyEngine:
@@ -154,16 +155,14 @@ class PolicyEngine:
                     pass  # Invalid regex, skip
 
             elif rule.match.type == MatchType.QUOTED:
-                # Match quoted text
-                for quote_pattern in [r'"([^"]*)"', r"'([^']*)'", r'"([^"]*)"']:
-                    regex = re.compile(quote_pattern)
-                    for m in regex.finditer(text):
-                        matches.append(RuleMatch(
-                            rule=rule,
-                            matched_text=m.group(),
-                            start=m.start(),
-                            end=m.end(),
-                        ))
+                for start, end in find_quotes(text):
+                    # Include the quotation marks
+                    matches.append(RuleMatch(
+                        rule=rule,
+                        matched_text=text[start - 1:end + 1],
+                        start=start - 1,
+                        end=end + 1,
+                    ))
 
         return matches
 
@@ -301,8 +300,10 @@ class PolicyEngine:
         # Only text-modifying rules (REMOVE, REPLACE, REFRAME, STRIP) consume spans.
         # V7.1 FIX: Added GROUP to this list - GROUP rules categorize but don't transform text.
         # V7.2 FIX: Added EXTRACT - extraction rules also don't modify text.
+        # CONTEXT rules only label a segment. While they consumed spans, "slammed" was
+        # labelled as force and its replacement silently never ran.
 
-        CLASSIFICATION_ACTIONS = {RuleAction.DETECT, RuleAction.CLASSIFY, RuleAction.DISQUALIFY, RuleAction.GROUP, RuleAction.EXTRACT}
+        CLASSIFICATION_ACTIONS = {RuleAction.DETECT, RuleAction.CLASSIFY, RuleAction.DISQUALIFY, RuleAction.GROUP, RuleAction.EXTRACT, RuleAction.CONTEXT}
 
         sorted_by_priority = sorted(
             unprotected_matches,
@@ -333,12 +334,11 @@ class PolicyEngine:
         transformations: list[tuple[int, int, str, list[PolicyRule]]] = []
         fittable = [
             m for m in non_overlapping_matches
-            if m.rule.action in (RuleAction.REMOVE, RuleAction.STRIP, RuleAction.REFRAME)
+            if m.rule.claim
+            or m.rule.action in (RuleAction.REMOVE, RuleAction.STRIP, RuleAction.REFRAME)
         ]
         if fitter and fittable:
-            fits = fitter(
-                text, [(m.start, m.end, m.rule.action != RuleAction.REFRAME) for m in fittable]
-            )
+            fits = fitter(text, fittable)
             for match, fit in zip(fittable, fits, strict=True):
                 if fit.apply_rule:
                     continue
@@ -389,6 +389,8 @@ class PolicyEngine:
                 reason_code=primary_rule.category or "policy",
                 reason_message=primary_rule.description or f"Applied rule: {primary_rule.id}",
                 rule_id=primary_rule.id,
+                # "described as" is only added: every original word is still there
+                keep_original=primary_rule.keep_original and bool(original_text.strip()),
             ))
 
         # Apply transformations in reverse order (to preserve positions)

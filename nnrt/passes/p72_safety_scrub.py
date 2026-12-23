@@ -23,6 +23,7 @@ from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.nlp.modifiers import fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
+from nnrt.render.verbatim import mask_verbatim, unmask_verbatim
 
 PASS_NAME = "p72_safety_scrub"
 log = get_pass_logger(PASS_NAME)
@@ -69,11 +70,11 @@ LEGAL_SCRUB_PATTERNS = [
     # =========================================================================
     (r'\bpolice\s+brutality\b',
      "-- reporter characterizes conduct as brutality --"),
-    (r'\bfalse\s+arrest\b',
+    (r'(?<!allegedly )\bfalse\s+arrest\b',
      "-- reporter characterizes arrest as false --"),
-    (r'\bunlawful\s+(detention|stop|search|arrest)\b',
+    (r'(?<!allegedly )\bunlawful\s+(detention|stop|search|arrest)\b',
      "-- reporter characterizes action as unlawful --"),
-    (r'\billegal\s+(search|detention|arrest|stop)\b',
+    (r'(?<!allegedly )\billegal\s+(search|detention|arrest|stop)\b',
      "-- reporter characterizes action as illegal --"),
     (r'\bobstruction\s+of\s+justice\b',
      "-- reporter alleges obstruction of justice --"),
@@ -81,7 +82,7 @@ LEGAL_SCRUB_PATTERNS = [
      "-- reporter alleges witness intimidation --"),
     (r'\b(civil|constitutional)\s+rights?\s+violation\b',
      "-- reporter alleges rights violation --"),
-    (r'\bwrongful\s+(termination|arrest|detention)\b',
+    (r'(?<!allegedly )\bwrongful\s+(termination|arrest|detention)\b',
      "-- reporter characterizes as wrongful --"),
     # Note: standalone "harassment" and "racial profiling" moved to end
 
@@ -106,7 +107,7 @@ LEGAL_SCRUB_PATTERNS = [
      "-- reporter characterizes as racial profiling --"),
     (r'\bharassment\b',
      "-- reporter characterizes conduct as harassment --"),
-    (r'\b(clearly\s+)?(illegal|unlawful)\s+(assault|stop|detention)\b',
+    (r'(?<!allegedly )\b(clearly\s+)?(illegal|unlawful)\s+(assault|stop|detention)\b',
      "-- reporter characterizes action as illegal --"),
 ]
 
@@ -118,9 +119,9 @@ INTENT_SCRUB_PATTERNS = [
     (r'\b(was|were)\s+going\s+to\s+(shoot|attack|kill|hurt)\b',
      "-- reporter perceived intent to harm --"),
     # V7.4: Added 'inflict' and capture full phrase including objects
-    (r'\bwanted\s+to\s+(hurt|harm|kill|intimidate|punish|inflict)\s+(\w+\s*\w*)\b',
+    (r'(?<!\bI )\bwanted\s+to\s+(hurt|harm|kill|intimidate|punish|inflict)\s+(\w+\s*\w*)\b',
      "-- reporter infers intent to cause harm --"),
-    (r'\bwanted\s+to\s+(hurt|harm|kill|intimidate|punish)\b',
+    (r'(?<!\bI )\bwanted\s+to\s+(hurt|harm|kill|intimidate|punish)\b',
      "-- reporter perceived intent --"),
     (r'\btrying\s+to\s+(kill|hurt|harm|intimidate)\b',
      "-- reporter perceived attempt to harm --"),
@@ -238,7 +239,7 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
         return ctx
 
     original = ctx.rendered_text
-    scrubbed = original
+    scrubbed, verbatim_lines = mask_verbatim(original)
     scrub_count = 0
 
     def attribution_aware_sub(pattern, replacement, text):
@@ -316,7 +317,7 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
     scrubbed = _clean_artifacts(scrubbed)
 
     # Always update the rendered text with the cleaned version
-    ctx.rendered_text = scrubbed
+    ctx.rendered_text = scrubbed = unmask_verbatim(scrubbed, verbatim_lines)
 
     if scrub_count > 0:
         log.info("safety_scrub_complete",

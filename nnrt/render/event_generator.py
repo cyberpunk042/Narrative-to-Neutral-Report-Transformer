@@ -845,6 +845,8 @@ def generate_strict_events(
             continue
 
         verb_past = conjugate_past_tense(verb)
+        if verb == "lie" and re.search(r"\b(lied|lying (to|about))\b", ev.description or "", re.IGNORECASE):
+            verb_past = "lied"  # told a lie, not lay down
 
         # 3.5. Check for phrasal verbs (e.g., "jumped out of" instead of "jumped")
         phrasal_verb, phrasal_target = extract_phrasal_verb_and_target(verb, ev.description)
@@ -1058,6 +1060,16 @@ def get_strict_event_sentences(
         if key not in seen_keys:
             seen_keys.add(key)
             combined.append(s)
+
+    # These sentences are built from the original text, so the policy rule that turns
+    # "cop" into "officer" in the narrative has not seen them. Nor have those for labels.
+    combined = [
+        re.sub(r'\bcop(s?)\b', r'officer\1', s, flags=re.IGNORECASE) for s in combined
+    ]
+    combined = [
+        re.sub(r'\b(?:thief|murderer|rapist|liar)(s?)\b', r'individual\1', s, flags=re.IGNORECASE)
+        for s in combined
+    ]
 
     # Return up to max events
     return combined[:max_events]

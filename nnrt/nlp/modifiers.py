@@ -31,7 +31,7 @@ _ADJECTIVES = {
     "ruthless", "suspicious", "aggressive", "threatening", "intimidating", "hostile",
     "erratic", "reckless", "careless", "violent", "sadistic",
 }
-_PERSON_NOUNS = {"maniac", "monster", "sadist", "fascist"}
+_PERSON_NOUNS = {"maniac", "monster", "sadist", "fascist", "liar", "thief", "thieve", "murderer", "rapist"}
 _ABSTRACT_NOUNS = {"corruption"}
 _MANNER = {
     "brutally": "brutal", "viciously": "vicious", "ruthlessly": "ruthless",
@@ -39,8 +39,8 @@ _MANNER = {
 }
 
 # "He acted.", "He treated me.": these verbs say little without their manner.
-_NEEDS_MANNER = {"act", "behave", "treat"}
-_NEEDS_SIMILE = {"be", "look", "feel"} | _NEEDS_MANNER
+NEEDS_MANNER = {"act", "behave", "treat"}
+_NEEDS_SIMILE = {"be", "look", "feel"} | NEEDS_MANNER
 
 _NEGATORS = {
     "not", "n't", "n’t", "never", "no", "neither", "nor", "hardly", "barely", "without",
@@ -104,7 +104,7 @@ def fit_modifiers(doc: Doc, spans: Sequence[tuple[int, int, bool]]) -> list[Fit]
             fits.append(_KEEP)
         elif re.search(r"\s", doc.text[start:end]):
             fits.append(_fit_phrase(token))
-        elif token.lower_ in _ADJECTIVES:
+        elif token.lower_ in _ADJECTIVES or (removes and token.pos_ == "ADJ"):
             fits.append(_fit_adjective(token, matched, removes, moved))
         elif token.lower_.rstrip("s") in _PERSON_NOUNS:
             fits.append(_fit_person_noun(token))
@@ -234,7 +234,7 @@ def _fit_other(token: Token) -> Fit:
         return _KEEP  # "Absolutely." is the whole sentence
     if token.lower_ == "torture" and token.tag_ in {"VB", "VBP"}:
         return _KEEP
-    if token.lower_ in _MANNER and token.head.lemma_ in _NEEDS_MANNER:
+    if token.lower_ in _MANNER and token.head.lemma_ in NEEDS_MANNER:
         if token.i < token.head.i:
             return _KEEP
         manner = f"in a manner described as {_MANNER[token.lower_]}"

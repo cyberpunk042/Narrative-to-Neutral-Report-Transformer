@@ -283,6 +283,16 @@ class EvidenceClassificationOutput(BaseModel):
     corroborated_by: list[str] = Field(default_factory=list, description="Corroborating statement IDs")
 
 
+class OriginalWording(BaseModel):
+    """The narrator's own word where the narrative replaces it or leaves it out."""
+
+    original: str = Field(..., description="Reporter's word")
+    replacement: str = Field(..., description="Word used in the neutralized narrative, empty if left out")
+    sentence: str = Field(..., description="Reporter's whole sentence, verbatim")
+    segment_id: str = Field(..., description="Source segment ID")
+    rule_id: str | None = Field(None, description="Policy rule ID")
+
+
 class DiffTransform(BaseModel):
     """A single text transformation for diff visualization."""
 
@@ -424,6 +434,11 @@ class StructuredOutput(BaseModel):
     # Diagnostics
     diagnostics: list[dict] = Field(default_factory=list)
 
+
+    original_wording: list[OriginalWording] = Field(
+        default_factory=list,
+        description="Words the narrative replaces or leaves out, as the reporter wrote them",
+    )
 
     # Diff visualization data (NEW)
     diff_data: DiffData | None = Field(None, description="Detailed diff data for visualization")
@@ -873,6 +888,18 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
         # V6: Enhanced timeline
         time_gaps=time_gaps_out,
         # V4: Epistemic classification buckets
+        original_wording=[
+            OriginalWording(
+                original=t.original_text.strip(),
+                replacement=t.replacement_text,
+                sentence=seg.text,
+                segment_id=seg.id,
+                rule_id=t.policy_rule_id,
+            )
+            for seg in result.segments
+            for t in seg.transforms
+            if t.keep_original
+        ],
         reporter_interpretations=reporter_interpretations,
         reporter_legal_characterizations=reporter_legal_characterizations,
         reporter_conspiracy_claims=reporter_conspiracy_claims,

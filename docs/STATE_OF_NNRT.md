@@ -140,6 +140,58 @@ Many rules delete or reframe one loaded word. They could not see the sentence ar
 - **Negation:** a word inside a denial is never removed.
 - **The narrator's own admissions** ("I was aggressive") are left alone, not turned into someone else's description.
 
+### 5.5 Milder words, with the original beside them
+
+Some rules describe a physical act in milder words. The project owner's decision (2026-12-23): "we keep the rules but we keep the original words too, we do it structured". The narrative uses the milder word, and the report pairs it with the narrator's own:
+
+```text
+ORIGINAL WORDING (Reporter's own words)
+  • "slammed" → "pushed"
+  • "threw" → "moved"
+      Reporter's sentence: Officer Smith slammed me against the car and threw me to the ground.
+```
+
+- A rule opts in with `keep_original: true`. Today: "slammed", "threw" / "thrown" (a person), "attacked" / "assaulted", "assaulting", and the accusations in 5.7.
+- This section and the denials are shielded from the passes that rewrite the finished report (`nnrt/render/verbatim.py`).
+- In the JSON, `original_wording` lists the word, its replacement, the whole sentence and the rule.
+- "slammed" → "pushed" had never run: rules that only *label* text were blocking rules that change it.
+- Observed events are built from the original text, so they still say "slammed".
+
+### 5.6 Quotes are never edited
+
+What someone is quoted as saying is evidence, so no step may change it. One definition of a quote (`nnrt/nlp/quotes.py`) is used by segmentation, the policy rules, and every pass that tidies text.
+
+| Narrative | Before | Now |
+|---|---|---|
+| 'He yelled "The cop wanted to kill me."' | *He yelled "The cop -- reporter infers intent to cause harm --"* | Unchanged |
+| 'He yelled "Call the cops!"' | *He yelled "Call the officers!"* | Unchanged |
+| 'He yelled “I was innocent. They slammed me.”' (curly quotes) | *They pushed me* | Unchanged |
+| "I didn't see the brutal cop who wasn't there." | *the cop*: the text between two apostrophes counted as a quote | *the officer* |
+
+- Curly quotes and apostrophes, which phones type by default, become straight ones on input. The words do not change.
+- If a quotation mark is missing, NNRT protects only the quotes it can pair with confidence.
+- Quoted text is not neutralized, so loaded words inside a quote appear in the report.
+
+### 5.7 Accusations
+
+An accusation joins an act to a judgment. NNRT keeps the act and marks the judgment as the narrator's (`_categories/accusations.yaml`, `nnrt/nlp/claims.py`):
+
+| Kind | Narrative | Report |
+|---|---|---|
+| Judgment on an act | "I was **illegally** searched." | *I was searched.* · listed: "illegally" → (left out) |
+| A neutral word exists | "They **murdered** my brother." | *They killed my brother.* · listed: "murdered" → "killed" |
+| No neutral word | "The officer **lied** to me." | *The officer allegedly lied to me.* |
+| A label on a person | "He is a **liar**." | *He is described as a liar.* |
+
+- **A grave act never gets a weaker word.** "He sexually assaulted her" used to become *He sexually made physical contact with her*. It is now *He allegedly sexually assaulted her*.
+- **Only the narrator's assertions about someone else change.** Denials, the narrator's own admissions, questions, conditions and other people's words stay as written. This also applies to "attacked", "slammed" and "threw": "I never attacked him" used to become *I never made physical contact with him*, a different denial.
+- **"I was raped" stays as written.** It accuses nobody, and "allegedly" would only cast doubt on the narrator.
+- **An accusation is never an observed event.**
+
+### 5.8 Passive voice
+
+"I was falsely arrested" was listed as the observed event *Reporter arrested.*, and "Officer Smith was hit by Marcus Johnson" as *Officer Smith hit.* The person something is done to is no longer taken for the person who did it: *Reporter was arrested.* · *Marcus Johnson hit Smith.*
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -148,9 +200,11 @@ NNRT now keeps a loaded word if removing it would break the sentence or change w
 
 Whether a word is safe to remove depends on the parse, so unusual grammar can still go wrong.
 
-### 6.2 Accusations that pass through unchanged
+### 6.2 Accusations that still pass through
 
-"He **falsely accused** me", "I was **illegally** searched", "The officer **lied** to me", "They **murdered** my brother".
+- **Words not on the list.** `accusations.yaml` covers common ones. "They covered it up" and the noun "murder" are unchanged.
+- **Passive without an accused person** ("I was raped", "I was harassed") stays as written on purpose (5.7).
+- **Unusual grammar.** If the parse does not show that the narrator asserts it, the word stays.
 
 ### 6.3 Structure
 
@@ -164,9 +218,16 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
 
-### 6.4 Stress suite: 6 of 17 pass
+### 6.4 The stress suite is a floor, not proof
 
-`python -m stress_tests.runner` passes 6 of 17 cases, the same count as before this work. From reading the failures, at least some come from the suite: it searches the whole report, including sections that repeat the original wording, and it expects replacements that the current rules do not use. **Each failure still needs a decision:** fix the rule or fix the expectation.
+`python -m stress_tests.runner` passes 17 of 17 and runs in CI. It passed 6 of 17 before. The 11 failures were:
+
+| Cause | Cases |
+|---|---|
+| The suite searched sections that repeat the narrator's words on purpose, or expected wording the rules no longer use ("spoke loudly", "without stated cause") | 8 |
+| Real bugs: "slammed" was never replaced (two cases), and observed events said "cop" | 3 |
+
+The suite now checks only the observed events and the neutralized narrative.
 
 `scripts/validate_pre_alpha.py` prints "PRE-ALPHA READY" and printed it while the bugs in section 3 were present. Do not use it as proof.
 
@@ -200,10 +261,8 @@ The other two rows still need a decision, so nothing was changed.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Identifiers are kept for now; revisit that before anyone uses NNRT on real narratives.
-2. **Settle the 11 failing stress cases**, then run that suite in CI.
-3. **Neutralize the accusations in 6.2**, with a test for each.
-4. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
-5. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
+2. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
+3. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
 
@@ -216,7 +275,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **782 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **890 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

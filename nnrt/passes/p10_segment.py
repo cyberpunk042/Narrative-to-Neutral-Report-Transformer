@@ -7,18 +7,15 @@ Includes quote-aware merging to keep quoted content together.
 
 from __future__ import annotations
 
-import re
-
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.ir.schema_v0_1 import Segment
+from nnrt.nlp.quotes import find_quotes
 from nnrt.nlp.spacy_loader import get_nlp
 
 PASS_NAME = "p10_segment"
 log = get_pass_logger(PASS_NAME)
 
-# Regex to find quote boundaries
-QUOTE_PATTERN = re.compile(r'"[^"]*"')
 
 
 def segment(ctx: TransformContext) -> TransformContext:
@@ -45,9 +42,7 @@ def segment(ctx: TransformContext) -> TransformContext:
     log.verbose("starting_segmentation", input_chars=len(text))
 
     # Find all quoted regions first
-    quote_ranges: list[tuple[int, int]] = []
-    for match in QUOTE_PATTERN.finditer(text):
-        quote_ranges.append((match.start(), match.end()))
+    quote_ranges = [(start - 1, end + 1) for start, end in find_quotes(text)]
 
     log.debug("found_quotes", quote_count=len(quote_ranges))
 

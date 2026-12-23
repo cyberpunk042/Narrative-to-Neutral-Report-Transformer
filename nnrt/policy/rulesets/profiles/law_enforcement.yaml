@@ -18,6 +18,7 @@ includes:
   - _categories/intent_attribution.yaml
   - _categories/inflammatory_language.yaml
   - _categories/legal_conclusions.yaml
+  - _categories/accusations.yaml
   - _categories/manner_adverbs.yaml
   - _categories/loaded_verbs.yaml
   - _categories/interpretation.yaml

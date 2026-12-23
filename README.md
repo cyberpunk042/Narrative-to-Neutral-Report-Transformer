@@ -79,7 +79,7 @@ Example: `pip install -e ".[all]"`.
 
 ## Quickstart
 
-Turn a short narrative into a neutral report (parties, observed events, denials, unresolved items, timeline and the neutralized narrative):
+Turn a short narrative into a neutral report (parties, observed events, denials, original wording, unresolved items, timeline and the neutralized narrative):
 
 ```bash
 nnrt transform "Officer Smith grabbed me and shouted that I was resisting."

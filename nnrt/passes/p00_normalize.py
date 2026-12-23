@@ -3,7 +3,7 @@ Pass 00 — Input Normalization
 
 Normalizes raw input text:
 - Whitespace normalization
-- Unicode normalization
+- Unicode normalization, including straight quotation marks
 - Basic cleanup
 """
 
@@ -11,6 +11,7 @@ import unicodedata
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.nlp.quotes import straighten_quotes
 
 PASS_NAME = "p00_normalize"
 log = get_pass_logger(PASS_NAME)
@@ -22,7 +23,7 @@ def normalize(ctx: TransformContext) -> TransformContext:
 
     This pass:
     - Strips leading/trailing whitespace
-    - Normalizes Unicode (NFC)
+    - Normalizes Unicode (NFC) and typographic quotation marks
     - Collapses multiple whitespace to single space
     - Preserves paragraph breaks
     """
@@ -32,7 +33,7 @@ def normalize(ctx: TransformContext) -> TransformContext:
     log.verbose("starting_normalization", input_chars=raw_len)
 
     # Unicode normalization (NFC)
-    text = unicodedata.normalize("NFC", raw)
+    text = straighten_quotes(unicodedata.normalize("NFC", raw))
 
     # Strip and collapse whitespace (preserve double newlines as paragraph breaks)
     lines = text.split("\n\n")
