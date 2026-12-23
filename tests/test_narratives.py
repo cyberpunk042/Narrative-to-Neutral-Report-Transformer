@@ -51,14 +51,15 @@ def for_each(field=None):
 @for_each()
 def test_every_observed_event_is_true(reports, case):
     events = section(reports[case["id"]], "OBSERVED EVENTS")
-    assert [e for e in events if not matches(case["true_events"], e)] == []
+    assert [e for e in events if not matches(case.get("true_events", []) + case["events"], e)] == []
 
 
-@for_each("must_observe")
-def test_clear_events_are_observed(reports, case):
+@for_each()
+def test_every_visible_act_is_observed(reports, case):
+    """Except the known gaps. If one of those is found, take it off the list."""
     events = section(reports[case["id"]], "OBSERVED EVENTS")
-    missing = [p for p in case["must_observe"] if not any(matches([p], e) for e in events)]
-    assert missing == [], events
+    missing = [p for p in case["events"] if not any(matches([p], e) for e in events)]
+    assert missing == case.get("missing", []), events
 
 
 @for_each("denials")

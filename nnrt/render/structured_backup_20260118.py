@@ -934,11 +934,8 @@ def format_structured_output(
         if events:
             try:
                 v9_strict_events = get_strict_event_sentences(
-                    events=events,
                     segments=segments,
-                    atomic_statements=atomic_statements,
                     entities=entities,
-                    max_events=25,
                 )
             except Exception as e:
                 # Fall back to V8 method if V9 fails

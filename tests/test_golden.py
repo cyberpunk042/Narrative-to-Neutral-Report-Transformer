@@ -33,7 +33,7 @@ def load_golden_cases():
     """Load all golden test cases from YAML files."""
     cases = []
     for yaml_file in GOLDEN_DIR.glob("case_*.yaml"):
-        with open(yaml_file) as f:
+        with open(yaml_file, encoding="utf-8") as f:
             data = yaml.safe_load(f)
             data["_file"] = yaml_file.name
             cases.append(data)

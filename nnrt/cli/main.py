@@ -210,8 +210,21 @@ PIPELINE_SETUPS = {
 }
 
 
+def _use_utf8_output() -> None:
+    """
+    The report has lines and symbols that Windows' default encoding does not know.
+
+    There, "nnrt transform ... > report.txt" would stop with a UnicodeEncodeError.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = (getattr(stream, "encoding", None) or "utf-8").lower().replace("-", "")
+        if encoding != "utf8" and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main() -> int:
     """Main CLI entry point."""
+    _use_utf8_output()
     parser = argparse.ArgumentParser(
         prog="nnrt",
         description="Narrative-to-Neutral Report Transformer",

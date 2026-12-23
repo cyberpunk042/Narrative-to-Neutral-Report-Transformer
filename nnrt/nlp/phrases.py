@@ -43,9 +43,14 @@ def _trim(tokens: list[Token]) -> list[Token]:
     return ordered
 
 
+def core_tokens(token: Token) -> list[Token]:
+    """The words of the phrase under ``token`` without its relative clauses."""
+    return _trim(_without_clauses(token))
+
+
 def core_text(token: Token) -> str:
     """The phrase under ``token`` without its relative clauses."""
-    return _join(_trim(_without_clauses(token)))
+    return _join(core_tokens(token))
 
 
 def _own_name(noun: Token) -> list[Token]:
@@ -89,15 +94,6 @@ def direct_object(verb: Token) -> Token | None:
         if child.dep_ == "oprd" and child.pos_ == "PROPN" and not passive_auxiliaries(verb):
             return child
     return None
-
-
-def place_adverbs(verb: Token, noun: Token) -> list[str]:
-    """The "aside" in "pulled the officers aside"."""
-    return [
-        t.text for t in verb.rights
-        if t.i > noun.i and t.dep_ == "advmod" and t.lower_ in _PLACE_ADVERBS
-        and not any(True for _ in t.children)
-    ]
 
 
 def verb_complement(verb: Token) -> str | None:

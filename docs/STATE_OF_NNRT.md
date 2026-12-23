@@ -194,9 +194,9 @@ An accusation joins an act to a judgment. NNRT keeps the act and marks the judgm
 
 ### 5.9 Whole stories with known facts
 
-[`data/narratives/narratives.yaml`](../data/narratives/narratives.yaml) holds 16 invented stories: a workplace dispute, a traffic stop, neighbours, a hospital, a non-native speaker, a landlord, a school, online harassment, a car accident, a protest and others. For each one the file lists the facts: who did what, what the narrator denies, who is who, and which dates are named. `tests/test_narratives.py` compares the report with that list.
+[`data/narratives/narratives.yaml`](../data/narratives/narratives.yaml) holds 23 invented stories: a workplace dispute, a traffic stop, neighbours, a hospital, a non-native speaker, a landlord, a school, online harassment, a car accident, a protest and others. For each one the file lists the facts: who did what, what the narrator denies, who is who, and which dates are named. `tests/test_narratives.py` compares the report with that list.
 
-The facts are written from the story, not copied from NNRT's output. Twelve stories came first. Four more were written after the fixes for those twelve, to test the fixes on unseen text, and they found further faults.
+The facts are written from the story, not copied from NNRT's output. Twelve stories came first. Four more were written after the fixes for those twelve, to test the fixes on unseen text, and they found further faults. Seven more came with the observed events (5.10).
 
 | Part of the report | Before | Now |
 |---|---|---|
@@ -214,6 +214,32 @@ The facts are written from the story, not copied from NNRT's output. Twelve stor
 | Narrative | "I braked but I could not stop" → *I braked. But I could not stop* | One sentence |
 
 The truth list had mistakes too. It left out true events such as "Reporter drove a blue Honda"; those were added after checking them against the story.
+
+### 5.10 Observed events, one clause at a time
+
+Until now two separate extractors produced the observed events, and their results were merged and filtered. They missed about half of what a camera would have shown, and they still stated things that did not happen:
+
+| Narrative | Before | Now |
+|---|---|---|
+| "Officer Smith **almost** hit me with his car." | *Officer Smith hit Reporter with his car.* | Not an event |
+| "I **nearly** fell down the stairs." | *Reporter fell down the stairs.* | Not an event |
+| "I **barely** touched Officer Adler." | *Reporter touched Ruth Adler.* | Not an event |
+| "I **was leaving** the house when…" | *Reporter left the house.* | *Reporter was leaving the house.* |
+| "She handed me a ticket." | Missing | *Dana Reyes handed Reporter a ticket.* |
+| "I saw a man in a red jacket punch a cyclist." | Missing | *A man in a red jacket punched a cyclist.* |
+
+[`nnrt/nlp/observed_events.py`](../nnrt/nlp/observed_events.py) replaces both. It builds each line from one clause: the actor, the verb in the tense it was told in, whom or what it was done to, and where. Events are listed in the order the Reporter tells them. Unnamed people can act ("A security guard followed Reporter to the exit").
+
+**Who "he" is.** [`nnrt/nlp/referents.py`](../nnrt/nlp/referents.py) names someone only if one person in the story so far fits. This follows the most cautious rule of [CogNIAC (Baldwin, 1997)](https://aclanthology.org/W97-1306.pdf), which leaves unclear pronouns alone. A looser rule, the last sentence that mentions anyone, turned "I found my father on the floor. Dawn Pratt was in the hallway. I lifted him into the bed" into *Reporter lifted Dawn Pratt into the bed*. A test now covers this.
+
+**How much it finds.** Every story lists all acts a camera would show (`events`). What NNRT does not find is listed under `missing`; the test fails if that list is wrong in either direction.
+
+| Stories | Before | Now | False lines now |
+|---|---|---|---|
+| All 23 | 73 of 189 | 151 of 189 | 0 |
+| Of these, the last three, written after the code | 9 of 38 | 25 of 38 | 0 |
+
+The last row is the fairest estimate for new text. One rule was tightened because of those three stories; nothing was added to find more in them.
 
 ## 6. Known gaps
 
@@ -235,7 +261,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
   - opinions about others ("They were not brutal"), which have their own section
   - sentences NNRT withholds as unattributable, for example "I was never charged with any crime, which proves…"
   - refusals and inability ("I refused to answer", "I couldn't breathe"), and "He grabbed me without warning me"
-- **True events are often missing from OBSERVED EVENTS.** The section leaves out what it cannot attribute with confidence ("He grabbed the steering wheel", "a passenger spat on me"). The excerpts and the narrative still have them.
+- **True events are often missing from OBSERVED EVENTS.** About one in five in the test stories, and one in three in the unseen ones. The usual reasons: "he" could be two people; "it" and "they" are hardly ever resolved; the small model misreads a word ("spat" as a noun). The excerpts and the narrative still have them.
 - An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
 - A day heading in the timeline applies until the narrator names another day. A remark such as "I never hit Robert" can therefore stand under a later day.
 - A denied act can still appear as a line in the timeline, in the narrator's words.
@@ -261,13 +287,13 @@ The suite now checks only the observed events and the neutralized narrative.
 
 - `mypy nnrt/` reports 490 errors, and CI does not run it.
 - `nnrt/render/structured_backup_20260118.py` (2,363 lines) is a backup file kept in the source tree.
-- `web/server.py` kills whatever process already uses port 5050 when it starts.
+- `web/server.py` kills whatever process already uses port 5050 when it starts (Linux and macOS).
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 
 ### 6.6 Not tested
 
 - `--llm` with a real model.
-- Real narratives. Everything here ran on synthetic text, written by the same author as the fixes. The 16 stories (5.9) make regressions visible; they do not show how NNRT does on what real people write.
+- Real narratives. Everything here ran on synthetic text, written by the same author as the fixes. The 23 stories (5.9) make regressions visible; they do not show how NNRT does on what real people write.
 - Languages other than English.
 
 ## 7. Where the documents and the code disagree
@@ -301,7 +327,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **1052 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **1157 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

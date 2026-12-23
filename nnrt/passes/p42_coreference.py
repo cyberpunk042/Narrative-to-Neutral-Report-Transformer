@@ -51,7 +51,7 @@ log = structlog.get_logger("nnrt.p42_coreference")
 
 PASS_NAME = "p42_coreference"
 
-# V10: FastCoref disabled - enhanced_event_extractor now handles pronoun resolution
+# V10: FastCoref disabled - observed_events handles pronoun resolution
 # This was adding ~40s overhead with minimal benefit
 _fastcoref_available = False  # Disabled
 _fastcoref_resolver = None

@@ -59,6 +59,18 @@ pip install -e ".[dev]"
 python -m spacy download en_core_web_sm
 ```
 
+On **Windows** (PowerShell), the same steps are:
+
+```powershell
+git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer.git
+cd Narrative-to-Neutral-Report-Transformer
+py -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m spacy download en_core_web_sm
+```
+
+There, write `.venv\Scripts\python` wherever this page says `python`. This way the environment needs no activation, which PowerShell may block.
+
 The last line is **required**: NNRT cannot read a narrative without this language model, and `pip` does not install it.
 
 ### Optional extras
@@ -159,7 +171,16 @@ pip install -e ".[web]"
 python -m web.server            # serves on http://localhost:5050
 ```
 
-It listens on your own machine only. It has no login, and it saves narratives as plain files in `web/history/`. Do not expose it to a network. On start it stops any process already using port 5050.
+Then open <http://localhost:5050>. Opening `web/index.html` as a file does not work: the page needs the server.
+
+On Windows:
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[web]"
+.venv\Scripts\python -m web.server
+```
+
+It listens on your own machine only. It has no login, and it saves narratives as plain files in `web/history/`. Do not expose it to a network. On start it stops any process already using port 5050 (not on Windows).
 
 Endpoints: `/api/transform`, `/api/transform-stream` (SSE), `/api/history`, `/api/examples`. Source: [`web/server.py`](web/server.py).
 
