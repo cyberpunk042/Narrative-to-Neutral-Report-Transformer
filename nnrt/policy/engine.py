@@ -51,9 +51,8 @@ class TransformDetail:
     keep_original: bool = False  # Report must also list the original word
 
 
-# Decides how each removal or reframing fits the sentence. Takes the text and
-# (start, end, removes) spans. See nnrt.nlp.modifiers.
-Fitter = Callable[[str, list[tuple[int, int, bool]]], list[Fit]]
+# Decides how each match fits the sentence. See nnrt.nlp.modifiers and nnrt.nlp.claims.
+Fitter = Callable[[str, list[RuleMatch]], list[Fit]]
 
 
 class PolicyEngine:
@@ -335,12 +334,11 @@ class PolicyEngine:
         transformations: list[tuple[int, int, str, list[PolicyRule]]] = []
         fittable = [
             m for m in non_overlapping_matches
-            if m.rule.action in (RuleAction.REMOVE, RuleAction.STRIP, RuleAction.REFRAME)
+            if m.rule.claim
+            or m.rule.action in (RuleAction.REMOVE, RuleAction.STRIP, RuleAction.REFRAME)
         ]
         if fitter and fittable:
-            fits = fitter(
-                text, [(m.start, m.end, m.rule.action != RuleAction.REFRAME) for m in fittable]
-            )
+            fits = fitter(text, fittable)
             for match, fit in zip(fittable, fits, strict=True):
                 if fit.apply_rule:
                     continue
@@ -391,7 +389,8 @@ class PolicyEngine:
                 reason_code=primary_rule.category or "policy",
                 reason_message=primary_rule.description or f"Applied rule: {primary_rule.id}",
                 rule_id=primary_rule.id,
-                keep_original=primary_rule.keep_original,
+                # "described as" is only added: every original word is still there
+                keep_original=primary_rule.keep_original and bool(original_text.strip()),
             ))
 
         # Apply transformations in reverse order (to preserve positions)

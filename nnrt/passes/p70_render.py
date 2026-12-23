@@ -20,17 +20,27 @@ import os
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.nlp.claims import fit_claim
 from nnrt.nlp.modifiers import Fit, fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
-from nnrt.policy.engine import get_policy_engine
+from nnrt.policy.engine import RuleMatch, get_policy_engine
+from nnrt.policy.models import RuleAction
 from nnrt.render.verbatim import mask_verbatim, unmask_verbatim
 
 PASS_NAME = "p70_render"
 log = get_pass_logger(PASS_NAME)
 
 
-def _fit_to_sentence(text: str, spans: list[tuple[int, int, bool]]) -> list[Fit]:
-    return fit_modifiers(get_nlp()(text), spans)
+def _fit_to_sentence(text: str, matches: list[RuleMatch]) -> list[Fit]:
+    doc = get_nlp()(text)
+    modifiers = [m for m in matches if not m.rule.claim]
+    spans = [(m.start, m.end, m.rule.action is not RuleAction.REFRAME) for m in modifiers]
+    modifier_fits = iter(fit_modifiers(doc, spans))
+    return [
+        fit_claim(doc, m.start, m.end, hedges=m.rule.action is RuleAction.REFRAME)
+        if m.rule.claim else next(modifier_fits)
+        for m in matches
+    ]
 
 
 def _use_llm_render() -> bool:

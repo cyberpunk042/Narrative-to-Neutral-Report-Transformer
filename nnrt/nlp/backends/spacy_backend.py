@@ -17,6 +17,7 @@ from nnrt.nlp.interfaces import (
     SpanTagResult,
 )
 from nnrt.nlp.spacy_loader import get_nlp
+from nnrt.nlp.voice import passive_agent, passive_auxiliaries
 
 # =============================================================================
 # Constants
@@ -399,6 +400,12 @@ class SpacyEventExtractor(EventExtractor):
             if dobj:
                 dobj_tokens = sorted(dobj.subtree, key=lambda t: t.i)
                 target_mention = " ".join(t.text for t in dobj_tokens)
+
+            # "I was hit by Smith": the subject is who it was done to, not who did it
+            if passive_auxiliaries(token):
+                target_mention = actor_mention
+                agent = passive_agent(token)
+                actor_mention = " ".join(t.text for t in agent.subtree) if agent else None
 
             # V5: Get source sentence for pronoun resolution
             source_sentence = token.sent.text.strip()

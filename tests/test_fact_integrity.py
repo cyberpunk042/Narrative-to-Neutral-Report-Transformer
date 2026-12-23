@@ -117,7 +117,7 @@ def test_asserted_event_against_narrators_interest_is_kept(engine):
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("The man attacked her.", "The man made physical contact with her."),
-    ("Officer Smith said I attacked him.", "Officer Smith said I made physical contact with him."),
+    ("Officer Smith said I attacked him.", "Officer Smith said I attacked him."),
     ("He wanted to intimidate me.", "He appeared to want to intimidate me."),
     ("He tried to provoke me.", "He appeared to try to provoke me."),
     ("I tried to defend myself.", "I tried to defend myself."),

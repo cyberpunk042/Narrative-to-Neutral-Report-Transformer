@@ -70,11 +70,11 @@ LEGAL_SCRUB_PATTERNS = [
     # =========================================================================
     (r'\bpolice\s+brutality\b',
      "-- reporter characterizes conduct as brutality --"),
-    (r'\bfalse\s+arrest\b',
+    (r'(?<!allegedly )\bfalse\s+arrest\b',
      "-- reporter characterizes arrest as false --"),
-    (r'\bunlawful\s+(detention|stop|search|arrest)\b',
+    (r'(?<!allegedly )\bunlawful\s+(detention|stop|search|arrest)\b',
      "-- reporter characterizes action as unlawful --"),
-    (r'\billegal\s+(search|detention|arrest|stop)\b',
+    (r'(?<!allegedly )\billegal\s+(search|detention|arrest|stop)\b',
      "-- reporter characterizes action as illegal --"),
     (r'\bobstruction\s+of\s+justice\b',
      "-- reporter alleges obstruction of justice --"),
@@ -82,7 +82,7 @@ LEGAL_SCRUB_PATTERNS = [
      "-- reporter alleges witness intimidation --"),
     (r'\b(civil|constitutional)\s+rights?\s+violation\b',
      "-- reporter alleges rights violation --"),
-    (r'\bwrongful\s+(termination|arrest|detention)\b',
+    (r'(?<!allegedly )\bwrongful\s+(termination|arrest|detention)\b',
      "-- reporter characterizes as wrongful --"),
     # Note: standalone "harassment" and "racial profiling" moved to end
 
@@ -107,7 +107,7 @@ LEGAL_SCRUB_PATTERNS = [
      "-- reporter characterizes as racial profiling --"),
     (r'\bharassment\b',
      "-- reporter characterizes conduct as harassment --"),
-    (r'\b(clearly\s+)?(illegal|unlawful)\s+(assault|stop|detention)\b',
+    (r'(?<!allegedly )\b(clearly\s+)?(illegal|unlawful)\s+(assault|stop|detention)\b',
      "-- reporter characterizes action as illegal --"),
 ]
 

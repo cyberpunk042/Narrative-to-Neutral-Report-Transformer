@@ -59,6 +59,7 @@ rules:
     action: replace
     replacement: "pushed"
     keep_original: true
+    claim: true
 
   - id: verb_thrown
     category: loaded_verbs
@@ -74,6 +75,7 @@ rules:
     action: replace
     replacement: "moved"
     keep_original: true
+    claim: true
 
   - id: verb_threatened
     category: loaded_verbs

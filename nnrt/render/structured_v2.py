@@ -525,7 +525,7 @@ def _render_observed_events(
     lines.append("")
 
 def _render_original_wording(lines: list[str], segments: list[Any] | None) -> None:
-    """Pair each milder word in the narrative with the word Reporter used."""
+    """Pair each neutral word in the narrative with the word Reporter used."""
     body = []
     for segment in segments or []:
         kept = sorted(
@@ -535,14 +535,15 @@ def _render_original_wording(lines: list[str], segments: list[Any] | None) -> No
         if not kept:
             continue
         for change in kept:
-            body.append(f'  • "{change.original_text}" → "{change.replacement_text}"')
+            now = f'"{change.replacement_text}"' if change.replacement_text else "(left out)"
+            body.append(f'  • "{change.original_text.strip()}" → {now}')
         body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
         body.append("")
 
     if body:
         lines.append(ORIGINAL_WORDING_HEADER)
         lines.append("─" * 70)
-        lines.append("ℹ️ The narrative below describes these physical acts in milder words.")
+        lines.append("ℹ️ The narrative below uses other words here, or leaves the word out.")
         lines.append("")
         lines.extend(body)
 

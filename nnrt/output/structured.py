@@ -284,10 +284,10 @@ class EvidenceClassificationOutput(BaseModel):
 
 
 class OriginalWording(BaseModel):
-    """The narrator's own word where the narrative uses a milder one."""
+    """The narrator's own word where the narrative replaces it or leaves it out."""
 
     original: str = Field(..., description="Reporter's word")
-    replacement: str = Field(..., description="Word used in the neutralized narrative")
+    replacement: str = Field(..., description="Word used in the neutralized narrative, empty if left out")
     sentence: str = Field(..., description="Reporter's whole sentence, verbatim")
     segment_id: str = Field(..., description="Source segment ID")
     rule_id: str | None = Field(None, description="Policy rule ID")
@@ -437,7 +437,7 @@ class StructuredOutput(BaseModel):
 
     original_wording: list[OriginalWording] = Field(
         default_factory=list,
-        description="Physical acts described with a milder word, with the reporter's own word",
+        description="Words the narrative replaces or leaves out, as the reporter wrote them",
     )
 
     # Diff visualization data (NEW)
@@ -890,7 +890,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
         # V4: Epistemic classification buckets
         original_wording=[
             OriginalWording(
-                original=t.original_text,
+                original=t.original_text.strip(),
                 replacement=t.replacement_text,
                 sentence=seg.text,
                 segment_id=seg.id,

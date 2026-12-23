@@ -57,6 +57,14 @@ IRREGULAR_VERBS = {
 }
 
 
+# Verbs that already pass judgment. See rulesets/_categories/accusations.yaml.
+ACCUSATION_VERBS = {
+    "abduct", "abuse", "assault", "attack", "blackmail", "bribe", "defraud", "extort",
+    "fabricate", "falsify", "frame", "harass", "kidnap", "lie", "molest", "murder",
+    "plant", "rape", "rob", "steal", "violate",
+}
+
+
 def _conjugate_past_tense(verb: str) -> str:
     """
     Conjugate verb to past tense.
@@ -334,6 +342,21 @@ def classify_events(ctx: TransformContext) -> TransformContext:
             event.camera_friendly_confidence = 0.9
             event.camera_friendly_reason = f"not_asserted_{event.factuality}:{event.factuality_cue}"
             event.is_follow_up = False
+            event.quality_score = 0.3
+            disqualified_count += 1
+            continue
+
+        # =====================================================================
+        # Step 2.7: Accusations
+        #
+        # "Smith lied" or "Smith robbed him" is a judgment, not something a camera
+        # shows. The narrator's own admissions stay.
+        # =====================================================================
+
+        if event.action_verb in ACCUSATION_VERBS and event.actor_label != "Reporter":
+            event.is_camera_friendly = False
+            event.camera_friendly_confidence = 0.9
+            event.camera_friendly_reason = f"accusation:{event.action_verb}"
             event.quality_score = 0.3
             disqualified_count += 1
             continue

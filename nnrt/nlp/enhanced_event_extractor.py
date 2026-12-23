@@ -21,6 +21,7 @@ import structlog
 from nnrt.nlp.factuality import assess_factuality
 from nnrt.nlp.referents import ReferentTracker, infer_gender
 from nnrt.nlp.spacy_loader import get_nlp
+from nnrt.nlp.voice import passive_agent, passive_auxiliaries
 
 log = structlog.get_logger("nnrt.enhanced_event_extractor")
 
@@ -84,6 +85,7 @@ ACTION_VERBS = {
     'freeze', 'froze', 'freezing',
     'mock', 'mocked', 'mocking',
     'laugh', 'laughed', 'laughing',
+    'arrest', 'arrested', 'arresting',
 }
 
 # Pronouns and their gender
@@ -268,6 +270,7 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             # Get particles for phrasal verbs AND their complements
             # "jumped out of the car" → verb="jumped out of", target="the car"
             verb_with_particle = verb_token.text
+            passive = " ".join(t.text for t in passive_auxiliaries(verb_token))
             phrasal_target = None
 
             for child in verb_token.children:
@@ -303,6 +306,12 @@ def extract_sentence_events(text: str, entities: list[str] = None) -> list[Extra
             # to avoid duplication like "came out onto onto her porch"
             if phrasal_target:
                 target = phrasal_target
+
+            # "I was searched" is something done to Reporter, not by Reporter
+            if passive:
+                if passive_agent(verb_token) is not None:
+                    continue  # The event extractor states it as "Smith searched Reporter"
+                verb_with_particle = f"{passive} {verb_with_particle}"
 
             # First-person targets are the reporter. Third-person possessives stay as
             # written: "Rodriguez grabbed his phone" does not say whose phone.
