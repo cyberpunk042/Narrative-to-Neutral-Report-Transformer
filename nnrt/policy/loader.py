@@ -248,6 +248,7 @@ def parse_rule(data: dict) -> PolicyRule | None:
             reframe_template=data.get("reframe_template"),
             keep_original=data.get("keep_original", False),
             claim=data.get("claim", False),
+            offence=data.get("offence", False),
             diagnostic=diagnostic,
             condition=condition,
             classification=classification,

@@ -334,7 +334,7 @@ class PolicyEngine:
         transformations: list[tuple[int, int, str, list[PolicyRule]]] = []
         fittable = [
             m for m in non_overlapping_matches
-            if m.rule.claim
+            if m.rule.claim or m.rule.offence
             or m.rule.action in (RuleAction.REMOVE, RuleAction.STRIP, RuleAction.REFRAME)
         ]
         if fitter and fittable:

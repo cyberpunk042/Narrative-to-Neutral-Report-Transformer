@@ -32,7 +32,7 @@ rules:
     description: "Murder is a legal finding; the act is killing"
     match:
       type: keyword
-      patterns: ["murdered"]
+      patterns: ["murdered", "assassinated", "massacred"]
     action: replace
     replacement: "killed"
     claim: true
@@ -47,6 +47,18 @@ rules:
       patterns: ["stole"]
     action: replace
     replacement: "took"
+    claim: true
+    keep_original: true
+
+  - id: accuse_stealing
+    category: accusations
+    priority: 88
+    description: "Theft is a legal finding; the act is taking"
+    match:
+      type: keyword
+      patterns: ["stealing"]
+    action: replace
+    replacement: "taking"
     claim: true
     keep_original: true
 
@@ -84,6 +96,51 @@ rules:
         - "falsified"
         - "fabricated"
         - "doctored"
+        - "bullied"
+        - "scammed"
+        - "swindled"
+        - "conned"
+        - "embezzled"
+        - "vandalized"
+        - "trespassed"
+        - "slandered"
+        - "defamed"
+        - "discriminated"
+        - "retaliated"
+        - "conspired"
+        - "colluded"
+        - "coerced"
+        - "perjured"
+        - "robbing"
+        - "raping"
+        - "molesting"
+        - "abusing"
+        - "harassing"
+        - "kidnapping"
+        - "blackmailing"
+        - "extorting"
+        - "defrauding"
+        - "bribing"
+        - "falsifying"
+        - "fabricating"
+        - "stalking"
+        - "bullying"
+        - "scamming"
+        - "swindling"
+        - "embezzling"
+        - "vandalizing"
+        - "trespassing"
+        - "slandering"
+        - "defaming"
+        - "discriminating"
+        - "retaliating"
+        - "conspiring"
+        - "colluding"
+        - "coercing"
+        - "exploiting"
+        - "intimidating"
+        - "exploited"
+        - "intimidated"
     action: reframe
     reframe_template: "allegedly {original}"
     claim: true
@@ -100,6 +157,19 @@ rules:
         - "\\bframed(?=\\s+(me|us|him|her|them)\\b)"
         - "\\bplanted(?=\\s+((the|some|a|an|this|that)\\s+)?(drugs?|evidence|guns?|weapons?|knife|contraband|cocaine|heroin|meth|marijuana)\\b)"
         - "\\bviolated(?=\\s+(my|our|his|her|their)\\s+(\\w+\\s+)*rights\\b)"
+        - "\\b(covered|covering)(?=\\s+(it|this|that|everything|(the|his|her|their)( \\w+)?)\\s+up\\b(?!\\s+with\\b))"
+        - "\\b(covered|covering)(?=\\s+up\\s+(the|this|that|his|her|their|what|everything)\\b(?!\\s+(face|body|camera|lens|badge|name ?tag|wound|cut|bruise|hole|window|furniture|car)))"
+        - "\\b(tried|helped)(?=\\s+(to\\s+)?cover\\s+(it\\s+|this\\s+|that\\s+|everything\\s+)?up\\b)"
+        - "\\bset(?=\\s+(me|us|him|her|them|(?-i:[A-Z]\\w+))\\s+up\\b(?!\\s+(with|for|on|in|at)\\b))"
+        - "\\bripped(?=\\s+(me|us|him|her|them|(?-i:[A-Z]\\w+))\\s+off\\b)"
+        - "\\bcheated(?=\\s+(me|us|him|her|them|my|our|his|their|the|(?-i:[A-Z]\\w+))\\b)"
+        - "\\bgroomed(?=\\s+(by|me|him|her|them|(my|our|his|her|their)\\s+(\\w+\\s+)?(son|daughter|child|children|kids?|sister|brother|niece|nephew))\\b)"
+        - "\\bstalked(?!\\s+(off|away|out|around|into|past|toward|towards)\\b)"
+        - "\\btampered(?=\\s+with\\b)"
+        - "\\b(destroyed|hid|withheld|concealed|suppressed)(?=\\s+((the|this|that|some|key|my)\\s+)*evidence\\b)"
+        - "\\bforged(?=\\s+(a|an|the|my|our|his|her|their)?\\s*(\\w+\\s+)?(signatures?|documents?|checks?|cheques?|papers?|records?|letters?|wills?|contracts?)\\b)"
+        - "\\b(took|accepted|paid|offered)(?=\\s+(a\\s+)?bribes?\\b)"
+        - "\\bbroke(?=\\s+the\\s+law\\b)"
         - "\\bcommitted(?=\\s+(perjury|fraud|murder|theft|robbery|assault|battery|rape|kidnapping)\\b)"
     action: reframe
     reframe_template: "allegedly {original}"
@@ -112,10 +182,22 @@ rules:
     description: "Attribute a label put on a person"
     match:
       type: keyword
-      patterns: ["liar", "liars", "thief", "thieves", "murderer", "murderers", "rapist", "rapists"]
+      patterns: ["liar", "liars", "thief", "thieves", "murderer", "murderers", "rapist", "rapists",
+                 "abuser", "abusers", "crook", "crooks", "scammer", "scammers", "stalker", "stalkers",
+                 "predator", "predators", "pedophile", "pedophiles", "bigot", "bigots"]
     action: reframe
     reframe_template: "person described as a {original}"
     keep_original: true
+
+  - id: accuse_trait
+    category: accusations
+    priority: 86
+    description: "Attribute a trait"
+    match:
+      type: keyword
+      patterns: ["racist", "sexist", "homophobic", "dishonest", "abusive"]
+    action: reframe
+    reframe_template: "described as {original}"
 
   - id: accuse_unlawful
     category: accusations
@@ -135,6 +217,35 @@ rules:
     description: "Attribute 'false arrest'"
     match:
       type: regex
-      patterns: ["\\bfalse(?=\\s+arrest\\b)"]
+      patterns: ["\\bfalse(?=\\s+(arrest|imprisonment|testimony|reports?|statements?|accusations?|allegations?|charges?|evidence)\\b)"]
     action: reframe
     reframe_template: "allegedly {original}"
+
+  # Nouns: "It was theft" -> "It was described as theft",
+  # "The theft took an hour" -> "The alleged theft took an hour".
+  # offence: true leaves denials, questions, charges and "the murder trial" alone.
+  - id: accuse_murder_of
+    category: accusations
+    priority: 87
+    description: "Murder is a legal finding; the act is killing"
+    match:
+      type: regex
+      patterns: ["\\bmurder(?=\\s+of\\b)"]
+    action: replace
+    replacement: "killing"
+    offence: true
+    keep_original: true
+
+  - id: accuse_offence
+    category: accusations
+    priority: 86
+    description: "Attribute an offence to the narrator"
+    match:
+      type: regex
+      patterns:
+        - "\\b(racial|sexual)\\s+(profiling|harassment|discrimination|assault|abuse)\\b"
+        - "\\b(obstruction of justice|witness intimidation|intimidation of (a|the) witness)\\b"
+        - "\\b(cover-?ups?|murders?|thefts?|robbery|fraud|forgery|perjury|extortion|blackmail|bribery|assaults?|abuse(?! of power)|harassment|retaliation|discrimination|scams?|conspiracy|kidnapping|lies?|crimes?)\\b"
+    action: reframe
+    reframe_template: "alleged {original}"
+    offence: true

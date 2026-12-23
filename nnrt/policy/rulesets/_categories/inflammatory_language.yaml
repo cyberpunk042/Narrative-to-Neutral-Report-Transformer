@@ -66,16 +66,6 @@ rules:
     action: replace
     replacement: "internal review"
 
-  - id: inflam_coverup
-    category: inflammatory
-    priority: 81
-    description: "Replace 'cover-up'"
-    match:
-      type: phrase
-      patterns: ["cover-up", "coverup", "covered up"]
-    action: replace
-    replacement: "disputed process"
-
   - id: inflam_thugs_badges
     category: inflammatory
     priority: 85

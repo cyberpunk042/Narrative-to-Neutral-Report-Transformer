@@ -20,7 +20,7 @@ import os
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
-from nnrt.nlp.claims import fit_claim
+from nnrt.nlp.claims import fit_claim, fit_offence
 from nnrt.nlp.modifiers import Fit, fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.policy.engine import RuleMatch, get_policy_engine
@@ -33,14 +33,20 @@ log = get_pass_logger(PASS_NAME)
 
 def _fit_to_sentence(text: str, matches: list[RuleMatch]) -> list[Fit]:
     doc = get_nlp()(text)
-    modifiers = [m for m in matches if not m.rule.claim]
+    modifiers = [m for m in matches if not (m.rule.claim or m.rule.offence)]
     spans = [(m.start, m.end, m.rule.action is not RuleAction.REFRAME) for m in modifiers]
     modifier_fits = iter(fit_modifiers(doc, spans))
-    return [
-        fit_claim(doc, m.start, m.end, hedges=m.rule.action is RuleAction.REFRAME)
-        if m.rule.claim else next(modifier_fits)
-        for m in matches
-    ]
+    offences = [(m.start, m.end) for m in matches if m.rule.offence]
+    fits = []
+    for m in matches:
+        reframes = m.rule.action is RuleAction.REFRAME
+        if m.rule.offence:
+            fits.append(fit_offence(doc, m.start, m.end, hedges=reframes, others=offences))
+        elif m.rule.claim:
+            fits.append(fit_claim(doc, m.start, m.end, hedges=reframes))
+        else:
+            fits.append(next(modifier_fits))
+    return fits
 
 
 def _use_llm_render() -> bool:

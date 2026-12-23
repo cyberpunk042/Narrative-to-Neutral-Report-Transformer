@@ -40,4 +40,7 @@ def subject(verb: Token) -> Token | None:
                 return child
         if current.dep_ != "conj":
             return None
+        finite = current.tag_ == "VBD"
         current = current.head
+        if finite and any(c.dep_ == "aux" and c.tag_ == "TO" for c in current.children):
+            current = current.head  # "he threatened to kill me and stole my wallet"

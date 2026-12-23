@@ -186,7 +186,14 @@ An accusation joins an act to a judgment. NNRT keeps the act and marks the judgm
 - **A grave act never gets a weaker word.** "He sexually assaulted her" used to become *He sexually made physical contact with her*. It is now *He allegedly sexually assaulted her*.
 - **Only the narrator's assertions about someone else change.** Denials, the narrator's own admissions, questions, conditions and other people's words stay as written. This also applies to "attacked", "slammed" and "threw": "I never attacked him" used to become *I never made physical contact with him*, a different denial.
 - **"I was raped" stays as written.** It accuses nobody, and "allegedly" would only cast doubt on the narrator.
+- **Nouns count too.** "It was a cover-up" becomes *It was described as a cover-up*, and "The harassment got worse" becomes *The alleged harassment got worse*. It used to become *It was a disputed process*, which hid the claim. "The murder trial", "accused of theft" and "I reported the theft" stay: a charge or a report is already attributed.
+- **The narrator's own conclusions are claims.** "I found out he lied" and "which proves they lied" are marked. "She said he lied" is not: that is her claim.
+- **The final scrub reads the sentence as well.** It used to turn "It was not harassment" into *It was not -- reporter characterizes conduct as harassment --*.
 - **An accusation is never an observed event.**
+
+**Measured** on 30 accusations and 18 harmless sentences written after the rules, scored before any fix: 28 of 30 accusations were attributed (before: 10, plus 2 garbled), and 3 of the 18 harmless sentences were changed by mistake (before: 1). Those 3 are now fixed and tested; the 2 missed accusations are not. The set was written by the same author as the rules, so expect lower numbers on real text.
+
+**Still open:** the rules are a word list, so an accusation in other words passes through ("They were in on it together", "He betrayed me", "a stolen car"). "He threatened me" and "He strangled her" stay as written on purpose: they describe what was done.
 
 ### 5.8 Passive voice
 
@@ -251,7 +258,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 ### 6.2 Accusations that still pass through
 
-- **Words not on the list.** `accusations.yaml` covers common ones. "They covered it up" and the noun "murder" are unchanged.
+- **Words not on the list.** `accusations.yaml` covers common ones. "They were in on it together" and "He betrayed me" are unchanged (5.7).
 - **Passive without an accused person** ("I was raped", "I was harassed") stays as written on purpose (5.7).
 - **Unusual grammar.** If the parse does not show that the narrator asserts it, the word stays.
 
