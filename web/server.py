@@ -18,6 +18,7 @@ import time
 import logging
 import queue
 import threading
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
@@ -667,6 +668,8 @@ if __name__ == '__main__':
     kill_existing_server(5050)
     
     print("   Open: http://localhost:5050")
+    if '--open' in sys.argv[1:]:
+        threading.Timer(1, webbrowser.open, ['http://localhost:5050']).start()
     # Note: use_reloader=False prevents terminal signal issues (SIGTSTP)
     # that can occur with Flask's stat reloader in some environments
     app.run(host='127.0.0.1', port=5050, use_reloader=False)
