@@ -157,6 +157,21 @@ ORIGINAL WORDING (Reporter's own words)
 - "slammed" → "pushed" had never run: rules that only *label* text were blocking rules that change it.
 - Observed events are built from the original text, so they still say "slammed".
 
+### 5.6 Quotes are never edited
+
+What someone is quoted as saying is evidence, so no step may change it. One definition of a quote (`nnrt/nlp/quotes.py`) is used by segmentation, the policy rules, and every pass that tidies text.
+
+| Narrative | Before | Now |
+|---|---|---|
+| 'He yelled "The cop wanted to kill me."' | *He yelled "The cop -- reporter infers intent to cause harm --"* | Unchanged |
+| 'He yelled "Call the cops!"' | *He yelled "Call the officers!"* | Unchanged |
+| 'He yelled “I was innocent. They slammed me.”' (curly quotes) | *They pushed me* | Unchanged |
+| "I didn't see the brutal cop who wasn't there." | *the cop*: the text between two apostrophes counted as a quote | *the officer* |
+
+- Curly quotes and apostrophes, which phones type by default, become straight ones on input. The words do not change.
+- If a quotation mark is missing, NNRT protects only the quotes it can pair with confidence.
+- Quoted text is not neutralized, so loaded words inside a quote appear in the report.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -181,11 +196,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
 
-### 6.4 Quotes can still be edited by the final scrub
-
-`p72_safety_scrub` edits the whole report as text and does not recognise quotation marks. 'He yelled "The cop wanted to kill me"' becomes 'He yelled "The cop -- reporter infers intent to cause harm --"'. The policy rules do protect quotes; this pass does not.
-
-### 6.5 The stress suite is a floor, not proof
+### 6.4 The stress suite is a floor, not proof
 
 `python -m stress_tests.runner` passes 17 of 17 and runs in CI. It passed 6 of 17 before. The 11 failures were:
 
@@ -198,14 +209,14 @@ The suite now checks only the observed events and the neutralized narrative.
 
 `scripts/validate_pre_alpha.py` prints "PRE-ALPHA READY" and printed it while the bugs in section 3 were present. Do not use it as proof.
 
-### 6.6 Engineering
+### 6.5 Engineering
 
 - `mypy nnrt/` reports 490 errors, and CI does not run it.
 - `nnrt/render/structured_backup_20260118.py` (2,363 lines) is a backup file kept in the source tree.
 - `web/server.py` kills whatever process already uses port 5050 when it starts.
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 
-### 6.7 Not tested
+### 6.6 Not tested
 
 - `--llm` with a real model.
 - Real narratives. Everything here ran on synthetic text.
@@ -228,10 +239,9 @@ The other two rows still need a decision, so nothing was changed.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Identifiers are kept for now; revisit that before anyone uses NNRT on real narratives.
-2. **Protect quotes in the final scrub** (6.4).
-3. **Neutralize the accusations in 6.2**, with a test for each.
-4. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
-5. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
+2. **Neutralize the accusations in 6.2**, with a test for each.
+3. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
+4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
 
@@ -244,7 +254,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **799 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **844 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

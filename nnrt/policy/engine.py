@@ -15,6 +15,7 @@ from uuid import uuid4
 from nnrt.ir.enums import PolicyAction
 from nnrt.ir.schema_v0_1 import PolicyDecision
 from nnrt.nlp.modifiers import Fit
+from nnrt.nlp.quotes import find_quotes
 from nnrt.policy.loader import get_ruleset
 from nnrt.policy.models import (
     MatchType,
@@ -155,16 +156,14 @@ class PolicyEngine:
                     pass  # Invalid regex, skip
 
             elif rule.match.type == MatchType.QUOTED:
-                # Match quoted text
-                for quote_pattern in [r'"([^"]*)"', r"'([^']*)'", r'"([^"]*)"']:
-                    regex = re.compile(quote_pattern)
-                    for m in regex.finditer(text):
-                        matches.append(RuleMatch(
-                            rule=rule,
-                            matched_text=m.group(),
-                            start=m.start(),
-                            end=m.end(),
-                        ))
+                for start, end in find_quotes(text):
+                    # Include the quotation marks
+                    matches.append(RuleMatch(
+                        rule=rule,
+                        matched_text=text[start - 1:end + 1],
+                        start=start - 1,
+                        end=end + 1,
+                    ))
 
         return matches
 

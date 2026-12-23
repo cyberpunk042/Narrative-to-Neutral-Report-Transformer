@@ -23,6 +23,7 @@ from nnrt.core.logging import get_pass_logger
 from nnrt.nlp.modifiers import Fit, fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.policy.engine import get_policy_engine
+from nnrt.render.verbatim import mask_verbatim, unmask_verbatim
 
 PASS_NAME = "p70_render"
 log = get_pass_logger(PASS_NAME)
@@ -220,7 +221,7 @@ def _clean_text(text: str) -> str:
 
     V5: Enhanced grammar fixes for common neutralization artifacts.
     """
-    result = text
+    result, quotes = mask_verbatim(text)
 
     # Remove double spaces
     while "  " in result:
@@ -249,7 +250,7 @@ def _clean_text(text: str) -> str:
         result = result[2:]
 
     # Trim
-    result = result.strip()
+    result = unmask_verbatim(result, quotes).strip()
 
     # Ensure proper sentence ending (which may sit inside a closing quote)
     if result and not result.rstrip("\"'”’").endswith((".", "!", "?")):

@@ -1,12 +1,14 @@
 """
 Keep the narrator's own words out of reach of the text clean-up passes.
 
-Some report sections promise Reporter's exact words. The passes that run after
-rendering (p72 safety scrub, p75 punctuation) rewrite the whole report as text,
-so those lines are swapped for placeholders while they run.
+Quotes, and some whole report sections, promise someone's exact words. The passes
+that run after rendering (p72 safety scrub, p75 punctuation) rewrite the whole
+report as text, so those words are swapped for placeholders while they run.
 """
 
 from __future__ import annotations
+
+from nnrt.nlp.quotes import find_quotes
 
 DENIALS_HEADER = "DENIALS (as stated by Reporter)"
 ORIGINAL_WORDING_HEADER = "ORIGINAL WORDING (Reporter's own words)"
@@ -16,26 +18,34 @@ _PLACEHOLDER = "⟦{}⟧"
 
 
 def mask_verbatim(text: str) -> tuple[str, list[str]]:
-    """Swap the lines of verbatim sections for placeholders. Returns (text, lines)."""
+    """Swap quotes and verbatim sections for placeholders. Returns (text, contents)."""
     kept: list[str] = []
     lines = []
     in_verbatim = False
+
+    def hide(content: str) -> str:
+        kept.append(content)
+        return _PLACEHOLDER.format(len(kept) - 1)
 
     for line in text.split("\n"):
         if line and not line.startswith((" ", "─", "ℹ️")):
             in_verbatim = line in _VERBATIM_HEADERS
         if in_verbatim and line.startswith(" "):
             content = line.lstrip()
-            lines.append(line[: len(line) - len(content)] + _PLACEHOLDER.format(len(kept)))
-            kept.append(content)
+            lines.append(line[: len(line) - len(content)] + hide(content))
         else:
-            lines.append(line)
+            # The marks stay, so punctuation around the quote can still be fixed
+            pieces, last = [], 0
+            for start, end in find_quotes(line):
+                pieces += [line[last:start], hide(line[start:end])]
+                last = end
+            lines.append("".join([*pieces, line[last:]]))
 
     return "\n".join(lines), kept
 
 
 def unmask_verbatim(text: str, kept: list[str]) -> str:
-    """Put the lines taken out by ``mask_verbatim`` back."""
+    """Put back what ``mask_verbatim`` took out."""
     for index, content in enumerate(kept):
         text = text.replace(_PLACEHOLDER.format(index), content, 1)
     return text
