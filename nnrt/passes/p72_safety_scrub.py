@@ -21,6 +21,7 @@ import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.nlp.claims import fit_offence
 from nnrt.nlp.modifiers import fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.render.verbatim import mask_verbatim, unmask_verbatim
@@ -196,6 +197,7 @@ MODIFIER_REPLACEMENTS = {
     "torture": "treatment",
 }
 _MODIFIER_PATTERN = re.compile(rf"\b({'|'.join(MODIFIER_REPLACEMENTS)})\b", re.IGNORECASE)
+_SENTENCE_END = re.compile(r"\n|[.!?][\"\u201d')]*\s+")
 _LINE_PREFIX = re.compile(r"[\W_]*")
 
 
@@ -228,6 +230,19 @@ def _scrub_modifiers(text: str) -> tuple[str, int]:
     return "\n".join(lines), count
 
 
+def _states_no_accusation(text: str, start: int, end: int) -> bool:
+    """True if the sentence denies, asks, reports or already attributes the offence."""
+    before = [m.end() for m in _SENTENCE_END.finditer(text, 0, start)]
+    after = _SENTENCE_END.search(text, end)
+    first = before[-1] if before else 0
+    sentence = text[first : after.end() if after else None].rstrip()
+    doc = get_nlp()(sentence)
+    if not any(token.pos_ in {"VERB", "AUX"} for token in doc):
+        return False  # A fragment denies nothing
+    fit = fit_offence(doc, start - first, end - first, hedges=True)
+    return not fit.apply_rule and not fit.edits
+
+
 def safety_scrub(ctx: TransformContext) -> TransformContext:
     """
     Final safety scrub of rendered text.
@@ -242,7 +257,7 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
     scrubbed, verbatim_lines = mask_verbatim(original)
     scrub_count = 0
 
-    def attribution_aware_sub(pattern, replacement, text):
+    def attribution_aware_sub(pattern, replacement, text, offences=False):
         """
         V7: Substitute pattern with replacement, but SKIP text already inside
         attribution markers (--...--) to prevent nested attributions.
@@ -253,7 +268,7 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
 
         # Find all attribution spans first
         attribution_spans = []
-        for m in re.finditer(r'--[^-]+--', text):
+        for m in re.finditer(r'-- reporter .+? --', text):
             attribution_spans.append((m.start(), m.end()))
 
         def is_inside_attribution(start, end):
@@ -265,19 +280,20 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
         # Now find all pattern matches and only substitute those outside attributions
         last_end = 0
         for m in re.finditer(pattern, text, re.IGNORECASE):
-            if not is_inside_attribution(m.start(), m.end()):
+            if is_inside_attribution(m.start(), m.end()):
+                continue  # Its text is copied later
+            if not (offences and _states_no_accusation(text, m.start(), m.end())):
                 result.append(text[last_end:m.start()])
                 result.append(replacement)
                 last_end = m.end()
                 count += 1
-            # If inside attribution, skip (include original text later)
 
         result.append(text[last_end:])
         return ''.join(result), count
 
     # Apply legal scrubs
     for pattern, replacement in LEGAL_SCRUB_PATTERNS:
-        new_text, count = attribution_aware_sub(pattern, replacement, scrubbed)
+        new_text, count = attribution_aware_sub(pattern, replacement, scrubbed, offences=True)
         if count > 0:
             scrubbed = new_text
             scrub_count += count
@@ -294,7 +310,9 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
 
     # Apply conspiracy scrubs (with attribution-aware substitution)
     for pattern, replacement in CONSPIRACY_SCRUB_PATTERNS:
-        new_text, count = attribution_aware_sub(pattern, replacement, scrubbed)
+        new_text, count = attribution_aware_sub(
+            pattern, replacement, scrubbed, offences="cover" in pattern
+        )
         if count > 0:
             scrubbed = new_text
             scrub_count += count

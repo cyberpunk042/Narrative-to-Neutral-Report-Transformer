@@ -78,6 +78,8 @@ rules:
       patterns: ["police brutality", "police violence"]
     action: replace
     replacement: "police use of force"
+    offence: true
+    keep_original: true
 
   - id: le_brutality
     category: law_enforcement
@@ -88,6 +90,8 @@ rules:
       patterns: ["brutality"]
     action: replace
     replacement: "use of force"
+    offence: true
+    keep_original: true
 
   - id: le_violent_cop
     category: law_enforcement

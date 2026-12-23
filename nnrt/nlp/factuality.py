@@ -220,13 +220,19 @@ def _assess_embedding(verb: Token) -> FactualityResult:
         head = current.head
         dep = current.dep_
 
+        # "He threatened to kill me and stole my wallet": a finite verb cannot be
+        # joined to an infinitive, so it belongs to the clause above ("threatened").
+        if dep == "conj" and current.tag_ == "VBD" and _is_infinitive(head):
+            current = head.head
+            continue
+
         if dep in {"ccomp", "xcomp", "csubj", "csubjpass"}:
             result = _assess_complement(current, head)
             if not result.is_asserted:
                 return result
         elif dep == "acl" and head.lemma_.lower() in _REPORTING_NOUNS:
             return FactualityResult(Factuality.REPORTED, head.text)
-        elif dep == "pcomp":
+        elif dep == "pcomp" or (dep == "pobj" and current.pos_ == "VERB"):
             result = _assess_prepositional(head)
             if not result.is_asserted:
                 return result

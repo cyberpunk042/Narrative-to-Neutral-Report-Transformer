@@ -26,16 +26,6 @@ rules:
     action: reframe
     reframe_template: "allegedly {original}"
 
-  - id: legal_crimes
-    category: legal_conclusions
-    priority: 85
-    description: "Soften 'crimes' accusation"
-    match:
-      type: keyword
-      patterns: ["crimes", "crime"]
-    action: reframe
-    reframe_template: "alleged {original}"
-
   - id: legal_criminal_behavior
     category: legal_conclusions
     priority: 85
@@ -96,7 +86,7 @@ rules:
     priority: 82
     description: "Soften 'criminal' as noun"
     match:
-      type: keyword
-      patterns: ["criminal"]
+      type: regex
+      patterns: ["\\bcriminal\\b(?!\\s+(courts?|lawyers?|attorneys?|cases?|charges?|records?|justice|trials?|complaints?|investigations?|law|code|defen[cs]e|history)\\b)"]
     action: reframe  # Not replace: "he's not a criminal" must stay as it is
     reframe_template: "alleged {original}"

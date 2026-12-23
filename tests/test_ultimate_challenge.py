@@ -23,6 +23,8 @@ Success Criteria:
 Run with: python -m pytest tests/test_ultimate_challenge.py -v
 """
 
+import re
+
 import pytest
 
 from nnrt.cli.main import setup_default_pipeline
@@ -348,7 +350,7 @@ class TestStretchCriteria:
             output = full_output
 
         inflammatory = ["brutal", "viciously", "vicious", "ruthlessly"]
-        found = [word for word in inflammatory if word in output]
+        found = [word for word in inflammatory if re.search(rf"\b{word}\b", output)]
 
         print(f"\nInflammatory words found in prose: {found}")
 

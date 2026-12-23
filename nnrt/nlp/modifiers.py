@@ -29,9 +29,13 @@ if TYPE_CHECKING:
 _ADJECTIVES = {
     "corrupt", "corrupted", "psychotic", "psycho", "insane", "crazy", "brutal", "vicious",
     "ruthless", "suspicious", "aggressive", "threatening", "intimidating", "hostile",
-    "erratic", "reckless", "careless", "violent", "sadistic",
+    "erratic", "reckless", "careless", "violent", "sadistic", "racist", "sexist", "homophobic",
+    "dishonest", "abusive",
 }
-_PERSON_NOUNS = {"maniac", "monster", "sadist", "fascist", "liar", "thief", "thieve", "murderer", "rapist"}
+_PERSON_NOUNS = {
+    "maniac", "monster", "sadist", "fascist", "liar", "thief", "thieve", "murderer", "rapist",
+    "abuser", "crook", "scammer", "stalker", "predator", "pedophile", "bigot",
+}
 _ABSTRACT_NOUNS = {"corruption"}
 _MANNER = {
     "brutally": "brutal", "viciously": "vicious", "ruthlessly": "ruthless",
@@ -211,6 +215,8 @@ def _fit_person_noun(token: Token) -> Fit:
         return _KEEP
     if token.dep_ in _ATTRIBUTIVE:
         return Fit(edits=[_deletion(token)])
+    if token.dep_ == "appos":  # "Officer Smith, a known abuser, came"
+        return Fit(edits=[_attribution(token)])
     if token.dep_ == "attr" and token.head.lemma_ == "be":
         return _KEEP if _about_narrator(token.head) else Fit(edits=[_attribution(token)])
     if token.dep_ == "conj":

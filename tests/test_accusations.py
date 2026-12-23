@@ -114,3 +114,94 @@ def test_left_as_written(engine, text):
 )
 def test_observed_events(engine, text, events):
     assert observed(report(engine, text)) == events
+
+
+@pytest.mark.parametrize(
+    ("text", "neutral"),
+    [
+        # Acts
+        ("They covered it up.", "They allegedly covered it up."),
+        ("She has been harassing me since January.",
+         "She has been allegedly harassing me since January."),
+        ("He set me up.", "He allegedly set me up."),
+        ("He cheated my grandmother out of her savings.",
+         "He allegedly cheated my grandmother out of her savings."),
+        ("They retaliated against me.", "They allegedly retaliated against me."),
+        ("He tampered with the evidence.", "He allegedly tampered with the evidence."),
+        ("He helped cover up the crime.", "He allegedly helped cover up the alleged crime."),
+        ("He threatened to kill me and stole my wallet.",
+         "He threatened to kill me and took my wallet."),
+        ("They have been stealing packages.", "They have been taking packages."),
+        # Nouns
+        ("This was murder.", "This was described as murder."),
+        ("The murder of my brother was never investigated.",
+         "The killing of my brother was never investigated."),
+        ("It was a cover-up.", "It was described as a cover-up."),
+        ("There was a conspiracy to silence me.",
+         "There was an alleged conspiracy to silence me."),
+        ("The abuse and harassment never stopped.",
+         "The alleged abuse and harassment never stopped."),
+        ("The fraud scheme cost me $500.", "The alleged fraud scheme cost me $500."),
+        ("This was clearly racial profiling.", "This was described as racial profiling."),
+        ("That is a lie.", "That is described as a lie."),
+        ("He filed a false report.", "He filed an allegedly false report."),
+        # People
+        ("He is a racist.", "He is described as a racist."),
+        ("He made a racist remark.", "He made a remark described as racist."),
+        ("Officer Smith, a known abuser, came to my house.",
+         "Officer Smith, described as a known abuser, came to my house."),
+        # The narrator's claim, one clause down
+        ("I found out that he had embezzled money.",
+         "I found out that he had allegedly embezzled money."),
+        ("It is clear that they conspired against me.",
+         "It is clear that they allegedly conspired against me."),
+        # The adjective used to disappear without a trace
+        ("He used excessive force.", "He used force described as excessive."),
+    ],
+)
+def test_more_accusations_are_attributed(engine, text, neutral):
+    assert narrative(report(engine, text)) == neutral
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Denied
+        "It was not a cover-up.", "It was not racial profiling.", "It was not harassment.",
+        "It was not police brutality.", "There was no cover-up.", "I did not see any harassment.",
+        "There was no evidence of fraud.", "It is not clear that he lied.",
+        "She proved that he did not lie.", "Nobody covered anything up.",
+        # Asked, supposed, or said by someone else
+        "Was it murder?", "If it was a cover-up, I want to know.", "I do not think it was murder.",
+        "He said it was harassment.", "The police report calls it theft.", "She called him a racist.",
+        "I do not know if he lied to me.",
+        # Already a charge or a report
+        "I was accused of theft.", "He was arrested for stealing.", "I reported the theft to the police.",
+        "The murder trial starts in May.", "He works in the fraud department.",
+        "He is a criminal lawyer.", "The crime scene was not secured.",
+        # The narrator: harmed, or admitting it
+        "I am a victim of domestic abuse.", "I felt harassed and humiliated.",
+        "I hid the evidence.", "I threatened him and stole his wallet.",
+        "I apologized for lying to him.", "I never made false statements.",
+        # Other meanings
+        "He covered up his badge.", "The nurse covered him up with a blanket.",
+        "She set the baby up in the crib.", "He stalked off.", "He groomed his horse.",
+        "The killer whale swam past.", "The movie was about a robbery.",
+    ],
+)
+def test_no_accusation_is_left_as_written(engine, text):
+    assert narrative(report(engine, text)) == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["The officers committed fraud and perjury.", "I was scammed by the seller.",
+     "The principal covered up the whole incident.", "Officer Smith stalked Marcus Johnson."],
+)
+def test_more_accusations_are_not_observed(engine, text):
+    assert observed(report(engine, text)) == []
+
+
+def test_a_grave_word_is_listed_when_it_is_replaced(engine):
+    result = report(engine, "The police brutality incident happened in May.")
+    assert '"police brutality" → "police use of force"' in result

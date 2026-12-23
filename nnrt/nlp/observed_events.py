@@ -36,7 +36,16 @@ if TYPE_CHECKING:
 ACCUSATION_VERBS = {
     "abduct", "abuse", "assault", "attack", "blackmail", "bribe", "defraud", "extort",
     "fabricate", "falsify", "frame", "harass", "kidnap", "lie", "molest", "murder",
-    "plant", "rape", "rob", "steal", "violate",
+    "plant", "rape", "rob", "steal", "violate", "assassinate", "massacre", "stalk", "bully",
+    "scam", "scamme", "swindle", "con", "embezzle", "vandalize", "trespass", "slander", "defame",
+    "discriminate", "retaliate", "conspire", "collude", "coerce", "perjure", "exploit",
+    "intimidate", "cheat", "commit", "groom", "tamper", "forge", "withhold", "conceal", "suppress",
+}
+
+# "Covered up his badge" can be seen, "covered up the shooting" is an accusation.
+_PHYSICAL_COVERED = {
+    "face", "body", "camera", "lens", "badge", "tag", "wound", "cut", "bruise", "hole",
+    "window", "furniture", "car", "mouth", "eye", "head", "hand",
 }
 
 _STATES = {
@@ -115,6 +124,14 @@ class UnclearError(Exception):
     """The clause cannot be stated without a guess."""
 
 
+def _hides_wrongdoing(verb: Token) -> bool:
+    if verb.lemma_ != "cover" or not any(c.lower_ == "up" for c in verb.children):
+        return False
+    covered = [c for c in verb.children if c.dep_ in {"dobj", "nsubjpass"}]
+    return any(c.lemma_ not in _PHYSICAL_COVERED and c.ent_type_ != "PERSON"
+               and c.lower_ not in {"me", "him", "her", "us", "them"} for c in covered)
+
+
 def observed_events(text: str, names: list[str], past_tense: Callable[[str], str]) -> list[str]:
     """Every event the narrator asserts, as "actor did something.", in the order told."""
     doc = get_nlp()(_YEAR_WITHOUT_COMMA.sub(r"\1,", text))
@@ -144,7 +161,7 @@ def _is_told_event(verb: Token) -> bool:
     if lemma in _NOT_OBSERVED and not treated:
         return False
     # The narrator's own admissions stay: "I lied to the officer"
-    if lemma in ACCUSATION_VERBS and (passive_auxiliaries(verb) or not _is_reporter(verb)):
+    if (lemma in ACCUSATION_VERBS or _hides_wrongdoing(verb)) and (passive_auxiliaries(verb) or not _is_reporter(verb)):
         return False
     if not _is_past(verb) or is_job_title_misparse(verb):
         return False

@@ -52,7 +52,7 @@ rules:
 
   - id: interp_with_excessive_force
     category: interpretation
-    priority: 81
+    priority: 97
     description: "Reframe 'with excessive force' to preserve 'with'"
     match:
       type: phrase
@@ -62,7 +62,7 @@ rules:
 
   - id: interp_excessive_force
     category: interpretation
-    priority: 80
+    priority: 96
     description: "Reframe 'excessive force' to 'force described as excessive'"
     match:
       type: phrase

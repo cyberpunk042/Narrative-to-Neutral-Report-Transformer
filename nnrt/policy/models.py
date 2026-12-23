@@ -143,6 +143,8 @@ class PolicyRule:
     # Rewords what the narrator says someone did, so it applies only where the
     # narrator asserts it about someone else (see nnrt.nlp.claims).
     claim: bool = False
+    # The same for a noun that names an offence ("theft", "cover-up").
+    offence: bool = False
     diagnostic: RuleDiagnostic | None = None
     condition: RuleCondition | None = None  # Context-aware condition
     enabled: bool = True
