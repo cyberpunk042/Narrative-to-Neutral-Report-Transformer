@@ -259,9 +259,40 @@ A choice made with the input (`clean_report`), as [`SCOPE_AND_ETHICS.md`](SCOPE_
 
 Two people never share a label on purpose: with two Marshes in the story, a bare "Marsh" becomes "Person 1 or Person 2".
 
-**Measured** on 24 sentences written after the rules, scored before any fix: 28 of 31 names and 6 of 8 numbers were replaced, and two pairs of people sharing a surname were merged. The merges, both numbers and one of the names are now fixed and tested. The author of the rules also wrote the sentences, so expect more misses on real text.
+#### Which capitalized word is a person?
 
-**Known misses:** a name the language model takes for a place or a company ("a note for Ingrid"), and a name that is also an everyday word at the start of a sentence ("Rose handed me a rose"). A person can also be recognisable without a name, from the date, the place and the events; those stay.
+Code: [`nnrt/nlp/proper_names.py`](../nnrt/nlp/proper_names.py). The language model alone misses many names it has not seen, so the question is turned around: **a capitalized word is a person unless something shows that it is a place, a company or an ordinary word.** The evidence is:
+
+| Evidence | Example |
+|---|---|
+| What the word does in the sentence | "**Rose** handed me a rose", but "**Mark** my words" |
+| What stands before or after it | "moved to **Austin**", but "gave it to **Austin**" |
+| Lists: first names, surnames, places, companies and nationalities | [`nnrt/nlp/data/`](../nnrt/nlp/data/); each file names its source |
+| How the text is written | in ALL CAPITALS, a capital proves nothing |
+
+A word that stays although it could be a name is **listed at the top of the report**: "These words were kept, but could be names: Jordan, Skip." The reader checks a few words instead of everything.
+
+#### Measured
+
+The names come from the [Faker](https://github.com/joke2k/faker) project, not from the author of the rules; the sentences are the author's. Half was used while writing the rules. The other half was scored once, before any fix based on it:
+
+| Second half, 30 sentence patterns | Before | After |
+|---|---|---|
+| Unfamiliar names, 25 countries | 71% of 340 | **99%** |
+| Names that are also words or places ("Skip", "Brooklyn") | 64% of 128 | **90%** |
+| Sentences without a person where a word was wrongly replaced | 12 of 95 | **0 of 95** |
+
+The first version of this document reported 28 of 31 names (90%), from sentences by the author alone. **That number was too good.** Checking further found that names with letters beyond basic accents ("Žaneta", "Łukasz") were almost never replaced: 7 of 350. After the fix it is 350 of 350, measured on the same names that showed the error.
+
+These are single sentences. No narrative by a real person has been tested yet.
+
+#### Known misses
+
+- Some names that are also ordinary words: "Skip told me to sit down". Most are listed, not all.
+- Names without capitals, unless they are common in the United States: "i saw thandiwe".
+- Names in scripts without capitals (Arabic, Chinese) are listed, not replaced.
+- Nicknames and descriptions: "Big Red", "the only dentist in town".
+- A person can be recognisable from the date, the place and the events; those stay.
 
 ## 6. Known gaps
 

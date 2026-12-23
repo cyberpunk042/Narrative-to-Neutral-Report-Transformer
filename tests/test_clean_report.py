@@ -106,6 +106,31 @@ def test_stories(engine, story):
         ("Then Priyanka ran away with Oluwaseun.", "Then Person 1 ran away with Person 2."),
         ("My boss Hendrik yelled at Yolanda and me.", "My boss Person 1 yelled at Person 2 and me."),
         ("Officer Park parked in the car park.", "Officer 1 parked in the car park."),
+        ("Officer Greg Hanson and Jamal Price came.", "Officer 1 and Person 2 came."),
+        # Names the language model takes for something else
+        ("Someone named Kofi left a note for Ingrid.", "Someone named Person 1 left a note for Person 2."),
+        ("I saw Harold near the door.", "I saw Person 1 near the door."),
+        ("He told me that Beatriz had left.", "He told me that Person 1 had left."),
+        ('"Joy, get back!" he shouted.', '"Person 1, get back!" he shouted.'),
+        # Letters beyond A to Z
+        ("My coworker René called Zoë.", "My coworker Person 1 called Person 2."),
+        ("Officer Žižka grabbed Ayşe's phone. Žižka laughed.",
+         "Officer 1 grabbed Person 2's phone. Officer 1 laughed."),
+        ("I spoke to Łukasz Nguyễn and Əli.", "I spoke to Person 1 and Person 2."),
+        # Names that are also ordinary words, months or places
+        ("Rose handed me a rose.", "Person 1 handed me a rose."),
+        ("Mark hit me. Mark my words.", "Person 1 hit me. Mark my words."),
+        ("Then Will left. Will you help?", "Then Person 1 left. Will you help?"),
+        ("I work with May. She pays in May.", "I work with Person 1. She pays in May."),
+        ("I moved to Austin. Austin helped me.", "I moved to Austin. Person 1 helped me."),
+        ("I am a Christian. Christian grabbed me.", "I am a Christian. Person 1 grabbed me."),
+        # Everything in capitals, or every word
+        ("OFFICER HANSON HIT ME ON THE STREET AND TOOK MY PHONE. MY FRIEND HAROLD CALLED THE STATION.",
+         "Officer 1 HIT ME ON THE STREET AND TOOK MY PHONE. MY FRIEND Person 2 CALLED THE STATION."),
+        ("The Officer Stopped My Car And Asked For My License And Harold Saw It.",
+         "The Officer Stopped My Car And Asked For My License And Person 1 Saw It."),
+        # The "B" of a room number is no initial
+        ("I was in Room 4B. Nurse Kim came.", "I was in Room 4B. Nurse 1 came."),
         # Two people must not become one
         ("Mr. Webb and Mrs. Webb argued. Mr. Webb left.",
          "Person 1 and Person 2 argued. Person 1 left."),
@@ -139,10 +164,38 @@ def test_identifiers_are_replaced(text, clean):
         "I am Catholic and I am American.",
         "Stop! Nobody came. Please help me.",
         "I called 911 from room 214.",
+        "I grew up in Springfield and the officer from Denver drove me to Austin, Texas.",
+        "Walmart called the police. The Uber was late. Facebook deleted the video.",
+        "Pre-Operative Issues\nI was at the intersection of Main and Oak. Hey! What are you doing?",
+        "My employee ID was gone, so I called the DMV on 5 May.",
+        "Pain shot through my arm. Traffic stopped. Security arrived.",
     ],
 )
 def test_the_rest_is_left_alone(text):
     assert clean_text(text).labelled == text
+
+
+def test_a_doubtful_word_is_kept_and_listed(engine):
+    text = "I moved to Jordan. Skip told me to sit down. I met 王伟."
+    assert clean_text(text).unsure == ["Jordan", "Skip", "王伟"]
+    result = engine.transform(TransformRequest(text=text, clean_report=True))
+    assert "could be names: Jordan, Skip, 王伟." in result.rendered_text
+    assert any("Jordan, Skip" in d.message for d in result.diagnostics if d.code == "CLEAN_REPORT")
+    # A word that was replaced everywhere must not come back through the list
+    assert clean_text("Rose handed me a rose.").unsure == []
+
+
+# Names from many countries, picked after the rules were written
+ELSEWHERE = (
+    "Aoife Bjørn Chiara Dragan Eszter Farid Gintaras Hiroshi Ifeoma Jiří Kwame Liên Mehmet Nkechi "
+    "Oksana Paulína Quang Rūta Siobhán Tamar Ulrike Vasile Wojciech Xiomara Ylva Zanele Şebnem Đorđe"
+).split()
+
+
+@pytest.mark.parametrize("name", ELSEWHERE)
+def test_names_from_elsewhere(name):
+    text = f"I saw {name} near the door. {name}'s phone was gone. They took {name} away."
+    assert name not in clean_text(text).labelled
 
 
 def test_a_failure_never_returns_the_names(engine, monkeypatch):

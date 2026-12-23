@@ -165,7 +165,7 @@ Whoever submits the narrative chooses whether the report may identify people. It
 |---|---|
 | Officer Greg Hanson, badge number 4821, grabbed me. Hanson laughed. | Officer 1, badge number [removed], grabbed me. Officer 1 laughed. |
 
-Names inside quotes are replaced too. Dates, places and organizations stay. **Detection is automatic and misses some names**, so read the report before you share it.
+Names inside quotes are replaced too. Dates, places and organizations stay. **Detection is automatic and misses some names.** Words that stayed but could be names are listed at the top of the report; check those first, then read the rest before you share it.
 
 ---
 

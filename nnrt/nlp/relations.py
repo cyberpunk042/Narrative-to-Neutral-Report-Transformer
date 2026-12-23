@@ -5,6 +5,11 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
+# Letters of every alphabet with capitals, for use inside [...]: "Łukasz", "Ayşe", "Nguyễn", "Олег"
+_LETTERS = [chr(c) for c in (*range(0x41, 0x590), *range(0x1E00, 0x2000)) if chr(c).isalpha()]
+UPPER = "".join(c for c in _LETTERS if c.isupper())
+LOWER = "".join(c for c in _LETTERS if c.islower())
+
 RELATIONS = (
     "aunt|boss|boyfriend|brother|carer|caseworker|classmate|co-worker|colleague|coworker|cousin|"
     "daughter|dad|doctor|employee|employer|ex-boyfriend|ex-girlfriend|ex-husband|ex-wife|father|"
@@ -16,7 +21,7 @@ RELATIONS = (
 _MY_RELATION = re.compile(
     rf"\b[Mm]y\s+(?:(?:best|old|older|younger|next-door|former|ex)\s+)?({RELATIONS}),?\s+"
     r"(?:(?:Mr|Mrs|Ms|Dr)\.?\s+|Miss\s+)?"
-    r"([A-Z][a-z]+(?:[ '-][A-Z][a-z]+)*)"
+    rf"([{UPPER}][{LOWER}]+(?:[ '-][{UPPER}][{LOWER}]+)*)"
 )
 
 

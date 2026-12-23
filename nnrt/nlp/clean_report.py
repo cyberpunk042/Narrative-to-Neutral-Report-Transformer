@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import dataclasses
 import re
+import unicodedata
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from enum import Enum
@@ -28,12 +29,24 @@ from pydantic import BaseModel
 
 from nnrt.ir.enums import DiagnosticLevel
 from nnrt.ir.schema_v0_1 import Diagnostic
+from nnrt.nlp.proper_names import (
+    FIRST_NAMES,
+    MONTHS,
+    SURNAMES,
+    Verdict,
+    is_english,
+    is_place_name,
+    judge,
+    may_be_a_name,
+    starts_sentence,
+    uses_many_capitals,
+)
 from nnrt.nlp.referents import FEMALE_FIRST_NAMES, MALE_FIRST_NAMES
-from nnrt.nlp.relations import RELATIONS, find_relations
+from nnrt.nlp.relations import LOWER, RELATIONS, UPPER, find_relations
 from nnrt.nlp.spacy_loader import get_nlp
 
 if TYPE_CHECKING:
-    from spacy.tokens import Doc, Token
+    from spacy.tokens import Doc
 
     from nnrt.ir.schema_v0_1 import TransformResult
 
@@ -55,14 +68,20 @@ _ROLE_TITLES = {
     "constable": "Constable", "inspector": "Inspector", "agent": "Agent",
     "doctor": "Doctor", "dr": "Doctor", "nurse": "Nurse", "judge": "Judge",
     "professor": "Professor", "principal": "Principal", "attorney": "Attorney", "coach": "Coach",
+    "corporal": "Corporal", "cpl": "Corporal", "superintendent": "Superintendent", "director": "Director",
+    "practitioner": "Practitioner", "rn": "Nurse", "reverend": "Reverend",
 }
 _PLURAL_TITLES = {f"{t}s": label for t, label in _ROLE_TITLES.items()} | {"deputies": "Deputy"}
 _POLITE_TITLES = {"mr", "mrs", "ms", "miss", "mx", "sir", "madam"}
 _MALE, _FEMALE = {"mr", "sir"}, {"mrs", "ms", "miss", "madam"}
 
-_WORD = r"(?:[A-ZÀ-Þ]\.|[A-ZÀ-Þ](?:['’](?=[A-ZÀ-Þ]))?[A-Za-zÀ-ÿ]+(?:[-'’](?!s\b)[A-Za-zÀ-ÿ]+)*)"
+_WORD = (
+    rf"(?:[{UPPER}]\.|[{UPPER}](?:['’](?=[{UPPER}]))?[{UPPER}{LOWER}]+(?:[-'’](?!s\b)[{UPPER}{LOWER}]+)*)"
+)
 _AFTER_RELATION = re.compile(rf"(?P<theirs>\b(?:his|her|their) |['’]s )?\b(?:{RELATIONS}),?[ ](?:(?:named|called)[ ])?$")
 _NAME = rf"{_WORD}(?:[ ](?:(?:de|da|del|van|von|bin|al|la)[ ])*{_WORD})*"
+_CAPITALIZED = re.compile(rf"(?<!\w){_NAME}")  # Not the "B" of "Room 4B."
+_NO_CAPITALS = re.compile(r"[\u0590-\u1dff\u2e80-\ud7ff]+")  # Arabic, Chinese and others
 _TITLE = r"(?:" + "|".join(
     sorted(_ROLE_TITLES | _PLURAL_TITLES | dict.fromkeys(_POLITE_TITLES), key=len, reverse=True)
 ) + r")"
@@ -89,28 +108,12 @@ _NOT_A_PERSON = {
 }
 _NEVER_A_NAME = {
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january",
-    "february", "march", "april", "may", "june", "july", "august", "september", "october",
+    "february", "march", "july", "september", "october",
     "november", "december", "christmas", "thanksgiving", "easter", "english", "spanish", "french",
     "black", "white", "hispanic", "asian", "american", "god", "jesus", "i", "reporter", "ptsd",
     "the", "a", "an", "my", "his", "her", "their", "our", "he", "she", "they", "it", "we", "you",
     "then", "when", "and", "but", "on", "in", "at", "after", "before", "because",
 } | set(_ROLE_TITLES) | set(_PLURAL_TITLES) | _POLITE_TITLES
-_NOT_PERSON_ENTITIES = {
-    "GPE", "LOC", "FAC", "ORG", "NORP", "DATE", "TIME", "EVENT", "LAW", "LANGUAGE", "PRODUCT",
-    "WORK_OF_ART", "MONEY", "CARDINAL", "ORDINAL", "QUANTITY", "PERCENT",
-}
-
-_KNOWN_FIRST = MALE_FIRST_NAMES | FEMALE_FIRST_NAMES
-_HUMAN_ACTS = {
-    "say", "tell", "ask", "yell", "shout", "scream", "laugh", "cry", "walk", "run", "step", "sit",
-    "stand", "hit", "push", "grab", "kick", "punch", "hold", "pull", "throw", "smile", "nod", "come",
-    "arrive", "leave", "drive", "see", "hear", "watch", "help", "apologize", "apologise", "threaten",
-    "hug", "kiss", "slap", "touch", "hand", "whisper", "wave", "reply", "answer", "admit", "call",
-    "pick", "open", "close", "look", "turn", "fall", "bring", "live", "know", "want", "think",
-}
-_AIMED_AT_HUMANS = {"yell", "shout", "scream", "laugh", "smile", "talk", "speak", "listen", "apologize"}
-_DONE_TO_HUMANS = {"tell", "ask", "push", "grab", "kick", "punch", "hit", "help", "arrest", "marry", "meet", "thank"}
-
 # Stand-ins for the analysis: common as names, no other meaning. A first name can be
 # the only sign of who "she" is, so a woman's name gets a woman's name.
 _MALE_FIRST = ["Douglas", "Keith", "Walter", "Raymond", "Philip", "Roger", "Timothy", "Gregory", "Kenneth", "Larry"]
@@ -144,33 +147,42 @@ class _Mention:
     is_narrator: bool = False
 
 
+class StandInLeftError(Exception):
+    """A name used only for the analysis would have reached the reader."""
+
+
 @dataclass
 class CleanText:
     """A narrative without identifiers, and how to label what replaced them."""
 
     text: str                                # What the pipeline works on
     labelled: str                            # The same narrative as a reader sees it
+    unsure: list[str]                        # Words that stayed, but could be names
     _label: Callable[[str], str]
 
     def finish(self, result: TransformResult) -> TransformResult:
         """Turn stand-ins into labels in every part of the result."""
         finished = _relabel(result, self._label, self.text)
         finished.cleaned_input = self.labelled
+        notice = NOTICE
+        if self.unsure:
+            notice += f"\nThese words were kept, but could be names: {', '.join(self.unsure)}."
         finished.diagnostics.append(Diagnostic(
             id="clean_report", level=DiagnosticLevel.INFO, code="CLEAN_REPORT",
-            message=NOTICE.replace("\n", " "), source="clean_report",
+            message=notice.replace("\n", " "), source="clean_report",
         ))
         if finished.rendered_text:
-            finished.rendered_text = f"{NOTICE}\n\n{finished.rendered_text}"
+            finished.rendered_text = f"{notice}\n\n{finished.rendered_text}"
         return finished
 
 
 def clean_text(text: str) -> CleanText:
     """Take every identifier out of ``text``."""
+    text = unicodedata.normalize("NFC", text)  # "é" as one letter
     text = re.sub(r"\b([Oo]fficer|[Dd]eputy|[Tt]rooper) #(?=\d)", r"\1 ", text)
     text, numbers = _replace_numbers(text)
     doc = get_nlp()(text)
-    mentions = _find_names(doc)
+    mentions, unsure = _find_names(doc)
     people = _group(text, mentions)
     _assign(people, text)
 
@@ -179,7 +191,7 @@ def clean_text(text: str) -> CleanText:
         for word in person.words:
             owners.setdefault(word, []).append(person)
 
-    spans = _all_mentions(doc, mentions, owners)
+    spans = _all_mentions(doc, mentions, owners, unsure)
     out, position = [], 0
     for start, end in spans:
         words = _words(text[start:end])
@@ -192,7 +204,12 @@ def clean_text(text: str) -> CleanText:
     stand_in = "".join(out)
 
     label = _labeller(people, numbers)
-    return CleanText(text=stand_in, labelled=label(stand_in), _label=label)
+    labelled = label(stand_in)
+    leftover = [n for p in people for n in (p.first, p.last) if n.lower() in labelled.lower()]
+    if leftover or any(n in labelled for n in numbers):
+        raise StandInLeftError
+    kept = [w for w in dict.fromkeys(unsure) if re.search(rf"\b{re.escape(w)}\b", labelled)]
+    return CleanText(text=stand_in, labelled=labelled, unsure=kept, _label=label)
 
 
 def _words(name: str) -> list[str]:
@@ -200,17 +217,18 @@ def _words(name: str) -> list[str]:
     words = re.findall(r"[^\W\d_][\w'’-]*|\d+", re.sub(r"['’]s\b", "", name))
     if name.islower():
         return [w.capitalize() for w in words]
+    words = [re.sub(r"[^\W\d_]+", lambda m: m.group().capitalize(), w) if w.isupper() and len(w) > 2 else w for w in words]
     return [w for w in words if w[0].isupper() or w.isdigit()]
 
 
-def _find_names(doc: Doc) -> list[_Mention]:
+def _find_names(doc: Doc) -> tuple[list[_Mention], list[str]]:
+    """Every name, and the words that stay although they could be one."""
     text = doc.text
     found: list[_Mention] = []
 
     def add(start: int, end: int, title: str | None = None, *, narrator: bool = False) -> None:
-        trimmed = _trim(text, start, end, titled=title is not None)
-        if trimmed and title is None and not narrator and _is_ordinary_word(doc, *trimmed):
-            return
+        end += len(re.match(r"\w*", text[end:]).group())  # "René", never "Ren"
+        trimmed = _trim(text, start, end, titled=title is not None, alone=uses_many_capitals(doc))
         if trimmed and not any(m.start < trimmed[1] and trimmed[0] < m.end for m in found):
             found.append(_Mention(*trimmed, title, narrator))
 
@@ -220,52 +238,92 @@ def _find_names(doc: Doc) -> list[_Mention]:
         for match in pattern.finditer(text):
             title = match["title"].lower()
             title = {k: v.lower() for k, v in _PLURAL_TITLES.items()}.get(title, title)
+            start = match.start("names")
             for name in re.finditer(rf"{_NAME}|\d+", match["names"]):
-                start = match.start("names")
-                add(start + name.start(), start + name.end(), title)
+                for part in _name_parts(doc, start + name.start(), start + name.end(), titled=True):
+                    add(*part, title)
+                if match["title"].lower() not in _PLURAL_TITLES:
+                    break  # In "Officer Hanson and Jamal Price", Jamal is no officer
     for relation in find_relations(text):
         add(relation.start, relation.end)
     for match in _INTRODUCED.finditer(text):
         add(*match.span("names"))
-    for entity in doc.ents:
-        if entity.label_ == "PERSON":
-            add(entity.start_char, entity.end_char)
+    unsure: list[str] = []
+    for part in (p for match in _CAPITALIZED.finditer(text) for p in _name_parts(doc, *match.span())):
+        span = _without_ordinary_start(text, *part)
+        trimmed = _trim(text, *span, alone=uses_many_capitals(doc))
+        if trimmed is None or any(m.start < trimmed[1] and trimmed[0] < m.end for m in found):
+            continue
+        verdict = judge(doc, *trimmed)
+        if verdict is Verdict.PERSON:
+            found.append(_Mention(*trimmed))
+        elif verdict is Verdict.UNSURE:
+            unsure.append(text[slice(*trimmed)])
 
+    unsure += _NO_CAPITALS.findall(text)
+    # "marcus johnson hit me": written without capitals
     for token in doc:
+        if token.text.islower() and token.lower_ in MALE_FIRST_NAMES | FEMALE_FIRST_NAMES and is_english(token.lower_) and token.pos_ == "PROPN":
+            unsure.append(token.text)
+        if not token.text.islower() or token.lower_ not in FIRST_NAMES or len(token.text) < 3 or is_english(token.lower_):
+            continue
         end = token.idx + len(token.text)
-        if token.lower_ in _KNOWN_FIRST and not _in_dictionary(doc, token.lower_):
-            # "marcus johnson hit me": written without capitals
-            following = doc[token.i + 1] if token.i + 1 < len(doc) else None
-            if (
-                token.text.islower() and following is not None and following.is_alpha
-                and following.text.islower() and not _in_dictionary(doc, following.lower_)
-            ):
-                end = following.idx + len(following.text)
-            add(token.idx, end)
-        elif _is_capital_mid_sentence(token):
-            add(token.idx, end)
-        elif token.ent_type_ in {"GPE", "ORG", "NORP", "PRODUCT"} and _acts_like_a_person(token):
-            add(token.idx, end)  # The model takes many unfamiliar names for places
-
-    # Names the model did not label: capitalized, and part of nothing else
-    for run in _proper_runs(doc):
-        add(run[0], run[1])
-    return sorted(_widen(doc, found), key=lambda m: m.start)
+        following = doc[token.i + 1] if token.i + 1 < len(doc) else None
+        if (
+            following is not None and following.is_alpha and following.text.islower()
+            and (not is_english(following.lower_) or (following.pos_ == "PROPN" and following.lower_ in SURNAMES))
+        ):
+            end = following.idx + len(following.text)
+        add(token.idx, end)
+    if not uses_many_capitals(doc):
+        found = _widen(text, found)
+    return sorted(found, key=lambda m: m.start), unsure
 
 
-def _widen(doc: Doc, found: list[_Mention]) -> list[_Mention]:
+def _name_parts(doc: Doc, start: int, end: int, *, titled: bool = False) -> Iterator[tuple[int, int]]:
+    """The whole phrase; only the names in it where Every Word Has A Capital."""
+    if not uses_many_capitals(doc):
+        yield start, end
+        return
+    part: list[re.Match[str]] = []
+    for word in [*re.compile(r"\S+").finditer(doc.text, start, end), None]:
+        lower = word.group().lower() if word else ""
+        if word and (lower in FIRST_NAMES or not is_english(lower) or ((part or titled) and lower in SURNAMES)):
+            part.append(word)
+        elif part:
+            yield part[0].start(), part[-1].end()
+            part = []
+            if titled:
+                return
+        elif titled:
+            return  # "The Officer Stopped My Car"
+
+
+def _without_ordinary_start(text: str, start: int, end: int) -> tuple[int, int]:
+    """"Was Ingrid there?", "Later Abernathy said": the capital only starts the sentence."""
+    first, _, rest = text[start:end].partition(" ")
+    if rest and re.fullmatch(rf"my|his|her|our|their|the|{RELATIONS}", first, re.IGNORECASE):
+        return _without_ordinary_start(text, start + len(first) + 1, end)  # "My Friend Ingrid"
+    word = first.lower()
+    if not rest or not starts_sentence(text, start) or not is_english(word) or may_be_a_name(text, start):
+        return start, end
+    # "Rose Martin" and "Will Smith", but not "Will Ingrid come?"
+    asks = word in {"will", "may"} and rest.split()[0].lower() in FIRST_NAMES
+    if word in FIRST_NAMES and not asks:
+        return start, end
+    others = [w.lower() for w in rest.split()]
+    if all(is_english(w) and w not in FIRST_NAMES and w not in SURNAMES for w in others):
+        return start, end  # "Surgical Issues", a heading
+    return start + len(first) + 1, end
+
+
+def _widen(text: str, found: list[_Mention]) -> list[_Mention]:
     """Once "Jamal" is known to be a name, "Jamal Price" is one too."""
-    text = doc.text
     known = {w for m in found for w in _words(text[m.start : m.end])}
-    for match in re.finditer(_NAME, text):
+    for match in _CAPITALIZED.finditer(text):
         titled = _title_before(text, match.start()) is not None
-        span = _trim(text, *match.span(), titled=titled)
-        if span:  # "Later Abernathy said"
-            first = re.match(r"\S+", text[slice(*span)]).group()
-            is_longer = len(first) < span[1] - span[0]
-            if is_longer and first not in known and _is_ordinary_word(doc, span[0], span[0] + len(first)):
-                span = (span[0] + len(first) + 1, span[1])
-        if not span or not known & set(_words(text[slice(*span)])):
+        span = _trim(text, *_without_ordinary_start(text, *match.span()), titled=titled)
+        if not span or " " not in text[slice(*span)] or not known & set(_words(text[slice(*span)])):
             continue
         inside = [m for m in found if span[0] <= m.start and m.end <= span[1]]
         across = any(m.start < span[1] and span[0] < m.end for m in found if m not in inside)
@@ -279,78 +337,16 @@ def _widen(doc: Doc, found: list[_Mention]) -> list[_Mention]:
     return found
 
 
-def _in_dictionary(doc: Doc, word: str) -> bool:
-    """True for a common English word, as far as the lemmatizer's word lists know."""
-    if doc.vocab[word].is_stop:
-        return True
-    lookups = get_nlp().get_pipe("lemmatizer").lookups
-    tables = [lookups.get_table(name) for name in ("lemma_index", "lemma_exc")]
-    return any(word in words for table in tables for words in table.values())
-
-
-def _acts_like_a_person(token: Token) -> bool:
-    if token.pos_ != "PROPN" or token.text.isupper() or _in_dictionary(token.doc, token.lower_):
-        return False
-    joined = [token.head] if token.dep_ == "conj" else [c for c in token.children if c.dep_ == "conj"]
-    if any(t.lower_ in {"i", "me", "he", "him", "she", "her"} for t in joined):
-        return True  # "Yolanda and me"
-    if token.dep_ == "conj":
-        token = token.head
-    if token.dep_ == "nsubj" or token.head.dep_ == "conj":
-        return token.head.lemma_ in _HUMAN_ACTS
-    if token.dep_ in {"dobj", "dative"}:
-        return token.head.lemma_ in _DONE_TO_HUMANS
-    if token.dep_ != "pobj":
-        return False
-    return token.head.lower_ == "with" or token.head.head.lemma_ in _AIMED_AT_HUMANS
-
-
-def _is_capital_mid_sentence(token: Token) -> bool:
-    """"Then Will said": an everyday word with a capital, where a sentence cannot start."""
-    if token.i == 0 or token.i + 1 >= len(token.doc) or not token.text.istitle():
-        return False
-    before, after = token.nbor(-1), token.nbor(1)
-    return (
-        (before.text.islower() or before.pos_ in {"ADV", "SCONJ", "CCONJ"})
-        and before.pos_ not in {"DET", "ADJ", "PRON", "ADP", "NUM"}
-        and token.ent_type_ not in _NOT_PERSON_ENTITIES
-        and after.pos_ in {"VERB", "AUX"}
-    )
-
-
-def _is_ordinary_word(doc: Doc, start: int, end: int) -> bool:
-    """"Watch where you are going!": a capital that only marks the start of a sentence."""
-    word = doc.text[start:end]
-    if " " in word or not re.search(r"(?:^|[.!?:\n\"“‘']\s*)$", doc.text[:start]):
-        return False
-    if re.search(rf"[a-z,] {re.escape(word)}\b", doc.text):
-        return False
-    rest = re.split(r"(?<=[.!?])\s", doc.text[start:], maxsplit=1)[0]
-    if not _in_dictionary(doc, word.lower()):
-        return False
-    return get_nlp()(rest[:1].lower() + rest[1:])[0].pos_ not in {"PROPN", "NOUN", "X"}
-
-
-def _proper_runs(doc: Doc) -> Iterator[tuple[int, int]]:
-    run: list[Any] = []
-    for token in [*doc, None]:
-        is_name = (
-            token is not None and token.pos_ == "PROPN" and token.text[:1].isupper()
-            and not token.text.isupper() and token.ent_type_ not in _NOT_PERSON_ENTITIES
-        )
-        if is_name:
-            run.append(token)
-        elif run:
-            yield run[0].idx, run[-1].idx + len(run[-1].text)
-            run = []
-
-
-def _trim(text: str, start: int, end: int, *, titled: bool = False) -> tuple[int, int] | None:
+def _trim(
+    text: str, start: int, end: int, *, titled: bool = False, alone: bool = False
+) -> tuple[int, int] | None:
     """The part of ``text[start:end]`` that is a person's name, if any."""
     # Read the whole capitalized phrase: "Mary" in "St. Mary's Hospital" is no person
     after = re.match(rf"(?:['’]s)?(?:[ ]{_WORD})*", text[end:])
     phrase = (text[start:end] + (after.group() if after else "")).lower()
-    if titled and " " not in text[start:end]:
+    if alone:  # Where Every Word Has A Capital, the next ones say nothing
+        phrase = text[start:end].lower() if " " in text[start:end] else ""
+    elif titled and " " not in text[start:end]:
         phrase = after.group().lower() if after else ""  # "Officer Park" is no park
     if _NOT_A_PERSON & set(re.findall(r"\w+", phrase)):
         return None
@@ -445,15 +441,27 @@ def _assign(people: list[_Person], text: str) -> None:
 
 
 def _all_mentions(
-    doc: Doc, mentions: list[_Mention], owners: dict[str, list[_Person]]
+    doc: Doc, mentions: list[_Mention], owners: dict[str, list[_Person]], unsure: list[str]
 ) -> list[tuple[int, int]]:
     """Every place that names someone, also where only the first pass knew the name."""
     text = doc.text
     spans = [(m.start, m.end) for m in mentions]
     known = "|".join(re.escape(w) for w in sorted(owners, key=len, reverse=True))
+
+    def is_kept(start: int, end: int) -> bool:
+        """"in May" and "Mark my words" stay, also in a story about May and Mark."""
+        word = text[start:end].lower()
+        if not (word in MONTHS or is_place_name(word) or is_english(word)) or _title_before(text, start):
+            return False
+        verdict = judge(doc, start, end)
+        if verdict is Verdict.UNSURE and is_place_name(word):
+            unsure.append(text[start:end])
+            return True
+        return verdict is Verdict.OTHER
+
     if known:
         for match in re.finditer(rf"\b(?:{known})(?:[ ](?:{known}))*\b", text):
-            if not any(s < match.end() and match.start() < e for s, e in spans) and _trim(
+            if not is_kept(*match.span()) and not any(s < match.end() and match.start() < e for s, e in spans) and _trim(
                 text, *match.span(), titled=_title_before(text, match.start()) is not None
             ):
                 spans.append(match.span())
