@@ -173,12 +173,7 @@ python -m web.server            # serves on http://localhost:5050
 
 Then open <http://localhost:5050>. Opening `web/index.html` as a file does not work: the page needs the server.
 
-On Windows:
-
-```powershell
-.venv\Scripts\python -m pip install -e ".[web]"
-.venv\Scripts\python -m web.server
-```
+On **Windows**, double-click [`start-windows.bat`](start-windows.bat) instead. The first time it installs what is missing; every time it starts the server and opens the page. Keep its window open while you use NNRT.
 
 It listens on your own machine only. It has no login, and it saves narratives as plain files in `web/history/`. Do not expose it to a network. On start it stops any process already using port 5050 (not on Windows).
 

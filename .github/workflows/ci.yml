@@ -56,18 +56,12 @@ jobs:
           python-version: "3.13"
           cache: pip
 
-      # The commands of the README, as a Windows user types them.
-      - name: Install the web UI
-        run: |
-          python -m venv .venv
-          .venv\Scripts\python -m pip install -e ".[web]"
-          .venv\Scripts\python -m spacy download en_core_web_sm
-
+      # From nothing, as after a double-click: it installs, starts and opens the page.
       - name: Start the web UI and use it
         run: |
-          $server = Start-Process .venv\Scripts\python -ArgumentList "-m","web.server" -PassThru -NoNewWindow -RedirectStandardOutput out.log -RedirectStandardError err.log
+          $server = Start-Process cmd -ArgumentList "/c","start-windows.bat" -PassThru -NoNewWindow -RedirectStandardOutput out.log -RedirectStandardError err.log
           $url = "http://localhost:5050"
-          foreach ($i in 1..60) {
+          foreach ($i in 1..300) {
             if ($server.HasExited) { break }
             try { Invoke-WebRequest $url -UseBasicParsing | Out-Null; break } catch { Start-Sleep 1 }
           }
@@ -82,7 +76,7 @@ jobs:
             if (-not $report.rendered_text) { throw "No report" }
           } finally {
             Get-Content out.log, err.log | Select-Object -Last 40
-            Stop-Process $server -ErrorAction SilentlyContinue
+            taskkill /T /F /PID $server.Id
           }
 
       - name: Redirect a report to a file

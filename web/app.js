@@ -34,6 +34,7 @@ let elements = {};
 // =============================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
+    if (location.protocol === 'file:') return;  // index.html explains what to do
     // Cache DOM elements
     elements = {
         inputText: document.getElementById('inputText'),
