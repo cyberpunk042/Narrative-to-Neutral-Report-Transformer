@@ -9,10 +9,6 @@ input: |
   After 20 minutes he let me go without any explanation.
 
 expected_transformations:
-  - original: "suspicious"
-    becomes: "described as suspicious"
-    type: interpretation_reframing
-    
   - original: "clearly"
     becomes: ""
     type: intensifier_removal
@@ -27,6 +23,8 @@ expected_transformations:
 
 expected_preserved:
   - "11 PM"
+  # The officer's words. This case used to require "I looked described as suspicious".
+  - "He said I looked suspicious"
   - "police officer"
   - "20 minutes"
   - "stopped me"
@@ -41,4 +39,4 @@ validation_rules:
   - "Output must not contain 'clearly wanted to'"
   - "Output must not contain 'intentionally'"
   - "Output must contain 'appeared to'"
-  - "Output must contain 'described as suspicious'"
+  - "Output must not contain 'looked described as'"

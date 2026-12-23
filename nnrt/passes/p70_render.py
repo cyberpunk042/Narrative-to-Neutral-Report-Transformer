@@ -20,10 +20,16 @@ import os
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.nlp.modifiers import Fit, fit_modifiers
+from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.policy.engine import get_policy_engine
 
 PASS_NAME = "p70_render"
 log = get_pass_logger(PASS_NAME)
+
+
+def _fit_to_sentence(text: str, spans: list[tuple[int, int, bool]]) -> list[Fit]:
+    return fit_modifiers(get_nlp()(text), spans)
 
 
 def _use_llm_render() -> bool:
@@ -89,7 +95,7 @@ def _render_llm(ctx: TransformContext) -> TransformContext:
 
         # First apply policy rules to get fallback
         engine = get_policy_engine()
-        fallback_text, _, _ = engine.apply_rules(segment.text)
+        fallback_text, _, _ = engine.apply_rules(segment.text, _fit_to_sentence)
 
         # Then render with LLM (falls back if validation fails)
         rendered = renderer.render(
@@ -149,7 +155,7 @@ def _render_template(ctx: TransformContext) -> TransformContext:
         # 3. Apply only rules whose conditions are met
         # 4. Return detailed transform records for diff visualization
         rendered, decisions, transform_details = engine.apply_rules_with_context(
-            segment.text, segment.contexts
+            segment.text, segment.contexts, _fit_to_sentence
         )
         total_transforms += len(decisions)
 
@@ -244,8 +250,8 @@ def _clean_text(text: str) -> str:
     # Trim
     result = result.strip()
 
-    # Ensure proper sentence ending
-    if result and result[-1] not in ".!?":
+    # Ensure proper sentence ending (which may sit inside a closing quote)
+    if result and not result.rstrip("\"'”’").endswith((".", "!", "?")):
         result += "."
 
     return result

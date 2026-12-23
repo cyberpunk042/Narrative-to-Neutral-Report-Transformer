@@ -8,11 +8,13 @@ They decide what survives into output, not the NLP models.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import uuid4
 
 from nnrt.ir.enums import PolicyAction
 from nnrt.ir.schema_v0_1 import PolicyDecision
+from nnrt.nlp.modifiers import Fit
 from nnrt.policy.loader import get_ruleset
 from nnrt.policy.models import (
     MatchType,
@@ -45,6 +47,11 @@ class TransformDetail:
     reason_code: str        # Machine-readable code (e.g., "intent_attribution")
     reason_message: str     # Human-readable explanation
     rule_id: str            # ID of the rule that triggered this
+
+
+# Decides how each removal or reframing fits the sentence. Takes the text and
+# (start, end, removes) spans. See nnrt.nlp.modifiers.
+Fitter = Callable[[str, list[tuple[int, int, bool]]], list[Fit]]
 
 
 class PolicyEngine:
@@ -224,7 +231,7 @@ class PolicyEngine:
 
         return True
 
-    def apply_rules(self, text: str) -> tuple[str, list[PolicyDecision], list[TransformDetail]]:
+    def apply_rules(self, text: str, fitter: Fitter | None = None) -> tuple[str, list[PolicyDecision], list[TransformDetail]]:
         """
         Apply all matching rules to text.
 
@@ -234,10 +241,10 @@ class PolicyEngine:
         Returns:
             Tuple of (transformed_text, policy_decisions, transform_details)
         """
-        return self.apply_rules_with_context(text, [])
+        return self.apply_rules_with_context(text, [], fitter)
 
     def apply_rules_with_context(
-        self, text: str, segment_contexts: list[str]
+        self, text: str, segment_contexts: list[str], fitter: Fitter | None = None
     ) -> tuple[str, list[PolicyDecision], list[TransformDetail]]:
         """
         Apply all matching rules to text, respecting segment contexts.
@@ -251,6 +258,7 @@ class PolicyEngine:
         Args:
             text: Text to transform
             segment_contexts: Context annotations for this segment
+            fitter: Adapts removals and reframings to the sentence's grammar
 
         Returns:
             Tuple of (transformed_text, policy_decisions)
@@ -320,11 +328,31 @@ class PolicyEngine:
             non_overlapping_matches.append(match)
             consumed_chars.update(match_chars)
 
+        # STEP 2.7: Fit removals and reframings to the sentence. A blind edit can
+        # break it ("They were brutal" -> "They were") or change a denial.
+        transformations: list[tuple[int, int, str, list[PolicyRule]]] = []
+        fittable = [
+            m for m in non_overlapping_matches
+            if m.rule.action in (RuleAction.REMOVE, RuleAction.STRIP, RuleAction.REFRAME)
+        ]
+        if fitter and fittable:
+            fits = fitter(
+                text, [(m.start, m.end, m.rule.action != RuleAction.REFRAME) for m in fittable]
+            )
+            for match, fit in zip(fittable, fits, strict=True):
+                if fit.apply_rule:
+                    continue
+                non_overlapping_matches.remove(match)
+                if fit.edits:
+                    decisions.append(self._create_decision(match))
+                transformations.extend(
+                    (edit.start, edit.end, edit.replacement, [match.rule]) for edit in fit.edits
+                )
+
         # STEP 3: Group adjacent non-overlapping matches with same target
         match_groups = self._group_adjacent_matches(text, non_overlapping_matches)
 
         # Build transformations from groups
-        transformations: list[tuple[int, int, str, list[PolicyRule]]] = []
 
         for group in match_groups:
             # All matches in group have same replacement - use first
@@ -366,7 +394,7 @@ class PolicyEngine:
         # Apply transformations in reverse order (to preserve positions)
         result = text
         for start, end, replacement, rules in sorted(
-            transformations, key=lambda t: t[0], reverse=True
+            transformations, key=lambda t: (t[0], t[1]), reverse=True
         ):
             result = result[:start] + replacement + result[end:]
 

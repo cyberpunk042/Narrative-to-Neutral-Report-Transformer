@@ -122,14 +122,31 @@ DENIALS (as stated by Reporter)
 - **Not verified.** The section says so.
 - In the JSON, each atomic statement has a `denial` field: `reporter`, `other` or `null`.
 
+### 5.4 Removing words without breaking the sentence
+
+Many rules delete or reframe one loaded word. They could not see the sentence around it, so they broke it or, worse, changed a denial. `nnrt/nlp/modifiers.py` now checks the parse first:
+
+| Narrative | Before | Now |
+|---|---|---|
+| "I did not intentionally push him." | *I did not push him.* | Unchanged |
+| "I was not completely unconscious." | *I was not unconscious.* | Unchanged |
+| "They were not brutal." | *They were not.* | Unchanged |
+| "They were brutal." | *They were.* | *They were described as brutal.* |
+| "The aggressive officer shouted." | *The described as aggressive officer shouted.* | *The officer described as aggressive shouted.* |
+| "He acted viciously." | *He acted.* | *He acted in a manner described as vicious.* |
+| "The maniacs attacked me." | *The s made physical contact with me.* | *The individuals made physical contact with me.* |
+| 'He yelled "You are a psychotic maniac!"' | *He yelled "You are a!"* | Unchanged: it is a quote |
+
+- **Negation:** a word inside a denial is never removed.
+- **The narrator's own admissions** ("I was aggressive") are left alone, not turned into someone else's description.
+
 ## 6. Known gaps
 
-### 6.1 Meaning can still be lost
+### 6.1 Loaded words that are kept on purpose
 
-| Input | Output | Problem |
-|---|---|---|
-| "They were not brutal." | *They were not.* | The adjective is deleted and the sentence breaks |
-| "The officer was not aggressive." | *… was not described as aggressive.* | A denial becomes a statement about descriptions |
+NNRT now keeps a loaded word if removing it would break the sentence or change what it says (5.4). So some stay in the neutralized text: "He became violent", "He kept threatening me", "He treated me like an animal".
+
+Whether a word is safe to remove depends on the parse, so unusual grammar can still go wrong.
 
 ### 6.2 Accusations that pass through unchanged
 
@@ -183,11 +200,10 @@ The other two rows still need a decision, so nothing was changed.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Identifiers are kept for now; revisit that before anyone uses NNRT on real narratives.
-2. **Fix the deleted adjectives** (6.1). Rules that delete a word need to know whether the sentence still stands without it.
-3. **Settle the 11 failing stress cases**, then run that suite in CI.
-4. **Neutralize the accusations in 6.2**, with a test for each.
-5. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
-6. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
+2. **Settle the 11 failing stress cases**, then run that suite in CI.
+3. **Neutralize the accusations in 6.2**, with a test for each.
+4. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
+5. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
 
@@ -200,7 +216,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **738 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-23: **782 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

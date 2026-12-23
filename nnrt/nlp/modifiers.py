@@ -1,0 +1,261 @@
+"""
+Fit a word-level rewrite to the sentence around it.
+
+Policy rules remove or reframe loaded words ("brutal", "deliberately"). On
+their own they cannot see what the sentence needs, so a blind edit can break it
+or change what it says:
+
+    They were brutal.                 -> They were.
+    The aggressive officer shouted.   -> The described as aggressive officer...
+    I did not deliberately hit him.   -> I did not hit him.
+
+This module looks at the parse and decides, for each matched word, whether to
+apply the rule as written, to apply a fitted edit, or to leave the word alone.
+Keeping the narrator's word is always preferred to changing what they said.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from nnrt.nlp.factuality import is_quoted
+
+if TYPE_CHECKING:
+    from spacy.tokens import Doc, Token
+
+_ADJECTIVES = {
+    "corrupt", "corrupted", "psychotic", "psycho", "insane", "crazy", "brutal", "vicious",
+    "ruthless", "suspicious", "aggressive", "threatening", "intimidating", "hostile",
+    "erratic", "reckless", "careless", "violent", "sadistic",
+}
+_PERSON_NOUNS = {"maniac", "monster", "sadist", "fascist"}
+_ABSTRACT_NOUNS = {"corruption"}
+_MANNER = {
+    "brutally": "brutal", "viciously": "vicious", "ruthlessly": "ruthless",
+    "savagely": "savage", "mercilessly": "merciless",
+}
+
+# "He acted.", "He treated me.": these verbs say little without their manner.
+_NEEDS_MANNER = {"act", "behave", "treat"}
+_NEEDS_SIMILE = {"be", "look", "feel"} | _NEEDS_MANNER
+
+_NEGATORS = {
+    "not", "n't", "n’t", "never", "no", "neither", "nor", "hardly", "barely", "without",
+}
+_DEFINITE = {"the", "this", "that", "these", "those"}
+_FIRST_PERSON = {"i", "we"}
+_ATTRIBUTIVE = {"amod", "compound", "nmod"}
+_PREDICATIVE = {"acomp", "attr"}
+# From a modifier up to its verb. Subjects and clauses are outside a verb's negation.
+_NEGATION_PATH = {
+    "advmod", "amod", "acomp", "attr", "npadvmod", "prep", "pobj", "conj", "dobj",
+    "oprd", "compound", "nmod", "det", "xcomp", "dative",
+}
+_ALREADY_ATTRIBUTED = re.compile(r"\bdescribed as (?:[\w-]+,? ){0,5}$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class Edit:
+    """Replace ``text[start:end]`` with ``replacement``."""
+
+    start: int
+    end: int
+    replacement: str
+
+
+@dataclass
+class Fit:
+    """What to do with one matched word."""
+
+    apply_rule: bool = False                         # Use the rule's own replacement
+    edits: list[Edit] = field(default_factory=list)  # Use these instead; empty keeps the word
+
+
+_RULE = Fit(apply_rule=True)
+_KEEP = Fit()
+
+
+def fit_modifiers(doc: Doc, spans: Sequence[tuple[int, int, bool]]) -> list[Fit]:
+    """
+    Decide how to rewrite each matched span.
+
+    Args:
+        doc: Parse of the text the spans refer to
+        spans: (start, end, removes) character spans; ``removes`` is True if the
+            rule deletes the word and False if it reframes it
+
+    Returns:
+        One Fit per span, in order
+    """
+    tokens = [_span_root(doc, start, end) for start, end, _ in spans]
+    matched = {t.i for t in tokens if t is not None}
+    moved: dict[int, list[Token]] = {}
+    fits = []
+
+    for token, (start, end, removes) in zip(tokens, spans, strict=True):
+        if token is None:
+            fits.append(_RULE)
+        elif is_quoted(token) or _is_negated(token):
+            # A quote is verbatim, and without its modifier a denial denies more:
+            # "I did not deliberately hit him" is not "I did not hit him".
+            fits.append(_KEEP)
+        elif re.search(r"\s", doc.text[start:end]):
+            fits.append(_fit_phrase(token))
+        elif token.lower_ in _ADJECTIVES:
+            fits.append(_fit_adjective(token, matched, removes, moved))
+        elif token.lower_.rstrip("s") in _PERSON_NOUNS:
+            fits.append(_fit_person_noun(token))
+        elif token.lower_ in _ABSTRACT_NOUNS:
+            fits.append(Fit(edits=[Edit(start, end, f"alleged {token.text}")]))
+        else:
+            fits.append(_fit_other(token))
+
+    # "a hostile, aggressive tone" -> "a tone described as hostile and aggressive"
+    for noun_index, adjectives in moved.items():
+        adjectives.sort(key=lambda a: a.i)
+        words = " and ".join(a.text for a in adjectives)
+        noun = doc[noun_index]
+        noun_end = noun.idx + len(noun.text)
+        first = next(i for i, t in enumerate(tokens) if t is not None and t.i == adjectives[0].i)
+        fits[first].edits.append(Edit(noun_end, noun_end, f" described as {words}"))
+
+    return fits
+
+
+def _span_root(doc: Doc, start: int, end: int) -> Token | None:
+    span = doc.char_span(start, end, alignment_mode="expand")
+    return span.root if span is not None and len(span) else None
+
+
+def _is_negated(token: Token) -> bool:
+    """True if a negation takes scope over the modifier."""
+    current = token
+    while True:
+        if any(c.i < token.i and c.lower_ in _NEGATORS for c in current.children):
+            return True
+
+        if current.pos_ in {"VERB", "AUX"} and current is not token:
+            if current.dep_ == "pcomp":
+                return current.head.lower_ == "without"
+            shares_negation = current.dep_ == "conj" and current.tag_ == "VB"
+            if current.dep_ != "xcomp" and not shares_negation:
+                return False
+        elif current.pos_ in {"NOUN", "PROPN"} and current.dep_ != "attr":
+            # "I did not see the brutal cop" denies the seeing, not the brutality.
+            if any(c.lower_ in _DEFINITE or c.dep_ == "poss" for c in current.children):
+                return False
+
+        if current.dep_ not in _NEGATION_PATH or current.head.i == current.i:
+            return False
+        current = current.head
+        if current.lower_ in _NEGATORS and current.i < token.i:
+            return True
+
+
+def _fit_adjective(
+    token: Token, matched: set[int], removes: bool, moved: dict[int, list[Token]]
+) -> Fit:
+    before = token.doc.text[: token.idx]
+    if _ALREADY_ATTRIBUTED.search(before):
+        return _KEEP
+
+    # "He was threatening me": a verb, not a description
+    if token.pos_ == "VERB" and any(c.dep_ in {"dobj", "ccomp"} for c in token.children):
+        auxiliaries = [c for c in token.children if c.dep_ == "aux" and c.lemma_ == "be"]
+        return _RULE if auxiliaries and not _about_narrator(token) else _KEEP
+
+    # "brutal and aggressive": the first adjective carries the role of both
+    chain = [token]
+    while chain[-1].dep_ == "conj" and chain[-1].head.pos_ in {"ADJ", "VERB", "NOUN"}:
+        if chain[-1].head.dep_ in _ATTRIBUTIVE | _PREDICATIVE | {"conj"}:
+            chain.append(chain[-1].head)
+        else:
+            break
+    first = chain[-1]
+
+    noun = first.head if first.dep_ in _ATTRIBUTIVE else _noun_after(token)
+    if noun is not None:
+        if not removes:
+            moved.setdefault(noun.i, []).append(token)
+        return Fit(edits=[_deletion(token)])
+
+    if first.dep_ in _PREDICATIVE and first.head.lemma_ == "be":
+        if _about_narrator(first.head):
+            return _KEEP  # The narrator's own admission is not a description by others
+        if any(t.i in matched for t in chain[1:]):
+            return _KEEP  # Covered by the "described as" put before the first adjective
+        return Fit(edits=[_attribution(token)])
+
+    # "He became violent", "he looked aggressive", "drove me crazy"
+    return _KEEP
+
+
+def _noun_after(token: Token) -> Token | None:
+    """The noun in "the brutal, psychotic cops", which parsers often misread."""
+    doc = token.doc
+    if token.i == 0 or doc[token.i - 1].pos_ not in {"DET", "ADJ"}:
+        return None
+    for following in doc[token.i + 1 :]:
+        if following.pos_ in {"NOUN", "PROPN"}:
+            return following
+        if following.pos_ != "ADJ" and following.lower_ not in {",", "and"}:
+            return None
+    return None
+
+
+def _fit_person_noun(token: Token) -> Fit:
+    if _ALREADY_ATTRIBUTED.search(token.doc.text[: token.idx]):
+        return _KEEP
+    if token.dep_ in _ATTRIBUTIVE:
+        return Fit(edits=[_deletion(token)])
+    if token.dep_ == "attr" and token.head.lemma_ == "be":
+        return _KEEP if _about_narrator(token.head) else Fit(edits=[_attribution(token)])
+    if token.head.lower_ == "like" and token.head.dep_ == "prep":
+        if token.head.head.lemma_ in _NEEDS_SIMILE:
+            return _KEEP
+        start = token.head.idx  # Drop all of "like a maniac"
+        return Fit(edits=[Edit(start, token.idx + len(token.text), "")])
+    if token.dep_ == "oprd" or token.head.lower_ in {"like", "as"}:
+        return _KEEP
+    neutral = "individuals" if token.lower_.endswith("s") else "individual"
+    return Fit(edits=[Edit(token.idx, token.idx + len(token.text), neutral)])
+
+
+def _fit_phrase(token: Token) -> Fit:
+    """'on purpose', 'like an animal', 'with impunity'."""
+    return _KEEP if token.head.lemma_ in _NEEDS_SIMILE else _RULE
+
+
+def _fit_other(token: Token) -> Fit:
+    if token.head.i == token.i and token.pos_ != "VERB":
+        return _KEEP  # "Absolutely." is the whole sentence
+    if token.lower_ == "torture" and token.tag_ in {"VB", "VBP"}:
+        return _KEEP
+    if token.lower_ in _MANNER and token.head.lemma_ in _NEEDS_MANNER:
+        if token.i < token.head.i:
+            return _KEEP
+        manner = f"in a manner described as {_MANNER[token.lower_]}"
+        return Fit(edits=[Edit(token.idx, token.idx + len(token.text), manner)])
+    return _RULE
+
+
+def _about_narrator(verb: Token) -> bool:
+    return any(
+        c.dep_ in {"nsubj", "nsubjpass"} and c.lower_ in _FIRST_PERSON for c in verb.children
+    )
+
+
+def _attribution(token: Token) -> Edit:
+    """Insert 'described as' before the whole phrase: 'described as so brutal'."""
+    start = token.left_edge.idx
+    return Edit(start, start, "described as ")
+
+
+def _deletion(token: Token) -> Edit:
+    """Delete an attributive word with the comma or 'and' that joined it to the next."""
+    end = token.idx + len(token.text)
+    following = re.match(r"(?:\s*,\s*|\s+)(?:and\s+)?", token.doc.text[end:])
+    return Edit(token.idx, end + (following.end() if following else 0), "")
