@@ -146,7 +146,9 @@ A pronoun is replaced with a name only if exactly **one** person fits (`nnrt/nlp
 
 ## 7. Where the documents and the code disagree
 
-These need a decision from the project owner, so nothing was changed.
+**Decided (2026-12-23):** names and badge numbers stay in the report. The project owner's words: "we keep them for now". Until that changes, `SCOPE_AND_ETHICS.md` §6 describes an intention, not the current behaviour.
+
+The other two rows still need a decision, so nothing was changed.
 
 | Document | Says | The code does |
 |---|---|---|
@@ -158,7 +160,7 @@ These need a decision from the project owner, so nothing was changed.
 
 In this order, because each step protects the next:
 
-1. **Decide section 7.** Identifier handling comes first: it is an ethical commitment the default output does not keep.
+1. **Settle the rest of section 7.** Identifiers are kept for now; revisit that before anyone uses NNRT on real narratives.
 2. **Give denials their own section** in the report.
 3. **Fix the deleted adjectives** (6.1). Rules that delete a word need to know whether the sentence still stands without it.
 4. **Settle the 11 failing stress cases**, then run that suite in CI.
