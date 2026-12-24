@@ -62,3 +62,42 @@ class TestGenericActorsAreCameraFriendly:
         # it must not pass as a clean camera-friendly event with the slur intact.
         if event.is_camera_friendly:
             assert "psychotic" not in (event.actor_label or "").lower()
+
+
+class TestNeutralizedDescriptionKeepsContent:
+    """V10: the neutralized description is built content-first.
+
+    The old builder joined actor + conjugated lemma + target and silently
+    dropped complements, locations and second clauses ("Oscar Lund got out of
+    the van and yelled at me" -> "Oscar Lund got."). A neutral report may never
+    lose content, so construction starts from the verbatim description and only
+    re-expresses the narrator's pronouns.
+    """
+
+    def test_complements_and_second_clause_survive(self, engine):
+        event = _first_event(engine, "Oscar Lund got out of the van and yelled at me.")
+        assert event is not None
+        neu = event.neutralized_description or ""
+        assert "got out of the van" in neu
+        assert "yelled at Reporter" in neu
+
+    def test_narrator_pronouns_become_reporter(self, engine):
+        event = _first_event(engine, "I refused to sign it.")
+        assert event is not None
+        assert event.neutralized_description == "Reporter refused to sign it."
+
+    def test_possessive_and_agreement(self, engine):
+        event = _first_event(engine, "I have worked at Harlow Printing for six years.")
+        assert event is not None
+        neu = event.neutralized_description or ""
+        assert "Reporter has worked" in neu
+        assert "Harlow Printing" in neu
+
+    def test_location_and_object_survive(self, engine):
+        event = _first_event(
+            engine, "Officer Dana Reyes walked up to my window and asked for my license."
+        )
+        assert event is not None
+        neu = event.neutralized_description or ""
+        assert "Reporter's window" in neu
+        assert "license" in neu

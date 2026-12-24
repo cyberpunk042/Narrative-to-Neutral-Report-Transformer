@@ -104,6 +104,41 @@ def _conjugate_past_tense(verb: str) -> str:
         return verb_lower + 'ed'
 
 
+def _depronounalise(text: str, actor_label: str) -> str:
+    """Rewrite the narrator's pronouns in a description to Reporter labels.
+
+    Content-first: the description's own words are kept verbatim (complements,
+    locations, second clauses and all); only the narrator's point of view is
+    re-expressed. "I refused to sign it" -> "Reporter refused to sign it".
+    Other people's pronouns are left alone: the actor's name is known, but the
+    description may legitimately contain "her office", "his coat" and so on.
+    """
+    result = text
+    # Possessives and object pronouns of the narrator first (longest first so
+    # "myself" is not eaten by "my").
+    result = re.sub(r"\bI\s+myself\b", "Reporter", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bmyself\b", "Reporter", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bmy\b", "Reporter's ", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bme\b", "Reporter", result, flags=re.IGNORECASE)
+    # Sentence-initial "I" -> "Reporter"; elsewhere "I" is the narrator too.
+    result = re.sub(r"\bI\b", "Reporter", result)
+    # "our/us/we" only when the narrator is the referent; in these narratives
+    # first-person plural is always the narrator (and their side), so the
+    # neutral report keeps the attribution: "Reporter and ...".
+    result = re.sub(r"\bwe\b", "Reporter", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bus\b", "Reporter", result, flags=re.IGNORECASE)
+    result = re.sub(r"\bour\b", "Reporter's ", result, flags=re.IGNORECASE)
+    # "Reporter have worked" -> "Reporter has worked": first-person agreement
+    # does not carry over to the third-person label.
+    result = re.sub(r"\bReporter have\b", "Reporter has", result)
+    result = re.sub(r"\bReporter are\b", "Reporter is", result)
+    result = re.sub(r"\bReporter were\b", "Reporter was", result)
+    result = re.sub(r"\bReporter was working\b", "Reporter was working", result)
+    # Tidy double spaces from the possessive rewrites.
+    result = re.sub(r"\s{2,}", " ", result).strip()
+    return result
+
+
 def classify_events(ctx: TransformContext) -> TransformContext:
     """
     Classify events for camera-friendliness and other properties.
@@ -403,30 +438,18 @@ def classify_events(ctx: TransformContext) -> TransformContext:
 
         # Build neutralized description from components if we have a resolved actor
         if event.actor_label and event.action_verb:
-            # Conjugate verb to past tense
-            verb = event.action_verb
-            verb_past = _conjugate_past_tense(verb)
-
-            # Build sentence: Actor + Verb + Target/Object
-            parts = [event.actor_label, verb_past]
-
-            if event.target_label:
-                # Replace first-person pronouns in target_label
-                target = event.target_label
-                target = re.sub(r"\bmy\b", "Reporter's", target, flags=re.IGNORECASE)
-                target = re.sub(r"\bme\b", "Reporter", target, flags=re.IGNORECASE)
-                parts.append(target)
-            elif event.target_object:
-                # Replace first-person pronouns in target_object
-                target = event.target_object
-                target = re.sub(r"\bmy\b", "Reporter's", target, flags=re.IGNORECASE)
-                target = re.sub(r"\bme\b", "Reporter", target, flags=re.IGNORECASE)
-                parts.append(target)
-
-            constructed = " ".join(parts)
+            # V10: content-first construction. The old builder joined
+            # actor + conjugated lemma + target, which silently dropped
+            # complements, locations and second clauses: "Oscar Lund got out of
+            # the van and yelled at me" became "Oscar Lund got.". Content is the
+            # one thing a neutral report may never lose (the AI finishing gate's
+            # own guard enforces the same rule), so the construction now starts
+            # from the verbatim description and only rewrites the narrator's
+            # pronouns to Reporter labels. Strip rules still run afterwards.
+            constructed = _depronounalise(text, event.actor_label)
 
             # Ensure ends with period
-            if not constructed.endswith('.'):
+            if constructed and not constructed.endswith('.'):
                 constructed += '.'
 
             # Apply strip rules to remove remaining interpretive language
