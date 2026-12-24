@@ -198,3 +198,48 @@ def test_an_excerpt_is_told_only_if_all_of_it_is_listed(excerpt, expected):
     told: list = []
     observed_events(text, NAMES, conjugate_past_tense, [], told)
     assert is_told(excerpt, told) is expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Afterward I realized it was a scam and went to my bank and cancelled the card.",
+     ["Reporter went to Reporter's bank.", "Reporter cancelled the card."]),
+    ("I did buy a new car.", ["Reporter bought a new car."]),
+    ("I moved to the front of the plane to observe the distance.", ["Reporter moved to the front of the plane."]),
+    ("I called to ask what was going on.", ["Reporter called."]),
+    ("The security inspection was completed.", ["The security inspection was completed."]),
+    ("The fuel pump came out.", ["The fuel pump came out."]),
+    ("The window cracked.", ["The window cracked."]),
+    ("I got a bill with unknown and fraudulent charges.", ["Reporter got a bill with unknown charges."]),
+])
+def test_acts_in_harder_sentences(text, expected):
+    assert events(text) == expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Received a statement from the bank.", ["(No person named) received a statement from the bank."]),
+    ("On Monday received a bill from the clinic.", ["(No person named) received a bill from the clinic."]),
+    ("I disputed the charge and it was removed.", ['"It" was removed.']),
+    ("I have sent this on several occasions.", ['Reporter sent "this" on several occasions.']),
+])
+def test_nobody_is_guessed(text, expected):
+    assert unclear(text) == expected
+    assert not any("No person" in e or '"' in e for e in events(text))
+
+
+@pytest.mark.parametrize("text", [
+    "Never received a bill.",
+    "Refused to help me.",
+    "Met by fire crews.",
+    "Did I buy a car?",
+    "I did not buy a car.",
+    "The decision was made to leave.",
+    "The incident came out of nowhere.",
+    "It was determined that I was late.",
+    "He told me it was late and went home.",
+    "Used harassing and offensive language.",
+    "I told him it was closed and that he had taken the key.",
+    "My chances fell.",
+])
+def test_harder_sentences_that_state_nothing(text):
+    assert events(text) == []
+    assert unclear(text) == [] or text.startswith("He told me")

@@ -31,6 +31,29 @@ def passive_agent(verb: Token) -> Token | None:
     return None
 
 
+def outer_clause(verb: Token) -> Token | None:
+    """
+    The verb that "went" belongs to in "I realized it was a scam and went to my bank".
+
+    The parser joins it to "was", but "it" does not go to a bank: whoever realized did.
+    """
+    if verb.dep_ != "conj" or verb.tag_ != "VBD" or any(c.dep_ in {"nsubj", "nsubjpass"} for c in verb.children):
+        return None
+    inner = verb.head
+    while inner.dep_ == "conj" and not any(c.dep_ in {"nsubj", "expl"} for c in inner.children):
+        inner = inner.head
+    if inner.dep_ not in {"ccomp", "relcl"} or inner.lemma_ not in {"be", "seem", "appear", "look"}:
+        return None
+    if not any(c.dep_ in {"nsubj", "expl"} and c.lower_ in {"it", "there", "that", "which", "this"} for c in inner.children):
+        return None
+    acts = any(c.dep_ == "dobj" for c in verb.children) or verb.lemma_ in {"go", "come", "leave", "drive", "walk"}
+    outer = inner.head
+    while outer.pos_ != "VERB" and outer.head.i != outer.i:
+        outer = outer.head
+    who = any(c.dep_ == "nsubj" and c.lower_ in {"i", "we", "he", "she", "they"} for c in outer.children)
+    return outer if acts and who and outer.tag_ == "VBD" else None
+
+
 def subject(verb: Token) -> Token | None:
     """The grammatical subject, own or shared by coordination ("he came and left")."""
     current = verb
@@ -41,6 +64,9 @@ def subject(verb: Token) -> Token | None:
             return next((s for s in reversed(subjects) if s.i < current.i), subjects[0])
         if current.dep_ != "conj":
             return None
+        if (outer := outer_clause(current)) is not None:
+            current = outer
+            continue
         finite = current.tag_ == "VBD"
         current = current.head
         if finite and any(c.dep_ == "aux" and c.tag_ == "TO" for c in current.children):

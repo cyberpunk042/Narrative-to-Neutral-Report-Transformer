@@ -89,7 +89,7 @@ PERSON_NOUNS = _POLICE_NOUNS | _MALE_NOUNS | _FEMALE_NOUNS | {
     "electrician", "plumber", "builder", "mechanic", "judge", "reporter", "journalist",
     "caretaker", "janitor", "nanny", "babysitter", "carer", "intruder", "spectator", "bartender", "bouncer", "caller", "attendant", "surgeon",
     "pilot", "copilot", "captain", "representative", "rep", "operator", "associate", "specialist", "adviser", "advisor",
-    "member",
+    "member", "personnel",
 }
 _RANKS = {"captain", "lieutenant", "chief", "pilot", "copilot"}
 _INDEFINITE = {"someone", "somebody", "one", "another"}

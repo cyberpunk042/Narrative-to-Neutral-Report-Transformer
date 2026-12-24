@@ -70,7 +70,7 @@ _SPEECH = {
     "complain", "reply", "respond", "answer", "mention", "insist", "suggest", "warn", "advise",
     "inform", "order", "demand", "accuse", "swear", "argue", "discuss", "describe", "threaten",
     "blame", "thank", "greet", "repeat", "add", "request", "allege", "swear", "mock", "insult",
-    "talk", "curse", "joke", "lecture", "convince", "persuade", "beg", "invite",
+    "talk", "curse", "joke", "lecture", "convince", "persuade", "beg", "invite", "recommend",
 }
 _NOT_OBSERVED = _STATES | _THOUGHTS | _SPEECH | {"let", "cause", "ruin", "destroy"}
 
@@ -120,6 +120,20 @@ _RECORDS = {
     "engine", "part", "bolt", "panel", "lock", "key", "computer", "laptop", "wallet", "purse",
     "trade", "amount", "inquiry", "statement", "notice",
 }
+# What is done to a thing and leaves a trace: "The security inspection was completed"
+_RECORDED = {
+    "submit", "complete", "replace", "remove", "send", "return", "deliver", "close", "sign", "move", "install",
+    "cancel", "mail", "refund", "transfer", "repair", "tow", "lock", "disconnect", "shut", "open", "attach",
+    "delete", "add",
+}
+# What a thing does that can be seen or heard: "The fuel pump came out"
+_SEEN_OF_THINGS = {
+    "smoke", "burn", "fall", "break", "crack", "leak", "explode", "ring", "crash", "spill", "roll", "slide",
+    "collapse", "melt", "ignite", "shatter", "smolder", "smoulder", "chime",
+}
+_NOT_A_THING = {"chance", "score", "balance", "price", "rate", "debt", "payment", "value", "income", "truth", "news", "heart"}
+# Without a subject: "Received a statement". Often the narrator, but not always.
+_NO_PERSON = "(No person named)"
 # "The letter I received": what the relative clause was done to
 _HANDLED = _THINGS | _RECORDS | {"email", "e-mail", "message", "voicemail", "call", "text", "copy", "photo", "video", "receipt", "offer"}
 _JUDGMENTS = {
@@ -200,14 +214,14 @@ def observed_events(
                 try:
                     sentence = _state(token, referents, past_tense)
                     unclear.append(sentence)
-                    if told is not None and '"' in sentence:
+                    if told is not None and ('"' in sentence or sentence.startswith(_NO_PERSON)):
                         told.append(token)
                 except UnclearError:
                     pass
                 finally:
                     referents.verbatim = False
     if unclear is not None:
-        unclear[:] = dict.fromkeys(e for e in unclear if '"' in e and e not in events)
+        unclear[:] = dict.fromkeys(e for e in unclear if ('"' in e or e.startswith(_NO_PERSON)) and e not in events)
     return list(dict.fromkeys(events))
 
 
@@ -240,6 +254,29 @@ def _is_accusing_verb(verb: Token) -> bool:
     return is_accusing(verb.lower_, "verb") or is_accusing(verb.lower_, "check-verb")
 
 
+def _lacks_subject(verb: Token) -> bool:
+    """"Received a statement", "On Monday received a bill": nobody is named."""
+    if subject(verb) is not None or passive_auxiliaries(verb):
+        return False
+    first = verb
+    while first.dep_ == "conj":
+        first = first.head
+    if first.dep_ != "ROOT" or first.pos_ != "VERB" or first.tag_ not in {"VBD", "VBN"}:
+        return False
+    if any(c.dep_ not in {"prep", "advmod", "npadvmod", "punct"} for c in first.lefts):
+        return False
+    return verb.tag_ in {"VBD", "VBN"} and direct_object(verb) is not None
+
+
+def _object_is_complete(verb: Token, clause: Token) -> bool:
+    """"I received a letter that they have closed it": the letter is what I received."""
+    thing = direct_object(verb)
+    return (
+        thing is not None and thing.pos_ == "NOUN" and verb.lemma_ not in {"notify", "alert", "remind"} and clause.dep_ == "ccomp" and thing.i < clause.i
+        and any(c.dep_ == "mark" and c.lower_ == "that" for c in clause.children)
+    )
+
+
 def _is_told_event(verb: Token) -> bool:
     lemma = verb.lemma_.lower()
     # "seen by a doctor", "admitted to hospital"
@@ -251,7 +288,7 @@ def _is_told_event(verb: Token) -> bool:
         return False
     if not _is_past(verb) or is_job_title_misparse(verb):
         return False
-    if any(c.dep_ in {"ccomp", "acomp"} and not is_quoted(c) for c in verb.rights):
+    if any(c.dep_ in {"ccomp", "acomp"} and not is_quoted(c) and not _object_is_complete(verb, c) for c in verb.rights):
         return False  # "found that ...", "got angry"
     # "called 911 to report it" still says "called 911"; "forced me to sit" does not
     # say "forced me". "Went to help" is what for, not what happened, and "stopped to
@@ -259,12 +296,16 @@ def _is_told_event(verb: Token) -> bool:
     aims = [c for c in verb.rights if c.dep_ == "xcomp"
             and any(a.tag_ == "TO" for a in c.children)]
     complete = direct_object(verb) is not None and lemma not in _MADE_SOMEONE_ACT
+    if lemma in {"call", "move", "go", "come", "return", "walk", "drive", "run"}:
+        # "I moved to the front to look", "I called to ask"
+        complete = complete or lemma == "call" or any(
+            c.dep_ == "prep" and _is_place(c, alone=False) and c.i < aims[0].i for c in verb.rights if aims)
     if aims and not complete and (lemma not in _WITH_ACTION or lemma == "stop") and not _is_own_attempt(verb):
         return False
     if any(c.dep_ == "dobj" and c.lemma_.lower() in _JUDGED_RESULTS for c in verb.children):
         return False
     # "called me a liar"
-    if any(c.dep_ == "oprd" and c.pos_ != "PROPN" and not is_called_person(c) for c in verb.children):
+    if any(c.dep_ == "oprd" and c.i > verb.i and c.pos_ != "PROPN" and not is_called_person(c) for c in verb.children):
         return False
     return assess_factuality(verb).is_asserted
 
@@ -301,6 +342,8 @@ def _is_past(verb: Token) -> bool:
     helpers = {a.lower_ for a in _auxiliaries(verb)}
     if verb.tag_ == "VBD":
         return True
+    if verb.tag_ == "VBN" and _lacks_subject(verb):
+        return True
     if verb.tag_ == "VBN":
         # "The crew consulted with the tower" is read as a participle too
         alone = (not helpers and verb.dep_ == "ROOT" and verb.lower_.endswith("ed")
@@ -309,6 +352,11 @@ def _is_past(verb: Token) -> bool:
         return alone or bool(helpers & {"was", "were", "got", "had", "have", "has", "'ve", "’ve", "ve", "been"})
     if verb.tag_ == "VBG":
         return bool(helpers & {"was", "were"}) or {"have", "been"} <= helpers
+    if verb.tag_ == "VB" and "did" in helpers:
+        # "I did buy a car", not "Did I buy a car"
+        who = subject(verb)
+        did = next(a for a in _auxiliaries(verb) if a.lower_ == "did")
+        return who is not None and who.i < did.i
     if verb.tag_ == "VB":
         # "I saw a man punch a cyclist"
         seen = verb.head
@@ -329,6 +377,11 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
     passive = passive_auxiliaries(verb)
     agent = passive_agent(verb)
 
+    if who is None and referents.verbatim and _lacks_subject(verb):
+        rest = _rest(verb, referents, skip=set())
+        if len(rest) < 2 or rest[-1].strip(".,") in _DANGLING:
+            raise UnclearError
+        return " ".join([_NO_PERSON, _past(verb, past_tense), *rest]).rstrip(".") + "."
     before = _object_before(verb)
     if who is None or _is_misread(verb) or (before is None and _object_is_elsewhere(verb)):
         raise UnclearError
@@ -355,7 +408,8 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
             to_whom = any(c.dep_ == "dative" and c.pos_ == "PRON" for c in verb.children)
             first = 1 if to_whom or rest[:1] and rest[0] in _PLACE_ADVERBS and len(rest) == 1 else 0
             rest = [*rest[:first], *thing, *rest[first:]]
-        if not rest and verb.lemma_.lower() in (_SAYS_NOTHING_ALONE if passive else _INCOMPLETE_ALONE):
+        alone = _SAYS_NOTHING_ALONE if passive else _INCOMPLETE_ALONE - {"call"}
+        if not rest and verb.lemma_.lower() in alone:
             raise UnclearError
     if verb.lemma_.lower() in _NEEDS_MORE and len(rest) == 1 and rest[0].strip('"') in {"Reporter", "him", "her", "them", "us"}:
         raise UnclearError  # "They sent me": sent what?
@@ -374,7 +428,7 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
     if actor.lstrip("Tthe ").startswith("."):
         raise UnclearError  # "... .an attorney"
     sentence = " ".join([actor, *words, *rest])
-    if actor != "Reporter" and re.search(rf"\b{re.escape(actor.lower())}\b", " ".join([*words[1:], *rest]).lower()):
+    if actor != "Reporter" and "XX" not in actor and re.search(rf"\b{re.escape(actor.lower())}\b", " ".join([*words[1:], *rest]).lower()):
         raise UnclearError  # "The passenger spoke to the passenger": one of them is somebody else
     if {'"they"', '"them"'} <= set(sentence.split()):
         raise UnclearError  # Two unknown groups
@@ -561,7 +615,13 @@ def _actor(noun: Token, referents: ReferentTracker) -> str:
         raise UnclearError
     if noun.tag_ == "CD":
         raise UnclearError
-    done_to = noun.dep_ == "nsubjpass" and noun.lemma_.lower() in _RECORDS
+    act = noun.head
+    done_to = noun.dep_ == "nsubjpass" and (noun.lemma_.lower() in _RECORDS or act.lemma_.lower() in _RECORDED)
+    if noun.dep_ == "nsubj":
+        # "The pump came out", "The window cracked"
+        moved = act.lemma_.lower() in {"come", "go"} and any(
+            c.lower_ in {"out", "off", "loose", "apart"} for c in act.rights)
+        done_to = (moved or act.lemma_.lower() in _SEEN_OF_THINGS) and noun.lemma_.lower() not in _NOT_A_THING
     if noun.pos_ == "NOUN" and not done_to and noun.lemma_.lower() not in PERSON_NOUNS | _THINGS | _ORGANISATIONS:
         raise UnclearError  # "The incident left me shaken" is not something seen
     return _person_or_thing(noun, referents)
@@ -590,7 +650,11 @@ def _pronoun(token: Token, referents: ReferentTracker) -> str:
     else:
         person = None  # it, we, us, this, myself, everything
     if person is None:
-        if referents.verbatim and word in _UNCLEAR and not (word == "it" and token.dep_ in {"nsubj", "nsubjpass"}):
+        acts = token.dep_ in {"nsubj", "nsubjpass"}
+        recorded = token.dep_ == "nsubjpass" and token.head.lemma_.lower() in _RECORDED  # "It" was removed
+        owns = token.i + 1 < len(token.doc) and token.nbor(1).text in {"'s", "’s"}
+        thing = (word == "it" or word in {"this", "that"} and token.tag_ == "DT") and (recorded or not acts) and not owns
+        if referents.verbatim and (thing or word in _UNCLEAR - {"it"}):
             return f'"{word}"'
         raise UnclearError
     return person
@@ -616,6 +680,9 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
     # "a very cruel and deceitful man" -> "a man"
     left_out |= {t.i for t in tokens if t.dep_ == "advmod" and t.head.i in left_out}
     left_out |= {t.i for t in tokens if t.i - 1 in left_out and (t.dep_ == "cc" or t.text == ",")}
+    left_out |= {t.i for t in tokens if t.dep_ == "cc" and t.i + 1 in left_out}
+    if any(t.dep_ == "amod" and t.pos_ == "VERB" and _is_judgment(t.lower_) for t in tokens):
+        raise UnclearError  # "harassing language"
     aside = 0
     for token in sorted(tokens, key=lambda t: t.i):
         if token.is_space:
