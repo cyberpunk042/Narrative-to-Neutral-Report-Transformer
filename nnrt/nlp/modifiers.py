@@ -226,13 +226,18 @@ def _fit_adjective(
 
 def _alleged(adjective: Token) -> Fit:
     """"a fraudulent loan" -> "an allegedly fraudulent loan"."""
-    at = adjective.idx
-    article = adjective.doc[adjective.i - 1] if adjective.i else None
-    if article is not None and article.lower_ in {"a", "an"}:
-        return Fit(edits=[Edit(article.idx, at, f"{article.text[0]}n allegedly ")])
-    if article is not None and article.lower_ in {"alleged", "allegedly"}:
-        return _KEEP
-    return Fit(edits=[Edit(at, at, "allegedly ")])
+    before = adjective.nbor(-1).lower_ if adjective.i else ""
+    if before in {"alleged", "allegedly", "any", "no", "possibly", "potentially", "possible"}:
+        return _KEEP  # "tell me about any fraudulent charges" claims none
+    return Fit(edits=[insertion(adjective.doc, adjective.idx, "allegedly")])
+
+
+def insertion(doc: Doc, at: int, word: str) -> Edit:
+    """Put ``word`` before the token at ``at``: "a fraud" -> "an alleged fraud"."""
+    article = next((t for t in doc if t.idx + len(t.text_with_ws) == at), None)
+    if article is not None and article.lower_ == "a":
+        return Edit(article.idx, at, f"{article.text}n {word} ")
+    return Edit(at, at, f"{word} ")
 
 
 def _is_felt(verb: Token) -> bool:

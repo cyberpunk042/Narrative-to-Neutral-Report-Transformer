@@ -129,3 +129,82 @@ def test_removed_intent_is_listed(engine):
         TransformRequest(text="The bank is knowingly sending statements late."), "default"
     )
     assert "knowingly" in result.rendered_text
+
+
+def _to_check(engine, text: str) -> list[str]:
+    result = engine.transform(TransformRequest(text=text), "default")
+    return [doubt.text for segment in result.segments for doubt in segment.doubts]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("The lender is in violation of state law.", "The lender is in alleged violation of state law."),
+        ("This is a violation of my rights.", "This is described as a violation of my rights."),
+        ("They are breaking the law by calling me at work.",
+         "They are allegedly breaking the law by calling me at work."),
+        ("The clerk is committing identity theft.", "The clerk is allegedly committing identity theft."),
+        ("They sent false information to my employer.",
+         "They sent allegedly false information to my employer."),
+        ("It is a falsified bill.", "It is an allegedly falsified bill."),
+        ("The bank continues to harass my sister.", "The bank continues to allegedly harass my sister."),
+        ("I asked them to stop harassing us.", "I asked them to stop allegedly harassing us."),
+        ("They keep harrasing me.", "They keep allegedly harrasing me."),
+        ("I will call a lawyer about the constant harassment.",
+         "I will call a lawyer about the alleged constant harassment."),
+        ("They told me I had been late which is a complete lie.",
+         "They told me I had been late which is described as a complete lie."),
+        ("They wrote about this illegally reported information.",
+         "They wrote about this allegedly illegally reported information."),
+        ("They are illegally and inaccurately reporting my loan.", "They are inaccurately reporting my loan."),
+        ("They are taking advantage of seniors.", "They are allegedly taking advantage of seniors."),
+        ("The bank has a blatant disregard for my rights.",
+         "The bank has an alleged blatant disregard for my rights."),
+        ("They sold my loan to a law breaking collector.",
+         "They sold my loan to an allegedly law breaking collector."),
+    ],
+)
+def test_accusations_as_real_writers_make_them(engine, text, expected):
+    assert _narrative(engine, text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("The attorney threatened to illegally garnish my wages.", "illegally"),
+        ("They closed my account without my consent.", "without my consent"),
+        ("I was deceived at the closing.", "deceived"),
+        ("I had been lied to about the fee.", "lied to"),
+        ("I was ripped off.", "ripped off"),
+        ("They forced me to sign the form.", "forced me to"),
+        ("They hid the fees from me.", "hid"),
+        ("They acted in bad faith.", "in bad faith"),
+    ],
+)
+def test_accusations_too_unclear_to_reword_are_listed(engine, text, words):
+    assert _narrative(engine, text) == text
+    assert words in _to_check(engine, text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "There was no violation of the policy.",
+        "He was not in violation of the lease.",
+        "He accused me of violating the law.",
+        "She said I violated her rights.",
+        "She told me to stop harassing her.",
+        "I was not lied to.",
+        "Nobody forced me to sign.",
+        "I got a parking violation.",
+        "They told me the claim was false.",
+        "I had a false alarm.",
+        "Please tell me about any fraudulent charges.",
+        "He asked me to take advantage of the discount.",
+        "I called the police because I am a victim of identity theft.",
+        "The data breach exposed my records.",
+    ],
+)
+def test_no_accusation_is_made_up(engine, text):
+    assert _narrative(engine, text) == text
+    assert _to_check(engine, text) == []

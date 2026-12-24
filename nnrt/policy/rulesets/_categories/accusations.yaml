@@ -109,10 +109,13 @@ rules:
         - "\\bstalked(?!\\s+(off|away|out|around|into|past|toward|towards)\\b)"
         - "\\btampered(?=\\s+with\\b)"
         - "\\b(destroyed|hid|withheld|concealed|suppressed)(?=\\s+((the|this|that|some|key|my)\\s+)*evidence\\b)"
-        - "\\bforged(?=\\s+(a|an|the|my|our|his|her|their)?\\s*(\\w+\\s+)?(signatures?|documents?|checks?|cheques?|papers?|records?|letters?|wills?|contracts?)\\b)"
+        - "\\bforged(?=\\s+(a|an|the|my|our|his|her|their)?\\s*(\\w+\\s+)?(signatures?|names?|initials|documents?|checks?|cheques?|papers?|records?|letters?|wills?|contracts?)\\b)"
         - "\\b(took|accepted|paid|offered)(?=\\s+(a\\s+)?bribes?\\b)"
-        - "\\bbroke(?=\\s+the\\s+law\\b)"
-        - "\\bcommitted(?=\\s+(perjury|fraud|murder|theft|robbery|assault|battery|rape|kidnapping)\\b)"
+        - "\\b(broke|broken|breaking|breaks|break)(?=\\s+(the|federal|state|consumer|many|several|numerous|multiple|all)\\s+(\\w+\\s+)?laws?\\b)"
+        - "\\b(disregarded|disregarding|disregards|ignored|ignoring|ignores|flouting|circumventing)(?=\\s+(the|my|our|all|federal|state)\\s+(\\w+\\s+){0,2}(laws?|rights)\\b)"
+        - "\\blaw[- ]?breaking(?=\\s+\\w)"
+        - "\\b(took|taken|taking|takes|take)(?=\\s+(unfair\\s+)?advantage\\s+of\\s+(me|us|my|our|people|customers|consumers|borrowers|students|seniors|senior|elderly|the\\s+elderly|others|innocent|vulnerable)\\b)"
+        - "\\b(committed|committing|commits)(?=\\s+((an?|many|several|multiple|serious|identity|tax|mortgage|bank|wire|mail|consumer|federal|blatant|outright)\\s+){0,2}(perjury|forgery|extortion|crimes?|fraud|murder|theft|robbery|assault|battery|rape|kidnapping)\\b)"
     action: reframe
     reframe_template: "allegedly {original}"
     claim: true
@@ -159,7 +162,8 @@ rules:
     description: "Attribute 'false arrest'"
     match:
       type: regex
-      patterns: ["\\bfalse(?=\\s+(arrest|imprisonment|testimony|reports?|statements?|accusations?|allegations?|charges?|evidence)\\b)"]
+      patterns:
+        - "\\bfalse(?=\\s+((and|or|,)\\s+\\w+\\s+|\\w+\\s+)?(arrest|imprisonment|testimony|reports?|statements?|accusations?|allegations?|charges?|evidence|information|reporting|collections?|debts?|claims?|accounts?|records?|documents?|documentation|promises?|pretenses?|pretences?|advertis(ing|ements?)|representations?|identity|entry|entries|data|invoices?|bills?|billing|affidavits?|signatures?|excuses?|marks?|remarks?|balances?|police)\\b)"
     action: reframe
     reframe_template: "allegedly {original}"
 
@@ -187,7 +191,20 @@ rules:
       patterns:
         - "\\b(racial|sexual)\\s+(profiling|harassment|discrimination|assault|abuse)\\b"
         - "\\b(obstruction of justice|witness intimidation|intimidation of (a|the) witness)\\b"
-        - "\\b(cover-?ups?|murders?|thefts?|robbery|fraud|forgery|perjury|extortion|blackmail|bribery|assaults?|abuse(?! of power)|harassment|retaliation|discrimination|scams?|conspiracy|lies?|crimes?)\\b"
+        - "\\b(cover-?ups?|murders?|thefts?|robbery|fraud|forgery|perjury|extortion|blackmail|bribery|assaults?|abuse(?! of power)|harassment|retaliation|discrimination|scams?|(?<!parking )(?<!traffic )(?<!code )(?<!moving )violations?|(?<!data )(?<!security )breach(?=\\s+of\\b)|conspiracy|lies?|crimes?)\\b"
+    action: reframe
+    reframe_template: "alleged {original}"
+    offence: true
+
+  - id: accuse_disregard
+    category: accusations
+    priority: 86
+    description: "Attribute an offence to the narrator"
+    match:
+      type: regex
+      patterns:
+        - "\\b(disregard|contempt)(?=\\s+(for|of)\\s+(the|my|our|any|all)?\\s*(\\w+\\s+){0,3}(laws?|rights|regulations?|privacy|safety|health)\\b)"
+        - "\\bharr?ass?ments?\\b"
     action: reframe
     reframe_template: "alleged {original}"
     offence: true

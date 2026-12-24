@@ -90,6 +90,7 @@ def _pattern(kind: str) -> re.Pattern[str]:
                 forms |= {f for f in gerunds if f.endswith("ing")}
         else:
             forms.add(word)
+    forms |= {form.replace(right, wrong) for form in forms for right, wrong in _MISSPELLED if right in form}
     escaped = (re.escape(f) for f in sorted(forms, key=len, reverse=True))
     whole = "|".join(escaped).replace("someone's", r"(?:my|our|his|her|their|your|\w+['’]s)").replace(
         "one's", r"(?:my|our|his|her|their|your|\w+['’]s)"
@@ -97,9 +98,19 @@ def _pattern(kind: str) -> re.Pattern[str]:
     return re.compile(rf"\b(?:{whole})\b", re.IGNORECASE)
 
 
+# As written in real complaints
+_MISSPELLED = (
+    ("harass", "harras"), ("harass", "harrass"), ("harass", "haras"), ("fraudulent", "fraudulant"),
+    ("fraudulent", "fradulent"), ("fraudulent", "fraudelent"), ("fraudulent", "fraudlent"),
+    ("deceiv", "deciev"), ("thief", "theif"), ("illegal", "ilegal"), ("discriminat", "descriminat"),
+    ("mislead", "misslead"), ("manipulat", "manuplat"),
+)
+
+
 _IRREGULAR = {
     "steal": {"stole", "stolen", "stealing", "steals"},
     "mislead": {"misled", "misleading", "misleads"},
+    "hide": {"hid", "hidden", "hiding", "hides"},
     "lead": {"led", "leading", "leads"},
     "forbear": {"forbore"},
     "put": {"put", "putting", "puts"},
@@ -145,6 +156,8 @@ def _is_used_as(doc: Doc, start: int, end: int, kind: str) -> bool:
     token: Token = span.root
     if kind == "quality" and token.pos_ == "VERB":  # "What he did was misleading"
         return token.dep_ in {"acomp", "amod"}
+    if kind == "verb" and token.pos_ == "ADJ" and token.dep_ == "amod" and token.lower_.endswith("ed"):
+        return True  # "a falsified debt"
     if kind == "act" and token.dep_ == "acomp":  # "It was cruelty", read as an adjective
         return True
     if kind == "verb" and token.lemma_ == "stalk" and not passive_auxiliaries(token):

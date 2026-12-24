@@ -121,6 +121,15 @@ def assess_factuality(verb: Token) -> FactualityResult:
     return _assess_embedding(verb)
 
 
+def assess_own_clause(verb: Token) -> FactualityResult:
+    """The same, looking only at the verb's own clause and not at what contains it."""
+    if is_quoted(verb):
+        return FactualityResult(Factuality.QUOTED)
+    if verb.sent.text.rstrip(" \"'”’").endswith("?"):
+        return FactualityResult(Factuality.QUESTION, "?")
+    return _assess_own_clause(verb)
+
+
 def assess_denial(verb: Token) -> str | None:
     """
     Does the narrator say that this did not happen, and whose conduct is it about?

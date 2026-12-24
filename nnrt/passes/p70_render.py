@@ -62,6 +62,10 @@ def _without_loose_and(text: str, matches: list[RuleMatch], fits: list[Fit]) -> 
             between = text[matches[i].end:matches[j].start]
             if matches[i].end < matches[j].start and between.strip().lower() in {"and", "or", "&"}:
                 fits[i] = Fit(edits=[Edit(matches[i].start, matches[j].start, "")])
+        # "illegally and inaccurately" with the second word kept
+        after = re.match(r"\s+(?:and|or|&)\s+(?=\w+ly\b)", text[matches[i].end :], re.IGNORECASE)
+        if after and fits[i].apply_rule:
+            fits[i] = Fit(edits=[Edit(matches[i].start, matches[i].end + after.end(), "")])
         # "illegally and intentionally" with the first word kept
         before = re.search(r"\w+ly(\s+(?:and|or|&)\s+)$", text[: matches[i].start], re.IGNORECASE)
         if before and not any(matches[j].end == before.start(1) for j in removed):
