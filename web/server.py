@@ -22,8 +22,9 @@ from uuid import uuid4
 
 from flask import Flask, jsonify, request, send_from_directory, Response
 
-from factualreport import MODES, Engine, Options
+from factualreport import MODES, Engine, Options, __version__
 from factualreport.ai.rephrase import is_available as rephrasing_available
+from ntnrt.core.logging import configure_logging
 
 # The page is served from here, so no cross-origin access is needed. Leaving CORS
 # off keeps other websites from reading saved narratives through the browser.
@@ -201,7 +202,7 @@ def transform():
                 'llm_available': rephrasing_available(),
                 'ai_review': ai_review,
                 'ai_review_provider': ai_review_provider if ai_review else None,
-                'version': '0.3.0',
+                'version': __version__,
             },
             
             # Extracted metadata (from content)
@@ -305,7 +306,6 @@ def transform_stream():
             try:
                 # Configure channel-aware logging for this request
                 # This must happen FIRST, before we add our handler
-                from ntnrt.core.logging import configure_logging
                 configure_logging(level=log_level, force=True)
                 
                 # NOW add our handler AFTER configure_logging has set up structlog
@@ -489,7 +489,7 @@ def transform_stream():
                     'llm_available': rephrasing_available(),
                     'ai_review': ai_review,
                     'ai_review_provider': ai_review_provider if ai_review else None,
-                    'version': '0.3.0',
+                    'version': __version__,
                 },
                 # Extracted identifiers by type (same as regular endpoint)
                 'extracted': {},
@@ -621,6 +621,7 @@ def port_is_free(port: int = 5050) -> bool:
 
 if __name__ == '__main__':
     print("NTNRT Web Interface starting...")
+    configure_logging()
 
     port = int(os.environ.get("NTNRT_PORT", "5050"))
     # Never kill another process: if the port is taken, say so and stop.

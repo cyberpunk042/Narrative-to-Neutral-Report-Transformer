@@ -27,7 +27,7 @@ NTNRT is not a reporting platform, a complaint submission system, a verification
 
 ## Status
 
-**Version:** `0.3.0` · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
+**Version:** `0.4.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
 
 NTNRT currently ships:
 
@@ -49,14 +49,21 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 
 ## Install
 
-NTNRT requires **Python ≥ 3.11**.
+NTNRT requires **Python ≥ 3.11**. One command installs it, the English language model included:
+
+```bash
+pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.4.0/ntnrt-0.4.0-py3-none-any.whl
+```
+
+It is not on PyPI, which accepts no package that brings its language model along.
+
+### To work on NTNRT
 
 ```bash
 git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer.git
 cd Narrative-to-Neutral-Report-Transformer
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-python -m spacy download en_core_web_sm
 ```
 
 On **Windows** (PowerShell), the same steps are:
@@ -66,12 +73,9 @@ git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transforme
 cd Narrative-to-Neutral-Report-Transformer
 py -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m spacy download en_core_web_sm
 ```
 
 There, write `.venv\Scripts\python` wherever this page says `python`. This way the environment needs no activation, which PowerShell may block.
-
-The last line is **required**: NTNRT cannot read a narrative without this language model, and `pip` does not install it.
 
 ### Optional extras
 
@@ -178,7 +182,7 @@ report.to_json()      # The report as data, for other programs
 # engine.run(text, Options(profile=load_adapter("housing.yaml")))
 ```
 
-`factualreport` is the FactualReport Engine, the layer other programs use. It is new, and its result format is not fixed yet: see the [milestone](docs/milestones/engine_milestone.md).
+`factualreport` is the FactualReport Engine, the layer other programs use. It writes no log; set `NTNRT_LOG_LEVEL=info` to get one. Its result format is stable, the reports themselves are pre-alpha: see the [milestone](docs/milestones/engine_milestone.md).
 
 ### Clean report
 

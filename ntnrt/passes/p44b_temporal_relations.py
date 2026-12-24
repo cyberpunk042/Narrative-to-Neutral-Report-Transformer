@@ -20,13 +20,12 @@ Design decisions:
 
 import re
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import AllenRelation, RelationEvidence, TemporalExpressionType
 from ntnrt.ir.schema_v0_1 import Event, TemporalExpression, TemporalRelationship
 
-log = structlog.get_logger("ntnrt.p44b_temporal_relations")
+log = get_pass_logger("p44b_temporal_relations")
 
 PASS_NAME = "p44b_temporal_relations"
 

@@ -4,7 +4,7 @@ ntnrt.core.versioning — Version constants and IR compatibility helpers.
 Exposes two version constants drawn from the top-level ``ntnrt`` package:
 
 - ``PACKAGE_VERSION`` — the semantic version of the installed ``ntnrt`` package
-  (e.g. ``"0.3.0"``).
+  (e.g. ``"0.4.0"``).
 - ``IR_VERSION`` — the version of the Intermediate Representation schema in use
   (e.g. ``"0.1.0"``). IR versions are defined in ``ntnrt.ir.schema_v0_1``.
 

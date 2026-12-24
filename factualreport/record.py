@@ -22,8 +22,6 @@ from factualreport.result import FORMAT_VERSION, WritingModel
 from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.nlp.spacy_loader import get_nlp
 
-ENGINE_VERSION = "0.1.0"
-
 _CODE = (Path(__file__).parent, Path(ntnrt.__file__).parent)
 
 
@@ -84,21 +82,17 @@ def make_record(
 ) -> Record:
     """The record of a report that was just made."""
     adapter = options.adapter
-    try:
-        model = get_nlp().meta
-        language_model = f"{model['lang']}_{model['name']} {model['version']}"
-    except RuntimeError:  # Not installed. The report's diagnostics say so
-        language_model = "not available"
+    model = get_nlp().meta
     return Record(
         request_id=result.request_id,
         made_at=result.timestamp.astimezone(UTC).isoformat(),
         versions={
-            "engine": ENGINE_VERSION,
+            "engine": ntnrt.__version__,  # One package, one version. Readers may expect both
             "ntnrt": ntnrt.__version__,
             "rules": adapter.version,
             "result_format": FORMAT_VERSION,
             "spacy": version("spacy"),
-            "language_model": language_model,
+            "language_model": f"{model['lang']}_{model['name']} {model['version']}",
         },
         code=code_fingerprint(),
         rules={"profile": adapter.name, "fingerprint": adapter.fingerprint},

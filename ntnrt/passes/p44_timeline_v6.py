@@ -14,9 +14,8 @@ Usage:
 This replaces the original p44_timeline pass.
 """
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 
 # Import the V6 passes
 from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
@@ -24,7 +23,7 @@ from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
 from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
-log = structlog.get_logger("ntnrt.p44_timeline_v6")
+log = get_pass_logger("p44_timeline_v6")
 
 PASS_NAME = "p44_timeline_v6"
 

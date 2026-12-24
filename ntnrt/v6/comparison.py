@@ -22,10 +22,11 @@ from difflib import SequenceMatcher
 from enum import StrEnum
 from typing import Any
 
-import structlog
 from pydantic import BaseModel, Field
 
-log = structlog.get_logger("ntnrt.v6.comparison")
+from ntnrt.core.logging import get_pass_logger
+
+log = get_pass_logger("v6.comparison")
 
 
 class ComparisonType(StrEnum):

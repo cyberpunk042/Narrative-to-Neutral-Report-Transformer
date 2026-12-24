@@ -40,15 +40,14 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 from ntnrt.core.patterns import search
 from ntnrt.ir.enums import EvidenceType
 from ntnrt.ir.schema_v0_1 import Entity, EvidenceClassification
 from ntnrt.passes.p26_decompose import AtomicStatement
 
-log = structlog.get_logger("ntnrt.p48_classify_evidence")
+log = get_pass_logger("p48_classify_evidence")
 
 PASS_NAME = "p48_classify_evidence"
 

@@ -28,6 +28,7 @@ You want to make changes, run the test suite, or open a PR.
 
 | Doc | What it covers |
 |-----|----------------|
+| [`../CHANGELOG.md`](../CHANGELOG.md) | What changed in each version |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Local dev setup, running tests, conventional commits, PR process |
 | [`architecture/architecture_guide.md`](architecture/architecture_guide.md) | Current architecture (post-remediation, v0.3.x) — module boundaries, IR flow, pass responsibilities |
 | [`PROJECT_STRUCTURE_AND_DOMAIN_STYLE.md`](PROJECT_STRUCTURE_AND_DOMAIN_STYLE.md) | Python package layout, naming conventions, domain-oriented module style |

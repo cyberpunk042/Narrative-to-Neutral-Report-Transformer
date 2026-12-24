@@ -24,13 +24,12 @@ from __future__ import annotations
 
 import re
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import TimeGapType
 from ntnrt.ir.schema_v0_1 import TimeGap, TimelineEntry
 
-log = structlog.get_logger("ntnrt.p44d_timeline_gaps")
+log = get_pass_logger("p44d_timeline_gaps")
 
 PASS_NAME = "p44d_timeline_gaps"
 

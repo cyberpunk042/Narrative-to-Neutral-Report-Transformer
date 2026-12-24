@@ -41,14 +41,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import EntityRole, MentionType
 from ntnrt.ir.schema_v0_1 import CoreferenceChain, Entity, Mention
 from ntnrt.nlp.spacy_loader import get_nlp
 
-log = structlog.get_logger("ntnrt.p42_coreference")
+log = get_pass_logger("p42_coreference")
 
 PASS_NAME = "p42_coreference"
 

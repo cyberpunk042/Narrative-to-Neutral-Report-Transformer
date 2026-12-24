@@ -21,14 +21,13 @@ Design decisions:
 
 import re
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import TemporalExpressionType
 from ntnrt.ir.schema_v0_1 import TemporalExpression
 from ntnrt.nlp.spacy_loader import get_nlp
 
-log = structlog.get_logger("ntnrt.p44a_temporal_expressions")
+log = get_pass_logger("p44a_temporal_expressions")
 
 PASS_NAME = "p44a_temporal_expressions"
 

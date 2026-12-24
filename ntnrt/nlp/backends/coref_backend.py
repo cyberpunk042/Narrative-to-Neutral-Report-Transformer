@@ -15,9 +15,9 @@ Usage:
 import re
 from dataclasses import dataclass
 
-import structlog
+from ntnrt.core.logging import get_pass_logger
 
-log = structlog.get_logger(__name__)
+log = get_pass_logger("coref_backend")
 
 
 @dataclass

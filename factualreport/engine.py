@@ -12,6 +12,7 @@ from factualreport.record import code_fingerprint, make_record
 from factualreport.report import Report
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine as Transformer
+from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.pipelines import PIPELINES
 
 
@@ -23,10 +24,14 @@ class Engine:
     Args:
         max_characters: Longer texts are refused. Time grows faster than length:
             5,000 characters take under a second, 80,000 about 14.
+
+    Raises:
+        RuntimeError: The language model is not installed. The message says how to get it.
     """
 
     def __init__(self, max_characters: int = MAX_CHARACTERS) -> None:
         self.max_characters = max_characters
+        get_nlp()  # Now, not at the first report
         code_fingerprint()  # Now, so that a later edit of the files cannot count
         self._transformer = Transformer()
         for pipeline in PIPELINES.values():

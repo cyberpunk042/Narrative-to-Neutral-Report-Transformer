@@ -188,7 +188,12 @@ def run_transform(args: argparse.Namespace) -> int:
 
     pipeline_id = "raw" if args.raw else "structured_only" if args.no_prose else args.pipeline
     ai_review = args.ai_review or args.ai_review_provider
-    report = Engine().run(text, Options(
+    try:
+        engine = Engine()
+    except RuntimeError as missing:  # The language model
+        print(f"ntnrt: {missing}", file=sys.stderr)
+        return 1
+    report = engine.run(text, Options(
         profile=args.profile,
         mode={"default": "report", "structured_only": "structured"}.get(pipeline_id, pipeline_id),
         selection=args.mode,

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | **Steps 1 and 2 done.** Next: step 3, the release |
+| **Progress** | **Steps 1 and 2 done, step 3 built.** Left: publish the release, which needs the project owner's go-ahead |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Follows** | [Milestone 1, the boundary](engine_milestone.md), complete |
@@ -251,6 +251,34 @@ Each step is one pull request, leaves everything working, and can be the last on
 - A doubt is noticed in the same sentence or in the one right after it, not later.
 - Some items in REPORTED CLAIMS were never told by anybody ("I asked them to stop calling"). They were there before. Their `certainty` is `unclear`; the stricter rule was tried and also removed real claims.
 - A belief can also stand under SOURCE-DERIVED INFORMATION, as before, with "I believe" in front of it.
+
+### Step 3, as built
+
+(2026-12-24. Built and tested; version 0.4.0 is **not published yet**.)
+
+| Part | Now |
+|---|---|
+| Install | One command. The wheel (0.5 MB) names the English model by its address and checksum, so pip fetches exactly the tested file |
+| `Engine()` without the model | Stops at once and says which command installs it. The command line says the same in one line |
+| Log | None when used from another program. The command line and the web page keep theirs |
+| Version | 0.4.0, held in one place. The Engine's own number is gone; `versions.engine` stays in the record, because the format promises it |
+| Release | Pushing a tag builds the package, installs it in empty Linux and Windows environments, runs the README example there, and only then publishes. Pull requests that touch the packaging do all but the last |
+
+| Check | Result |
+|---|---|
+| Wheel in a new, empty Linux environment | Installs with one command; README example and command line work |
+| Same on Windows | GitHub runs it on the pull request |
+| Reports compared with step 2 | 522 of 522 identical |
+
+**Found on the way**
+
+- NTNRT did more than write 68 lines: importing it **replaced the calling program's own log settings**. A library should [leave them to the program](https://docs.python.org/3/howto/logging.html#configuring-logging-for-a-library). It does now.
+- 13 modules went around NTNRT's logger, so "silent" could not silence them on its own.
+
+**Limits**
+
+- spaCy must be 3.8, because the model is made for it. A program that needs another version cannot use NTNRT beside it.
+- The model is downloaded from GitHub during the install. Without internet, install it from a local file first.
 
 ## 7. Ethical considerations
 
