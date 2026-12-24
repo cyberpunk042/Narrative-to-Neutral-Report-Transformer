@@ -2,7 +2,7 @@
 
 import pytest
 
-from nnrt.nlp.observed_events import observed_events
+from nnrt.nlp.observed_events import is_told, observed_events
 from nnrt.render.event_generator import conjugate_past_tense
 
 NAMES = ["Smith", "Marcus Johnson", "Karen Doyle", "Laura Shaw", "Webb", "Pike", "Jones"]
@@ -105,3 +105,96 @@ def test_calling_a_doctor_does_not_depend_on_who_called(name):
     events = observed_events(text, [name], lambda verb: verb)
     assert f"{name} called a doctor." in events
     assert not any("liar" in event for event in events)
+
+
+def unclear(text: str) -> list[str]:
+    found: list[str] = []
+    observed_events(text, NAMES, conjugate_past_tense, found)
+    return found
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("The bank closed my account.", ["The bank closed Reporter's account."]),
+    ("My account was closed by the bank.", ["The bank closed Reporter's account."]),
+    ("My loans were sold.", ["Reporter's loans were sold."]),
+    ("My loans have been sold.", ["Reporter's loans were sold."]),
+    ("I tried to log in to my account.", ["Reporter tried to log in to Reporter's account."]),
+    ("My husband and I refinanced our home.", ["Reporter's husband and Reporter refinanced the home."]),
+    ("The letter I received was wrong.", ["Reporter received the letter."]),
+    ("I have a debt that I already paid.", ["Reporter paid a debt."]),
+    ("I went to the branch, it was closed.", ["Reporter went to the branch."]),
+    ("I went online to check my balance.", ["Reporter went online."]),
+    ("I turned in both keys.", ["Reporter turned in both keys."]),
+    ("Ive disputed two accounts with the bureau.", ["Reporter disputed two accounts with the bureau."]),
+    ("The maintenance crew consulted with the tower.", ["The maintenance crew consulted with the tower."]),
+    ("It is known as \" Acme ' ' now. I closed the account.", ["Reporter closed the account."]),
+    ("There was a banner from \" MyScore '' at the site. I closed the account.",
+     ["Reporter closed the account."]),
+])
+def test_organisations_records_and_attempts(text, expected):
+    assert events(text) == expected
+    assert unclear(text) == []
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("They changed the locks.", ['"They" changed the locks.']),
+    ("We purchased a car.", ['"We" purchased a car.']),
+    ("I sent them a letter.", ['Reporter sent "them" a letter.']),
+    ("When I opened the door he pushed past me.", ['"He" pushed past Reporter.']),
+    ("I filed a police report. They closed my account.", ['"They" closed Reporter\'s account.']),
+    ("A man posed as the police. They closed my account.", ['"They" closed Reporter\'s account.']),
+])
+def test_an_unclear_person_is_quoted_and_kept_apart(text, expected):
+    assert unclear(text) == expected
+    assert not any('"' in event for event in events(text))
+
+
+@pytest.mark.parametrize("text", [
+    "They never changed the locks.",
+    "He told me they changed the locks.",
+    "They sent me.",
+    "It ended.",
+    "My business was no longer bringing in money.",
+    "It looks like the account was opened.",
+    "He hit me, she said.",
+    "My account was closed, she claimed.",
+    "The company took advantage of me.",
+    "I tried to explain what happened.",
+    "He tried to hit me.",
+    "I never opened any letter I received.",
+    "I have not given anyone my permission nor have I applied for any loans.",
+    "They claim they re-opened the account.",
+    "My account was hacked.",
+    "My account was frauded of $900.",
+    "I have been harmed by the bank.",
+    "I have made numerous attempts with both M & I which is now BMO.",
+])
+def test_nothing_is_stated(text):
+    assert events(text) == []
+    assert unclear(text) == []
+
+
+def test_what_was_damaged_is_not_the_narrator():
+    text = "While I was flying the aircraft it lost power and was damaged during landing."
+    assert events(text) == ["Reporter was flying the aircraft."]
+
+
+def test_off_guard_is_not_a_guard():
+    text = "He caught me off guard and I gave him my card number."
+    assert not any("the guard" in e for e in [*events(text), *unclear(text)])
+
+
+@pytest.mark.parametrize(("excerpt", "expected"), [
+    ("The bank closed my account", True),
+    ("They changed the locks", True),
+    ("to call the branch", True),
+    ("The bank closed my account and lied to me", False),
+    ("They violated the law", False),
+    ("Words from another story", False),
+])
+def test_an_excerpt_is_told_only_if_all_of_it_is_listed(excerpt, expected):
+    text = ("The bank closed my account and lied to me. They changed the locks. "
+            "They violated the law. I tried to call the branch.")
+    told: list = []
+    observed_events(text, NAMES, conjugate_past_tense, [], told)
+    assert is_told(excerpt, told) is expected

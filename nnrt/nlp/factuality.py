@@ -79,6 +79,7 @@ _HEDGES = {
     "almost", "nearly", "practically", "virtually", "hardly", "barely", "scarcely",
 }
 _NEGATORS = {"not", "n't", "n’t", "never", "nobody", "none", "neither", "nor"}
+_NEVER_NOUNS = {"time", "point", "occasion", "circumstance", "way", "means", "stage"}
 _NEGATIVE_PREPOSITIONS = {"without"}
 _UNREALIZED_PREPOSITIONS = {"instead", "from"}
 _REPORTING_VERBS = {
@@ -96,6 +97,11 @@ _NARRATOR_COMMITS = {
     "promise", "know", "yell", "shout", "scream", "reply", "answer",
 }
 _OPINION = {"think", "believe", "suppose", "guess", "imagine", "feel"}
+_SAYS_OR_THINKS = _NARRATOR_COMMITS | _OPINION | _REPORTING_VERBS | {
+    "claim", "allege", "write", "add", "argue", "warn", "suggest", "admit", "confirm", "agree", "note",
+    "testify", "recall", "remember", "hear", "read", "learn", "assume", "hope", "wish", "seem", "appear",
+    "assert", "inform", "advise", "complain", "whisper", "ask", "indicate", "mention", "announce",
+}
 _CERTAIN = {"sure", "certain", "positive"}
 _FIRST_PERSON = {"i", "we"}
 
@@ -118,6 +124,15 @@ def assess_factuality(verb: Token) -> FactualityResult:
         return FactualityResult(Factuality.QUESTION, "?")
 
     return _assess_embedding(verb)
+
+
+def assess_own_clause(verb: Token) -> FactualityResult:
+    """The same, looking only at the verb's own clause and not at what contains it."""
+    if is_quoted(verb):
+        return FactualityResult(Factuality.QUOTED)
+    if verb.sent.text.rstrip(" \"'”’").endswith("?"):
+        return FactualityResult(Factuality.QUESTION, "?")
+    return _assess_own_clause(verb)
 
 
 def assess_denial(verb: Token) -> str | None:
@@ -175,10 +190,28 @@ def _narrator_commits(verb: Token) -> bool:
 def _assess_own_clause(verb: Token) -> FactualityResult:
     """Cues attached directly to the verb."""
     children = list(verb.children)
+    if _is_had_he(verb):
+        return FactualityResult(Factuality.HYPOTHETICAL, "had")
+
+    # "Nor was I called", "I was never late or missed a payment"
+    joined = [c for c in (*verb.lefts, *(verb.head.rights if verb.dep_ == "conj" else ()))
+              if c.dep_ in {"cc", "preconj"} and c.i < verb.i]
+    first = min([verb, *(c for c in verb.lefts if c.dep_ in {"aux", "auxpass"})], key=lambda t: t.i)
+    if any(c.lower_ == "nor" for c in joined) or first.i and first.nbor(-1).lower_ == "nor":
+        return FactualityResult(Factuality.DENIED, "nor")
+    if verb.dep_ == "conj" and any(c.lower_ == "or" for c in joined) and not any(
+        c.dep_ in {"nsubj", "nsubjpass"} for c in children
+    ):
+        shared = _assess_own_clause(verb.head)
+        if shared.value is Factuality.DENIED:
+            return shared
 
     # "I did not hit or push him": a bare second verb shares the first one's
     # auxiliaries, and therefore its negation and modality.
-    if verb.dep_ == "conj" and verb.tag_ == "VB" and not any(c.dep_ == "aux" for c in children):
+    # So does the second participle of "it should have been pulled and tagged".
+    if verb.dep_ == "conj" and verb.tag_ in {"VB", "VBN"} and verb.head.tag_ == verb.tag_ and not any(
+        c.dep_ in {"aux", "auxpass", "nsubj", "nsubjpass"} for c in children
+    ):
         shared = _assess_own_clause(verb.head)
         if not shared.is_asserted:
             return shared
@@ -190,6 +223,10 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
             return FactualityResult(Factuality.HYPOTHETICAL, word)
         if child.dep_ == "neg" or (child.dep_ in {"advmod", "preconj"} and word in _NEGATORS):
             return FactualityResult(Factuality.DENIED, word)
+        if word == "longer" and child.dep_ == "advmod" and any(c.lower_ == "no" for c in child.children):
+            return FactualityResult(Factuality.DENIED, "no longer")
+        if child.dep_ == "mark" and (word == "like" or word in {"if", "though"} and child.i and child.nbor(-1).lower_ == "as"):
+            return FactualityResult(Factuality.UNCERTAIN, word)  # "It looks like the account was opened"
         if child.dep_ in {"nsubj", "nsubjpass", "dobj"} and _is_negative_phrase(child):
             return FactualityResult(Factuality.DENIED, child.text)
         if child.dep_ in {"advmod", "amod"} and word in _HEDGES:
@@ -200,10 +237,36 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
             c.lemma_.lower() in {"dream", "nightmare", "imagination"} for c in child.children
         ):
             return FactualityResult(Factuality.HYPOTHETICAL, child.text)
+        if word == "ever" and child.dep_ == "advmod":
+            return FactualityResult(Factuality.DENIED if _has_no_time(verb) else Factuality.UNCERTAIN, word)
+        if child.dep_ in {"prep", "npadvmod"} and _is_never(child):
+            return FactualityResult(Factuality.DENIED, child.text)
         if word == "according":
             return FactualityResult(Factuality.REPORTED, "according to")
 
     return _ASSERTED
+
+
+def _is_had_he(verb: Token) -> bool:
+    """"Had the bag been sealed, we would have taken it": it was not."""
+    sent = verb.sent
+    return (
+        len(sent) > 1 and sent[0].lower_ == "had" and not sent.text.rstrip().endswith("?")
+        and sent[1].pos_ in {"DET", "PRON", "NOUN", "PROPN", "ADJ"}
+    )
+
+
+def _is_never(phrase: Token) -> bool:
+    """"at no time", "on no occasion", "in no way", "by no means"."""
+    return any(
+        noun.lemma_.lower() in _NEVER_NOUNS and any(c.lower_ == "no" for c in noun.children)
+        for noun in (phrase, *phrase.children)
+    )
+
+
+def _has_no_time(verb: Token) -> bool:
+    """"At no time was I ever told", wherever the parser hangs the phrase."""
+    return any(_is_never(token) for token in verb.sent if token.dep_ in {"prep", "npadvmod"} and token.i < verb.i)
 
 
 def _is_negative_phrase(noun: Token) -> bool:
@@ -216,9 +279,16 @@ def _is_negative_phrase(noun: Token) -> bool:
 def _assess_embedding(verb: Token) -> FactualityResult:
     """Walk up the parse and check every clause that contains the verb."""
     current = verb
-    while current.head.i != current.i:
-        head = current.head
+    while True:
         dep = current.dep_
+        # "They said they would not; that I had been given another offer"
+        if dep in {"ROOT", "conj", "parataxis", "dep"} and any(
+            c.dep_ == "mark" and c.lower_ == "that" for c in current.children
+        ):
+            return FactualityResult(Factuality.REPORTED, "that")
+        if current.head.i == current.i:
+            return _ASSERTED
+        head = current.head
 
         # "He threatened to kill me and stole my wallet": a finite verb cannot be
         # joined to an infinitive, so it belongs to the clause above ("threatened").
@@ -226,6 +296,14 @@ def _assess_embedding(verb: Token) -> FactualityResult:
             current = head.head
             continue
 
+        # "She said they had called, plus the bag had flown before": still what she said
+        if dep == "conj" and head.lemma_.lower() in _NARRATOR_COMMITS and not _is_narrator(head) and any(
+            c.dep_ == "cc" and c.lower_ == "plus" for c in head.children
+        ):
+            return FactualityResult(Factuality.REPORTED, head.text)
+
+        if _is_run_on(current):
+            return _ASSERTED
         if dep in {"ccomp", "xcomp", "csubj", "csubjpass"}:
             result = _assess_complement(current, head)
             if not result.is_asserted:
@@ -249,7 +327,23 @@ def _assess_embedding(verb: Token) -> FactualityResult:
                 return outer
         current = head
 
-    return _ASSERTED
+
+def _is_run_on(clause: Token) -> bool:
+    """
+    "I went to the branch, it was closed": two sentences, not something "it" said.
+
+    "He hit me, she said" has the same shape, but its second verb says or thinks.
+    """
+    governor = clause.head
+    if clause.dep_ != "ccomp" or clause.i > governor.i or governor.lemma_.lower() in _SAYS_OR_THINKS:
+        return False
+    if any(c.dep_ == "mark" for c in clause.children) or not any(
+        c.dep_ in {"nsubj", "nsubjpass"} for c in clause.children
+    ):
+        return False
+    who = next((c for c in governor.children if c.dep_ in {"nsubj", "nsubjpass"}), None)
+    between = clause.doc[clause.i + 1 : who.i] if who is not None and who.i > clause.i else ()
+    return any(t.text in {",", ";", "-", "--", "–", "—"} for t in between)
 
 
 def _assess_complement(clause: Token, governor: Token) -> FactualityResult:
@@ -297,6 +391,11 @@ def _quote_ranges(doc: Doc) -> list[tuple[int, int]]:
     ranges: list[tuple[int, int]] = []
     start: int | None = None
     for token in doc:
+        spaced = token.text == "'" and token.i + 1 < len(doc) and token.nbor(1).text == "'"
+        if (token.text == "''" or spaced) and start is not None:
+            ranges.append((start, token.i))  # Written " like this ''
+            start = None
+            continue
         if not any(mark in token.text for mark in '"“”'):
             continue
         if start is None:

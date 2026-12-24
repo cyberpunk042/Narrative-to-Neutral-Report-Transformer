@@ -2,6 +2,7 @@
 # "deceive", "crime", "wrongdoer", "dishonest" and others, where that is the main meaning,
 # or defined with such a word, or derived from one), without words that often mean
 # something harmless. The "check" kinds are weaker: those are listed for a person to judge.
+# A few more ("predatory", "price gouging") come from reading published complaints.
 #
 #
 # WordNet Release 3.0
@@ -142,6 +143,7 @@ gazump
 gerrymander
 glom
 goldbrick
+gouge
 grease one's palms
 hamstring
 harass
@@ -195,6 +197,7 @@ pirate
 plagiarise
 plagiarize
 play a trick on
+play dirty
 play false
 play tricks
 plot
@@ -220,6 +223,7 @@ rob
 sabotage
 scam
 scheme
+screw over
 sell out
 shanghai
 shoplift
@@ -371,6 +375,7 @@ evildoing
 evilness
 exploitation
 extortion
+extortionate interest
 extrinsic fraud
 fabrication
 fakery
@@ -447,6 +452,7 @@ legal fraud
 legal injury
 lese majesty
 libel
+loan sharking
 low blow
 lying
 lying under oath
@@ -501,10 +507,12 @@ plagiarization
 plunderage
 plundering
 positive fraud
+predatory lending
 pretence
 pretense
 pretext
 prevarication
+price gouging
 profanation
 racial discrimination
 racialism
@@ -589,6 +597,7 @@ unscrupulousness
 untruth
 untruthfulness
 usurpation
+usury
 vandalism
 venality
 vendetta
@@ -688,7 +697,6 @@ defamer
 defiler
 defrauder
 degenerate
-delinquent
 desperado
 despoiler
 despot
@@ -1075,6 +1083,7 @@ perversive
 phoney
 phony
 piratical
+predatory
 reprehensible
 reprobate
 retaliatory
@@ -1104,6 +1113,7 @@ trumped-up
 two-faced
 tyrannical
 tyrannous
+unconscionable
 under-the-counter
 under-the-table
 underhanded
@@ -1115,6 +1125,7 @@ unprincipled
 unscrupulous
 unsporting
 unsportsmanlike
+usurious
 venal
 vengeful
 vile
@@ -1218,8 +1229,10 @@ epithet
 ethnic slur
 goldbricking
 goofing off
+greed
 impertinence
 impudence
+incompetence
 insult
 international terrorism
 invective
@@ -1233,6 +1246,9 @@ narcoterrorism
 neglect of duty
 neglectfulness
 negligence
+non compliance
+non-compliance
+noncompliance
 nonperformance
 nuclear terrorism
 petty criticism
@@ -1240,6 +1256,7 @@ put-down
 remissness
 revilement
 ridicule
+runaround
 scoff
 scoffing
 scurrility
@@ -1459,8 +1476,8 @@ brute
 callous
 careless
 contumelious
+corrupted
 cursory
-delinquent
 derisive
 devil-may-care
 disdainful
@@ -1469,23 +1486,29 @@ disrespectful
 do-nothing
 extramarital
 fake
+false
 feckless
 flip
 forged
 gibelike
+greedy
 guilt-ridden
 guilty
 happy-go-lucky
 harum-scarum
+hateful
+hostile
 hurtful
 ill-mannered
 illicit
 impolite
 improper
 impudent
+incompetent
 inconsiderate
 indecent
 indurate
+inept
 insulting
 irregular
 irresponsible
@@ -1500,6 +1523,8 @@ remiss
 rude
 savage
 scornful
+shady
+sketchy
 slapdash
 slaphappy
 slipshod
@@ -1509,16 +1534,20 @@ taunting
 thick-skinned
 thoughtless
 trigger-happy
+unauthorised
+unauthorized
 unbecoming
 uncomely
 unconsidered
 undeferential
 undutiful
+unfit
 unkind
 unkindly
 unmannered
 unmannerly
 unpatriotic
+unprofessional
 unseemly
 untoward
 unworkmanlike
@@ -1577,9 +1606,11 @@ manipulatively
 mendaciously
 misleadingly
 nefariously
+negligently
 overbearingly
 perfidiously
 piratically
+predatorily
 reprehensibly
 revengefully
 sacrilegiously

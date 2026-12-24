@@ -17,12 +17,13 @@ Per LLM policy:
 from __future__ import annotations
 
 import os
+import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.nlp.claims import fit_claim, fit_offence
 from nnrt.nlp.doubtful import find_doubts
-from nnrt.nlp.modifiers import Fit, fit_modifiers
+from nnrt.nlp.modifiers import Edit, Fit, fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.policy.engine import RuleMatch, get_policy_engine
 from nnrt.policy.models import RuleAction
@@ -47,6 +48,28 @@ def _fit_to_sentence(text: str, matches: list[RuleMatch]) -> list[Fit]:
             fits.append(fit_claim(doc, m.start, m.end, hedges=reframes))
         else:
             fits.append(next(modifier_fits))
+    return _without_loose_and(text, matches, fits)
+
+
+def _without_loose_and(text: str, matches: list[RuleMatch], fits: list[Fit]) -> list[Fit]:
+    """"illegally and intentionally reporting" -> "reporting", not "and reporting"."""
+    removed = [
+        i for i, (m, fit) in enumerate(zip(matches, fits, strict=True))
+        if fit.apply_rule and m.rule.action in {RuleAction.REMOVE, RuleAction.STRIP}
+    ]
+    for i in removed:
+        for j in removed:
+            between = text[matches[i].end:matches[j].start]
+            if matches[i].end < matches[j].start and between.strip().lower() in {"and", "or", "&"}:
+                fits[i] = Fit(edits=[Edit(matches[i].start, matches[j].start, "")])
+        # "illegally and inaccurately" with the second word kept
+        after = re.match(r"\s+(?:and|or|&)\s+(?=\w+ly\b)", text[matches[i].end :], re.IGNORECASE)
+        if after and fits[i].apply_rule:
+            fits[i] = Fit(edits=[Edit(matches[i].start, matches[i].end + after.end(), "")])
+        # "illegally and intentionally" with the first word kept
+        before = re.search(r"\w+ly(\s+(?:and|or|&)\s+)$", text[: matches[i].start], re.IGNORECASE)
+        if before and not any(matches[j].end == before.start(1) for j in removed):
+            fits[i] = Fit(edits=[Edit(before.start(1), matches[i].end, "")])
     return fits
 
 
@@ -178,7 +201,13 @@ def _render_template(ctx: TransformContext) -> TransformContext:
         total_transforms += len(decisions)
 
         # Store per-segment neutral text for traceability
-        cleaned_rendered = _clean_text(rendered, continues=_continues(ctx, index))
+        cleaned_rendered = _clean_text(
+            rendered, continues=_continues(ctx, index), changed=bool(transform_details)
+        )
+        if cleaned_rendered[:1].islower() and (
+            segment.text[:1].isupper() or _starts_sentence(ctx, index)
+        ):
+            cleaned_rendered = cleaned_rendered[0].upper() + cleaned_rendered[1:]
         if cleaned_rendered != segment.text:
             segment.neutral_text = cleaned_rendered
 
@@ -253,17 +282,36 @@ def _continues(ctx: TransformContext, index: int) -> bool:
     if segment.text.rstrip().rstrip("\"'”’").endswith((".", "!", "?")):
         return False
     source = ctx.normalized_text or ctx.raw_text
-    if "\n" in source[segment.end_char:following.start_char]:
-        return False
-    return following.text.lstrip()[:1].islower()
+    return "\n" not in source[segment.end_char:following.start_char]
 
 
-def _clean_text(text: str, *, continues: bool = False) -> str:
+_ABBREVIATIONS = ("rep.", "dept.", "acct.", "approx.", "etc.", "vs.", "inc.", "corp.", "co.", "st.",
+                  "ave.", "mr.", "mrs.", "ms.", "dr.", "no.", "e.g.", "i.e.", "ext.", "...", "..")
+
+
+def _starts_sentence(ctx: TransformContext, index: int) -> bool:
+    """False after "the rep.", after a quote ('"Stop!" he said') and without a period before it."""
+    if index == 0:
+        return True
+    before = ctx.segments[index - 1].text.rstrip().lower()
+    return before.endswith((".", "!", "?")) and before.split()[-1] not in _ABBREVIATIONS
+
+
+def _is_finished(text: str) -> bool:
+    return not text or text.rstrip("\"'”’)").endswith((".", "!", "?"))
+
+
+def _clean_text(text: str, *, continues: bool = False, changed: bool = True) -> str:
     """
     Clean up artifacts from transformations.
 
     V5: Enhanced grammar fixes for common neutralization artifacts.
+    A sentence that no rule changed stays as written, except for a missing period.
     """
+    if not changed:
+        result = text.strip()
+        return result if continues or _is_finished(result) else result + "."
+
     result, quotes = mask_verbatim(text)
 
     # Remove double spaces
@@ -272,7 +320,7 @@ def _clean_text(text: str, *, continues: bool = False) -> str:
 
     # Remove orphaned punctuation
     result = result.replace(" .", ".").replace(" ,", ",")
-    result = result.replace("..", ".").replace(",,", ",")
+    result = re.sub(r"(?<!\.)\.\.(?!\.)", ".", result).replace(",,", ",")  # not "..."
 
     # V5: Fix sentence start artifacts
     result = result.replace("He  ", "He ").replace("She  ", "She ")
@@ -296,7 +344,7 @@ def _clean_text(text: str, *, continues: bool = False) -> str:
     result = unmask_verbatim(result, quotes).strip()
 
     # Ensure proper sentence ending (which may sit inside a closing quote)
-    if result and not continues and not result.rstrip("\"'”’").endswith((".", "!", "?")):
+    if not continues and not _is_finished(result):
         result += "."
 
     return result

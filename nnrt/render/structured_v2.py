@@ -12,7 +12,13 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from nnrt.ir.enums import EntityRole
-from nnrt.render.verbatim import DENIALS_HEADER, ORIGINAL_WORDING_HEADER, TO_CHECK_HEADER
+from nnrt.nlp.observed_events import is_told
+from nnrt.render.verbatim import (
+    DENIALS_HEADER,
+    NARRATIVE_NOTE,
+    ORIGINAL_WORDING_HEADER,
+    TO_CHECK_HEADER,
+)
 
 if TYPE_CHECKING:
     from nnrt.selection.models import SelectionResult
@@ -163,7 +169,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 3: OBSERVED EVENTS (STRICT)
     # =========================================================================
-    _render_observed_events(lines, sel, event_lookup, events, segments, atomic_statements, entities)
+    told = _render_observed_events(lines, sel, event_lookup, events, segments, atomic_statements, entities)
 
     # =========================================================================
     # SECTION 3.5: DENIALS
@@ -183,7 +189,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 6: NARRATIVE EXCERPTS
     # =========================================================================
-    _render_narrative_excerpts(lines, sel, event_lookup, denied_segments)
+    _render_narrative_excerpts(lines, sel, event_lookup, denied_segments, told)
 
     # =========================================================================
     # SECTION 7: SOURCE-DERIVED INFORMATION
@@ -238,7 +244,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 20.5: EVENTS (ACTOR UNRESOLVED) - Transparency about filtering
     # =========================================================================
-    _render_actor_unresolved_events(lines, events, denied_segments)
+    _render_actor_unresolved_events(lines, events, denied_segments, told)
 
     # =========================================================================
     # SECTION 21: RECONSTRUCTED TIMELINE
@@ -264,7 +270,7 @@ def format_structured_output_v2(
         lines.append("")
         lines.append("RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)")
         lines.append("─" * 70)
-        lines.append("⚠️ This is machine-generated neutralization. Review for accuracy.")
+        lines.append(NARRATIVE_NOTE)
         lines.append("")
         lines.append(rendered_text)
         lines.append("")
@@ -413,14 +419,14 @@ def _render_observed_events(
     segments: list[Any] = None,
     atomic_statements: list[Any] = None,
     entities: list[Any] = None,
-) -> None:
-    """Render OBSERVED EVENTS (STRICT) section.
+) -> list[Any]:
+    """Render OBSERVED EVENTS (STRICT) section. Returns the verbs of the listed events.
 
     V7 FIX: Now uses event_generator.get_strict_event_sentences for high-quality
     event sentences with full targets (e.g., "jumped out of the car" not just "jumped").
     """
     if not sel.observed_events and not events:
-        return
+        return []
 
     lines.append("OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)")
     lines.append("─" * 70)
@@ -433,9 +439,13 @@ def _render_observed_events(
     # =========================================================================
     from nnrt.render.event_generator import get_strict_event_sentences
 
+    unclear: list[str] = []
+    told: list[Any] = []
     strict_sentences = get_strict_event_sentences(
         segments=segments or [],
         entities=entities,
+        unclear=unclear,
+        told=told,
     )
 
     if strict_sentences:
@@ -450,6 +460,17 @@ def _render_observed_events(
 
     lines.append("")
 
+    if unclear:
+        lines.append("EVENTS WITH AN UNCLEAR PERSON")
+        lines.append("─" * 70)
+        lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who is meant.")
+        lines.append("")
+        lines += [f"  • {sentence}" for sentence in unclear]
+        lines.append("")
+
+    return told
+
+
 def _render_original_wording(lines: list[str], segments: list[Any] | None) -> None:
     """Pair each neutral word in the narrative with the word Reporter used."""
     body = []
@@ -462,7 +483,8 @@ def _render_original_wording(lines: list[str], segments: list[Any] | None) -> No
             continue
         for change in kept:
             now = f'"{change.replacement_text}"' if change.replacement_text else "(left out)"
-            body.append(f'  • "{change.original_text.strip()}" → {now}')
+            was = re.sub(r"^(and|or|&)\s+|\s+(and|or|&)$", "", change.original_text.strip())
+            body.append(f'  • "{was}" → {now}')
         body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
         body.append("")
 
@@ -618,14 +640,16 @@ def _render_narrative_excerpts(
     sel: "SelectionResult",
     event_lookup: dict,
     denied_segments: set[str],
+    told: list[Any],
 ) -> None:
-    """Render NARRATIVE EXCERPTS section."""
+    """Render NARRATIVE EXCERPTS section, without what is already listed as an event."""
     excerpts = [
         (event_lookup[event_id], reason)
         for event_id, reason in sel.narrative_excerpts
         if event_id in event_lookup
         and not _is_shown_denial(event_lookup[event_id], denied_segments)
         and event_lookup[event_id].factuality != "quoted"  # Listed whole under QUOTES
+        and not is_told(event_lookup[event_id].description, told)
     ]
     if not excerpts:
         return
@@ -809,6 +833,7 @@ def _render_actor_unresolved_events(
     lines: list[str],
     events: list[Any],
     denied_segments: set[str],
+    told: list[Any],
 ) -> None:
     """Render EVENTS (ACTOR UNRESOLVED) section.
 
@@ -822,6 +847,7 @@ def _render_actor_unresolved_events(
         e for e in events
         if not _is_shown_denial(e, denied_segments)
         and getattr(e, 'factuality', None) != "quoted"
+        and not is_told(getattr(e, 'description', None) or "", told)
     ]
 
     # Find events that failed camera-friendly validation
@@ -872,11 +898,6 @@ def _render_actor_unresolved_events(
         lines.append(f"  ... and {len(failed_events) - 10} more events with unresolved actors")
         lines.append("")
 
-    # Stats
-    total_events = len(events)
-    passed = sum(1 for e in events if getattr(e, 'is_camera_friendly', False))
-    lines.append(f"  📊 Event Validation: {passed}/{total_events} passed camera-friendly validation")
-    lines.append("")
 
 
 def _render_timeline(

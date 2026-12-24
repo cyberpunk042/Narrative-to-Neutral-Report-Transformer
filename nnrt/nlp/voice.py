@@ -35,9 +35,10 @@ def subject(verb: Token) -> Token | None:
     """The grammatical subject, own or shared by coordination ("he came and left")."""
     current = verb
     while True:
-        for child in current.children:
-            if child.dep_ in {"nsubj", "nsubjpass"}:
-                return child
+        subjects = [c for c in current.children if c.dep_ in {"nsubj", "nsubjpass"}]
+        if subjects:
+            # Two subjects are a misreading: "On Monday, 2017 I called". The nearest acts.
+            return next((s for s in reversed(subjects) if s.i < current.i), subjects[0])
         if current.dep_ != "conj":
             return None
         finite = current.tag_ == "VBD"

@@ -43,9 +43,19 @@ _MANNER = {
     "savagely": "savage", "mercilessly": "merciless",
 }
 
+# Something a court or a check could settle: "an allegedly fraudulent loan". The others
+# are opinions: "a man described as cruel".
+_CHECKABLE = {
+    "fraudulent", "illegal", "unlawful", "criminal", "wrongful", "deceptive", "misleading",
+    "bogus", "forged", "fake", "phony", "sham", "corrupt", "defamatory", "discriminatory",
+    "retaliatory", "illegitimate",
+}
+
 # "He acted.", "He treated me.": these verbs say little without their manner.
 NEEDS_MANNER = {"act", "behave", "treat"}
 _NEEDS_SIMILE = {"be", "look", "feel"} | NEEDS_MANNER
+
+_DEGREE = {"completely", "totally", "utterly"}
 
 _NEGATORS = {
     "not", "n't", "n’t", "never", "no", "neither", "nor", "hardly", "barely", "without",
@@ -163,7 +173,7 @@ def _fit_adjective(
     token: Token, matched: set[int], removes: bool, moved: dict[int, list[Token]]
 ) -> Fit:
     before = token.doc.text[: token.idx]
-    if _ALREADY_ATTRIBUTED.search(before):
+    if _ALREADY_ATTRIBUTED.search(before) or before.lower().endswith("beyond "):
         return _KEEP
 
     # "He was threatening me": a verb, not a description
@@ -181,6 +191,14 @@ def _fit_adjective(
     first = chain[-1]
 
     noun = first.head if first.dep_ in _ATTRIBUTIVE else _noun_after(token)
+    if noun is not None and not removes and first.dep_ in _ATTRIBUTIVE:
+        together = [first, *(c for c in first.subtree if c.dep_ == "conj" and c.pos_ == "ADJ")]
+        if any(t.lower_ in _CHECKABLE for t in together):
+            # "an unfair or deceptive act" -> "an allegedly unfair or deceptive act"
+            earlier = any(t.i in matched and t.i < token.i for t in together)
+            return _KEEP if earlier else _alleged(token)
+    if noun is not None and token.lower_ in _CHECKABLE and not removes:
+        return _alleged(token)
     if noun is not None:
         degree = [c for c in token.children if c.dep_ == "advmod" and c.i < token.i]
         if any(c.tag_ in {"RBS", "RBR"} or c.lower_ in {"too", "as", "so"} for c in degree):
@@ -192,6 +210,8 @@ def _fit_adjective(
     if first.dep_ in _PREDICATIVE and first.head.lemma_ == "be":
         if _about_narrator(first.head):
             return _KEEP  # The narrator's own admission is not a description by others
+        if _is_general_rule(first) or _is_felt(first.head):
+            return _KEEP
         if token.lower_ == "suspicious" and any(c.lower_ in {"of", "about"} for c in token.children):
             return _KEEP  # "He was suspicious of me": what he felt, not what he was
         if not is_claimed(first.head):
@@ -202,6 +222,35 @@ def _fit_adjective(
 
     # "He became violent", "he looked aggressive", "drove me crazy"
     return _KEEP
+
+
+def _alleged(adjective: Token) -> Fit:
+    """"a fraudulent loan" -> "an allegedly fraudulent loan"."""
+    before = adjective.nbor(-1).lower_ if adjective.i else ""
+    if before in {"alleged", "allegedly", "any", "no", "possibly", "potentially", "possible"}:
+        return _KEEP  # "tell me about any fraudulent charges" claims none
+    return Fit(edits=[insertion(adjective.doc, adjective.idx, "allegedly")])
+
+
+def insertion(doc: Doc, at: int, word: str) -> Edit:
+    """Put ``word`` before the token at ``at``: "a fraud" -> "an alleged fraud"."""
+    article = next((t for t in doc if t.idx + len(t.text_with_ws) == at), None)
+    if article is not None and article.lower_ == "a":
+        return Edit(article.idx, at, f"{article.text}n {word} ")
+    return Edit(at, at, f"{word} ")
+
+
+def _is_felt(verb: Token) -> bool:
+    """"I feel this is unfair" says already whose view it is."""
+    return verb.dep_ == "ccomp" and verb.head.lemma_ in {"feel", "think", "believe"} and _about_narrator(verb.head)
+
+
+def _is_general_rule(adjective: Token) -> bool:
+    """"It is illegal for a collector to call at work" accuses nobody yet."""
+    be = adjective.head
+    return be.tag_ == "VBZ" and any(c.lower_ == "it" for c in be.children) and any(
+        c.lower_ == "to" and c.tag_ == "TO" for c in adjective.doc[adjective.i + 1 : be.sent.end]
+    )
 
 
 def _noun_after(token: Token) -> Token | None:
@@ -265,6 +314,13 @@ def _fit_phrase(token: Token) -> Fit:
 
 
 def _fit_other(token: Token) -> Fit:
+    following = token.doc[token.i + 1] if token.i + 1 < len(token.doc) else None
+    if token.pos_ == "ADV" and following is not None and following.lower_ in {"enough", "not"} and (
+        following.lower_ == "enough" or token.head == following
+    ):
+        return _KEEP  # "pulled hard enough", "absolutely not"
+    if token.lower_ in _DEGREE and token.dep_ == "advmod" and token.i > token.head.i:
+        return _KEEP  # "letting it dry completely"
     if token.head.i == token.i and token.pos_ != "VERB":
         return _KEEP  # "Absolutely." is the whole sentence
     if token.lower_ == "torture" and token.tag_ in {"VB", "VBP"}:

@@ -55,6 +55,7 @@ rules:
         - "purposely"
         - "knowingly"
     action: strip
+    keep_original: true
   
   - id: neut_adverb_certainty
     category: neutralization
@@ -111,7 +112,6 @@ rules:
         - "horrific"
         - "terrifying"
         - "shocking"
-        - "excessive"
         - "menacing"
         - "manic"
         - "maniacal"

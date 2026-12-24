@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 
 from nnrt.nlp.assertions import by_narrator, is_claimed
 from nnrt.nlp.factuality import Factuality, assess_factuality, is_quoted
-from nnrt.nlp.modifiers import NEEDS_MANNER, Edit, Fit
+from nnrt.nlp.modifiers import NEEDS_MANNER, Edit, Fit, insertion
 from nnrt.nlp.voice import passive_agent, passive_auxiliaries
 
 if TYPE_CHECKING:
@@ -35,16 +35,25 @@ ATTRIBUTES_OFFENCE = {
     "accuse", "charge", "convict", "report", "investigate", "allege", "suspect", "arrest",
     "deny", "acquit", "sue", "prosecute", "plead", "indict", "commit", "accusation",
     "allegation", "complaint", "investigation", "conviction", "count", "claim", "victim",
-    "survivor", "suspicion", "call", "describe", "label", "guilty", "innocent",
+    "survivor", "suspicion", "solve", "penalty", "finding", "identify", "call", "describe", "label", "guilty", "innocent",
 }
 # "The fraud scheme" is an accusation, "the fraud department" is not.
 _EVENT_NOUNS = {"incident", "scheme", "scandal", "plot", "operation", "episode", "campaign"}
+ALREADY_DOUBTED = {"possibly", "potentially", "apparently", "supposedly", "allegedly", "alleged"}
 _ATTRIBUTED_ALREADY = {"alleged", "allegedly", "attempted", "suspected", "reported", "apparent", "so-called"}
 # Another rule marks these: "an allegedly unlawful assault"
 _JUDGED = {"illegal", "unlawful", "false", "wrongful"}
 _ADMISSIONS = {"admit", "confess", "regret", "tell", "plan", "do", "make", "give", "file"}
 _APPLY = Fit(apply_rule=True)
 _KEEP = Fit()
+
+
+def adjective_of(adverb: str) -> str:
+    """"fraudulently" -> "fraudulent", "sneakily" -> "sneaky", "despicably" -> "despicable"."""
+    for ending, instead in (("ily", "y"), ("bly", "ble"), ("ly", "")):
+        if adverb.endswith(ending):
+            return adverb.removesuffix(ending) + instead
+    return adverb
 
 
 def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
@@ -60,10 +69,21 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
         return _KEEP
     word = span.root
 
+    if is_quoted(word):
+        return _KEEP
+    if hedges and len(span) > 1 and word.tag_ != "VBD" and span[-1].lower_ == "breaking":
+        return _hedge(span[0], span.start_char)  # "a law breaking collector", which parsers often misread
     if word.dep_ in {"amod", "acl"}:  # "fabricated charges", "a lie fabricated to..."
-        return _APPLY if hedges else _KEEP
+        return _hedge(word, span.start_char) if hedges else _KEEP
+    if word.pos_ == "ADV" and word.i < word.head.i and (word.head.dep_ == "amod" or _is_before_noun(word)):
+        return _hedge(word, word.idx)  # "this allegedly illegally reported information"
 
     verb = word.head if word.pos_ == "ADV" else word
+    if verb.pos_ == "ADJ" and word is not verb and word.i < verb.i:
+        be = verb.head  # "Their actions are negligently non-compliant"
+        plain = verb.dep_ == "acomp" and be.lemma_ == "be" and is_claimed(be) and not by_narrator(be)
+        return _hedge(word, word.idx) if plain else _KEEP
+
     if verb.pos_ != "VERB" or verb.dep_ == "csubj" or not is_claimed(verb):
         return _KEEP
 
@@ -71,7 +91,14 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
         # "He treated me unfairly" says little without its adverb
         if word.i < verb.i or by_narrator(verb):
             return _KEEP
-        manner = f"in a manner described as {word.lower_.removesuffix('ly')}"
+        manner = f"in a manner described as {adjective_of(word.lower_)}"
+        return Fit(edits=[Edit(start, end, manner)])
+
+    if word is not verb and word.i > verb.i:
+        # "My card was used fraudulently": without the adverb this accuses nobody
+        if by_narrator(verb):
+            return _KEEP
+        manner = f"in a manner alleged to be {adjective_of(word.lower_)}"
         return Fit(edits=[Edit(start, end, manner)])
 
     if verb.dep_ in {"acomp", "oprd"} and hedges and passive_agent(verb) is None:
@@ -81,7 +108,13 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
         # "I was raped" accuses nobody. "Allegedly" would only cast doubt on it.
         return _KEEP if hedges and passive_agent(verb) is None else _APPLY
 
-    return _KEEP if by_narrator(verb) else _APPLY
+    if by_narrator(verb):
+        return _KEEP
+    before = verb.nbor(-1) if verb.i else None
+    if hedges and word is verb and before in verb.children and before.lower_.endswith("ly"):
+        # "allegedly willfully breaching", not "willfully allegedly breaching"
+        return Fit(edits=[Edit(before.idx, before.idx, "allegedly ")])
+    return _APPLY
 
 
 def fit_offence(
@@ -139,8 +172,23 @@ def fit_offence(
 
     if not hedges:
         return _APPLY
-    at = min([start, *(c.idx for c in noun.children if c.dep_ == "amod" and c.idx < start)])
-    return Fit(edits=[Edit(at, at, "alleged ")])  # "alleged moral corruption"
+    at = min([start, *(c.idx for c in noun.children if c.dep_ in {"amod", "compound"} and c.idx < start)])
+    return Fit(edits=[insertion(doc, at, "alleged")])  # "alleged moral corruption"
+
+
+def _is_before_noun(adverb: Token) -> bool:
+    """"This illegally reported information", which parsers often read as a clause."""
+    if not adverb.i or adverb.i + 2 >= len(adverb.doc):
+        return False
+    article, participle, noun = adverb.nbor(-1), adverb.nbor(1), adverb.nbor(2)
+    return article.tag_ in {"DT", "PRP$"} and participle.tag_ in {"VBN", "VBD"} and noun.pos_ in {"NOUN", "PROPN"}
+
+
+def _hedge(word: Token, at: int) -> Fit:
+    """Put "allegedly" there, unless the narrator already doubts it: "possibly illegal"."""
+    if word.i and word.nbor(-1).lower_ in ALREADY_DOUBTED:
+        return _KEEP
+    return Fit(edits=[insertion(word.doc, at, "allegedly")])
 
 
 def _is_accusation(noun: Token, *, bare: bool) -> bool:
@@ -154,7 +202,8 @@ def _is_accusation(noun: Token, *, bare: bool) -> bool:
     governor = noun
     while governor.head.i != governor.i:
         governor = governor.head
-        if not is_subject and governor.lemma_.lower() in ATTRIBUTES_OFFENCE:
+        named_so = governor.lemma_ != "call" or noun.dep_ != "pobj"  # not "call about the theft"
+        if not is_subject and named_so and governor.lemma_.lower() in ATTRIBUTES_OFFENCE:
             return False
         if any(c.dep_ == "det" and c.lower_ == "no" for c in governor.children):
             return False  # "There was no evidence of fraud"
@@ -169,4 +218,6 @@ def _is_accusation(noun: Token, *, bare: bool) -> bool:
     # "The theft was never solved", "to hide their crimes": still says that there was one
     presupposed = any(c.lower_ in _DEFINITE or c.dep_ == "poss" for c in noun.children)
     factuality = assess_factuality(governor).value
-    return presupposed and factuality in {Factuality.DENIED, Factuality.UNREALIZED}
+    return presupposed and factuality in {
+        Factuality.DENIED, Factuality.UNREALIZED, Factuality.HYPOTHETICAL,
+    }

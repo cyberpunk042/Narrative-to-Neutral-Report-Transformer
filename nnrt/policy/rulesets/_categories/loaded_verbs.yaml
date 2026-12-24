@@ -77,16 +77,6 @@ rules:
     keep_original: true
     claim: true
 
-  - id: verb_threatened
-    category: loaded_verbs
-    priority: 77
-    description: "Reframe 'threatened'"
-    match:
-      type: keyword
-      patterns: ["threatened"]
-    action: reframe
-    reframe_template: "made statements described as {original}"
-
   - id: verb_laughed_face
     category: loaded_verbs
     priority: 76

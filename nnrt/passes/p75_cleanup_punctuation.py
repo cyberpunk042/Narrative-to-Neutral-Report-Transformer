@@ -31,7 +31,9 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
         return ctx
 
     original = ctx.rendered_text
-    text, verbatim_lines = mask_verbatim(original)
+    # Without the first letter, which may have become a capital
+    untouched = [s.text.strip()[1:] for s in ctx.segments if not s.transforms]
+    text, verbatim_lines = mask_verbatim(original, untouched)
 
     # Track changes for diagnostics
     changes_made = []
@@ -225,7 +227,6 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
     # 26b. V7.4 FIX: Neutralize intensity words in SELF-REPORTED STATE sections
     # These sections pull from atomic_statements which may not be fully neutralized
     # Use global replace since these should be neutralized everywhere
-    text = re.sub(r'\bterrified\b', 'frightened', text, flags=re.IGNORECASE)
     text = re.sub(r'\bcops\b', 'officers', text, flags=re.IGNORECASE)
     text = re.sub(r'\bthe cops\b', 'the officers', text, flags=re.IGNORECASE)
 
@@ -248,7 +249,7 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
 
     # 27. Strip and ensure proper ending
     text = text.strip()
-    if text and text[-1] not in ".!?═─":  # not after a section rule
+    if text and text[-1] not in ".!?═─⟧":  # not after a section rule
         text += "."
 
     ctx.rendered_text = unmask_verbatim(text, verbatim_lines)

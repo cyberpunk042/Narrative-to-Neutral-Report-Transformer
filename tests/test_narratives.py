@@ -62,6 +62,24 @@ def test_every_visible_act_is_observed(reports, case):
     assert missing == case.get("missing", []), events
 
 
+@for_each()
+def test_events_with_an_unclear_person(reports, case):
+    """Each line was checked against the story. "He" stays "He": the report does not guess."""
+    assert section(reports[case["id"]], "EVENTS WITH AN UNCLEAR PERSON") == case.get("unclear", [])
+
+
+def test_a_listed_event_is_not_called_unresolved():
+    """The report once listed an event and then said that it could not be normalized."""
+    text = "The bank closed my account. They changed the locks. I tried to call the branch."
+    engine = Engine()
+    setup_default_pipeline(engine)
+    report = engine.transform(TransformRequest(text=text), "default").rendered_text
+    assert section(report, "OBSERVED EVENTS") == [
+        "The bank closed Reporter's account.", "Reporter tried to call the branch."]
+    assert "NARRATIVE EXCERPTS" not in report
+    assert "ACTOR UNRESOLVED" not in report
+
+
 @for_each("denials")
 def test_denials_are_listed(reports, case):
     listed = section(reports[case["id"]], "DENIALS")

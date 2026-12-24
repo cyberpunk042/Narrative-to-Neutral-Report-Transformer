@@ -8,6 +8,8 @@ report as text, so those words are swapped for placeholders while they run.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from nnrt.nlp.quotes import find_quotes
 
 DENIALS_HEADER = "DENIALS (as stated by Reporter)"
@@ -15,11 +17,19 @@ ORIGINAL_WORDING_HEADER = "ORIGINAL WORDING (Reporter's own words)"
 TO_CHECK_HEADER = "PLEASE CHECK (may state a judgment as fact)"
 _VERBATIM_HEADERS = {TO_CHECK_HEADER, DENIALS_HEADER, ORIGINAL_WORDING_HEADER}
 
+NARRATIVE_NOTE = "⚠️ This is machine-generated neutralization. Review for accuracy."
+
 _PLACEHOLDER = "⟦{}⟧"
 
 
-def mask_verbatim(text: str) -> tuple[str, list[str]]:
-    """Swap quotes and verbatim sections for placeholders. Returns (text, contents)."""
+def mask_verbatim(text: str, untouched: Iterable[str] = ()) -> tuple[str, list[str]]:
+    """
+    Swap quotes and verbatim sections for placeholders. Returns (text, contents).
+
+    Args:
+        untouched: Sentences of the narrative that no rule changed, in order. They
+            are kept exactly as written too.
+    """
     kept: list[str] = []
     lines = []
     in_verbatim = False
@@ -27,6 +37,14 @@ def mask_verbatim(text: str) -> tuple[str, list[str]]:
     def hide(content: str) -> str:
         kept.append(content)
         return _PLACEHOLDER.format(len(kept) - 1)
+
+    at = max(text.find(NARRATIVE_NOTE), 0)
+    for sentence in filter(None, untouched):
+        found = text.find(sentence, at)
+        if found >= 0:
+            placeholder = hide(sentence)
+            text = text[:found] + placeholder + text[found + len(sentence):]
+            at = found + len(placeholder)
 
     for line in text.split("\n"):
         if line and not line.startswith((" ", "─", "ℹ️")):
@@ -47,6 +65,6 @@ def mask_verbatim(text: str) -> tuple[str, list[str]]:
 
 def unmask_verbatim(text: str, kept: list[str]) -> str:
     """Put back what ``mask_verbatim`` took out."""
-    for index, content in enumerate(kept):
+    for index, content in reversed(list(enumerate(kept))):
         text = text.replace(_PLACEHOLDER.format(index), content, 1)
     return text
