@@ -8,6 +8,7 @@ import argparse
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from ntnrt import __version__
 from ntnrt.core.context import TransformRequest
@@ -406,7 +407,7 @@ def run_transform(args: argparse.Namespace) -> int:
     # Run transformation
     # Pass selection mode through request metadata
     selection_mode = getattr(args, 'mode', 'strict')
-    metadata: dict = {'selection_mode': selection_mode}
+    metadata: dict[str, Any] = {'selection_mode': selection_mode}
     if getattr(args, 'ai_review', False) or getattr(args, 'ai_review_provider', None):
         metadata['ai_review'] = getattr(args, 'ai_review_provider', None) or 'auto'
         if getattr(args, 'ai_review_model', None):
