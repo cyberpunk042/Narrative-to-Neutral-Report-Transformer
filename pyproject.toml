@@ -37,7 +37,7 @@ dependencies = [
     # PyYAML backs the policy/domain config loaders (ntnrt/policy, ntnrt/domain).
     "pyyaml>=6.0",
     # Heavy / optional (local-LLM event extraction) stay in the `nlp` extra:
-    # transformers, torch, accelerate, sentencepiece, google-generativeai.
+    # transformers, torch, sentencepiece.
 ]
 
 [project.optional-dependencies]
@@ -52,9 +52,7 @@ nlp = [
     # spaCy is now a core dependency; this extra adds the heavy local-LLM stack.
     "transformers>=4.35",
     "torch>=2.0",
-    "accelerate>=0.25",
     "sentencepiece>=0.1.99",
-    "google-generativeai>=0.3",  # V10: LLM-based event extraction
 ]
 web = [
     "flask>=3.0",

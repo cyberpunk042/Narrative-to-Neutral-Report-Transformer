@@ -33,7 +33,6 @@ ntnrt/
 core/
 engine.py
 context.py
-contracts.py
 versioning.py
 
 ir/
@@ -56,8 +55,6 @@ nlp/
 interfaces.py
 backends/
 stub.py
-hf_encoder.py
-json_instruct.py
 
 policy/
 engine.py
@@ -67,11 +64,11 @@ render/
 template.py
 constrained.py
 
-validate/
-schema.py
-forbidden_vocab.py
-no_new_facts.py
-idempotence.py
+validation/
+invariants.py
+event_invariants.py
+quote_invariants.py
+provenance_invariants.py
 
 cli/
 main.py

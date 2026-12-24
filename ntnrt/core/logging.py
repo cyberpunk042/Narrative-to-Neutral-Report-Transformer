@@ -454,26 +454,6 @@ class TransformLogger:
         # Clear request context
         clear_request_context()
 
-    def policy_match(self, rule_id: str, action: str, matched_text: str) -> None:
-        """Log a policy rule match."""
-        log = get_logger(LogChannel.POLICY)
-        log.verbose(
-            "policy_matched",
-            rule_id=rule_id,
-            action=action,
-            matched_text=matched_text[:50],
-        )
-
-    def identifier_found(self, id_type: str, value: str, confidence: float) -> None:
-        """Log an extracted identifier."""
-        log = get_logger(LogChannel.EXTRACT)
-        log.verbose(
-            "identifier_extracted",
-            id_type=id_type,
-            value=value,
-            confidence=confidence,
-        )
-
 
 # =============================================================================
 # Convenience Functions
@@ -488,12 +468,3 @@ def log() -> ChannelLogger:
     if _default_logger is None:
         _default_logger = get_logger(LogChannel.SYSTEM)
     return _default_logger
-
-
-def get_current_config() -> dict:
-    """Get the current logging configuration (for testing/debugging)."""
-    return {
-        "level": _config["level"].name,
-        "format": _config["format"],
-        "channels": [ch.value for ch in _config["channels"]],
-    }

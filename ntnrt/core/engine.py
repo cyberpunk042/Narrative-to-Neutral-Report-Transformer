@@ -42,10 +42,6 @@ class Engine:
         """Register a pipeline by ID."""
         self._pipelines[pipeline.id] = pipeline
 
-    def list_pipelines(self) -> list[str]:
-        """List registered pipeline IDs."""
-        return list(self._pipelines.keys())
-
     def transform(
         self,
         request: TransformRequest,

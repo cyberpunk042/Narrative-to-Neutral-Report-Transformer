@@ -118,19 +118,6 @@ def _get_model():
     return _model, _tokenizer
 
 
-def reset_model() -> None:
-    """
-    Reset the loaded model.
-
-    Call this after changing NTNRT_LLM_MODEL environment variable
-    to force reloading with the new model.
-    """
-    global _model, _tokenizer, _loaded_model_name
-    _model = None
-    _tokenizer = None
-    _loaded_model_name = None
-
-
 def is_available() -> bool:
     """Check if LLM rendering is available."""
     try:

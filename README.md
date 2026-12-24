@@ -80,10 +80,9 @@ The package declares optional dependency groups in [`pyproject.toml`](pyproject.
 | Extra        | Installs                                           | When you need it                                              |
 | ------------ | -------------------------------------------------- | ------------------------------------------------------------- |
 | `dev`        | `pytest`, `pytest-cov`, `ruff`, `mypy`, `flask`    | Contributing — running tests, lint, type checks.              |
-| `nlp`        | `transformers`, `torch`, `spacy`, `accelerate`, …  | LLM-assisted rendering (`--llm`) and richer event extraction. |
+| `nlp`        | `transformers`, `torch`, `sentencepiece`           | LLM-assisted rendering (`--llm`).                             |
 | `web`        | `flask`                                            | Running the web UI.                                           |
-| `production` | `pyyaml`, `structlog`                              | Structured logging and YAML config in deployment.             |
-| `all`        | `dev` + `nlp` + `web` + `production`                 | One-shot install for full-stack development.                  |
+| `all`        | `dev` + `nlp` + `web`                               | One-shot install for full-stack development.                  |
 
 Example: `pip install -e ".[all]"`.
 

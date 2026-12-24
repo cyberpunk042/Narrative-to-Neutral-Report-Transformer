@@ -209,10 +209,6 @@ class PolicyRuleset:
     overrides: list[RuleOverride] = field(default_factory=list)  # Rule overrides
     domain: str | None = None           # Domain this ruleset belongs to
 
-    def get_rules_by_category(self, category: str) -> list[PolicyRule]:
-        """Get rules filtered by category."""
-        return [r for r in self.rules if r.category == category and r.enabled]
-
     def get_rules_by_tag(self, tag: str) -> list[PolicyRule]:
         """Get rules filtered by tag."""
         return [r for r in self.rules if tag in r.tags and r.enabled]
@@ -229,4 +225,3 @@ class PolicyRuleset:
             key=lambda r: r.priority,
             reverse=True
         )
-

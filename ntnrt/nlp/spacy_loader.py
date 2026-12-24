@@ -94,8 +94,3 @@ def reset_nlp() -> None:
     """
     global _nlp
     _nlp = None
-
-
-def is_loaded() -> bool:
-    """Check if the NLP model has been loaded."""
-    return _nlp is not None

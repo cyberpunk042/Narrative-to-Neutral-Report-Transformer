@@ -891,60 +891,6 @@ class PolicyEngine:
 
         return None
 
-    def apply_extract_rules(self, text: str, domain: str | None = None) -> list[dict]:
-        """
-        Apply EXTRACT rules to populate extraction fields.
-
-        Extract rules detect patterns that indicate entity roles,
-        temporal expressions, etc., replacing hardcoded Python patterns
-        like MEDICAL_ROLE_PATTERNS.
-
-        Args:
-            text: Text to analyze
-            domain: Optional domain to filter rules
-
-        Returns:
-            List of extraction results with:
-            - field: Which field to populate
-            - value: What value to set
-            - confidence: How confident
-            - source: Which rule triggered this
-            - matched_text: What text matched
-        """
-        results: list[dict] = []
-
-        for rule in self.ruleset.get_rules_sorted():
-            if rule.action != RuleAction.EXTRACT:
-                continue
-
-            # Filter by domain if specified
-            if domain and rule.domain and rule.domain != domain:
-                continue
-
-            if not rule.classification:
-                continue
-
-            rule_matches = self._match_rule(rule, text)
-
-            for match in rule_matches:
-                classification = rule.classification
-
-                # Build reason from template
-                reason = classification.reason or ""
-                if "{matched}" in reason:
-                    reason = reason.replace("{matched}", match.matched_text)
-
-                results.append({
-                    "field": classification.field,
-                    "value": classification.value,
-                    "confidence": classification.confidence,
-                    "source": rule.id,
-                    "matched_text": match.matched_text,
-                    "reason": reason or f"matched:{match.matched_text}",
-                })
-
-        return results
-
     def get_rules_by_tag(self, tag: str) -> list[PolicyRule]:
         """Get all rules with a specific tag."""
         return self.ruleset.get_rules_by_tag(tag)
@@ -952,25 +898,6 @@ class PolicyEngine:
     def get_rules_by_domain(self, domain: str) -> list[PolicyRule]:
         """Get all rules for a specific domain."""
         return self.ruleset.get_rules_by_domain(domain)
-
-    def get_classification_rules(self) -> list[PolicyRule]:
-        """Get all classification rules (CLASSIFY, DISQUALIFY, DETECT, STRIP)."""
-        return [
-            r for r in self.ruleset.get_rules_sorted()
-            if r.action in [RuleAction.CLASSIFY, RuleAction.DISQUALIFY, RuleAction.DETECT, RuleAction.STRIP]
-        ]
-
-    def get_context_rules(self) -> list[PolicyRule]:
-        """Get all CONTEXT rules."""
-        return [r for r in self.ruleset.get_rules_sorted() if r.action == RuleAction.CONTEXT]
-
-    def get_group_rules(self) -> list[PolicyRule]:
-        """Get all GROUP rules."""
-        return [r for r in self.ruleset.get_rules_sorted() if r.action == RuleAction.GROUP]
-
-    def get_extract_rules(self) -> list[PolicyRule]:
-        """Get all EXTRACT rules."""
-        return [r for r in self.ruleset.get_rules_sorted() if r.action == RuleAction.EXTRACT]
 
 
 # Default engine instance and profile configuration
@@ -985,11 +912,6 @@ def set_default_profile(profile: str) -> None:
     _engine = None  # Reset cached engine to use new profile
 
 
-def get_default_profile() -> str:
-    """Get the current default profile."""
-    return _default_profile
-
-
 def get_policy_engine(ruleset: str | None = None) -> PolicyEngine:
     """Get or create a policy engine.
 
@@ -1001,4 +923,3 @@ def get_policy_engine(ruleset: str | None = None) -> PolicyEngine:
     if _engine is None or _engine._ruleset_name != profile_to_use:
         _engine = PolicyEngine(profile_to_use)
     return _engine
-

@@ -148,13 +148,6 @@ def _apply_override(rules: list[PolicyRule], override: dict) -> None:
             break
 
 
-def load_ruleset_from_path(path: Path) -> PolicyRuleset:
-    """Load a ruleset from an arbitrary path."""
-    with open(path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
-    return parse_ruleset(data)
-
-
 def parse_ruleset(data: dict) -> PolicyRuleset:
     """Parse ruleset from dictionary (legacy format)."""
     # Parse settings
@@ -264,21 +257,6 @@ def parse_rule(data: dict) -> PolicyRule | None:
         return None
 
 
-def list_rulesets() -> list[str]:
-    """List available ruleset names (including profiles)."""
-    direct = [p.stem for p in RULESETS_DIR.glob("*.yaml")]
-    profiles = [p.stem for p in (RULESETS_DIR / "profiles").glob("*.yaml")]
-    return list(set(direct + profiles))
-
-
-def list_profiles() -> list[str]:
-    """List available profile names."""
-    profiles_dir = RULESETS_DIR / "profiles"
-    if not profiles_dir.exists():
-        return []
-    return [p.stem for p in profiles_dir.glob("*.yaml")]
-
-
 # Cache for loaded rulesets
 _cache: dict[str, PolicyRuleset] = {}
 
@@ -296,4 +274,3 @@ def get_ruleset(name: str = "base", use_cache: bool = True) -> PolicyRuleset:
 def clear_cache() -> None:
     """Clear the ruleset cache."""
     _cache.clear()
-

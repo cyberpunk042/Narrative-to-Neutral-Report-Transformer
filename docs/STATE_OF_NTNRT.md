@@ -563,6 +563,12 @@ The transformer finds more, at more than ten times the work. The counts are the 
 
 All 40 reports came out exactly the same.
 
+### 5.17 The new name, and code nobody used
+
+NNRT became **NTNRT** on 2026-12-24. The report text did not change. Quotes from before that date keep the old name.
+
+About 4,400 lines were removed: a backup copy of the report renderer, an unused extractor built on a 3.8-billion-parameter model, four validators and 60 functions and classes that nothing called, and two old test scripts that gave wrong answers. 40 real reports came out exactly the same before and after.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -601,6 +607,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - `polarity` in the JSON can say `denied` for someone else's denial ("Officer Smith said I did not cooperate"). Use `denial` instead.
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
+- People who saw the incident are listed by name, but not as witnesses, even if the narrator says they "witnessed" it.
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
 
 ### 6.4 The stress suite is a floor, not proof
@@ -614,12 +621,9 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 The suite now checks only the observed events and the neutralized narrative.
 
-`scripts/validate_pre_alpha.py` prints "PRE-ALPHA READY" and printed it while the bugs in section 3 were present. Do not use it as proof.
-
 ### 6.5 Engineering
 
-- `mypy ntnrt/` reports 490 errors, and CI does not run it.
-- `ntnrt/render/structured_backup_20260118.py` (2,363 lines) is a backup file kept in the source tree.
+- `mypy ntnrt/` reports 405 errors, and CI does not run it.
 - `web/server.py` kills whatever process already uses port 5050 when it starts (Linux and macOS).
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 

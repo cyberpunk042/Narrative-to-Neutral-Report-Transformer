@@ -683,22 +683,6 @@ def _render_narrative_excerpts(
     lines.append("")
 
 
-def _render_self_reported(lines: list[str], statements_by_epistemic: dict) -> None:
-    """Render SELF-REPORTED STATE section."""
-    self_reports = statements_by_epistemic.get('self_report', [])
-    if not self_reports:
-        return
-
-    lines.append("SELF-REPORTED STATE")
-    lines.append("─" * 70)
-    lines.append("  Reporter reports:")
-
-    for text in self_reports:
-        lines.append(f"    • {text}")
-
-    lines.append("")
-
-
 def _render_reporter_descriptions(lines: list[str], statements_by_epistemic: dict) -> None:
     """Render REPORTER DESCRIPTIONS section."""
     characterizations = statements_by_epistemic.get('characterization', [])
@@ -712,30 +696,6 @@ def _render_reporter_descriptions(lines: list[str], statements_by_epistemic: dic
 
     for text in characterizations:
         lines.append(f"  • {text}")
-
-    lines.append("")
-
-
-def _render_medical_findings(lines: list[str], statements_by_epistemic: dict) -> None:
-    """Render MEDICAL FINDINGS section."""
-    medical = statements_by_epistemic.get('medical_finding', [])
-    if not medical:
-        return
-
-    lines.append("MEDICAL FINDINGS (as reported by Reporter)")
-    lines.append("─" * 70)
-    lines.append("  ℹ️ Medical provider statements cited by Reporter")
-    lines.append("  Status: Cited (no medical record attached)")
-    lines.append("")
-
-    import re
-    for text in medical:
-        # V7.4: Clean up attribution markers in medical findings
-        clean_text = re.sub(r'-- reporter [^-]+ --', '', text).strip()
-        # Fix double spaces that might result
-        clean_text = re.sub(r'  +', ' ', clean_text)
-        if clean_text:
-            lines.append(f"  • {clean_text}")
 
     lines.append("")
 

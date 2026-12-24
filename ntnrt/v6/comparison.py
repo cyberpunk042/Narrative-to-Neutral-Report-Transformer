@@ -133,21 +133,6 @@ def _extract_key_facts(statements: list[Any]) -> list[tuple[str, str]]:
     return facts
 
 
-def _find_matching_fact(fact: str, other_facts: list[tuple[str, str]],
-                        threshold: float = 0.7) -> tuple[str, float] | None:
-    """Find a matching fact in another source's facts."""
-    best_match = None
-    best_score = 0.0
-
-    for other_norm, other_orig in other_facts:
-        score = _text_similarity(fact, other_norm)
-        if score > best_score and score >= threshold:
-            best_score = score
-            best_match = other_orig
-
-    return (best_match, best_score) if best_match else None
-
-
 # =============================================================================
 # Key Claim Patterns (for detecting important facts)
 # =============================================================================

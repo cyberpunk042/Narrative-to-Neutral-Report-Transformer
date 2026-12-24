@@ -208,15 +208,6 @@ class ReferenceData(BaseModel):
 # V3 Semantic Understanding Output Models
 # ============================================================================
 
-class MentionOutput(BaseModel):
-    """A mention of an entity in the narrative (v3)."""
-
-    id: str = Field(..., description="Mention ID (m_XXXX)")
-    text: str = Field(..., description="The mention text as it appears")
-    type: str = Field(..., description="proper_name|pronoun|title|descriptor")
-    resolved_entity_id: str | None = Field(None, description="Entity this refers to")
-    confidence: float = Field(default=0.5, description="Resolution confidence")
-
 
 class CoreferenceChainOutput(BaseModel):
     """A chain linking all mentions of an entity (v3)."""
@@ -933,19 +924,6 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
         diff_data=diff_data,
         rendered_text=result.rendered_text or "",
     )
-
-
-
-def _map_diagnostic_to_uncertainty_type(code: str) -> str:
-    """Map diagnostic codes to uncertainty types."""
-    mapping = {
-        "AMBIGUOUS_PRONOUN": "ambiguous_reference",
-        "VAGUE_REFERENCE": "vague_reference",
-        "PHYSICAL_CONTRADICTION": "contradiction",
-        "SELF_CONTRADICTION": "contradiction",
-        "SARCASM_DETECTED": "sarcasm",
-    }
-    return mapping.get(code, "other")
 
 
 def _categorize_aberration(reason: str | None) -> str:
