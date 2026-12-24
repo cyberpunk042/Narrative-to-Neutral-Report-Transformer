@@ -249,11 +249,22 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 elif re.match(
                     r'^(the|a|an|this|that|another|one|two|three|four|five|more|several|some)?\s*'
                     r'(man|men|woman|women|person|people|police|officer|officers|sergeant|'
-                    r'detective|witness|witnesses|neighbor|neighbours|guard|guards|'
-                    r'driver|passenger|child|children|cyclist|pedestrian|bystander|bystanders|'
-                    r'paramedic|paramedics|employee|manager|supervisor|customer|student|teacher|'
+                    r'detective|witness|witnesses|neighbor|neighbour|neighbours|neighbors|guard|guards|'
+                    r'driver|passenger|child|children|boy|boys|girl|girls|cyclist|pedestrian|'
+                    r'bystander|bystanders|paramedic|paramedics|employee|manager|supervisor|'
+                    r'customer|student|teacher|nurse|security|'
                     r'vehicle|car|cruiser|truck|van|bus|dog|animal|group|crowd|individual|individuals|'
                     r'thug|thugs|suspect|suspects|victim|victims)\b',
+                    actor_lower,
+                ):
+                    has_named_actor = True
+                # Or an indefinite person: "Someone told her", "Somebody behind
+                # us threw a bottle", "One of them knocked over my table". These
+                # name that an actor exists without naming who — exactly what a
+                # camera-friendly report should say.
+                elif re.match(
+                    r'^(some|any|every)?\s*(one|body|thing|person|of them|of us)\b'
+                    r'(\s+\w+){0,4}$',
                     actor_lower,
                 ):
                     has_named_actor = True
@@ -282,10 +293,15 @@ def classify_events(ctx: TransformContext) -> TransformContext:
             START_ACTOR_PATTERNS = [
                 # Named persons at start
                 r'^(officer|sergeant|detective|captain|lieutenant|deputy|dr\.?|mr\.?|mrs\.?|ms\.?)\s+\w+',
-                # Entity classes at start (Another witness, The officers, This cruiser)
-                r'^(the|a|an|this|that|another|one|two|three|four|five)\s+(officer|officers|sergeant|detective|witness|witnesses|neighbor|woman|man|person|vehicle|car|cruiser|people)',
+                # Entity classes at start (Another witness, The officers, This cruiser,
+                # A girl was crying, Two boys were fighting)
+                r'^(the|a|an|this|that|another|one|two|three|four|five|more|several|some)\s+(officer|officers|sergeant|detective|witness|witnesses|neighbor|neighbour|neighbours|neighbors|woman|women|man|men|person|people|vehicle|car|cruiser|guard|guards|driver|passenger|child|children|boy|boys|girl|girls|cyclist|pedestrian|bystander|bystanders|nurse|security|student|teacher|customer|employee|manager|supervisor)',
+                # "The other guard", "The second officer": determiner + other/ordinal + role noun
+                r'^(the|this|that)\s+(other|second|third|first|last|same)\s+(officer|officers|sergeant|detective|guard|guards|witness|witnesses|driver|passenger|child|children|boy|boys|girl|girls|nurse|security|student|teacher|customer|employee|manager|supervisor|man|woman|person|people)\b',
                 # Generic plurals (Officers approached, Witnesses saw)
                 r'^(officers|witnesses|bystanders|paramedics)\s+',
+                # Indefinite persons (Someone told her, Somebody threw a bottle)
+                r'^(some|any|every)?\s*(one|body|thing)\b',
             ]
 
             for pattern in START_ACTOR_PATTERNS:
@@ -336,12 +352,13 @@ def classify_events(ctx: TransformContext) -> TransformContext:
         if event.is_camera_friendly:
             actor = event.actor_label
 
-            # List of bare roles that should NOT be camera-friendly
+            # List of bare roles that should NOT be camera-friendly. A role
+            # with no actor determiner at all ("driver opened the door") says
+            # nothing about who; "The driver", "A guard" and "The other
+            # officer" are generic actors and pass Check 4 like any other.
             BARE_ROLES = {
                 'partner', 'passenger', 'suspect', 'manager', 'driver',
-                'victim', 'witness', 'officer', 'the partner', 'his partner',
-                'the suspect', 'a suspect', 'the manager', 'my manager',
-                'cops', 'the cops', 'police', 'it', 'it all', 'they',
+                'victim', 'witness', 'officer', 'it', 'it all', 'they',
             }
 
             # Check 1: actor_label must exist
@@ -350,8 +367,15 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 event.camera_friendly_confidence = 0.75
                 event.camera_friendly_reason = "no_actor_label"
 
-            # Check 2: actor_label must not be a bare role
-            elif actor.lower().strip() in BARE_ROLES:
+            # Check 2: actor_label must not be a bare role. The extractor's
+            # noun_phrase() drops the determiner ("The driver" -> "driver"), so
+            # a bare label is only bare when the event's own words carry no
+            # determiner or possessive for it either.
+            elif actor.lower().strip() in BARE_ROLES and not re.match(
+                r'^(the|a|an|this|that|my|his|her|their|our|your|another|the other|'
+                r'one|two|three|four|five|some|any|every|no|each|both)\s+' + re.escape(actor) + r'\b',
+                text, re.IGNORECASE,
+            ):
                 event.is_camera_friendly = False
                 event.camera_friendly_confidence = 0.75
                 event.camera_friendly_reason = f"bare_role:{actor}"
@@ -380,13 +404,19 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 # should say when the narrator does not name them.
                 generic_actor = re.match(
                     r'^(the|a|an|this|that|another|one|two|three|four|five|more|several|some)?\s*'
+                    r'(other|second|third|first|last|same)?\s*'
                     r'(man|men|woman|women|person|people|police|officer|officers|sergeant|'
-                    r'detective|witness|witnesses|neighbor|neighbours|neighbours|guard|guards|'
-                    r'driver|passenger|child|children|cyclist|pedestrian|bystander|bystanders|'
-                    r'paramedic|paramedics|employee|manager|supervisor|customer|student|teacher|'
+                    r'detective|witness|witnesses|neighbor|neighbour|neighbours|neighbors|guard|guards|'
+                    r'driver|passenger|child|children|boy|boys|girl|girls|cyclist|pedestrian|'
+                    r'bystander|bystanders|paramedic|paramedics|employee|manager|supervisor|'
+                    r'customer|student|teacher|nurse|security|'
                     r'vehicle|car|cruiser|truck|van|bus|dog|animal|group|crowd|man in|woman in|'
                     r'person in|individual|individuals|thug|thugs|suspect|suspects|victim|victims)+'
                     r'(\s+\w+){0,3}$',
+                    actor, re.IGNORECASE,
+                ) or re.match(
+                    r'^(some|any|every)?\s*(one|body|thing|person|of them|of us)\b'
+                    r'(\s+\w+){0,4}$',
                     actor, re.IGNORECASE,
                 )
                 if not title_match and not proper_name and actor not in named_people and not generic_actor:
