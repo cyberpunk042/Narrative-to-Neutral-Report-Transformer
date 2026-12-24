@@ -7,6 +7,7 @@ accuses anyone in its sentence is decided by ``ntnrt.nlp.claims``.
 
 from __future__ import annotations
 
+import json
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -27,6 +28,10 @@ _PARTS_OF_SPEECH = {
     "manner": {"ADV"},
 }
 _VOWELS = "aeiou"
+_WORD = re.compile(r"\w+")
+# Not in the lists, or only among the weaker words
+_ALSO_STRONG = re.compile(r"\b(?:forged|forging|fake|untrue|violations?(?= of\b))\b", re.IGNORECASE)
+_LONG_ENOUGH = 6  # Shorter words have too many neighbours
 
 
 def find_accusing_words(text: str, kind: str) -> list[tuple[int, int]]:
@@ -37,11 +42,34 @@ def find_accusing_words(text: str, kind: str) -> list[tuple[int, int]]:
         kind: "verb", "act", "person", "quality" or "manner"; "check-verb" and so on
             for weaker words
     """
-    candidates = [m.span() for m in _pattern(kind).finditer(text)]
+    candidates = _spans(kind, text)
     if not candidates:
         return []
     doc = _parse(text)
     return [(start, end) for start, end in candidates if _is_used_as(doc, start, end, kind)]
+
+
+def find_strong_words(text: str) -> list[tuple[int, int, str]]:
+    """Every word of the stronger lists, however it is used, as (start, end, kind)."""
+    found = [(*span, kind) for kind in _PARTS_OF_SPEECH for span in _spans(kind, text)]
+    return found + [(*match.span(), "quality") for match in _ALSO_STRONG.finditer(text)]
+
+
+def find_misspelled(text: str) -> list[tuple[int, int]]:
+    """
+    Words one letter away from a strong accusing word: "dishonnest", "corrrupt".
+
+    Only words that are no English words: "flight" is not a wrong "fight".
+    """
+    doc = _parse(text)
+    return [
+        (token.idx, token.idx + len(token))
+        for token in doc
+        if len(token) >= _LONG_ENOUGH and token.is_alpha and token.is_ascii
+        and (token.is_lower or token.is_upper or token.is_sent_start)
+        and not {token.lower_, token.lemma_.lower()} & _known_words()
+        and any(near[0] == token.lower_[0] and near in _single_words() for near in _one_letter_off(token.lower_))
+    ]
 
 
 def is_accusing(word: str, kind: str) -> bool:
@@ -73,8 +101,40 @@ def _words() -> dict[str, list[str]]:
     return kinds
 
 
+@lru_cache(maxsize=1)
+def _known_words() -> frozenset[str]:
+    """
+    The words that come with the language model.
+
+    Read from its file: the list in memory grows with every text, misspellings included.
+    """
+    words = json.loads((get_nlp().path / "vocab" / "strings.json").read_text(encoding="utf-8"))
+    return frozenset(word.lower() for word in words if len(word) > 2 and word.isalpha())
+
+
+@lru_cache(maxsize=1)
+def _single_words() -> frozenset[str]:
+    """The strong accusing words in all their forms."""
+    words = _words()
+    forms = {form for verb in words["verb"] if " " not in verb for form in verb_forms(verb)}
+    forms |= {"false", "forged"}
+    return frozenset(forms | {w for kind in ("act", "person", "quality", "manner") for w in words[kind] if " " not in w})
+
+
+def _one_letter_off(word: str) -> set[str]:
+    """One letter added, left out, changed, or two letters swapped."""
+    parts = [(word[:i], word[i:]) for i in range(len(word) + 1)]
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    return (
+        {a + b[1:] for a, b in parts if b}
+        | {a + b[1] + b[0] + b[2:] for a, b in parts if len(b) > 1}
+        | {a + c + b[1:] for a, b in parts if b for c in letters}
+        | {a + c + b for a, b in parts for c in letters}
+    )
+
+
 @lru_cache(maxsize=16)
-def _pattern(kind: str) -> re.Pattern[str]:
+def _forms(kind: str) -> frozenset[str]:
     forms: set[str] = set()
     words = _words()[kind]
     kind = kind.removeprefix("check-")
@@ -91,7 +151,24 @@ def _pattern(kind: str) -> re.Pattern[str]:
         else:
             forms.add(word)
     forms |= {form.replace(right, wrong) for form in forms for right, wrong in _MISSPELLED if right in form}
-    escaped = (re.escape(f) for f in sorted(forms, key=len, reverse=True))
+    return frozenset(forms)
+
+
+@lru_cache(maxsize=16)
+def _first_words(kind: str) -> frozenset[str]:
+    return frozenset(match[0].lower() for form in _forms(kind) if (match := _WORD.match(form)))
+
+
+def _spans(kind: str, text: str) -> list[tuple[int, int]]:
+    """Where the words of one list stand. The long pattern runs only if it can match."""
+    if _first_words(kind).isdisjoint(_WORD.findall(text.lower())):
+        return []
+    return [match.span() for match in _pattern(kind).finditer(text)]
+
+
+@lru_cache(maxsize=16)
+def _pattern(kind: str) -> re.Pattern[str]:
+    escaped = (re.escape(f) for f in sorted(_forms(kind), key=len, reverse=True))
     whole = "|".join(escaped).replace("someone's", r"(?:my|our|his|her|their|your|\w+['’]s)").replace(
         "one's", r"(?:my|our|his|her|their|your|\w+['’]s)"
     )

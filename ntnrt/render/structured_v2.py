@@ -8,7 +8,7 @@ This is what the renderer SHOULD look like after Stage 3 completion.
 """
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
 from ntnrt.ir.enums import EntityRole
@@ -527,27 +527,33 @@ def _render_original_wording(lines: Page, segments: list[Any] | None) -> None:
 
 
 def _render_to_check(lines: Page, segments: list[Any] | None) -> None:
-    """List judgments the narrative leaves in Reporter's words, for a person to decide."""
-    body: list[str] = []
-    items: list[dict[str, Any]] = []
-    for segment in segments or []:
-        doubts = getattr(segment, 'doubts', [])
-        if not doubts:
-            continue
-        body.extend(f'  • "{doubt.text}" ({doubt.kind})' for doubt in doubts)
-        items += [
-            {"text": doubt.text, "note": doubt.kind, "sentence": " ".join(segment.text.split())} for doubt in doubts
-        ]
-        body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
-        body.append("")
+    """
+    List judgments the narrative leaves in Reporter's words, for a person to decide.
 
-    if body:
-        lines.section("please_check", TO_CHECK_HEADER)
-        lines.append("ℹ️ The narrative below leaves these words as written. Others may be missing here.")
-        lines.append("")
-        lines.extend(body)
-        for item in items:
-            lines.note(**item)
+    A word that comes back is printed once, with its first sentence. The data has every use.
+    """
+    found = [(doubt, " ".join(segment.text.split())) for segment in segments or [] for doubt in getattr(segment, 'doubts', [])]
+    if not found:
+        return
+    uses = Counter((doubt.text.lower(), doubt.kind) for doubt, _ in found)
+
+    lines.section("please_check", TO_CHECK_HEADER)
+    lines.append("ℹ️ The narrative below leaves these words as written. Others may be missing here.")
+    lines.append("")
+    shown: set[tuple[str, str]] = set()
+    last = None
+    for doubt, sentence in found:
+        lines.note(doubt.text, note=doubt.kind, sentence=sentence)
+        key = (doubt.text.lower(), doubt.kind)
+        if key in shown:
+            continue
+        shown.add(key)
+        if last not in {None, sentence}:
+            lines += [f"      Reporter's sentence: {last}", ""]
+        times = f", {uses[key]} times" if uses[key] > 1 else ""
+        lines.append(f'  • "{doubt.text}" ({doubt.kind}{times})')
+        last = sentence
+    lines += [f"      Reporter's sentence: {last}", ""]
 
 
 def _render_not_analyzed(lines: Page, set_aside: list[Any]) -> None:

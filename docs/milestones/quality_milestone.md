@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Step 1 of 4 is done: [result](#step-1-whose-words-result). Stopped for the project owner |
+| **Progress** | Steps 1 and 2 of 4 are done: results of [step 1](#step-1-whose-words-result) and [step 2](#step-2-no-silence-result). Stopped for the project owner |
 | **Asked for** | "Write quality milestone" (project owner, 2026-12-24) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT, the language part (1 of 3). The Engine only gets what follows from it |
@@ -198,6 +198,28 @@ Steps 1 and 3 change the printed report on purpose, so the saved golden reports 
 - **"Started harassing me"** is no longer an observed event: the act itself is the accusation. 2 of the 210 real reports lose such a line (3 lines); the sentences stay in the timeline and among the exact words.
 - **Not repaired:** that same clean-up still makes small slips in the timeline ("an utility bill"). It did so before this step.
 - **The recorded AI answers** in `data/eval/tape.json` belong to the old wording of the reports. They must be recorded again with the real model; a test says so.
+
+### Step 2, no silence: result
+
+Two sets of real narratives: the 310 of [2.2](#22-accusations-that-pass-in-silence), and 327 others that were read less while working.
+
+| | Before | Now |
+|---|---|---|
+| Accusations neither marked nor listed, of 198 | 37 (19%) | **16 (8%)** |
+| Entries under PLEASE CHECK, 310 narratives | 92 | 121 (29 new) |
+| Entries under PLEASE CHECK, the other 327 | 102 | 127 (25 new) |
+| New entries that accuse nobody, by my reading | | about 7 of 54 (**1 in 8**) |
+| Reports whose narrative or another section changed, of 522 | | **0**. Only PLEASE CHECK differs |
+| Time per report, against the time before the Engine | +1.6% | **about 8% less** |
+
+- **The 8% is not the result.** I had read these passages before, so on new text it will be higher. Only step 4 can tell whether the goal of 15% is met.
+- **The new entries were counted, not all entries.** The older rules add their own useless ones (about 8 of 40, counted earlier). Step 4 counts all.
+- **Opinions** ("I feel this is unfair") are listed as *Reporter's opinion*.
+- **Misspellings** ("corrrupt", "dishonnest") are listed only if the language model's own word list does not have the word. Words with fewer than six letters are left out: they have too many neighbours.
+- **A word that comes back** is printed once, with the count and the first sentence. The JSON keeps every use.
+- **Why it got faster:** the long word lists now run only if the text contains the first word of an entry. The result is the same on all 637 narratives. The older rules gain from it too.
+- **"Dissipated" left the list.** In the narratives it was always smoke, fuel or noise.
+- **Still silent,** among the 16: words in no list ("berated", "unclean hands"), broken words ("fo rced"), "unauthorized charges", and what somebody else said or asked for ("an apology for harassing me").
 
 ## 7. Ethical considerations
 

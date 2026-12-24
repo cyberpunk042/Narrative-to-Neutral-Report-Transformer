@@ -10,6 +10,9 @@ No word list is complete, and some judgments hang on no single word:
 
 Rewriting these unasked would often be wrong, so they are listed for a person to
 decide. Denials, admissions, questions and other people's words are not listed.
+
+Last comes a look at every strong accusing word that is still neither reworded nor
+listed ("I sent them evidence of fraud"), so that none passes in silence.
 """
 
 from __future__ import annotations
@@ -20,7 +23,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from ntnrt.nlp.accusing_words import find_accusing_words, verb_forms
+from ntnrt.nlp.accusing_words import (
+    find_accusing_words,
+    find_misspelled,
+    find_strong_words,
+    verb_forms,
+)
 from ntnrt.nlp.assertions import by_narrator, is_claimed
 from ntnrt.nlp.claims import ATTRIBUTES_OFFENCE
 from ntnrt.nlp.factuality import Factuality, assess_factuality, is_quoted
@@ -33,6 +41,7 @@ if TYPE_CHECKING:
 ACCUSATION = "accusation or judgment"
 MOTIVE = "motive or state of mind"
 COLLUSION = "secret agreement"
+OPINION = "Reporter's opinion"
 
 # "I was raped" is what the narrator went through. "I was deceived" also says what
 # somebody meant to do.
@@ -43,6 +52,21 @@ _DECEIT = {
 _HARMLESS_FALSE = {"alarm", "start", "positive", "negative", "hope", "tooth", "ceiling", "impression", "sense", "bottom"}
 _KINDS = ("verb", "act", "person", "quality", "manner")
 _WEAKER_KINDS = ("verb", "act", "person", "quality")
+# "The fraud department", "an identity theft report": what it is called, not what somebody did
+_NAMED_AFTER = {
+    "department", "dept", "unit", "team", "division", "office", "officer", "service", "line", "hotline",
+    "specialist", "investigator", "analyst", "representative", "affidavit", "report", "claim", "request", "form",
+    "packet", "alert", "protection", "prevention", "monitoring", "investigation", "case", "victim", "act", "law",
+    "statute", "charge", "trial", "insurance", "warning", "awareness", "detection", "policy", "complaint", "occurrence",
+    "hold", "block", "freeze", "flag", "information",
+}
+_BY_NOBODY = {"identity theft", "identity fraud", "identify theft", "identify fraud"}  # The thief is unknown
+_THINKS = {"think", "believe", "feel", "suspect", "guess", "assume"}
+_LOOKS = {"seem", "appear", "look", "sound"}
+_SAYS = {
+    "say", "tell", "state", "claim", "allege", "write", "explain", "insist", "reply", "answer", "suggest", "advise",
+    "inform", "demand", "ask", "think", "believe", "feel", "conclude", "accuse", "admit", "warn", "argue", "mention",
+}
 _FIRST_PERSON = {"me", "us", "i", "we", "myself", "ourselves"}
 # "He wanted my wallet": nobody can see what someone wants
 _MIND = {
@@ -135,6 +159,15 @@ def find_doubts(text: str, handled: Iterable[tuple[int, int]] = ()) -> list[Doub
                 if _is_about_others(token) or _names_culprit_of_mine(token) or (prefix + kind != "check-verb" and _is_left_open(token)):
                     add(start, end, ACCUSATION)
 
+    for start, end, kind in [*find_strong_words(text), *((*span, "misspelled") for span in find_misspelled(text))]:
+        token = _token_at(doc, start, end)
+        if token is not None and _passes_in_silence(token, kind, text[start:end].lower()):
+            add(start, end, ACCUSATION)
+
+    for i, doubt in enumerate(found):
+        judged = _token_at(doc, doubt.start, doubt.end)
+        if doubt.kind == ACCUSATION and judged is not None and _is_opinion(judged):
+            found[i] = Doubt(doubt.start, doubt.end, OPINION)
     return sorted(found, key=lambda d: d.start)
 
 
@@ -258,6 +291,70 @@ def _is_left_open(token: Token) -> bool:
         return by_narrator(speaker) or (who is not None and who.lower_ == "it")  # "It is blatant..."
     whom = {c.lower_ for c in verb.head.children if c.dep_ in {"dobj", "nsubj", "dative"}}
     return not by_narrator(verb) and not whom & _FIRST_PERSON
+
+
+def _passes_in_silence(token: Token, kind: str, word: str) -> bool:
+    """Does this strong word accuse somebody, in a way no other rule recognizes?"""
+    if is_quoted(token) or token.sent.text.rstrip().endswith("?") or word in _BY_NOBODY:
+        return False
+    if kind == "verb" and token.pos_ != "VERB" and (token.lower_ not in _done_by_deceit() or token.tag_ == "NNS"):
+        return False  # "The wrong address", "a security breach", "cones"
+    if kind == "person" and token.pos_ not in {"NOUN", "PROPN"}:
+        return False  # "They hope to sneak in something"
+    if kind not in {"quality", "manner"} and (token.dep_ in {"compound", "nmod"} or token.i + 1 < len(token.doc) and token.nbor().dep_ == "compound"):
+        if token.head.lemma_.lower() in _NAMED_AFTER:
+            return False
+    above = list(token.ancestors)
+    if any(t.lemma_ == "commit" and not by_narrator(t) and is_claimed(t) for t in above):
+        return True  # "They have committed years of fraud"
+    if _is_narrators_own(token) or any(t.lemma_ in {"accuse", "finding", "allegation", "suspicion"} for t in above):
+        return False
+
+    verb = token
+    while verb.pos_ not in {"VERB", "AUX"} and verb.head.i != verb.i:
+        verb = verb.head
+    if verb.pos_ not in {"VERB", "AUX"}:
+        return True
+    states = verb.head if verb.dep_ in {"attr", "acomp", "oprd"} else verb
+    is_said_of_doer = token is verb or token.dep_ in {"attr", "acomp", "oprd"} or token.head.dep_ == "attr"
+    if is_said_of_doer and by_narrator(states):
+        # "I defrauded them" and "I feel violated", but not "I have been misled"
+        return token.lower_ in _done_by_deceit() and states.lemma_ == "be" and is_claimed(states)
+    if token is verb and passive_auxiliaries(verb) and passive_agent(verb) is None:
+        done_to = subject(verb)
+        if done_to is not None and done_to.lower_ in _FIRST_PERSON and word not in _done_by_deceit():
+            return False
+    affected = subject(verb)
+    if affected is not None and any(c.dep_ == "det" and c.lower_ == "no" for c in affected.children):
+        return False  # "No money was stolen"
+    if any(_is_said_by_others(t) for t in (verb, *verb.ancestors) if t is not token):
+        return False
+    if _is_opinion(token):
+        return True
+    if assess_factuality(states).value in {Factuality.DENIED, Factuality.HYPOTHETICAL}:
+        if any(c.lower_ in {"should", "must"} for c in states.children) and token.dep_ in {"acomp", "attr"}:
+            return True  # "This must be illegal"
+        # "They may not use unfair means" is a rule. "I will dispute this illegal charge" is not
+        return any(
+            c.dep_ == "poss" or c.lower_ in {"the", "this", "that", "these", "those"}
+            for noun in (token, *above) if noun.pos_ in {"NOUN", "PROPN"} for c in noun.children
+        )
+    return True
+
+
+def _is_said_by_others(verb: Token) -> bool:
+    who = subject(verb) if verb.lemma_ in _SAYS else None
+    return who is not None and who.lower_ not in _FIRST_PERSON | {"it", "which", "this", "that"}
+
+
+def _is_opinion(token: Token) -> bool:
+    """"I feel this is unfair", "it seems like they are a scam"."""
+    for verb in token.ancestors:
+        if verb.lemma_ in _THINKS and by_narrator(verb) or verb.lemma_ in _LOOKS and verb.i < token.i:
+            return True
+        if verb.dep_ in {"conj", "relcl"} and verb.pos_ in {"VERB", "AUX"}:
+            return False  # Another statement
+    return False
 
 
 def _names_culprit_of_mine(offence: Token) -> bool:

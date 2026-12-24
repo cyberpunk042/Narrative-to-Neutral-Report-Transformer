@@ -228,6 +228,8 @@ The new test takes its accusing words from [FrameNet](https://framenet.icsi.berk
 | "He **knew** I was innocent." | motive or state of mind |
 | "They were **in on it** together." | secret agreement |
 
+**The last look.** Every strong word that is still neither marked nor listed is listed too: "I sent them evidence of **fraud**", "not entitled to act as an **unlawful** collector". Not listed: the fraud department, an identity theft report, denials, the narrator's own admissions, questions, rules and other people's words. "I feel this is **unfair**" is listed as *Reporter's opinion*. A misspelled word ("dishonnest") is listed if it is no English word. On passages read before, 16 of 198 accusations are now neither marked nor listed; it was 37. On new text it is not measured yet ([step 2](milestones/quality_milestone.md#step-2-no-silence-result)).
+
 A further 390 weaker words feed this list. It is a help, not a guarantee: of the 225 locked accusations, 33 were neither marked nor listed. In everyday text it also names some harmless words (12 of 250 sentences).
 
 "He threatened me" and "He strangled her" stay as written on purpose: they describe what was done.
