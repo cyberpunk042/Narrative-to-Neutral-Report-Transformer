@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Steps 1 and 2 of 4 are done: results of [step 1](#step-1-whose-words-result) and [step 2](#step-2-no-silence-result). Stopped for the project owner |
+| **Progress** | Steps 1 to 3 of 4 are done: results of [step 1](#step-1-whose-words-result), [step 2](#step-2-no-silence-result) and [step 3](#step-3-one-honest-list-result). Stopped for the project owner |
 | **Asked for** | "Write quality milestone" (project owner, 2026-12-24) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT, the language part (1 of 3). The Engine only gets what follows from it |
@@ -220,6 +220,24 @@ Two sets of real narratives: the 310 of [2.2](#22-accusations-that-pass-in-silen
 - **Why it got faster:** the long word lists now run only if the text contains the first word of an entry. The result is the same on all 637 narratives. The older rules gain from it too.
 - **"Dissipated" left the list.** Both times it turned up, it was a smell or a noise.
 - **Still silent,** among the 16: words in no list ("berated", "unclean hands"), broken words ("fo rced"), "unauthorized charges", and what somebody else said or asked for ("an apology for harassing me").
+
+### Step 3, one honest list: result
+
+Counted over 886 texts: 637 real narratives and the project's own test stories.
+
+| | Before | Now |
+|---|---|---|
+| Lists of the same sentences in the printed report | 2 | **1** |
+| Sentences without a listed event, printed in full | 953 of 2,083 | **2,083 of 2,083** |
+| Reports that print an internal code | 641 | **0** |
+| Lines of all reports together | 86,293 | 77,118 (11% fewer) |
+| Time per report, against the time before the Engine | | about 7% less, as after step 2 |
+
+- **The old lists also cut.** They stopped at five sentences per reason and at ten in all, and shortened long ones. The plan had missed that. Now nothing is cut.
+- **The reasons say what is true.** The plan proposed "unclear who acted". That would be wrong for "We removed the bottle", where the reader knows it well. So there are four reasons: *NTNRT did not recognize who did what*, *does not say who is meant*, *contains an accusation or a judgment*, *not a full sentence*.
+- **JSON.** Both sections stay, with the same sentences. The `note` of `unresolved_events` still has the code; the `note` of `excerpts` now has the plain reason. Both follow the order of the narrative.
+- **Quotes without a speaker** no longer print a code either.
+- **Found on the way: the list is not complete.** 653 of 6,267 real sentences (10%) are in no section except the narrative, because NTNRT never took them for an event. Most tell of no act ("I have a credit card"), some do ("She is rude and hangs up"). This was so before, and nobody had counted it. The printed list now says that it is not complete. Whether to list these sentences too is a decision for the project owner.
 
 ## 7. Ethical considerations
 

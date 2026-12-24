@@ -76,8 +76,7 @@ def test_a_listed_event_is_not_called_unresolved():
     report = engine.transform(TransformRequest(text=text), "default").rendered_text
     assert section(report, "OBSERVED EVENTS") == [
         "The bank closed Reporter's account.", "Reporter tried to call the branch."]
-    assert "NARRATIVE EXCERPTS" not in report
-    assert "ACTOR UNRESOLVED" not in report
+    assert "SENTENCES WITHOUT A LISTED EVENT" not in report
 
 
 @for_each("denials")
@@ -149,7 +148,7 @@ def test_timeline_keeps_the_order_of_the_story(reports):
 
 
 def test_reported_claims_get_an_attributed_home():
-    """V10: reported speech used to rot in EVENTS (ACTOR UNRESOLVED) next to
+    """V10: reported speech used to rot among the unresolved events next to
     genuinely broken items. A claim with a known speaker is listed under
     REPORTED CLAIMS; the quarantine keeps only what truly cannot be validated."""
     text = (

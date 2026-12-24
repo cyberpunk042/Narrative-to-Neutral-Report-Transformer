@@ -26,7 +26,7 @@ SECTIONS = {
     "reservations": "What the narrator does not simply state, verbatim. `certainty`: how it is put; `note`: the deciding word",
     "follow_up_events": "What was done afterwards",
     "items_discovered": "Things the narrator says were found. `group`: kind",
-    "excerpts": "Passages that could not be stated as an event, verbatim. `note`: why",
+    "excerpts": "Sentences in which no clear event was found, verbatim. `note`: why, in plain words",
     "source_derived": "Results of research or comparison, verbatim",
     "state_acute": "What the narrator felt during the incident",
     "state_injury": "Injuries the narrator reports",
@@ -42,7 +42,7 @@ SECTIONS = {
     "administrative_actions": "Administrative steps, verbatim",
     "quotes": "Quotes. `speaker`: as named in the narrative; `note`: the narrator's verb",
     "quotes_unresolved": "Quotes whose speaker the narrative does not name. `note`: why",
-    "unresolved_events": "Events that could not be validated, verbatim. `note`: why",
+    "unresolved_events": "The same sentences as `excerpts`, which the report prints once. `note`: why, as a code",
     "timeline": "Events in the order told, in neutral wording. `group`: day_0, day_1 …; "
     "`when`: time words, if any; `sentence`: verbatim, if the wording was changed",
     "questions": "Questions for a person to follow up. `group`: topic; `note`: priority",
@@ -69,6 +69,13 @@ class Page(list[str]):
             raise ValueError(f"Unknown section: {section_id}")
         self.extend([title, RULE])
         self.sections.append(ReportSection(id=section_id, title=title))
+
+    def data_section(self, section_id: str, title: str, printed: bool) -> None:
+        """Start a section whose lines are written together with those of another."""
+        before = len(self)
+        self.section(section_id, title)
+        if not printed:
+            del self[before:]
 
     def item(self, text: str, line: str | None = None, **fields: Any) -> None:
         """Write one item of the current section. `line`: how it is printed, if not as a bullet."""

@@ -55,7 +55,7 @@ def test_the_timeline_data_keeps_the_original_sentence(report):
 
 
 @pytest.mark.parametrize("title", [
-    "NARRATIVE EXCERPTS (UNNORMALIZED)", "EVENTS (ACTOR UNRESOLVED)", "SOURCE-DERIVED INFORMATION",
+    "SENTENCES WITHOUT A LISTED EVENT", "SOURCE-DERIVED INFORMATION",
 ])
 def test_exact_words_stand_in_quotation_marks(report, title):
     lines = _lines(report, title)
