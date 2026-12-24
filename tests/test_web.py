@@ -72,3 +72,18 @@ def test_result_says_whether_rephrasing_could_run(client, monkeypatch):
     body = client.post("/api/transform", json={"text": "He grabbed my arm.", "use_llm": True}).json
     assert body["metadata"]["llm_mode"] is True
     assert body["metadata"]["llm_available"] is False
+
+
+def test_another_language_is_refused_with_the_reason(client):
+    text = "El agente me empujó contra la pared y me robó la cartera."
+    answer = client.post("/api/transform", json={"text": text})
+    assert answer.status_code == 400
+    assert "looks like Spanish" in answer.get_json()["error"]
+    stream = client.post("/api/transform-stream", json={"text": text}).get_data(as_text=True)
+    assert '"type": "error"' in stream and "looks like Spanish" in stream
+    assert "Reporter" not in stream
+
+
+@pytest.mark.parametrize("text", [None, 5, "  "])
+def test_no_text_is_refused(client, text):
+    assert client.post("/api/transform", json={"text": text}).status_code == 400

@@ -78,11 +78,13 @@ def transform():
     ai_review = bool(data.get('ai_review', False))
     ai_review_provider = data.get('ai_review_provider') or 'auto'
     
-    if not text.strip():
+    if not isinstance(text, str) or not text.strip():
         return jsonify({'error': 'No text provided'}), 400
     
     try:
         report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider)
+        if report.status == 'refused':
+            return jsonify({'error': report.diagnostics[0].message}), 400
         # A clean report's source does not have the original text
         result, structured, source = report.result, report.content, report.source
         
@@ -292,7 +294,7 @@ def transform_stream():
     ai_review_provider = data.get('ai_review_provider') or 'auto'
     log_level = data.get('log_level', 'info')  # info, verbose, debug
     
-    if not text.strip():
+    if not isinstance(text, str) or not text.strip():
         return jsonify({'error': 'No text provided'}), 400
     
     def generate():
@@ -341,6 +343,9 @@ def transform_stream():
                 })
                 
                 report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider)
+                if report.status == 'refused':
+                    result_holder['error'] = report.diagnostics[0].message
+                    return  # `finally` below ends the stream
                 result_holder['result'] = report
 
                 log_queue.put({

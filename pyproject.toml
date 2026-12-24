@@ -36,6 +36,8 @@ dependencies = [
     "structlog>=23.0",
     # PyYAML backs the policy rules (ntnrt/policy).
     "pyyaml>=6.0",
+    # Tells whether a text is English (ntnrt/nlp/language.py). 4.5 MB, works offline.
+    "py3langid>=0.4,<0.5",
     # Heavy / optional (local-LLM event extraction) stay in the `nlp` extra:
     # transformers, torch, sentencepiece.
 ]
@@ -93,7 +95,7 @@ warn_unused_configs = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["torch", "transformers", "spacy", "spacy.*"]
+module = ["torch", "transformers", "spacy", "spacy.*", "py3langid.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

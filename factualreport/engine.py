@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from factualreport.ai import improve
+from factualreport.checks import MAX_CHARACTERS, refusal, warn_if_unclear, why_not
 from factualreport.options import MODES, Options
 from factualreport.record import code_fingerprint, make_record
 from factualreport.report import Report
@@ -18,9 +19,14 @@ class Engine:
     """
     Makes neutral reports. Reports can be made at the same moment, from several
     threads and with different options: nothing in a request is shared.
+
+    Args:
+        max_characters: Longer texts are refused. Time grows faster than length:
+            5,000 characters take under a second, 80,000 about 14.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, max_characters: int = MAX_CHARACTERS) -> None:
+        self.max_characters = max_characters
         code_fingerprint()  # Now, so that a later edit of the files cannot count
         self._transformer = Transformer()
         for pipeline in PIPELINES.values():
@@ -40,18 +46,31 @@ class Engine:
             options: The choices for this report.
             metadata: The caller's own labels. They come back unchanged and are
                 not checked for names, not even for a clean report.
+
+        Returns:
+            The report. Its status is ``refused`` if the text is empty, too long or
+            not in English; ``diagnostics`` says which.
+
+        Raises:
+            TypeError: ``text`` is not a string.
         """
+        if not isinstance(text, str):
+            raise TypeError(f"The narrative must be a str, not {type(text).__name__}")
         options = options or Options()
 
-        result = self._transformer.transform(
-            TransformRequest(
-                text=text,
-                metadata={"selection_mode": options.selection},
-                clean_report=options.clean_report,
-                profile=options.adapter.rules,
-            ),
-            MODES[options.mode],
-        )
+        if reason := why_not(text, self.max_characters):
+            result = refusal(*reason)
+        else:
+            result = self._transformer.transform(
+                TransformRequest(
+                    text=text,
+                    metadata={"selection_mode": options.selection},
+                    clean_report=options.clean_report,
+                    profile=options.adapter.rules,
+                ),
+                MODES[options.mode],
+            )
+            warn_if_unclear(text, result)
         writing_models = improve(result, options)
         # A clean report must not carry the original narrative along
         source = (result.cleaned_input or "") if options.clean_report else text

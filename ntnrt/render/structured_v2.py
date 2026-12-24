@@ -270,6 +270,7 @@ def format_structured_output_v2(
     # =========================================================================
     _render_original_wording(lines, segments)
     _render_to_check(lines, segments)
+    _render_not_analyzed(lines, getattr(metadata, "set_aside", None) or [])
 
     # =========================================================================
     # SECTION 23: RAW NARRATIVE
@@ -533,6 +534,19 @@ def _render_to_check(lines: Page, segments: list[Any] | None) -> None:
         lines.extend(body)
         for item in items:
             lines.note(**item)
+
+
+def _render_not_analyzed(lines: Page, set_aside: list[Any]) -> None:
+    """Sentences in another language. Nobody should think the report covers them."""
+    if not set_aside:
+        return
+    lines.section("not_analyzed", "NOT ANALYZED (ANOTHER LANGUAGE)")
+    lines.append("⚠️ Only English can be read. The rest of this report does not cover these sentences:")
+    lines.append("")
+    for sentence in set_aside:
+        text = sentence.placeholder + sentence.ending
+        lines.item(text, f"  • {text} [{sentence.language}]", note=sentence.language)
+    lines.append("")
 
 
 def _render_denials(

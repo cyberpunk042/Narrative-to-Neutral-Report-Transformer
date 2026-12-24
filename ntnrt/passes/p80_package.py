@@ -10,6 +10,7 @@ from __future__ import annotations
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import TransformStatus
+from ntnrt.passes.other_language import write_out
 
 PASS_NAME = "p80_package"
 log = get_pass_logger(PASS_NAME)
@@ -25,6 +26,7 @@ def package(ctx: TransformContext) -> TransformContext:
     - Prepares output for return
     """
     log.verbose("starting_packaging")
+    write_out(ctx)
 
     # Basic validation
     errors: list[str] = []

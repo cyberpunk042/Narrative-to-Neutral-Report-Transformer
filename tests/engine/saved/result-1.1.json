@@ -1,0 +1,246 @@
+{
+  "format_version": "1.1",
+  "status": "success",
+  "text": "══════════════════════════════════════════════════════════════════════\n                        NEUTRALIZED REPORT\n══════════════════════════════════════════════════════════════════════\n\nPARTIES\n──────────────────────────────────────────────────────────────────────\n  INCIDENT PARTICIPANTS:\n    • Reporter\n    • Greg Hanson (Officer)\n\nREFERENCE DATA\n──────────────────────────────────────────────────────────────────────\n  DATES AND TIMES (as stated by Reporter):\n    Date: March 3, 2024\n\n  OFFICER IDENTIFICATION:\n    • Greg Hanson\n\n══════════════════════════════════════════════════════════════════════\n                         ACCOUNT SUMMARY\n══════════════════════════════════════════════════════════════════════\n\nOBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)\n──────────────────────────────────────────────────────────────────────\nℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.\n\n  • Officer Greg Hanson grabbed Reporter's arm.\n\nDENIALS (as stated by Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.\n\n  ABOUT REPORTER:\n    • I did not hit him.\n\nNARRATIVE EXCERPTS (UNNORMALIZED)\n──────────────────────────────────────────────────────────────────────\n⚠️ These excerpts couldn't be normalized. Listed by rejection reason:\n\n  [Not Asserted Uncertain:Maybe]\n    - Maybe the clerk saw it\n\nEVENTS (ACTOR UNRESOLVED)\n──────────────────────────────────────────────────────────────────────\n  ⚠️ These events could not be validated for neutral rendering:\n\n  ❌ Maybe the clerk saw it\n      Issues: not_asserted_uncertain:maybe\n\n──────────────────────────────────────────────────────────────────────\n\nRECONSTRUCTED TIMELINE\n──────────────────────────────────────────────────────────────────────\nIn the order the Reporter tells them. A day heading holds until the Reporter names another day.\n\n  ┌─── INCIDENT DAY (Day 0) ───\n  │\n  │ [March 3, 2024] On March 3, 2024 Officer Greg Hanson grabbed my arm\n  │\n  └─────────────────────────────\n\n  📊 Timeline: 1 events\n\n──────────────────────────────────────────────────────────────────────\n\nINVESTIGATION QUESTIONS\n──────────────────────────────────────────────────────────────────────\nAuto-generated questions for investigator follow-up:\n\n  🟡 [MEDIUM] Vague Description\n     What makes you uncertain?\n     Context: \"Maybe the clerk saw it.\"\n\n  📊 Question Summary: 1 total\n\nNOT ANALYZED (ANOTHER LANGUAGE)\n──────────────────────────────────────────────────────────────────────\n⚠️ Only English can be read. The rest of this report does not cover these sentences:\n\n  • Me robó la cartera y se fue. [Spanish]\n\n──────────────────────────────────────────────────────────────────────\n\nRAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)\n──────────────────────────────────────────────────────────────────────\n⚠️ This is machine-generated neutralization. Review for accuracy.\n\nOn March 3, 2024 Officer Greg Hanson grabbed my arm. Me robó la cartera y se fue. I did not hit him. Maybe the clerk saw it.\n\n══════════════════════════════════════════════════════════════════════",
+  "sections": [
+    {
+      "id": "parties",
+      "title": "PARTIES",
+      "items": [
+        {
+          "text": "Reporter",
+          "group": "incident_participants"
+        },
+        {
+          "text": "Greg Hanson",
+          "group": "incident_participants",
+          "note": "Officer"
+        }
+      ]
+    },
+    {
+      "id": "reference_data",
+      "title": "REFERENCE DATA",
+      "items": [
+        {
+          "text": "March 3, 2024",
+          "group": "date"
+        },
+        {
+          "text": "Greg Hanson",
+          "group": "officer"
+        }
+      ]
+    },
+    {
+      "id": "observed_events",
+      "title": "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)",
+      "items": [
+        {
+          "text": "Officer Greg Hanson grabbed Reporter's arm."
+        }
+      ]
+    },
+    {
+      "id": "denials",
+      "title": "DENIALS (as stated by Reporter)",
+      "items": [
+        {
+          "text": "I did not hit him.",
+          "group": "about_reporter"
+        }
+      ]
+    },
+    {
+      "id": "excerpts",
+      "title": "NARRATIVE EXCERPTS (UNNORMALIZED)",
+      "items": [
+        {
+          "text": "Maybe the clerk saw it",
+          "note": "Not Asserted Uncertain:Maybe"
+        }
+      ]
+    },
+    {
+      "id": "unresolved_events",
+      "title": "EVENTS (ACTOR UNRESOLVED)",
+      "items": [
+        {
+          "text": "Maybe the clerk saw it",
+          "note": "not_asserted_uncertain:maybe"
+        }
+      ]
+    },
+    {
+      "id": "timeline",
+      "title": "RECONSTRUCTED TIMELINE",
+      "items": [
+        {
+          "text": "On March 3, 2024 Officer Greg Hanson grabbed my arm",
+          "group": "day_0",
+          "when": "March 3, 2024"
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "title": "INVESTIGATION QUESTIONS",
+      "items": []
+    },
+    {
+      "id": "not_analyzed",
+      "title": "NOT ANALYZED (ANOTHER LANGUAGE)",
+      "items": [
+        {
+          "text": "Me robó la cartera y se fue.",
+          "note": "Spanish"
+        }
+      ]
+    },
+    {
+      "id": "narrative",
+      "title": "RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)",
+      "items": [
+        {
+          "text": "On March 3, 2024 Officer Greg Hanson grabbed my arm. Me robó la cartera y se fue. I did not hit him. Maybe the clerk saw it."
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "warning",
+      "code": "SENTENCE_NOT_ANALYZED",
+      "message": "Sentences in another language were kept word for word and not analyzed: 1 (Spanish)"
+    },
+    {
+      "level": "info",
+      "code": "ACTOR_UNRESOLVED",
+      "message": "1 statements have unresolved actors (pronouns without clear antecedent)"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_PRESERVE",
+      "message": "Preserve date expressions: 'March 3, 2024'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect grabbing/seizing actions: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect grabbing/seizing actions: 'grabbed my'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_DETECT",
+      "message": "Detect interpretive adverbs (can be neutralized): 'brutally'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_STRIP",
+      "message": "Strip 'brutally' adverb: 'brutally'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REMOVE",
+      "message": "Remove inflammatory manner adverbs: 'brutally'"
+    },
+    {
+      "level": "info",
+      "code": "PHYSICAL_ACTION_DESCRIBED",
+      "message": "Physical action described - preserving factual content: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'hit'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect striking/hitting actions: 'hit him'"
+    },
+    {
+      "level": "info",
+      "code": "V4_SAFETY_SCRUB",
+      "message": "Applied 1 safety scrubs to rendered output"
+    }
+  ],
+  "record": {
+    "request_id": "278296ec-1534-4e68-a018-f67ea11a2143",
+    "made_at": "2026-12-24T18:14:42.725929+00:00",
+    "versions": {
+      "engine": "0.1.0",
+      "ntnrt": "0.3.0",
+      "rules": "2.0",
+      "result_format": "1.1",
+      "spacy": "3.8.21",
+      "language_model": "en_core_web_sm 3.8.0"
+    },
+    "code": "sha256:1d9d5ad29e69a491ca129527a1bd536d7a036f0c5416bbe3984ae3d0d54b76f1",
+    "rules": {
+      "profile": "law_enforcement",
+      "fingerprint": "sha256:b4a7d8e49464d67e1109e01953e0d4be697a00f7072c536b8d26309ead377ab4"
+    },
+    "options": {
+      "profile": "law_enforcement",
+      "mode": "report",
+      "selection": "strict",
+      "clean_report": false,
+      "rephrase": null,
+      "ai_review": "off",
+      "ai_review_model": null
+    },
+    "input": "sha256:e4b686b442c54fbfe944f62bf4c74e6bd4c108d847cdf6d5f548d6eaed7aea5a",
+    "steps": [
+      "normalize",
+      "segment",
+      "tag_spans",
+      "annotate_context",
+      "classify_statements",
+      "decompose",
+      "tag_epistemic",
+      "attribute_statements",
+      "classify_atomic",
+      "link_provenance",
+      "extract_identifiers",
+      "extract_entities",
+      "extract_events",
+      "classify_events",
+      "resolve_quotes",
+      "extract_items",
+      "build_ir",
+      "resolve_coreference",
+      "resolve_actors",
+      "build_enhanced_timeline",
+      "group_statements",
+      "classify_evidence",
+      "evaluate_policy",
+      "find_witnesses",
+      "select",
+      "augment_ir",
+      "render",
+      "render_structured",
+      "safety_scrub",
+      "cleanup_punctuation",
+      "package"
+    ],
+    "writing_models": []
+  },
+  "metadata": {
+    "case": "A-17"
+  }
+}

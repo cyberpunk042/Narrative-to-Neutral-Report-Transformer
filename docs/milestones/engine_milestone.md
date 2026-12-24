@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Progress** | Steps 1 to 4 done. The project owner chose to go on after the stop point ("Continue with step 4"). **All six steps are done** |
-| **Next** | [Milestone 2, honest limits](engine_milestone_2.md), a draft |
+| **Next** | [Milestone 2, honest limits](engine_milestone_2.md) |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Defined by** | [`future/FactualReport.md`](../future/FactualReport.md) §3 |

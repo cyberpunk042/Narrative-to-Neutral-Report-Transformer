@@ -15,6 +15,7 @@ from ntnrt.nlp.claims import fit_claim, fit_offence
 from ntnrt.nlp.doubtful import find_doubts
 from ntnrt.nlp.modifiers import Edit, Fit, fit_modifiers
 from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.passes.other_language import put_back
 from ntnrt.policy.engine import RuleMatch, get_policy_engine
 from ntnrt.policy.models import RuleAction
 from ntnrt.render.verbatim import mask_verbatim, unmask_verbatim
@@ -67,6 +68,7 @@ def render(ctx: TransformContext) -> TransformContext:
     """
     Render IR to neutral text, with the policy rules.
     """
+    put_back(ctx)
     if not ctx.segments:
         log.warning("empty_input", message="No segments to render")
         ctx.rendered_text = ""

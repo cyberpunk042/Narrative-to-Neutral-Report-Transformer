@@ -1,0 +1,372 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-format-version": "1.1",
+  "$defs": {
+    "Diagnostic": {
+      "description": "Something a reader should know or check.",
+      "properties": {
+        "level": {
+          "description": "info, warning or error",
+          "title": "Level",
+          "type": "string"
+        },
+        "code": {
+          "description": "For programs. New codes can appear at any time",
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "description": "For people. Can contain words of the narrative",
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "code",
+        "message"
+      ],
+      "title": "Diagnostic",
+      "type": "object"
+    },
+    "Item": {
+      "description": "One item of a section. Only `text` is always there.\n\nWhat `group` and `note` hold is described with each section, under `x-sections`.",
+      "properties": {
+        "text": {
+          "description": "In full, also where the report shortens it",
+          "title": "Text",
+          "type": "string"
+        },
+        "group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Code for the kind of item within the section",
+          "title": "Group"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Remark for a person",
+          "title": "Note"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Quotes: who said it, as named in the narrative",
+          "title": "Speaker"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Timeline: the narrator's words for the time",
+          "title": "When"
+        },
+        "replacement": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Original wording: the neutral words used instead",
+          "title": "Replacement"
+        },
+        "sentence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The narrator's whole sentence, verbatim",
+          "title": "Sentence"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "Item",
+      "type": "object"
+    },
+    "Rules": {
+      "description": "The rules used.",
+      "properties": {
+        "profile": {
+          "title": "Profile",
+          "type": "string"
+        },
+        "fingerprint": {
+          "title": "Fingerprint",
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile",
+        "fingerprint"
+      ],
+      "title": "Rules",
+      "type": "object"
+    },
+    "RunRecord": {
+      "description": "How the report was made. It says nothing about whether the report is true.",
+      "properties": {
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "made_at": {
+          "description": "ISO 8601, UTC",
+          "title": "Made At",
+          "type": "string"
+        },
+        "versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Versions",
+          "type": "object"
+        },
+        "code": {
+          "description": "Fingerprint of the program files",
+          "title": "Code",
+          "type": "string"
+        },
+        "rules": {
+          "$ref": "#/$defs/Rules"
+        },
+        "options": {
+          "additionalProperties": true,
+          "description": "Every option, defaults included",
+          "title": "Options",
+          "type": "object"
+        },
+        "input": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Fingerprint of the text as processed; for a clean report, of the cleaned text",
+          "title": "Input"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "writing_models": {
+          "description": "Empty: the rules alone wrote the report",
+          "items": {
+            "$ref": "#/$defs/WritingModel"
+          },
+          "title": "Writing Models",
+          "type": "array"
+        }
+      },
+      "required": [
+        "request_id",
+        "made_at",
+        "versions",
+        "code",
+        "rules",
+        "options",
+        "input",
+        "steps",
+        "writing_models"
+      ],
+      "title": "RunRecord",
+      "type": "object"
+    },
+    "Section": {
+      "description": "One section of the report.",
+      "properties": {
+        "id": {
+          "description": "One of the ids listed under `x-sections`. Later versions can add more",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "description": "As printed. Can change at any time: use `id`",
+          "title": "Title",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "items"
+      ],
+      "title": "Section",
+      "type": "object"
+    },
+    "WritingModel": {
+      "description": "A model that was asked to write a part of the report.",
+      "properties": {
+        "step": {
+          "description": "rephrase or ai_review",
+          "title": "Step",
+          "type": "string"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "applied, no_change, rejected, error or not_available",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "on_this_computer": {
+          "description": "False: the text could leave the computer",
+          "title": "On This Computer",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "step",
+        "provider",
+        "model",
+        "outcome",
+        "on_this_computer"
+      ],
+      "title": "WritingModel",
+      "type": "object"
+    }
+  },
+  "description": "A neutral report as data.\n\nIt restates what a narrator said. Nothing in it is verified, and it holds no score.",
+  "properties": {
+    "format_version": {
+      "description": "major.minor",
+      "title": "Format Version",
+      "type": "string"
+    },
+    "status": {
+      "description": "success, partial, refused or error",
+      "title": "Status",
+      "type": "string"
+    },
+    "text": {
+      "description": "The report for people. Empty if none was made",
+      "title": "Text",
+      "type": "string"
+    },
+    "sections": {
+      "description": "The report made by the rules, as data. Only sections with content. Empty in raw mode. If a model reworded the report, that wording is only in `text`: see `record.writing_models`",
+      "items": {
+        "$ref": "#/$defs/Section"
+      },
+      "title": "Sections",
+      "type": "array"
+    },
+    "diagnostics": {
+      "items": {
+        "$ref": "#/$defs/Diagnostic"
+      },
+      "title": "Diagnostics",
+      "type": "array"
+    },
+    "record": {
+      "$ref": "#/$defs/RunRecord"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "description": "Exactly what the caller sent. Not checked for names",
+      "title": "Metadata",
+      "type": "object"
+    }
+  },
+  "required": [
+    "format_version",
+    "status",
+    "text",
+    "sections",
+    "diagnostics",
+    "record",
+    "metadata"
+  ],
+  "title": "Result",
+  "type": "object",
+  "x-sections": {
+    "parties": "People. `group`: incident_participants, professionals or mentioned_contacts; `note`: role",
+    "reference_data": "Dates, times, places, officers and numbers, as stated. `group`: kind",
+    "observed_events": "Acts a camera could have shown, as the narrator tells them. Not verified",
+    "unclear_events": "The same, but the narrative leaves open who or what is meant",
+    "denials": "What the narrator says did not happen, verbatim. `group`: about_reporter or about_others",
+    "reported_claims": "What others told the narrator",
+    "follow_up_events": "What was done afterwards",
+    "items_discovered": "Things the narrator says were found. `group`: kind",
+    "excerpts": "Passages that could not be stated as an event. `note`: why",
+    "source_derived": "Results of research or comparison",
+    "state_acute": "What the narrator felt during the incident",
+    "state_injury": "Injuries the narrator reports",
+    "state_psychological": "Emotional effects the narrator reports",
+    "state_socioeconomic": "Economic effects the narrator reports",
+    "state_general": "Other things the narrator reports about themselves",
+    "legal_allegations": "Legal claims by the narrator, not established facts",
+    "descriptions": "The narrator's characterizations",
+    "inferences": "The narrator's conclusions",
+    "interpretations": "What the narrator thinks others meant or intended",
+    "contested_allegations": "Claims of conspiracy or of a systemic problem",
+    "medical_findings": "Medical statements the narrator cites",
+    "administrative_actions": "Administrative steps",
+    "quotes": "Quotes. `speaker`: as named in the narrative; `note`: the narrator's verb",
+    "quotes_unresolved": "Quotes whose speaker the narrative does not name. `note`: why",
+    "unresolved_events": "Events that could not be validated. `note`: why",
+    "timeline": "Events in the order told. `group`: day_0, day_1 …; `when`: time words, if any",
+    "questions": "Questions for a person to follow up. `group`: topic; `note`: priority",
+    "original_wording": "Words the narrative replaces or leaves out. `replacement`: missing if left out",
+    "please_check": "Words left as written that may state a judgment as fact. `note`: kind",
+    "not_analyzed": "Sentences in another language, word for word. `note`: which. No other section covers them",
+    "narrative": "The whole narrative in neutral wording, as one item"
+  }
+}

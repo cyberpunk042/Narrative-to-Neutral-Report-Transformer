@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from ntnrt.ir.enums import DiagnosticLevel
 from ntnrt.ir.schema_v0_1 import Diagnostic
+from ntnrt.nlp.language import blank, find_foreign
 from ntnrt.nlp.proper_names import (
     FIRST_NAMES,
     MONTHS,
@@ -158,6 +159,7 @@ class CleanText:
     text: str                                # What the pipeline works on
     labelled: str                            # The same narrative as a reader sees it
     unsure: list[str]                        # Words that stayed, but could be names
+    left_out: int                            # Sentences in another language
     _label: Callable[[str], str]
 
     def finish(self, result: TransformResult) -> TransformResult:
@@ -167,6 +169,8 @@ class CleanText:
         notice = NOTICE
         if self.unsure:
             notice += f"\nThese words were kept, but could be names: {', '.join(self.unsure)}."
+        if self.left_out:
+            notice += f"\nSentences in another language were left out, because names in them could be missed: {self.left_out}."
         finished.diagnostics.append(Diagnostic(
             id="clean_report", level=DiagnosticLevel.INFO, code="CLEAN_REPORT",
             message=notice.replace("\n", " "), source="clean_report",
@@ -179,6 +183,8 @@ class CleanText:
 def clean_text(text: str) -> CleanText:
     """Take every identifier out of ``text``."""
     text = unicodedata.normalize("NFC", text)  # "é" as one letter
+    foreign = find_foreign(text)
+    text = blank(text, foreign)
     text = re.sub(r"\b([Oo]fficer|[Dd]eputy|[Tt]rooper) #(?=\d)", r"\1 ", text)
     text, numbers = _replace_numbers(text)
     doc = get_nlp()(text)
@@ -209,7 +215,7 @@ def clean_text(text: str) -> CleanText:
     if leftover or any(n in labelled for n in numbers):
         raise StandInLeftError
     kept = [w for w in dict.fromkeys(unsure) if re.search(rf"\b{re.escape(w)}\b", labelled)]
-    return CleanText(text=stand_in, labelled=labelled, unsure=kept, _label=label)
+    return CleanText(text=stand_in, labelled=labelled, unsure=kept, left_out=len(foreign), _label=label)
 
 
 def _words(name: str) -> list[str]:

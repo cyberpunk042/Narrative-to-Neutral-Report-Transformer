@@ -2,13 +2,14 @@
 
 | | |
 |---|---|
-| **Status** | **Draft.** Waiting for the project owner's approval. Nothing in it has been built. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Progress** | **Step 1 done.** Next: decide at the stop point, then step 2 |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Follows** | [Milestone 1, the boundary](engine_milestone.md), complete |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), [`future/FactualReport.md`](../future/FactualReport.md) §3.2 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 Scope](#3-scope) · [4 Non-goals](#4-non-goals) · [5 Design](#5-design) · [6 Plan](#6-plan) · [7 Ethics](#7-ethical-considerations) · [8 Risks](#8-risks) · [9 Done means](#9-what-done-means) · [10 Reasons to abandon](#10-reasons-to-abandon-it) · [11 Decisions](#11-decisions-needed) · [12 How it was measured](#12-how-it-was-measured) · [13 Sources](#13-sources)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 Scope](#3-scope) · [4 Non-goals](#4-non-goals) · [5 Design](#5-design) · [6 Plan](#6-plan) · [7 Ethics](#7-ethical-considerations) · [8 Risks](#8-risks) · [9 Done means](#9-what-done-means) · [10 Reasons to abandon](#10-reasons-to-abandon-it) · [11 Decisions](#11-decisions) · [12 How it was measured](#12-how-it-was-measured) · [13 Sources](#13-sources)
 
 ---
 
@@ -97,7 +98,7 @@ Three sentence shapes are missed altogether and give a plain fact:
 | Longer than 100,000 characters | `refused`, code `INPUT_TOO_LONG`. The limit can be changed per Engine |
 | Clearly another language | `refused`, code `LANGUAGE_NOT_SUPPORTED`. The message names the language |
 | The language cannot be determined ("No.", numbers) | A report, with the warning `LANGUAGE_UNCLEAR` |
-| Mostly English, with a sentence in another language | A report. That sentence stays in the narrative word for word, is **not** analyzed, and is listed under PLEASE CHECK |
+| Mostly English, with a sentence in another language | A report. That sentence stays in the narrative word for word, is **not** analyzed, and is listed under NOT ANALYZED (ANOTHER LANGUAGE) |
 
 `refused` already exists in format 1.0. A refused result has no text and no sections, so nobody can mistake it for a report. The check runs before NTNRT and applies to the command line and the web page too.
 
@@ -138,7 +139,7 @@ Each item gets an optional field `certainty`. The values describe the *wording*:
 | `not_done` | "He tried to hit me" |
 | `asked` | "Did he hit me?" |
 
-No field means only that NTNRT recognized no reservation. **It does not mean the narrator is certain**, and the schema will say so. A new optional field makes the format 1.1; saved 1.0 results still load.
+No field means only that NTNRT recognized no reservation. **It does not mean the narrator is certain**, and the schema will say so. A new optional field makes the format 1.2; saved results of 1.0 and 1.1 still load.
 
 Research on event factuality separates the same things: FactBank marks who says something, whether it is certain, probable or possible, and whether it is affirmed or denied. We leave out its *degrees*, because "probable" against "possible" looks like a score and people read it as one.
 
@@ -154,7 +155,7 @@ SAID WITH A RESERVATION
     • I think Officer Smith hit me
 ```
 
-This is the first intended change of report text in the Engine work, so it needs its own approval: [decision 3](#11-decisions-needed).
+This is the first intended change of report text in the Engine work, so it needed its own approval: [decision 3](#11-decisions).
 
 ### 5.4 Release
 
@@ -169,18 +170,46 @@ Each step is one pull request, leaves everything working, and can be the last on
 
 | Step | Work | Proof |
 |---|---|---|
-| **1. Input checks** | [5.1](#51-input-checks), [5.2](#52-which-language-check) | Every row of 2.1 gives the result of 5.1. No English text refused: 210 real complaints, 26 invented narratives, 500 public texts. All English reports unchanged |
+| **1. Input checks** ✔ | [5.1](#51-input-checks), [5.2](#52-which-language-check) | Every row of 2.1 gives the result of 5.1. No English text refused: 210 real complaints, 26 invented narratives, 500 public texts. All English reports unchanged |
 | **2. Certainty** | [5.3](#53-certainty) | The three missed shapes are no longer facts. No item is lost: each of the 1,100 is found again. No reservation is printed twice. All *other* sections unchanged, except for intended corrections, listed one by one |
 | **3. Release 0.4.0** | [5.4](#54-release) | In a new, empty environment on Linux and Windows, one command installs it and the README example works. GitHub checks this on every release |
 
 **Stop point after step 1.** It fixes the worst fault and is useful alone.
+
+### Step 1, as built
+
+(2026-12-24)
+
+`factualreport/checks.py` refuses, `ntnrt/nlp/language.py` tells the language, and `ntnrt/passes/other_language.py` keeps single foreign sentences out of the analysis. The command line and the web page show the reason too.
+
+| Check | Result |
+|---|---|
+| Every row of 2.1 | As designed in 5.1, for 13 foreign samples in three modes |
+| English texts refused | 0 of 500 public texts, 0 of 210 real complaints, 0 of 26 invented narratives |
+| Single English sentences taken for foreign | 0 of 5,601, about 2,000 of them from the project's own tests |
+| Foreign texts refused | 97.5% of 4,000. Of the 101 others, 99 get the warning `LANGUAGE_UNCLEAR` and 2 pass without one |
+| Invented sentences by people who learned English later, and sentences full of names | None refused |
+| Report text compared with the version before | 312 of 312, and 210 of 210 real complaints, identical |
+| Processor time per report | 1.7% slower than before this step |
+
+**Changed from the plan**
+
+- **A second opinion.** The project's own tests showed that py3langid is sometimes sure and wrong: it takes "The door was open." for Dutch and "Mark my words." for another language too. So its guess does not count if most of the words are in the English word list, unless it is at least 0.9 sure.
+- **A section of its own** for foreign sentences. PLEASE CHECK is about judgments stated as facts, which is something else. A new section makes the format **1.1**.
+- Beside a sentence that is surely Spanish, a likely Spanish one counts as Spanish too.
+
+**Limits**
+
+- A foreign sentence of one or two words, or part of an English sentence, is not noticed. "Pero yo no hice nada." alone gives only the warning.
+- The invented second-language sentences are few. Real ones would be a better test.
+- The language is guessed, so its name can be wrong ("looks like Galician"). The refusal does not depend on the name.
 
 ## 7. Ethical considerations
 
 | Risk | Safeguard |
 |---|---|
 | Refusing people who do not write English | A clear refusal does less harm than a wrong report that names them as the thief. The message says what the Engine can read, and never that the person made a mistake |
-| English written by a second-language speaker is refused | Only a sure result refuses; doubt gives a warning. **Not yet tested:** step 1 needs such texts, invented for the purpose |
+| English written by a second-language speaker is refused | Only a sure result refuses; doubt gives a warning. Tested in step 1 with a few invented sentences |
 | `certainty` is read as credibility: "she said *maybe*, so she is lying" | Values name wording, there is no number and no total, and the text under the heading says what it means. `SCOPE_AND_ETHICS.md` §10 applies |
 | An item without the field is read as certain | The schema and the README say that it is not |
 | The foreign sentence of a clean report still holds names | Names inside a sentence that is not analyzed may be missed. In a clean report such a sentence is therefore **left out** and the report says so |
@@ -197,12 +226,12 @@ Each step is one pull request, leaves everything working, and can be the last on
 
 ## 9. What "done" means
 
-- [ ] The Spanish sentence of 2.1 is refused
-- [ ] No English text of the three test sets is refused
-- [ ] Wrong types and very long texts have a defined, tested result
+- [x] The Spanish sentence of 2.1 is refused
+- [x] No English text of the three test sets is refused
+- [x] Wrong types and very long texts have a defined, tested result
 - [ ] A program can read from each item how the narrator put it, without internal codes
 - [ ] The three missed shapes no longer give a plain fact
-- [ ] Format 1.1 is published, and a saved 1.0 result still loads
+- [ ] Format 1.2 is published, and saved results of 1.0 and 1.1 still load
 - [ ] One command installs a released version on Linux and Windows, model included
 - [ ] No more than 5% slower than before the milestone
 
@@ -211,9 +240,11 @@ Each step is one pull request, leaves everything working, and can be the last on
 - The language check refuses real English narratives. Then it must only warn.
 - Test readers take `certainty` for a judgment about the narrator. Then it leaves the report and stays in the data, or goes entirely.
 
-## 11. Decisions needed
+## 11. Decisions
 
-| # | Question | Recommendation | Why |
+**Decided 2026-12-24:** the project owner approved all four recommendations.
+
+| # | Question | Decision | Why |
 |---|---|---|---|
 | 1 | Refuse other languages, or only warn? | **Refuse** when the check is sure, warn when it is not | A warning above "the reporter stole the wallet" is not enough |
 | 2 | py3langid or Lingua? | **py3langid** | At least as good on our task and 20 to 60 times smaller ([5.2](#52-which-language-check)) |
