@@ -15,6 +15,7 @@ Two numbers matter:
 - **"Allegedly" is explained** at the top of every report that uses it.
 - "Started harassing me" is no longer an observed event, and "a harassing letter" is listed as "an allegedly harassing letter".
 - **PLEASE CHECK misses fewer accusing words.** It now also lists those said in passing ("evidence of fraud"), opinions ("I feel this is unfair", as *Reporter's opinion*) and misspelled ones. A repeated word is printed once, with a count; the data has every use.
+- **One list instead of two.** SENTENCES WITHOUT A LISTED EVENT replaces NARRATIVE EXCERPTS and EVENTS (ACTOR UNRESOLVED), which held the same sentences. It prints each one in full, with a plain reason instead of a code. In the data both sections stay; the `note` of `excerpts` is now the plain reason, and the `title` of both is new.
 - **Faster:** a report takes 6 to 8% less time than before the Engine.
 - **Result format 1.3:** a timeline item has `sentence`, the original, if its wording was changed.
 

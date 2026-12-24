@@ -19,13 +19,12 @@ from ntnrt.render.page import Page
 from ntnrt.render.verbatim import (
     ADMINISTRATIVE_HEADER,
     DENIALS_HEADER,
-    EXCERPTS_HEADER,
     NARRATIVE_NOTE,
     ORIGINAL_WORDING_HEADER,
     RESERVATIONS_HEADER,
     SOURCE_DERIVED_HEADER,
     TO_CHECK_HEADER,
-    UNRESOLVED_HEADER,
+    WITHOUT_EVENT_HEADER,
 )
 
 if TYPE_CHECKING:
@@ -210,9 +209,9 @@ def format_structured_output_v2(
     _render_items_discovered(lines, metadata)
 
     # =========================================================================
-    # SECTION 6: NARRATIVE EXCERPTS
+    # SECTION 6: SENTENCES WITHOUT A LISTED EVENT
     # =========================================================================
-    _render_narrative_excerpts(lines, sel, event_lookup, denied_segments, told, reserved)
+    _render_without_event(lines, sel, events or [], denied_segments, told, reserved)
 
     # =========================================================================
     # SECTION 7: SOURCE-DERIVED INFORMATION
@@ -263,11 +262,6 @@ def format_structured_output_v2(
     # SECTION 20: PRESERVED QUOTES
     # =========================================================================
     _render_quotes(lines, sel, metadata, entities)
-
-    # =========================================================================
-    # SECTION 20.5: EVENTS (ACTOR UNRESOLVED) - Transparency about filtering
-    # =========================================================================
-    _render_actor_unresolved_events(lines, events, denied_segments, told, reserved)
 
     # =========================================================================
     # SECTION 21: RECONSTRUCTED TIMELINE
@@ -695,54 +689,100 @@ def _render_source_derived(lines: Page, sel: "SelectionResult", event_lookup: di
     lines.append("")
 
 
-def _render_narrative_excerpts(
+# Why NTNRT listed no event, in plain words. Any other code gets the first of these
+_NOT_RECOGNIZED = "NTNRT did not recognize who did what"
+_WHY_NO_EVENT = {
+    "bare_role": "does not say who is meant",
+    "fragment": "not a full sentence",
+    "conjunction_start": "not a full sentence",
+    "verb_start_no_actor": "not a full sentence",
+    "accusation": "contains an accusation or a judgment",
+    "characterization_in_actor": "contains an accusation or a judgment",
+    "interpretive_legal": "contains an accusation or a judgment",
+    "interpretive_conspiracy": "contains an accusation or a judgment",
+}
+_NAMES_NOBODY = {"he", "she", "they", "it", "his", "her", "their", "its", "him", "them"}
+
+
+def _why_no_event(code: str) -> str:
+    """The code of p35 as a reason for a reader: "pronoun_start_no_named_actor:they"."""
+    kind, _, word = code.partition(":")
+    if kind.startswith("pronoun_start") and word in _NAMES_NOBODY:
+        return "does not say who is meant"
+    return _WHY_NO_EVENT.get(kind, _NOT_RECOGNIZED)
+
+
+def _render_without_event(
     lines: Page,
     sel: "SelectionResult",
-    event_lookup: dict[str, Any],
+    events: list[Any],
     denied_segments: set[str],
     told: list[Any],
     reserved: set[str],
 ) -> None:
-    """Render NARRATIVE EXCERPTS section, without what is already listed as an event."""
-    excerpts = [
-        (event_lookup[event_id], reason)
-        for event_id, reason in sel.narrative_excerpts
-        if event_id in event_lookup
-        and not _is_shown_denial(event_lookup[event_id], denied_segments)
-        and event_lookup[event_id].factuality == "asserted"  # Others: QUOTES, or with a reservation
-        and event_lookup[event_id].description not in reserved
-        and not is_told(event_lookup[event_id].description, told)
+    """
+    List the sentences whose event was not clear enough, once and in full.
+
+    Not all sentences without an event: about 1 in 10 never became one at all, and
+    no section has it. The page says that the list is not complete.
+
+    The data has them as two sections, "excerpts" and "unresolved_events", because
+    programs rely on both.
+    """
+    left = {
+        event.id: event for event in events
+        if event.factuality == "asserted"  # Others: QUOTES, or with a reservation
+        and not _is_shown_denial(event, denied_segments)
+        and event.description not in reserved
+        and not is_told(event.description, told)
+    }
+    excerpts = [(left[event_id], code) for event_id, code in sel.narrative_excerpts if event_id in left]
+    unresolved = [
+        (event, event.camera_friendly_reason) for event in left.values()
+        if not event.is_camera_friendly and event.camera_friendly_reason
+        and not event.is_follow_up and not event.is_source_derived  # These have sections of their own
     ]
-    if not excerpts:
+
+    by_reason: dict[str, list[str]] = {}
+    printed: set[str] = set()
+    for event, code in [*excerpts, *unresolved]:
+        words = " ".join(event.description.split())
+        if words not in printed:
+            printed.add(words)
+            by_reason.setdefault(_why_no_event(code), []).append(words)
+    if not printed:
         return
 
-    lines.section("excerpts", EXCERPTS_HEADER)
-    lines.append("ℹ️ These excerpts couldn't be normalized. In Reporter's own words, by rejection reason:")
+    if excerpts:
+        lines.section("excerpts", WITHOUT_EVENT_HEADER)
+        for event, code in excerpts:
+            lines.note(event.description, note=_why_no_event(code))
+    if unresolved:
+        lines.data_section("unresolved_events", WITHOUT_EVENT_HEADER, printed=not excerpts)
+        for event, code in unresolved:
+            lines.note(event.description, note=_code_as_note(code))
+
+    lines.append("ℹ️ NTNRT did not find a clear event in these sentences. They may contain one. Please read them.")
+    lines.append("ℹ️ The list is not complete. Compare the report with the narrative at its end.")
+    lines.append(f"ℹ️ Sentences: {len(printed)}. In Reporter's own words, by reason:")
+    lines.append("")
+    for reason, sentences in by_reason.items():
+        lines.append(f"  [{reason}]")
+        lines += [f"    - {quoted(words)}" for words in sentences]
     lines.append("")
 
-    # Group by reason
-    by_reason = defaultdict(list)
-    for event, reason in excerpts:
-        by_reason[reason].append(event.description)
 
-    REASON_LABELS = {
-        'pronoun_actor_unresolved': 'Pronoun without named actor',
-        'conjunction_start': 'Fragment (starts with conjunction)',
-        'verb_start': 'Incomplete (starts with verb)',
-        'contains_quote': 'Contains embedded quote',
-        'interpretive_content': 'Contains interpretive language',
-        'too_short': 'Too short to normalize',
-        'low_confidence': 'Low classification confidence',
-    }
-
-    for reason, texts in by_reason.items():
-        label = REASON_LABELS.get(reason, reason.replace('_', ' ').title())
-        lines.append(f"  [{label}]")
-        lines.extend(f"    - {quoted(_shorten(text))}" for text in texts[:5])
-        for text in texts:
-            lines.note(text, note=label)
-
-    lines.append("")
+def _code_as_note(code: str) -> str:
+    """The code as programs have always received it."""
+    kind, _, word = code.partition(":")
+    return {
+        "bare_role": f"Actor is bare role: '{word}'",
+        "characterization_in_actor": f"Actor contains characterization: '{word}'",
+        "invalid_actor_label": f"Actor is not a proper noun: '{word}'",
+        "no_actor_label": "No actor specified",
+        "fragment": "Event is a fragment",
+        "pronoun_start": "Starts with unresolved pronoun",
+    }.get(kind, code)
 
 
 def _render_reporter_descriptions(lines: Page, statements_by_epistemic: dict[str, Any]) -> None:
@@ -842,8 +882,8 @@ def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities:
         lines.append("")
 
         for content, reason in unresolved_quotes:
-            lines.item(content, f'  ❌ "{content}"', note=reason)
-            lines.append(f"      Reason: {reason}")
+            given = f" ({reason})" if " " in reason else ""  # The others are codes: nobody is named
+            lines.item(content, f'  • "{content}"{given}', note=reason)
 
         lines.append("")
 
@@ -858,7 +898,7 @@ def _render_reported_claims(
 
     V10: An event the narrator does not assert because somebody else said it
     ("Mia told me that her teacher grabbed her") used to land in the
-    EVENTS (ACTOR UNRESOLVED) quarantine next to genuinely broken items.
+    list of sentences without an event, next to genuinely broken items.
     That conflated two different things: a claim WITH a known speaker that the
     report simply had not given a home to, and an event whose actor could not
     be resolved at all. Reported speech gets its own attributed section — the
@@ -999,81 +1039,6 @@ def _render_reservations(
             )
         lines.append("")
     return texts
-
-
-def _render_actor_unresolved_events(
-    lines: Page,
-    events: list[Any],
-    denied_segments: set[str],
-    told: list[Any],
-    reserved: set[str],
-) -> None:
-    """Render EVENTS (ACTOR UNRESOLVED) section.
-
-    V7: Shows events that were filtered from STRICT section with reasons.
-    Provides transparency about what was excluded and why.
-    """
-    if not events:
-        return
-
-    events = [
-        e for e in events
-        if not _is_shown_denial(e, denied_segments)
-        and getattr(e, 'factuality', None) == "asserted"  # Others: QUOTES, or with a reservation
-        and e.description not in reserved
-        and not is_told(getattr(e, 'description', None) or "", told)
-    ]
-
-    # Find events that failed camera-friendly validation
-    failed_events = []
-    for event in events:
-        is_cf = getattr(event, 'is_camera_friendly', True)
-        reason = getattr(event, 'camera_friendly_reason', None)
-        is_follow_up = getattr(event, 'is_follow_up', False)
-        is_source = getattr(event, 'is_source_derived', False)
-
-        # Only show events that failed for interesting reasons
-        # Skip follow-up and source-derived (they're not supposed to be camera-friendly)
-        if not is_cf and reason and not is_follow_up and not is_source:
-            failed_events.append((event, reason))
-
-    if not failed_events:
-        return
-
-    lines.section("unresolved_events", UNRESOLVED_HEADER)
-    lines.append("  ⚠️ These events could not be validated for neutral rendering. In Reporter's own words:")
-    lines.append("")
-
-    for index, (event, reason) in enumerate(failed_events):
-        desc = getattr(event, 'description', str(event))
-
-        # Format reason nicely
-        if reason.startswith('bare_role:'):
-            issue = f"Actor is bare role: '{reason.split(':')[1]}'"
-        elif reason.startswith('characterization_in_actor:'):
-            issue = f"Actor contains characterization: '{reason.split(':')[1]}'"
-        elif reason.startswith('invalid_actor_label:'):
-            issue = f"Actor is not a proper noun: '{reason.split(':')[1]}'"
-        elif reason == 'no_actor_label':
-            issue = "No actor specified"
-        elif reason == 'fragment':
-            issue = "Event is a fragment"
-        elif reason == 'pronoun_start':
-            issue = "Starts with unresolved pronoun"
-        else:
-            issue = reason
-
-        lines.note(desc, note=issue)
-        if index >= 10:  # The page shows ten
-            continue
-        lines.append(f"  ❌ {quoted(_shorten(desc))}")
-        lines.append(f"      Issues: {issue}")
-        lines.append("")
-
-    if len(failed_events) > 10:
-        lines.append(f"  ... and {len(failed_events) - 10} more events with unresolved actors")
-        lines.append("")
-
 
 
 def _render_timeline(

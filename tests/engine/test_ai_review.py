@@ -329,8 +329,8 @@ def test_header_boilerplate_may_be_dropped():
     from factualreport.ai.guard import _content_preserved
     draft = (
         "═" * 40 + "\n"
-        "NARRATIVE EXCERPTS (UNNORMALIZED)\n"
-        "⚠️ These excerpts couldn't be normalized. Listed by rejection reason:\n"
+        "SENTENCES WITHOUT A LISTED EVENT\n"
+        "ℹ️ NTNRT did not find a clear event in these sentences. They may contain one. Please read them.\n"
         "  - Officer Greg Hanson grabbed Reporter's arm on Mill Road.\n"
     )
     completion = "Officer Greg Hanson grabbed Reporter's arm on Mill Road."

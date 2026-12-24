@@ -457,7 +457,7 @@ Section 5.12 did not count missing events. This round is about them, and about n
 
 **A section for unclear people.** Guessing who "they" are would put an act on the wrong person. Leaving the line out hides the act. So the report has a new section, **EVENTS WITH AN UNCLEAR PERSON**, in which the narrator's own word stands in quotation marks: *"They" changed the locks.* Police writing guides ask for the same care: [every pronoun must point to one identifiable person](https://www.dcjs.virginia.gov/sites/dcjs.virginia.gov/files/training-events/5330/writing_primer_2019.pdf). OBSERVED EVENTS itself still contains no unresolved person.
 
-**One statement per event.** The report used to list an event and then repeat the same clause under NARRATIVE EXCERPTS and EVENTS (ACTOR UNRESOLVED) as one that "couldn't be normalized". An excerpt is now left out if everything it says took place is already listed. The "Event Validation: 1/4 passed" line is gone; it counted an older check, not the list above it.
+**One statement per event.** The report used to list an event and then repeat the same clause under two other headings (since replaced by SENTENCES WITHOUT A LISTED EVENT) as one that "couldn't be normalized". An excerpt is now left out if everything it says took place is already listed. The "Event Validation: 1/4 passed" line is gone; it counted an older check, not the list above it.
 
 **Method.** The code was committed. Then 60 new narratives were drawn at random (45 bank complaints, 15 aviation reports) and read, and 245 acts were written down before NTNRT ran on them. Old and new code were scored on that list.
 
@@ -693,7 +693,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
   - the story is told in the present: "We notify Dispatch"
   - the act stands inside what somebody said or found out: "I looked online and found **they had deferred my loan**"
 
-  The excerpts and the narrative still have them.
+  Most of these sentences stand under SENTENCES WITHOUT A LISTED EVENT, in full and with a plain reason. **That list is not complete:** about 1 real sentence in 10 is in no section except the narrative ([step 3](milestones/quality_milestone.md#step-3-one-honest-list-result)). Most of those tell of no act, but some do.
 - An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
 - A day heading in the timeline applies until the narrator names another day. A remark such as "I never hit Robert" can therefore stand under a later day.
 - A denied act can still appear as a line in the timeline, in the narrator's words.
