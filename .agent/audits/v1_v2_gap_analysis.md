@@ -21,7 +21,7 @@ Generated: 2026-01-19 17:22
 ```
 
 **Issue:** V2 only shows badge numbers, not linked to officer names.
-**File:** `nnrt/render/structured_v2.py` in `_render_reference_data()`
+**File:** `ntnrt/render/structured_v2.py` in `_render_reference_data()`
 
 ---
 

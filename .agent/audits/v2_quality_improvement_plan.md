@@ -26,9 +26,9 @@ Currently extracting 14 events, but 5+ camera-friendly events with named actors 
 
 ### Step 1: Trace Event Extraction Pipeline
 **Files to examine:**
-- `nnrt/passes/p30_extract_events.py` - Primary event extraction
-- `nnrt/passes/p35_classify_events.py` - Event classification (camera-friendly check)
-- `nnrt/render/event_generator.py` - Event sentence generation
+- `ntnrt/passes/p30_extract_events.py` - Primary event extraction
+- `ntnrt/passes/p35_classify_events.py` - Event classification (camera-friendly check)
+- `ntnrt/render/event_generator.py` - Event sentence generation
 
 **Questions to answer:**
 1. Are these events being extracted at all? (Check ctx.events after p30)
@@ -53,7 +53,7 @@ For "they both approached":
 ## Implementation Steps
 
 ### 1.1 Add Compound Action Splitting
-**File:** `nnrt/passes/p30_extract_events.py`
+**File:** `ntnrt/passes/p30_extract_events.py`
 **Change:** When extracting verb phrases, split on " and " to create multiple events
 ```python
 # Current: "grabbed my arm and twisted it" -> 1 event
@@ -63,7 +63,7 @@ For "they both approached":
 ```
 
 ### 1.2 Strip Interpretive Adverbs Before Classification
-**File:** `nnrt/passes/p35_classify_events.py`
+**File:** `ntnrt/passes/p35_classify_events.py`
 **Change:** Remove adverbs like "menacingly", "brutally", "deliberately" before camera-friendly check
 ```python
 INTERPRETIVE_ADVERBS = ['menacingly', 'brutally', 'deliberately', 'aggressively', 'violently']
@@ -71,11 +71,11 @@ INTERPRETIVE_ADVERBS = ['menacingly', 'brutally', 'deliberately', 'aggressively'
 ```
 
 ### 1.3 Add "laughed" to Observable Verbs
-**File:** `nnrt/render/event_generator.py` or policy rules
+**File:** `ntnrt/render/event_generator.py` or policy rules
 **Change:** Ensure "laughed" is recognized as observable/camera-friendly verb
 
 ### 1.4 Improve Pronoun Resolution for Groups
-**File:** `nnrt/passes/p28_resolve_pronouns.py`
+**File:** `ntnrt/passes/p28_resolve_pronouns.py`
 **Change:** Resolve "they both" to plural named actors when context is clear
 
 ## Expected Outcome
@@ -107,9 +107,9 @@ The neutralized RAW NARRATIVE has broken sentence structure.
 
 ### Step 1: Trace Neutralization Pipeline
 **Files to examine:**
-- `nnrt/passes/p60_apply_policy.py` - Policy rule application
-- `nnrt/passes/p72_safety_scrub.py` - Final scrubbing
-- Policy rules in `nnrt/policy/rulesets/`
+- `ntnrt/passes/p60_apply_policy.py` - Policy rule application
+- `ntnrt/passes/p72_safety_scrub.py` - Final scrubbing
+- Policy rules in `ntnrt/policy/rulesets/`
 
 **Questions to answer:**
 1. What rule is creating "-- reporter infers intent to cause harm --" and removing the verb?
@@ -129,7 +129,7 @@ Many issues come from REMOVING text rather than REPLACING it:
 ## Implementation Steps
 
 ### 2.1 Fix Intent Attribution to Preserve Grammar
-**File:** `nnrt/passes/p72_safety_scrub.py` or policy rules
+**File:** `ntnrt/passes/p72_safety_scrub.py` or policy rules
 **Change:** When attributing intent phrases, preserve the verb structure
 ```python
 # Current pattern: "wanted to hurt" → "-- reporter infers intent --"

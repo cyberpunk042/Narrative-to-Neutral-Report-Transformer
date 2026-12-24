@@ -1,4 +1,4 @@
-# NNRT — V5 Blocking Issues (Road to Alpha)
+# NTNRT — V5 Blocking Issues (Road to Alpha)
 
 ## Status: ✅ COMPLETE
 ## Created: 2026-01-16
@@ -9,7 +9,7 @@
 
 ## Executive Summary
 
-NNRT v0.3 has strong structural foundations but fails key invariants required for
+NTNRT v0.3 has strong structural foundations but fails key invariants required for
 a "neutral" label to be honest. This document tracked the 5 blocking issues that
 must be resolved before Alpha.
 

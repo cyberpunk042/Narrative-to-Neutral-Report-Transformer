@@ -1,5 +1,5 @@
 # Basic transformation stress test
-# Tests core NNRT functionality with simple cases
+# Tests core NTNRT functionality with simple cases
 
 name: "Basic Transformations"
 description: "Validates fundamental transformation patterns work correctly"

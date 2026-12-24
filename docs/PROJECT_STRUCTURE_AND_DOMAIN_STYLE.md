@@ -1,8 +1,8 @@
-# NNRT — Python Project Structure & Domain-Oriented Style
+# NTNRT — Python Project Structure & Domain-Oriented Style
 
-This document defines the **Python-first engineering structure** of NNRT.
+This document defines the **Python-first engineering structure** of NTNRT.
 
-NNRT uses Python for feasibility and NLP ecosystem leverage. The project remains **IR-first** and **compiler-like** in organization, but does not attempt to mimic other languages.
+NTNRT uses Python for feasibility and NLP ecosystem leverage. The project remains **IR-first** and **compiler-like** in organization, but does not attempt to mimic other languages.
 
 ---
 
@@ -18,7 +18,7 @@ NNRT uses Python for feasibility and NLP ecosystem leverage. The project remains
 
 ## 2. Architectural Style
 
-NNRT follows a domain-oriented structure:
+NTNRT follows a domain-oriented structure:
 
 * The domain is expressed through the IR model and related enums
 * The pipeline is expressed through isolated passes
@@ -29,7 +29,7 @@ NNRT follows a domain-oriented structure:
 
 ## 3. Source Tree Layout (Recommended)
 
-nnrt/
+ntnrt/
 core/
 engine.py
 context.py
@@ -192,9 +192,9 @@ Validators and tests are organized as first-class modules.
 
 ## Closing Note
 
-NNRT uses Python for practicality.
+NTNRT uses Python for practicality.
 
-The discipline of NNRT comes from:
+The discipline of NTNRT comes from:
 
 * explicit passes
 * an IR-first domain model

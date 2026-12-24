@@ -2,8 +2,8 @@
 
 import pytest
 
-from nnrt.nlp.observed_events import is_told, observed_events
-from nnrt.render.event_generator import conjugate_past_tense
+from ntnrt.nlp.observed_events import is_told, observed_events
+from ntnrt.render.event_generator import conjugate_past_tense
 
 NAMES = ["Smith", "Marcus Johnson", "Karen Doyle", "Laura Shaw", "Webb", "Pike", "Jones"]
 

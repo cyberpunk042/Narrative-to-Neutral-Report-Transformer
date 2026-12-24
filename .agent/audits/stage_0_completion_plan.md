@@ -24,7 +24,7 @@ Verified with 7 test cases (2026-01-19).
 ## TASKS TO COMPLETE STAGE 0
 
 ### TASK 1: ✅ VERIFIED - p35 Already Matches V1 Logic
-**File**: `nnrt/passes/p35_classify_events.py` (lines 99-178)
+**File**: `ntnrt/passes/p35_classify_events.py` (lines 99-178)
 
 **Already implemented:**
 - ✅ Pattern 1: Title + Name anywhere (line 114)
@@ -46,7 +46,7 @@ Verified with 7 test cases (2026-01-19).
 ---
 
 ### TASK 2: ✅ VERIFIED - SpeechAct Fields Already Populated
-**File**: `nnrt/passes/p40_build_ir.py` (lines 162-167)
+**File**: `ntnrt/passes/p40_build_ir.py` (lines 162-167)
 
 **All fields ARE populated:**
 - ✅ `speaker_resolved` (line 162)
@@ -59,7 +59,7 @@ Verified with 7 test cases (2026-01-19).
 ---
 
 ### TASK 3: ✅ VERIFIED - TimelineEntry Fields Already Populated
-**File**: `nnrt/passes/p44_timeline.py` (lines 253-255)
+**File**: `ntnrt/passes/p44_timeline.py` (lines 253-255)
 
 **All fields ARE populated:**
 - ✅ `pronouns_resolved` (line 253) - Set based on pronoun detection
@@ -69,7 +69,7 @@ Verified with 7 test cases (2026-01-19).
 ---
 
 ### TASK 4: ✅ VERIFIED - Entity Field Population
-**File**: `nnrt/passes/p32_extract_entities.py`
+**File**: `ntnrt/passes/p32_extract_entities.py`
 
 **All fields ARE populated (lines 660-757)**:
 - ✅ `is_valid_actor` (line 663)

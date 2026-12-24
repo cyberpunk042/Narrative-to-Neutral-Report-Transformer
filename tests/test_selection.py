@@ -9,14 +9,14 @@ from dataclasses import dataclass
 
 import pytest
 
-from nnrt.passes.p55_select import (
+from ntnrt.passes.p55_select import (
     _parse_mode,
     _select_entities,
     _select_events,
     _select_quotes,
     select,
 )
-from nnrt.selection.models import SelectionMode, SelectionResult
+from ntnrt.selection.models import SelectionMode, SelectionResult
 
 pytestmark = pytest.mark.integration
 

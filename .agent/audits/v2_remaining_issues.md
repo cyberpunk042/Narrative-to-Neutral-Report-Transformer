@@ -186,12 +186,12 @@ V2 just has:
 
 | Issue | Root Cause | File(s) |
 |-------|-----------|---------|
-| First-person pronouns | Pronoun replacement not running | `p70_render.py` or `nnrt/policy/` |
+| First-person pronouns | Pronoun replacement not running | `p70_render.py` or `ntnrt/policy/` |
 | Word truncation | Regex pattern error | Neutralization transforms |
-| Missing sections | Not implemented in structured_v2.py | `nnrt/render/structured_v2.py` |
-| Lost indentation | Renderer not adding indentation | `nnrt/render/structured_v2.py` |
-| Quote fragments in items | Items extraction bug | `nnrt/passes/p37_extract_items.py` |
-| Speaker resolution | Resolution logic broken | `nnrt/passes/p36_resolve_quotes.py` |
+| Missing sections | Not implemented in structured_v2.py | `ntnrt/render/structured_v2.py` |
+| Lost indentation | Renderer not adding indentation | `ntnrt/render/structured_v2.py` |
+| Quote fragments in items | Items extraction bug | `ntnrt/passes/p37_extract_items.py` |
+| Speaker resolution | Resolution logic broken | `ntnrt/passes/p36_resolve_quotes.py` |
 | Header merging | Missing newlines | Likely still p72 or rendering |
 
 ---

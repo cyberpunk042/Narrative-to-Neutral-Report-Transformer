@@ -1,6 +1,6 @@
 # Real narratives: the evidence
 
-This is the evidence behind the numbers in STATE_OF_NNRT.md, sections [5.12](STATE_OF_NNRT.md#512-real-narratives), [5.13](STATE_OF_NNRT.md#513-the-accusations-that-real-writers-make) and [5.14](STATE_OF_NNRT.md#514-the-events-that-real-writers-tell). The [fourth sample](#accusing-passages-in-the-fourth-sample) belongs to 5.13 the [fifth](#events-in-the-fifth-sample) to 5.14, and the [sixth](#events-in-the-sixth-sample) and [seventh](#events-in-the-seventh-sample) to [5.15](STATE_OF_NNRT.md#515-the-events-that-were-still-missing). The rest is about the third sample and lists each line of a report that was judged wrong or garbled, so that you can check the judging.
+This is the evidence behind the numbers in STATE_OF_NTNRT.md, sections [5.12](STATE_OF_NTNRT.md#512-real-narratives), [5.13](STATE_OF_NTNRT.md#513-the-accusations-that-real-writers-make) and [5.14](STATE_OF_NTNRT.md#514-the-events-that-real-writers-tell). The [fourth sample](#accusing-passages-in-the-fourth-sample) belongs to 5.13 the [fifth](#events-in-the-fifth-sample) to 5.14, and the [sixth](#events-in-the-sixth-sample) and [seventh](#events-in-the-seventh-sample) to [5.15](STATE_OF_NTNRT.md#515-the-events-that-were-still-missing). The rest is about the third sample and lists each line of a report that was judged wrong or garbled, so that you can check the judging.
 
 - **Sample:** 100 narratives (72 from the CFPB archive, 28 from NASA ASRS), drawn at random and scored once. SHA-256 of the sample file: `9ca5ea1733c69c15a888d9c57cf825ce208e0c80910ecd7b4d68c6869c6ece0d`.
 - **Not listed:** the lines judged right: 161 of today's 188 events and 35 of its 46 changed sentences. "Before" is the code at `b8e8306`, "now" the code at `86b563e`.
@@ -171,7 +171,7 @@ These 65 passages were picked by reading the 100 narratives. Some are arguable: 
 ## Accusing passages in the fourth sample
 
 120 bank complaints, drawn at random and unread until the code was committed. The 98 passages were written down
-before NNRT ran on the texts. SHA-256 of the sample: `96aec82343e204137edf688844d785d3190245f0192a3ac9a4bc5f83c30cc8bc`.
+before NTNRT ran on the texts. SHA-256 of the sample: `96aec82343e204137edf688844d785d3190245f0192a3ac9a4bc5f83c30cc8bc`.
 
 **Counted:** the narrator says that somebody else did something dishonest, unlawful, abusive or malicious, or is so.
 One row for each accusing word or phrase. **Not counted:** plain errors, bad service, denials, questions,
@@ -287,7 +287,7 @@ One row in the last column was set by hand: "allegedly committed years of fraud"
 ## Events in the fifth sample
 
 60 narratives (45 bank complaints, 15 aviation reports), drawn at random and unread until the code was committed. The 245 acts
-were written down before NNRT ran on the texts. SHA-256 of the sample: `82e667e59e0446f97eadc5e8567bde12b2dd3400caa080d62f27ea0ca05626ee`.
+were written down before NTNRT ran on the texts. SHA-256 of the sample: `82e667e59e0446f97eadc5e8567bde12b2dd3400caa080d62f27ea0ca05626ee`.
 
 **Counted:** acts and recorded changes that the narrator says took place. **Not counted:** speech, thoughts, states, denials,
 accusations, and what somebody else said happened. Repeated acts are mostly listed once.
@@ -586,7 +586,7 @@ The acts are abbreviated.
 
 ## Events in the sixth sample
 
-60 narratives (45 bank complaints, 15 aviation reports), drawn at random and unread until the code was committed. 278 acts were written down before NNRT ran on the texts.
+60 narratives (45 bank complaints, 15 aviation reports), drawn at random and unread until the code was committed. 278 acts were written down before NTNRT ran on the texts.
 
 - SHA-256 of the sample: `91baa69c66e15c9ecdd4b21176a9157e60bf99948b1c50eea0c053f7eabb1643`; of the list of acts: `e30e307c31d1ad755b96fb833fd0eca436477ee01e2c3644392ac152b0ba05b2`.
 - **Before** is the code at `461964d`, **Scored** the code at `29bb76f`, committed before the sample was drawn.
@@ -919,7 +919,7 @@ The acts are abbreviated.
 
 ## Events in the seventh sample
 
-40 narratives (30 bank complaints, 10 aviation reports), drawn at random and unread until the code was committed. 200 acts were written down before NNRT ran on the texts.
+40 narratives (30 bank complaints, 10 aviation reports), drawn at random and unread until the code was committed. 200 acts were written down before NTNRT ran on the texts.
 
 - SHA-256 of the sample: `85d8e038bd62ee65a23b0e0290bd3c7838348647448a63d63d27f83141b0a69a`; of the list of acts: `1e71b32c912f65987149e30676ebca3f100c261afa243318e9c9caf9e019bd77`.
 - **Before** is the code at `461964d`, **Scored** the code at `d1ca995`, committed before the sample was drawn.

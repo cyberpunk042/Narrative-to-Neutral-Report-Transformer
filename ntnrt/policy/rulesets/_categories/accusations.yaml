@@ -1,0 +1,266 @@
+# Accusations - Category Rules
+#
+# What the narrator says someone did, in words that already pass judgment.
+#
+# - A neutral word for the same act is used if there is one (murdered -> killed).
+#   If not, the word stays and is marked "allegedly". A grave act is never
+#   described with a weaker word.
+# - A judgment on an act (illegally searched) is taken out of the narrative.
+# - keep_original lists every word that no longer appears in the narrative.
+# - claim: true applies a rule only where the narrator asserts it about someone
+#   else, not in denials, admissions, questions or reported speech.
+
+category: accusations
+description: "State the act, and mark the accusation as an accusation"
+priority_range: [60, 89]
+
+rules:
+  - id: accuse_judged_act
+    category: accusations
+    priority: 88
+    description: "Take a legal or moral judgment off the act it describes"
+    match:
+      type: keyword
+      patterns: ["falsely", "wrongfully", "wrongly", "illegally", "unlawfully", "unjustly", "unfairly"]
+    action: remove
+    claim: true
+    keep_original: true
+
+  - id: accuse_murdered
+    category: accusations
+    priority: 88
+    description: "Murder is a legal finding; the act is killing"
+    match:
+      type: keyword
+      patterns: ["murdered", "assassinated", "massacred"]
+    action: replace
+    replacement: "killed"
+    claim: true
+    keep_original: true
+
+  - id: accuse_stole
+    category: accusations
+    priority: 88
+    description: "Theft is a legal finding; the act is taking"
+    match:
+      type: keyword
+      patterns: ["stole"]
+    action: replace
+    replacement: "took"
+    claim: true
+    keep_original: true
+
+  - id: accuse_stealing
+    category: accusations
+    priority: 88
+    description: "Theft is a legal finding; the act is taking"
+    match:
+      type: keyword
+      patterns: ["stealing"]
+    action: replace
+    replacement: "taking"
+    claim: true
+    keep_original: true
+
+  - id: accuse_stolen
+    category: accusations
+    priority: 88
+    description: "Theft is a legal finding; the act is taking"
+    match:
+      type: keyword
+      patterns: ["stolen"]
+    action: replace
+    replacement: "taken"
+    claim: true
+    keep_original: true
+
+  - id: accuse_verb
+    category: accusations
+    priority: 87
+    description: "Mark an accusation as alleged"
+    match:
+      type: keyword
+      patterns:
+        - "lied"
+        - "doctored"
+    action: reframe
+    reframe_template: "allegedly {original}"
+    claim: true
+
+  - id: accuse_phrase
+    category: accusations
+    priority: 89
+    description: "Mark an accusation as alleged"
+    match:
+      type: regex
+      patterns:
+        - "\\b(sexually|racially) (assaulted|abused|harassed|profiled)\\b"
+        - "\\blying(?=\\s+(to|about)\\b)"
+        - "\\bframed(?=\\s+(me|us|him|her|them)\\b)"
+        - "\\bplanted(?=\\s+((the|some|a|an|this|that)\\s+)?(drugs?|evidence|guns?|weapons?|knife|contraband|cocaine|heroin|meth|marijuana)\\b)"
+        - "\\bviolated(?=\\s+(my|our|his|her|their)\\s+(\\w+\\s+)*rights\\b)"
+        - "\\b(covered|covering)(?=\\s+(it|this|that|everything|(the|his|her|their)( \\w+)?)\\s+up\\b(?!\\s+with\\b))"
+        - "\\b(covered|covering)(?=\\s+up\\s+(the|this|that|his|her|their|what|everything)\\b(?!\\s+(face|body|camera|lens|badge|name ?tag|wound|cut|bruise|hole|window|furniture|car)))"
+        - "\\b(tried|helped)(?=\\s+(to\\s+)?cover\\s+(it\\s+|this\\s+|that\\s+|everything\\s+)?up\\b)"
+        - "\\bset(?=\\s+(me|us|him|her|them|(?-i:[A-Z]\\w+))\\s+up\\b(?!\\s+(with|for|on|in|at)\\b))"
+        - "\\bripped(?=\\s+(me|us|him|her|them|(?-i:[A-Z]\\w+))\\s+off\\b)"
+        - "\\bcheated(?=\\s+(me|us|him|her|them|my|our|his|their|the|(?-i:[A-Z]\\w+))\\b)"
+        - "\\bgroomed(?=\\s+(by|me|him|her|them|(my|our|his|her|their)\\s+(\\w+\\s+)?(son|daughter|child|children|kids?|sister|brother|niece|nephew))\\b)"
+        - "\\bstalked(?!\\s+(off|away|out|around|into|past|toward|towards)\\b)"
+        - "\\btampered(?=\\s+with\\b)"
+        - "\\b(destroyed|hid|withheld|concealed|suppressed)(?=\\s+((the|this|that|some|key|my)\\s+)*evidence\\b)"
+        - "\\bforged(?=\\s+(a|an|the|my|our|his|her|their)?\\s*(\\w+\\s+)?(signatures?|names?|initials|documents?|checks?|cheques?|papers?|records?|letters?|wills?|contracts?)\\b)"
+        - "\\b(took|accepted|paid|offered)(?=\\s+(a\\s+)?bribes?\\b)"
+        - "\\b(broke|broken|breaking|breaks|break)(?=\\s+(the|federal|state|consumer|many|several|numerous|multiple|all)\\s+(\\w+\\s+)?laws?\\b)"
+        - "\\b(disregarded|disregarding|disregards|ignored|ignoring|ignores|flouting|circumventing)(?=\\s+(the|my|our|all|federal|state)\\s+(\\w+\\s+){0,2}(laws?|rights)\\b)"
+        - "\\blaw[- ]?breaking(?=\\s+\\w)"
+        - "\\b(took|taken|taking|takes|take)(?=\\s+(unfair\\s+)?advantage\\s+of\\s+(me|us|my|our|people|customers|consumers|borrowers|students|seniors|senior|elderly|the\\s+elderly|others|innocent|vulnerable)\\b)"
+        - "\\b(committed|committing|commits)(?=\\s+((years|months|weeks|acts?)\\s+of\\s+)?((an?|many|several|multiple|serious|identity|tax|mortgage|bank|wire|mail|consumer|federal|blatant|outright)\\s+){0,2}(perjury|forgery|extortion|crimes?|fraud|murder|theft|robbery|assault|battery|rape|kidnapping)\\b)"
+    action: reframe
+    reframe_template: "allegedly {original}"
+    claim: true
+
+  # Nouns: "He is a liar" -> "He is described as a liar"
+  - id: accuse_noun
+    category: accusations
+    priority: 86
+    description: "Attribute a label put on a person"
+    match:
+      type: keyword
+      patterns: ["liar", "liars", "thief", "thieves", "murderer", "murderers", "rapist", "rapists",
+                 "abuser", "abusers", "crook", "crooks", "scammer", "scammers", "stalker", "stalkers",
+                 "predator", "predators", "pedophile", "pedophiles", "bigot", "bigots"]
+    action: reframe
+    reframe_template: "person described as a {original}"
+    keep_original: true
+
+  - id: accuse_trait
+    category: accusations
+    priority: 86
+    description: "Attribute a trait"
+    match:
+      type: keyword
+      patterns: ["racist", "sexist", "homophobic", "dishonest", "abusive"]
+    action: reframe
+    reframe_template: "described as {original}"
+
+  - id: accuse_unlawful
+    category: accusations
+    priority: 86
+    description: "Attribute 'unlawful'"
+    match:
+      type: regex
+      patterns:
+        - "\\bunlawful\\b"
+        - "\\bwrongful(?=\\s+(arrest|detention|termination|conviction)\\b)"
+    action: reframe
+    reframe_template: "allegedly {original}"
+
+  - id: accuse_false_arrest
+    category: accusations
+    priority: 86
+    description: "Attribute 'false arrest'"
+    match:
+      type: regex
+      patterns:
+        - "\\bfalse(?=\\s+((and|or|,)\\s+\\w+\\s+|\\w+\\s+)?(arrest|imprisonment|testimony|reports?|statements?|accusations?|allegations?|charges?|evidence|information|reporting|collections?|debts?|claims?|accounts?|records?|documents?|documentation|promises?|pretenses?|pretences?|advertis(ing|ements?)|representations?|identity|entry|entries|data|invoices?|bills?|billing|affidavits?|signatures?|excuses?|marks?|remarks?|balances?|police)\\b)"
+    action: reframe
+    reframe_template: "allegedly {original}"
+
+  # Nouns: "It was theft" -> "It was described as theft",
+  # "The theft took an hour" -> "The alleged theft took an hour".
+  # offence: true leaves denials, questions, charges and "the murder trial" alone.
+  - id: accuse_murder_of
+    category: accusations
+    priority: 87
+    description: "Murder is a legal finding; the act is killing"
+    match:
+      type: regex
+      patterns: ["\\bmurder(?=\\s+of\\b)"]
+    action: replace
+    replacement: "killing"
+    offence: true
+    keep_original: true
+
+  - id: accuse_offence
+    category: accusations
+    priority: 86
+    description: "Attribute an offence to the narrator"
+    match:
+      type: regex
+      patterns:
+        - "\\b(racial|sexual)\\s+(profiling|harassment|discrimination|assault|abuse)\\b"
+        - "\\b(obstruction of justice|witness intimidation|intimidation of (a|the) witness)\\b"
+        - "\\b(cover-?ups?|murders?|thefts?|robbery|fraud|forgery|perjury|extortion|blackmail|bribery|assaults?|abuse(?! of power)|harassment|retaliation|discrimination|scams?|(?<!parking )(?<!traffic )(?<!code )(?<!moving )violations?|(?<!data )(?<!security )breach(?=\\s+of\\b)|conspiracy|lies?|crimes?)\\b"
+    action: reframe
+    reframe_template: "alleged {original}"
+    offence: true
+
+  - id: accuse_disregard
+    category: accusations
+    priority: 86
+    description: "Attribute an offence to the narrator"
+    match:
+      type: regex
+      patterns:
+        - "\\b(disregard|contempt)(?=\\s+(for|of)\\s+(the|my|our|any|all)?\\s*(\\w+\\s+){0,3}(laws?|rights|regulations?|privacy|safety|health)\\b)"
+        - "\\bharr?ass?ments?\\b"
+    action: reframe
+    reframe_template: "alleged {original}"
+    offence: true
+
+  # The word lists in ntnrt/nlp/data/accusations.txt. The rules above go first:
+  # they know a neutral word for the act.
+  - id: accuse_listed_verb
+    category: accusations
+    priority: 60
+    description: "Mark an accusation as alleged"
+    match:
+      type: accusing
+      patterns: ["verb"]
+    action: reframe
+    reframe_template: "allegedly {original}"
+    claim: true
+
+  - id: accuse_listed_act
+    category: accusations
+    priority: 60
+    description: "Attribute an offence to the narrator"
+    match:
+      type: accusing
+      patterns: ["act"]
+    action: reframe
+    reframe_template: "alleged {original}"
+    offence: true
+
+  - id: accuse_listed_person
+    category: accusations
+    priority: 60
+    description: "Attribute a label put on a person"
+    match:
+      type: accusing
+      patterns: ["person"]
+    action: reframe
+    reframe_template: "person described as a {original}"
+    keep_original: true
+
+  - id: accuse_listed_quality
+    category: accusations
+    priority: 60
+    description: "Attribute a trait"
+    match:
+      type: accusing
+      patterns: ["quality"]
+    action: reframe
+    reframe_template: "described as {original}"
+
+  - id: accuse_listed_manner
+    category: accusations
+    priority: 60
+    description: "Take a legal or moral judgment off the act it describes"
+    match:
+      type: accusing
+      patterns: ["manner"]
+    action: remove
+    claim: true
+    keep_original: true

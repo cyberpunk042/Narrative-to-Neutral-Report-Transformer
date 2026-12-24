@@ -1,8 +1,8 @@
 ---
-description: Development workflow for NNRT project
+description: Development workflow for NTNRT project
 ---
 
-# NNRT Development Workflow
+# NTNRT Development Workflow
 
 ## Setup (First Time)
 
@@ -40,47 +40,47 @@ description: Development workflow for NNRT project
 // turbo
 3. Run type checking:
    ```bash
-   mypy nnrt/
+   mypy ntnrt/
    ```
 
 // turbo
 4. Run linting:
    ```bash
-   ruff check nnrt/
+   ruff check ntnrt/
    ```
 
 // turbo
 5. Format code:
    ```bash
-   ruff format nnrt/
+   ruff format ntnrt/
    ```
 
 ## CLI Usage
 
 Transform text (direct):
 ```bash
-nnrt transform "Your narrative text here"
+ntnrt transform "Your narrative text here"
 ```
 
 Transform from file:
 ```bash
-nnrt transform path/to/file.txt
+ntnrt transform path/to/file.txt
 ```
 
 Transform with JSON output:
 ```bash
-nnrt transform "Your text" --format json
+ntnrt transform "Your text" --format json
 ```
 
 Transform with full IR output:
 ```bash
-nnrt transform "Your text" --format ir
+ntnrt transform "Your text" --format ir
 ```
 
 ## Project Structure
 
 ```
-nnrt/
+ntnrt/
 ├── core/       # Engine, context, contracts
 ├── ir/         # Intermediate Representation
 ├── passes/     # Pipeline stages (p00-p80)

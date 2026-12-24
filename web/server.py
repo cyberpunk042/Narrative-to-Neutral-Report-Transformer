@@ -1,5 +1,5 @@
 """
-NNRT Web API — Flask backend for the web interface.
+NTNRT Web API — Flask backend for the web interface.
 
 Provides REST endpoints for:
 - /api/transform — Transform narrative text
@@ -25,10 +25,10 @@ from uuid import uuid4
 
 from flask import Flask, jsonify, request, send_from_directory, Response
 
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
-from nnrt.cli.main import setup_default_pipeline, setup_raw_pipeline, setup_structured_only_pipeline
-from nnrt.output.structured import build_structured_output
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.cli.main import setup_default_pipeline, setup_raw_pipeline, setup_structured_only_pipeline
+from ntnrt.output.structured import build_structured_output
 
 # The page is served from here, so no cross-origin access is needed. Leaving CORS
 # off keeps other websites from reading saved narratives through the browser.
@@ -86,9 +86,9 @@ def transform():
     try:
         # Set LLM mode based on request
         if use_llm:
-            os.environ['NNRT_USE_LLM'] = '1'
+            os.environ['NTNRT_USE_LLM'] = '1'
         else:
-            os.environ.pop('NNRT_USE_LLM', None)
+            os.environ.pop('NTNRT_USE_LLM', None)
         
         # Create a fresh engine for each request
         engine = Engine()
@@ -326,7 +326,7 @@ def transform_stream():
             try:
                 # Configure channel-aware logging for this request
                 # This must happen FIRST, before we add our handler
-                from nnrt.core.logging import configure_logging
+                from ntnrt.core.logging import configure_logging
                 configure_logging(level=log_level, force=True)
                 
                 # NOW add our handler AFTER configure_logging has set up structlog
@@ -335,23 +335,23 @@ def transform_stream():
                 py_level = logging.DEBUG if log_level == 'debug' else logging.INFO
                 handler.setLevel(py_level)
                 
-                # Add filter to only capture nnrt logs
-                class NNRTFilter(logging.Filter):
+                # Add filter to only capture ntnrt logs
+                class NTNRTFilter(logging.Filter):
                     def filter(self, record):
-                        return record.name.startswith('nnrt')
+                        return record.name.startswith('ntnrt')
                 
-                handler.addFilter(NNRTFilter())
+                handler.addFilter(NTNRTFilter())
                 
-                # Add to root logger to catch all nnrt.* loggers
+                # Add to root logger to catch all ntnrt.* loggers
                 root_logger = logging.getLogger()
                 root_logger.addHandler(handler)
                 result_holder['handler'] = handler
                 
                 # Set LLM mode
                 if use_llm:
-                    os.environ['NNRT_USE_LLM'] = '1'
+                    os.environ['NTNRT_USE_LLM'] = '1'
                 else:
-                    os.environ.pop('NNRT_USE_LLM', None)
+                    os.environ.pop('NTNRT_USE_LLM', None)
                 
                 engine = Engine()
                 
@@ -670,7 +670,7 @@ def kill_existing_server(port: int = 5050) -> bool:
 
 
 if __name__ == '__main__':
-    print("NNRT Web Interface starting...")
+    print("NTNRT Web Interface starting...")
     
     # Auto-kill any existing server on this port
     kill_existing_server(5050)

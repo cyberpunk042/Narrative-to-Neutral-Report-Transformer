@@ -1,4 +1,4 @@
-# NNRT Pre-Alpha Gap Analysis
+# NTNRT Pre-Alpha Gap Analysis
 
 **Date:** 2026-01-14  
 **Version:** v0.3.0+ (Post-Remediation)  
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-Following the comprehensive architectural remediation on 2026-01-14, NNRT has addressed all **critical** and **severe** issues identified in the pre-alpha audit. The system now has:
+Following the comprehensive architectural remediation on 2026-01-14, NTNRT has addressed all **critical** and **severe** issues identified in the pre-alpha audit. The system now has:
 
 - ✅ **186 passing tests** (up from 47)
 - ✅ **77% code coverage** (up from ~60%)
@@ -50,7 +50,7 @@ Following the comprehensive architectural remediation on 2026-01-14, NNRT has ad
 | Criterion | Status |
 |-----------|--------|
 | Centralized NLP resource manager | ✅ spacy_loader.py |
-| Configurable backend selection | ✅ NNRT_LLM_MODEL env var |
+| Configurable backend selection | ✅ NTNRT_LLM_MODEL env var |
 | Native jar integration documented | 🔸 Deferred (Phase F) |
 
 ### Documentation (2/3)
@@ -80,7 +80,7 @@ Following the comprehensive architectural remediation on 2026-01-14, NNRT has ad
   description: "Flag content involving authority figures"
 ```
 
-Add to `nnrt/policy/rulesets/base.yaml`
+Add to `ntnrt/policy/rulesets/base.yaml`
 
 ---
 
@@ -112,8 +112,8 @@ Add to `nnrt/policy/rulesets/base.yaml`
 ---
 
 ### ~~Gap 4: Native JAR Integration Scripts~~ (NOT RELEVANT)
-**Status:** ❌ Not applicable to NNRT  
-**Explanation:** The "native JAR" scripts mentioned in user requirements are from a different project (likely a Java/Minecraft project). NNRT is a pure Python NLP pipeline - no JAR integration is needed.
+**Status:** ❌ Not applicable to NTNRT  
+**Explanation:** The "native JAR" scripts mentioned in user requirements are from a different project (likely a Java/Minecraft project). NTNRT is a pure Python NLP pipeline - no JAR integration is needed.
 
 ---
 
@@ -140,7 +140,7 @@ Add to `nnrt/policy/rulesets/base.yaml`
 
 ## Recommendation
 
-**NNRT v0.3.0+ is READY FOR PRE-ALPHA DECLARATION.**
+**NTNRT v0.3.0+ is READY FOR PRE-ALPHA DECLARATION.**
 
 The remaining gaps are polish items that can be addressed in the first pre-alpha iteration. All core functionality, architectural integrity, and test coverage requirements have been met.
 

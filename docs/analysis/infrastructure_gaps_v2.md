@@ -255,5 +255,5 @@ After implementing all rules, the output should have:
 
 | File | Changes |
 |------|---------|
-| `nnrt/policy/rulesets/base.yaml` | Add ~30 new rules |
-| `nnrt/passes/p75_cleanup_punctuation.py` | Minor boundary fixes |
+| `ntnrt/policy/rulesets/base.yaml` | Add ~30 new rules |
+| `ntnrt/passes/p75_cleanup_punctuation.py` | Minor boundary fixes |

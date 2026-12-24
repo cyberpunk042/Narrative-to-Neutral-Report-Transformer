@@ -4,10 +4,10 @@ Unit tests for p20_tag_spans pass.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import SpanLabel
-from nnrt.ir.schema_v0_1 import Segment
-from nnrt.passes.p20_tag_spans import tag_spans
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import SpanLabel
+from ntnrt.ir.schema_v0_1 import Segment
+from ntnrt.passes.p20_tag_spans import tag_spans
 
 pytestmark = pytest.mark.unit
 

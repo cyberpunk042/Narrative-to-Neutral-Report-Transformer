@@ -312,7 +312,7 @@ The officer cop behind the wheel appeared to be looking for trouble.
 ### 1. Prose Renderer Regression (p70_render)
 The prose neutralization is WORSE in V2. Words like "cops", "terrified", "innocently" are passing through where V1 properly transformed them.
 
-**Affected Files**: `nnrt/passes/p70_render.py`, policy transform patterns
+**Affected Files**: `ntnrt/passes/p70_render.py`, policy transform patterns
 
 ### 2. Structured V2 Renderer Missing Sections
 structured_v2.py is not rendering several sections that V1 had:
@@ -321,7 +321,7 @@ structured_v2.py is not rendering several sections that V1 had:
 - EVENTS (ACTOR UNRESOLVED)
 - INVESTIGATION QUESTIONS
 
-**Affected Files**: `nnrt/render/structured_v2.py`
+**Affected Files**: `ntnrt/render/structured_v2.py`
 
 ### 3. Camera-Friendly Classification Broken
 Events that are NOT camera-friendly are being marked as camera-friendly:
@@ -329,12 +329,12 @@ Events that are NOT camera-friendly are being marked as camera-friendly:
 - Subjective descriptors ("innocently walking")
 - Characterizations ("cops attacked me")
 
-**Affected Files**: `nnrt/passes/p35_classify_events.py`
+**Affected Files**: `ntnrt/passes/p35_classify_events.py`
 
 ### 4. Quote Speaker Resolution Broken
 V1 correctly resolved "He" to "Officer Jenkins", V2 leaves it as "He" or produces garbage like "they say:".
 
-**Affected Files**: `nnrt/passes/p36_resolve_quotes.py`
+**Affected Files**: `ntnrt/passes/p36_resolve_quotes.py`
 
 ### 5. Word Truncation Bug
 Words are being cut mid-word, leaving broken fragments:
@@ -347,7 +347,7 @@ Words are being cut mid-word, leaving broken fragments:
 ### 6. Items Extraction Pollution
 Quote fragments are leaking into the ITEMS section.
 
-**Affected Files**: `nnrt/passes/p38_extract_items.py`
+**Affected Files**: `ntnrt/passes/p38_extract_items.py`
 
 ---
 

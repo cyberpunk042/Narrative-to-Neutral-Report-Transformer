@@ -4,10 +4,10 @@ Unit tests for p22_classify_statements pass.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import SegmentContext, StatementType
-from nnrt.ir.schema_v0_1 import Segment
-from nnrt.passes.p22_classify_statements import classify_statements
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import SegmentContext, StatementType
+from ntnrt.ir.schema_v0_1 import Segment
+from ntnrt.passes.p22_classify_statements import classify_statements
 
 pytestmark = pytest.mark.unit
 

@@ -4,9 +4,9 @@ Unit tests for p50_policy pass.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.schema_v0_1 import Segment
-from nnrt.passes.p50_policy import evaluate_policy
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.schema_v0_1 import Segment
+from ntnrt.passes.p50_policy import evaluate_policy
 
 pytestmark = pytest.mark.unit
 

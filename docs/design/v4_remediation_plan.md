@@ -1,4 +1,4 @@
-# NNRT V4 Remediation Plan — Critical Fixes
+# NTNRT V4 Remediation Plan — Critical Fixes
 
 **Based on stress test analysis: January 15, 2026**
 
@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-The stress test narrative exposed fundamental issues in NNRT's extraction and classification pipeline. This document outlines specific failures and their required fixes.
+The stress test narrative exposed fundamental issues in NTNRT's extraction and classification pipeline. This document outlines specific failures and their required fixes.
 
 ---
 
@@ -229,7 +229,7 @@ INTENT_PATTERNS = [
 
 ✅ **COMPLETED (V4 Phase 3)** - `p48_classify_evidence.py` updated:
 
-- ✅ Added `EpistemicType` enum to `nnrt/ir/enums.py`
+- ✅ Added `EpistemicType` enum to `ntnrt/ir/enums.py`
 - ✅ Added `_classify_epistemic_type()` function with pattern matching
 - ✅ Added `classify_epistemic_v4()` integrated into evidence classification
 - ✅ Detects and flags INTENT_ATTRIBUTION (7 in stress test)

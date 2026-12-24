@@ -2,13 +2,13 @@
 
 ## Overview
 
-Prove that NNRT meets its promise through rigorous testing.
+Prove that NTNRT meets its promise through rigorous testing.
 
 ---
 
 ## The Promise (Recap)
 
-Given any human narrative, NNRT produces a structured output where:
+Given any human narrative, NTNRT produces a structured output where:
 1. A human can distinguish observations from claims
 2. All uncertainties are explicit
 3. No information was added
@@ -88,7 +88,7 @@ def score_response(response: dict, ground_truth: dict) -> float:
 ## Test Suite 2: No-Hallucination Property
 
 ### Goal
-Prove that NNRT never adds facts not present in input.
+Prove that NTNRT never adds facts not present in input.
 
 ### Test Protocol
 
@@ -142,7 +142,7 @@ def test_no_hallucination(case_id: str, engine):
 ## Test Suite 3: Ambiguity Preservation
 
 ### Goal
-Prove that NNRT never resolves ambiguity without user input.
+Prove that NTNRT never resolves ambiguity without user input.
 
 ### Test Cases
 From `hard_cases.yaml`:

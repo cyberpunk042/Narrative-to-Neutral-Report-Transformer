@@ -1,0 +1,300 @@
+"""
+Pass 34 — Event Extraction
+
+Extracts events (actions, interactions) by using the EventExtractor interface
+and linking results to the high-fidelity entities extracted in Pass 32.
+
+This pass:
+- Delegates NLP extraction to EventExtractor interface
+- Links extracted events to entities from p32
+- Assembles Event IR objects
+- Does NOT directly access spaCy (that's the backend's job)
+"""
+
+import re
+from uuid import uuid4
+
+from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
+from ntnrt.ir.enums import EntityRole
+from ntnrt.ir.schema_v0_1 import Entity, Event
+from ntnrt.nlp.backends.spacy_backend import get_event_extractor
+from ntnrt.nlp.interfaces import EventExtractor, EventExtractResult
+
+PASS_NAME = "p34_extract_events"
+log = get_pass_logger(PASS_NAME)
+
+# Default extractor (can be swapped for testing)
+_extractor: EventExtractor | None = None
+
+
+def get_extractor() -> EventExtractor:
+    """Get the event extractor instance."""
+    global _extractor
+    if _extractor is None:
+        _extractor = get_event_extractor()
+    return _extractor
+
+
+def set_extractor(extractor: EventExtractor) -> None:
+    """Set a custom extractor (for testing)."""
+    global _extractor
+    _extractor = extractor
+
+
+def reset_extractor() -> None:
+    """Reset to default extractor."""
+    global _extractor
+    _extractor = None
+
+
+# -----------------------------------------------------------------------------
+# Pass Implementation
+# -----------------------------------------------------------------------------
+
+def extract_events(ctx: TransformContext) -> TransformContext:
+    """
+    Extract events using the EventExtractor interface.
+
+    This pass:
+    1. Uses EventExtractor to get raw extraction results
+    2. Links actor/target mentions to entities from p32
+    3. Creates Event IR objects
+    """
+    events: list[Event] = []
+    extractor = get_extractor()
+
+    # Build Entity Lookup for linking
+    text_to_entity = _build_entity_lookup(ctx.entities)
+
+    # Process each segment using the interface
+    for segment in ctx.segments:
+        # V9: Use resolved_text (with pronouns resolved) if available
+        segment_text = segment.resolved_text or segment.text
+
+        # Use the interface - not direct spaCy
+        extraction_results = extractor.extract(segment_text)
+
+        # Convert extraction results to Event IR objects
+        for result in extraction_results:
+            event = _result_to_event(
+                result,
+                text_to_entity,
+                segment.id,
+            )
+            if event:
+                events.append(event)
+
+    ctx.events = events
+
+    # Count by type
+    type_counts = {}
+    for evt in events:
+        type_counts[evt.type.value] = type_counts.get(evt.type.value, 0) + 1
+
+    log.info("extracted",
+        total_events=len(events),
+        backend=extractor.name,
+        **type_counts,
+    )
+
+    ctx.add_trace(
+        pass_name=PASS_NAME,
+        action="extracted_events",
+        after=f"{len(events)} events extracted (via {extractor.name})",
+    )
+
+    return ctx
+
+
+# Titles and roles describe many people; "officer" alone must not pick one of them.
+_SHARED_WORDS = {
+    "officer", "officers", "sergeant", "detective", "deputy", "captain", "lieutenant",
+    "police", "cop", "cops", "doctor", "nurse", "constable", "principal", "judge", "attorney",
+    "mrs", "miss", "the", "individual", "unidentified",
+}
+
+
+def _build_entity_lookup(entities: list[Entity]) -> dict[str, Entity]:
+    """Build a text -> entity lookup. Text that fits several entities is left out."""
+    candidates: dict[str, list[Entity]] = {}
+
+    def add(text: str, ent: Entity) -> None:
+        known = candidates.setdefault(text.lower(), [])
+        if not any(k.id == ent.id for k in known):
+            known.append(ent)
+
+    for ent in entities:
+        for mention in ent.mentions:
+            # Mentions are span IDs (span_XXX), text fallbacks (text:XXX) or plain text
+            if isinstance(mention, str) and not mention.startswith("span_"):
+                add(mention.removeprefix("text:"), ent)
+
+        if ent.label:
+            add(ent.label, ent)
+            for part in re.findall(r"[\w'-]+", ent.label):
+                if len(part) > 2 and part.lower() not in _SHARED_WORDS:
+                    add(part, ent)
+
+    return {text: ents[0] for text, ents in candidates.items() if len(ents) == 1}
+
+
+def _result_to_event(
+    result: EventExtractResult,
+    entity_lookup: dict[str, Entity],
+    segment_id: str,
+) -> Event | None:
+    """
+    Convert an EventExtractResult to an Event IR object.
+    """
+    # V5: Pronouns that need resolution
+    PRONOUNS = {'he', 'she', 'they', 'it', 'him', 'her', 'them', 'i', 'me', 'myself', 'we', 'us', 'you'}
+
+    def find_entity(mention: str) -> Entity | None:
+        """Find entity from mention text."""
+        if not mention:
+            return None
+
+        mention_lower = mention.lower().strip()
+
+        # Try exact match
+        ent = entity_lookup.get(mention_lower)
+        if ent:
+            return ent
+
+        # Try stripping determiners (the, a, an)
+        determiners = {"the ", "a ", "an ", "my ", "his ", "her ", "their "}
+        for det in determiners:
+            if mention_lower.startswith(det):
+                stripped = mention_lower[len(det):]
+                ent = entity_lookup.get(stripped)
+                if ent:
+                    return ent
+
+        # Fall back to the name inside the mention, ignoring any apposition
+        # ("Officer Lee, badge number 12"). A surname decides: "Detective Priya
+        # Kaplan" is not "Priya Mitchell". Several names are not one entity, and
+        # "the car of Oscar Lund" is not Oscar Lund.
+        head = re.split(r"\s*,|\s(?:of|by|with|from|in|on|at|to|near|behind)\s", mention)[0]
+        if re.search(r"\band\b", head):
+            return None
+        names = [
+            w for w in re.findall(r"[\w'-]+", head)
+            if w[0].isupper() and len(w) > 2 and w.lower() not in _SHARED_WORDS
+        ]
+        return entity_lookup.get(names[-1].lower()) if names else None
+
+    def resolve_pronoun(pronoun: str) -> Entity | None:
+        """
+        Resolve first-person pronouns to the reporter.
+
+        Third-person pronouns stay unresolved: this pass sees one clause at a
+        time, which is not enough to tell who "he" is. An unresolved actor
+        fails the EVENT_HAS_ACTOR invariant instead of naming someone.
+        """
+        if pronoun not in {'i', 'me', 'my', 'myself'}:
+            return None
+        return next((e for e in entity_lookup.values() if e.role == EntityRole.REPORTER), None)
+
+    # Resolve actor
+    actor_id = None
+    actor_label = None  # V6: Don't default to raw mention - must be resolved
+
+    if result.actor_mention:
+        mention_lower = result.actor_mention.lower().strip()
+
+        if mention_lower in PRONOUNS:
+            # V6: CRITICAL - Pronoun MUST be resolved or actor_label stays None
+            # This ensures events with unresolved pronouns fail the invariant
+            resolved = resolve_pronoun(mention_lower)
+            if resolved:
+                actor_id = resolved.id
+                actor_label = resolved.label
+            else:
+                # V6: Pronoun not resolved - leave actor_label as None
+                # This will cause the event to fail EVENT_HAS_ACTOR invariant
+                log.debug(
+                    "unresolved_pronoun_actor",
+                    pronoun=mention_lower,
+                    source=result.source_sentence[:50] if result.source_sentence else None,
+                )
+        else:
+            # Not a pronoun - try direct lookup
+            actor_ent = find_entity(result.actor_mention)
+            if actor_ent:
+                actor_id = actor_ent.id
+                actor_label = actor_ent.label
+            else:
+                # V6: Named mention but not in entity lookup - use raw mention
+                # This is acceptable (e.g., "Officer Jenkins" not yet in entities)
+                actor_label = result.actor_mention
+
+    # Resolve target
+    target_id = None
+    target_label = None  # V6: Don't default to raw mention for pronouns
+    target_object = None  # For non-entity targets like "the door"
+    complement = result.complement
+
+    if result.target_mention:
+        mention_lower = result.target_mention.lower().strip()
+
+        if mention_lower in PRONOUNS:
+            # V6: Target is pronoun - must resolve or leave as None
+            resolved = resolve_pronoun(mention_lower)
+            if resolved:
+                target_id = resolved.id
+                target_label = resolved.label
+            else:
+                # "I blocked him" must not shrink to "Reporter blocked"
+                complement = result.target_mention
+        else:
+            # Not a pronoun - try entity lookup
+            target_ent = find_entity(result.target_mention)
+            if target_ent:
+                target_id = target_ent.id
+                target_label = target_ent.label
+            else:
+                # V6: Non-pronoun target not in entities - it's likely an object
+                # e.g., "grabbed the door" -> target_object = "the door"
+                target_object = result.target_mention
+
+    # V5: Build formatted description with resolved actors
+    # Format: [ACTOR] [ACTION] [TARGET]
+    formatted_parts = []
+    if actor_label:
+        formatted_parts.append(actor_label)
+    if result.action_verb:
+        formatted_parts.append(result.action_verb)
+    elif result.description:
+        # Fall back to first verb-like word from description
+        formatted_parts.append("[action]")
+    if target_label:
+        formatted_parts.append(target_label)
+    elif target_object:
+        formatted_parts.append(target_object)
+
+    " ".join(formatted_parts) if formatted_parts else result.description
+
+    # V6: Create Event IR object with properly resolved fields
+    # actor_label is None if actor was unresolved pronoun -> fails invariant
+    return Event(
+        id=f"evt_{uuid4().hex[:8]}",
+        type=result.type,
+        description=result.description,  # Keep original verbatim
+        source_spans=[segment_id],
+        confidence=result.confidence,
+        actor_id=actor_id,
+        target_id=target_id,
+        temporal_marker=None,
+        # V6: Resolved labels for rendering
+        actor_label=actor_label,  # None if unresolved pronoun
+        action_verb=result.action_verb,
+        target_label=target_label,  # None if unresolved pronoun
+        target_object=target_object,  # Non-entity target (e.g., "the door")
+        complement=complement,
+        is_uncertain=result.factuality == "uncertain",
+        factuality=result.factuality,
+        factuality_cue=result.factuality_cue,
+    )
+
+

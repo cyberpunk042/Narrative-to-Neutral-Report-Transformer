@@ -4,8 +4,8 @@ Unit tests for p32_extract_entities.pass.
 
 import pytest
 
-from nnrt.core.context import Segment, TransformContext, TransformRequest
-from nnrt.passes.p32_extract_entities import extract_entities
+from ntnrt.core.context import Segment, TransformContext, TransformRequest
+from ntnrt.passes.p32_extract_entities import extract_entities
 
 pytestmark = pytest.mark.unit
 
@@ -74,8 +74,8 @@ class TestInterfaceSwapping:
 
     def test_can_use_stub_extractor(self):
         """Verify stub extractor can be injected for testing."""
-        from nnrt.nlp.backends.stub import StubEntityExtractor
-        from nnrt.passes.p32_extract_entities import reset_extractor, set_extractor
+        from ntnrt.nlp.backends.stub import StubEntityExtractor
+        from ntnrt.passes.p32_extract_entities import reset_extractor, set_extractor
 
         try:
             # Inject stub extractor
@@ -97,7 +97,7 @@ class TestInterfaceSwapping:
 
     def test_default_extractor_works_after_reset(self):
         """Verify reset_extractor restores default behavior."""
-        from nnrt.passes.p32_extract_entities import reset_extractor
+        from ntnrt.passes.p32_extract_entities import reset_extractor
 
         reset_extractor()
 

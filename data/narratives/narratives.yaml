@@ -1,13 +1,13 @@
 # Synthetic narratives with their ground truth.
 #
-# The facts were written from the story, before NNRT was run on it. If a check
-# fails, fix NNRT or correct a wrong fact. Never copy NNRT's output in here.
+# The facts were written from the story, before NTNRT was run on it. If a check
+# fails, fix NTNRT or correct a wrong fact. Never copy NTNRT's output in here.
 #
 #   true_events    every line under OBSERVED EVENTS must match one of these
 #                  (regular expressions, whole line without the final period)
 #   events         every act in the story that a camera would show. Speech is not
 #                  among them; it belongs to the quotes section
-#   missing        those of "events" that NNRT does not find yet, with the reason
+#   missing        those of "events" that NTNRT does not find yet, with the reason
 #   unclear        lines under EVENTS WITH AN UNCLEAR PERSON, word for word. Taken from the
 #                  report, then checked one by one against the story
 #   denials        what the narrator says did not happen; must be listed

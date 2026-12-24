@@ -1,10 +1,10 @@
-# NNRT — LLM Usage Policy and Positioning
+# NTNRT — LLM Usage Policy and Positioning
 
 ## Purpose
 
-This document defines **how NNRT uses language models** and why.
+This document defines **how NTNRT uses language models** and why.
 
-This is not a tooling preference. It is a design boundary that determines whether NNRT remains defensible.
+This is not a tooling preference. It is a design boundary that determines whether NTNRT remains defensible.
 
 ---
 
@@ -21,9 +21,9 @@ This distinction is non-negotiable.
 
 A strict "no LLMs" policy sounds principled, but it breaks down in practice.
 
-### The Problem NNRT Solves
+### The Problem NTNRT Solves
 
-NNRT maps **human expression → formal structure**.
+NTNRT maps **human expression → formal structure**.
 
 Humans submit input that is:
 
@@ -71,7 +71,7 @@ They excel at:
 
 Crucially: **they can propose structure without asserting correctness.**
 
-That is the exact capability NNRT needs.
+That is the exact capability NTNRT needs.
 
 ---
 
@@ -181,8 +181,8 @@ If the answer is **no** — the LLM is doing too much.
 
 > "Could two reasonable readers disagree after reading this output?"
 
-If **yes** → NNRT did its job.
-If **no** → NNRT overstepped.
+If **yes** → NTNRT did its job.
+If **no** → NTNRT overstepped.
 
 ### The Fallback Test
 
@@ -193,11 +193,11 @@ If **no** → NNRT overstepped.
 
 ---
 
-## NNRT-Specific Constraints
+## NTNRT-Specific Constraints
 
-At the NNRT layer specifically:
+At the NTNRT layer specifically:
 
-### Allowed at NNRT Level
+### Allowed at NTNRT Level
 
 * Rewriting into neutral tone
 * Proposing sentence splits
@@ -205,7 +205,7 @@ At the NNRT layer specifically:
 * Marking ambiguity explicitly
 * Generating multiple candidate neutral forms
 
-### Forbidden at NNRT Level
+### Forbidden at NTNRT Level
 
 * Selecting the "best" interpretation
 * Increasing certainty
@@ -213,7 +213,7 @@ At the NNRT layer specifically:
 * Filling missing facts
 * Producing a single authoritative rewrite
 
-NNRT output must always look like:
+NTNRT output must always look like:
 
 > "Here are possible neutral interpretations of what was written."
 
@@ -227,13 +227,13 @@ NNRT output must always look like:
 
 ### General Policy
 
-> NNRT may use language models as assistive tools for neutralization, but all factual structure, classification, and guarantees are enforced by deterministic rules, not model judgment.
+> NTNRT may use language models as assistive tools for neutralization, but all factual structure, classification, and guarantees are enforced by deterministic rules, not model judgment.
 
-### NNRT-Specific Policy
+### NTNRT-Specific Policy
 
-> NNRT may use LLMs to translate narrative into structured neutral candidates, but it must never reduce ambiguity or assert meaning.
+> NTNRT may use LLMs to translate narrative into structured neutral candidates, but it must never reduce ambiguity or assert meaning.
 
-If that line is crossed, NNRT stops being a transformer and becomes an author.
+If that line is crossed, NTNRT stops being a transformer and becomes an author.
 
 ---
 
@@ -277,13 +277,13 @@ That creates:
 * Trust collapse
 * Impossible audits
 
-This is exactly what NNRT must avoid.
+This is exactly what NTNRT must avoid.
 
 ---
 
 ## Summary
 
-NNRT is a **deterministic NLP pipeline** that uses LLMs as **constrained semantic sensors**.
+NTNRT is a **deterministic NLP pipeline** that uses LLMs as **constrained semantic sensors**.
 
 LLMs are:
 
@@ -292,8 +292,8 @@ LLMs are:
 * Subordinate (Engine validates, LLM suggests)
 * Auditable (transformations must be explainable without trusting the model)
 
-NNRT uses models.
-NNRT is not a model.
+NTNRT uses models.
+NTNRT is not a model.
 
 ---
 

@@ -1,8 +1,8 @@
-# NNRT — Scope, Constraints, and Ethical Guidelines
+# NTNRT — Scope, Constraints, and Ethical Guidelines
 
 This document exists to **define boundaries**.
 
-NNRT is intentionally constrained. Those constraints are not limitations of ambition; they are **design decisions** that protect users, contributors, and downstream adopters.
+NTNRT is intentionally constrained. Those constraints are not limitations of ambition; they are **design decisions** that protect users, contributors, and downstream adopters.
 
 Breaking these constraints breaks the project.
 
@@ -10,7 +10,7 @@ Breaking these constraints breaks the project.
 
 ## 1. Core Position
 
-NNRT is a **language transformation tool**.
+NTNRT is a **language transformation tool**.
 
 It does not seek truth, justice, or resolution.
 It does not arbitrate disputes.
@@ -22,7 +22,7 @@ Its sole function is to **restructure first-person narratives into neutral, non-
 
 ## 2. Hard Scope Boundaries (Non-Negotiable)
 
-NNRT will **never**:
+NTNRT will **never**:
 
 * Collect real-world reports
 * Host user submissions
@@ -33,13 +33,13 @@ NNRT will **never**:
 * Perform fact-checking or verification
 * Infer intent, legality, or wrongdoing
 
-Any implementation that violates these boundaries is **no longer NNRT**.
+Any implementation that violates these boundaries is **no longer NTNRT**.
 
 ---
 
 ## 3. Tool, Not Platform
 
-NNRT is designed as:
+NTNRT is designed as:
 
 * A local library
 * A CLI utility
@@ -65,7 +65,7 @@ All transformations must be:
 * Inspectable in source code
 * Reproducible given the same input
 
-NNRT must not:
+NTNRT must not:
 
 * Learn from user input
 * Adapt behavior over time
@@ -77,7 +77,7 @@ Explainability is a core ethical requirement.
 
 ## 5. Experience Over Accusation
 
-NNRT preserves **experience**, not judgment.
+NTNRT preserves **experience**, not judgment.
 
 Outputs must:
 
@@ -85,7 +85,7 @@ Outputs must:
 * Describe observable actions and statements
 * Avoid legal, moral, or psychological conclusions
 
-NNRT intentionally avoids words that imply:
+NTNRT intentionally avoids words that imply:
 
 * Guilt
 * Intent
@@ -111,20 +111,20 @@ Metadata exists for **contextual linkage only** and may be discarded entirely.
 
 ## 7. No Emergent Authority
 
-NNRT must not evolve into:
+NTNRT must not evolve into:
 
 * A truth engine
 * A reputation system
 * A proxy court
 * A substitute for journalism or legal process
 
-If users interpret NNRT output as authoritative judgment, the design has failed.
+If users interpret NTNRT output as authoritative judgment, the design has failed.
 
 ---
 
 ## 8. Ethical Motivation vs Ethical Action
 
-NNRT is motivated by widely documented difficulties in expressing experiences involving power imbalance, authority, or vulnerability.
+NTNRT is motivated by widely documented difficulties in expressing experiences involving power imbalance, authority, or vulnerability.
 
 Motivation does **not** justify overreach.
 
@@ -145,7 +145,7 @@ All examples included in this project:
 * Exist solely to demonstrate transformation behavior
 * Do not represent real individuals or events
 
-NNRT does not solicit real-world narratives.
+NTNRT does not solicit real-world narratives.
 
 ---
 
@@ -153,14 +153,14 @@ NNRT does not solicit real-world narratives.
 
 This project provides a **method**, not an outcome.
 
-Anyone integrating NNRT into larger systems bears full responsibility for:
+Anyone integrating NTNRT into larger systems bears full responsibility for:
 
 * Legal compliance
 * Ethical deployment
 * User safety
 * Contextual safeguards
 
-NNRT explicitly disclaims responsibility for downstream applications.
+NTNRT explicitly disclaims responsibility for downstream applications.
 
 ---
 
@@ -168,7 +168,7 @@ NNRT explicitly disclaims responsibility for downstream applications.
 
 That reaction is expected.
 
-NNRT exists precisely because unconstrained speech and constrained systems collide in harmful ways.
+NTNRT exists precisely because unconstrained speech and constrained systems collide in harmful ways.
 
 The project chooses **endurance over immediacy**, and **procedural integrity over catharsis**.
 
@@ -176,7 +176,7 @@ The project chooses **endurance over immediacy**, and **procedural integrity ove
 
 ## Closing Statement
 
-NNRT does not claim to fix injustice.
+NTNRT does not claim to fix injustice.
 
 It demonstrates that **language can be handled with more care than current systems allow**, without turning tools into judges.
 

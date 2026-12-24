@@ -7,7 +7,7 @@ medical_finding instead of self_report when the subject is a provider.
 
 import pytest
 
-from nnrt.passes.p27_epistemic_tag import _classify_epistemic
+from ntnrt.passes.p27_epistemic_tag import _classify_epistemic
 
 pytestmark = pytest.mark.unit
 

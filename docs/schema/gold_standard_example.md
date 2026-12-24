@@ -1,4 +1,4 @@
-# Gold Standard: Manual NNRT Decomposition
+# Gold Standard: Manual NTNRT Decomposition
 # One paragraph from the stress test, manually decomposed correctly
 
 ## Original Input
@@ -7,7 +7,7 @@
 
 ---
 
-## Current NNRT Output (WRONG)
+## Current NTNRT Output (WRONG)
 
 > Officer Jenkins grabbed my left arm with described as excessive force and twisted it behind my back. I spoke loudly in pain and said "You're hurting me! Please stop!" but he appeared to ignore my pleas because he appeared to inflict maximum damage.
 
@@ -19,7 +19,7 @@
 
 ---
 
-## Correct NNRT Output (TARGET)
+## Correct NTNRT Output (TARGET)
 
 ```yaml
 statements:
@@ -145,11 +145,11 @@ statements:
 
 ## What the Reviewer Can Now Do
 
-With correct NNRT output, a reviewer can:
+With correct NTNRT output, a reviewer can:
 
 1. **Filter by type**: Show me only observations
 2. **Review interpretations**: See all intent attributions flagged
 3. **Check provenance**: Trace each interpretation back to observations
 4. **Make own judgment**: Observations are neutral, interpretations are explicit
 
-This is what NNRT must produce.
+This is what NTNRT must produce.

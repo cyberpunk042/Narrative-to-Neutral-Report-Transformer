@@ -1,8 +1,8 @@
-# NNRT — Milestone 0: Architecture & Technology Blueprint
+# NTNRT — Milestone 0: Architecture & Technology Blueprint
 
 ## Purpose
 
-Milestone 0 defines the **engineering blueprint** of NNRT before any serious implementation work begins.
+Milestone 0 defines the **engineering blueprint** of NTNRT before any serious implementation work begins.
 
 The goal is not to produce running code, but to freeze:
 
@@ -12,7 +12,7 @@ The goal is not to produce running code, but to freeze:
 * the IR (Intermediate Representation) contract
 * module boundaries and responsibilities
 
-This milestone exists to ensure NNRT is built as a **coherent compiler-like system**, not as an accretion of hacks.
+This milestone exists to ensure NTNRT is built as a **coherent compiler-like system**, not as an accretion of hacks.
 
 ---
 
@@ -41,7 +41,7 @@ Any attempt to "just code a bit" beyond design validation is out of scope.
 
 ## System Overview (Compiler Analogy)
 
-NNRT is designed as a **semantic transformation compiler**:
+NTNRT is designed as a **semantic transformation compiler**:
 
 Raw Narrative → Normalization → Semantic Sensing → IR Construction → Policy Evaluation → IR Augmentation → Rendering → Validation → Output
 
@@ -60,7 +60,7 @@ The **IR is the source of truth**. Text output is a rendering.
 
 ---
 
-## High-Level Pipeline (NNRT SuperSystem Mainline)
+## High-Level Pipeline (NTNRT SuperSystem Mainline)
 
 Stage 0: Input Normalization
 Stage 1: Lexical & Syntactic Segmentation
@@ -287,6 +287,6 @@ Any architectural change after Milestone 0 requires a new design document.
 
 ## Closing Note
 
-Milestone 0 exists to ensure NNRT is engineered deliberately.
+Milestone 0 exists to ensure NTNRT is engineered deliberately.
 
 This document is the contract that prevents the system from becoming accidental, opaque, or unbounded.

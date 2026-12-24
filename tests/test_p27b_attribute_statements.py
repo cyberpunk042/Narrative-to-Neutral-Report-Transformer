@@ -7,7 +7,7 @@ epistemic content into safe attributed forms or quarantines it.
 
 import pytest
 
-from nnrt.passes.p27b_attribute_statements import (
+from ntnrt.passes.p27b_attribute_statements import (
     INTERPRETATION_EXTRACTIONS,
     INVECTIVE_PATTERNS,
     LEGAL_TERM_EXTRACTIONS,

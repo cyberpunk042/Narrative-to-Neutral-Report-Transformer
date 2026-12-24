@@ -6,9 +6,9 @@ Test-driven development: these tests define expected behavior before implementat
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EntityRole, EntityType, MentionType
-from nnrt.ir.schema_v0_1 import Entity, Segment
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EntityRole, EntityType, MentionType
+from ntnrt.ir.schema_v0_1 import Entity, Segment
 
 pytestmark = pytest.mark.unit
 
@@ -28,7 +28,7 @@ class TestMentionExtraction:
 
     def test_extracts_proper_names(self):
         """Should extract PERSON entities as proper name mentions."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Officer Jenkins approached the vehicle.")
         # Pre-populate with an entity (from p32)
@@ -46,7 +46,7 @@ class TestMentionExtraction:
 
     def test_extracts_pronouns(self):
         """Should extract pronouns as mentions."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Officer Jenkins arrived. He approached the vehicle.")
         ctx.entities = [
@@ -66,7 +66,7 @@ class TestPronounResolution:
 
     def test_resolves_he_to_male_entity(self):
         """'He' should resolve to a male entity."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Officer Jenkins grabbed my arm. He then pushed me.")
         ctx.entities = [
@@ -82,7 +82,7 @@ class TestPronounResolution:
 
     def test_resolves_she_to_female_entity(self):
         """'She' should resolve to a female entity."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Dr. Foster examined me. She documented the injuries.")
         ctx.entities = [
@@ -97,7 +97,7 @@ class TestPronounResolution:
 
     def test_first_person_resolves_to_reporter(self):
         """'I', 'me', 'my' should resolve to reporter entity."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("I was walking home. He grabbed my arm.")
         ctx.entities = [
@@ -121,7 +121,7 @@ class TestCoreferenceChains:
 
     def test_builds_chain_for_entity(self):
         """Should build a chain linking all mentions of an entity."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Officer Jenkins arrived. He approached me. Jenkins spoke.")
         ctx.entities = [
@@ -137,7 +137,7 @@ class TestCoreferenceChains:
 
     def test_chain_has_proper_name_flag(self):
         """Chain should indicate if it has a proper name mention."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Officer Jenkins arrived. He spoke.")
         ctx.entities = [
@@ -156,7 +156,7 @@ class TestRecencyResolution:
 
     def test_pronoun_resolves_to_nearest_entity(self):
         """Pronouns should prefer the most recently mentioned entity."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         # Two officers mentioned, "He" after Rodriguez should resolve to Rodriguez
         ctx = _make_context("Officer Jenkins spoke first. Officer Rodriguez arrived later. He approached.")
@@ -178,7 +178,7 @@ class TestEdgeCases:
 
     def test_no_entities_no_crash(self):
         """Should handle case with no entities gracefully."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Someone did something.")
         ctx.entities = []
@@ -190,7 +190,7 @@ class TestEdgeCases:
 
     def test_no_pronouns_still_builds_chains(self):
         """Should build chains even with only proper names."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Officer Jenkins arrived. Jenkins spoke to Marcus.")
         ctx.entities = [
@@ -204,7 +204,7 @@ class TestEdgeCases:
 
     def test_adds_trace(self):
         """Should add trace entry."""
-        from nnrt.passes.p42_coreference import resolve_coreference
+        from ntnrt.passes.p42_coreference import resolve_coreference
 
         ctx = _make_context("Officer Jenkins arrived.")
         ctx.entities = [

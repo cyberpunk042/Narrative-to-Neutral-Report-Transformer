@@ -1,7 +1,7 @@
 """
 Ultimate System Challenge Test
 
-A comprehensive, complex test case that exercises EVERY capability of NNRT:
+A comprehensive, complex test case that exercises EVERY capability of NTNRT:
 - Statement classification (observation, claim, interpretation, quote)
 - Entity extraction (multiple people with different roles)
 - Event extraction (physical actions, verbal exchanges)
@@ -27,10 +27,10 @@ import re
 
 import pytest
 
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
-from nnrt.output.structured import build_structured_output
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.output.structured import build_structured_output
 
 pytestmark = pytest.mark.stress
 

@@ -1,10 +1,10 @@
-# NNRT — Road to Pre-Alpha
+# NTNRT — Road to Pre-Alpha
 
-> **Note (2026-12-23):** the phases below are marked COMPLETE, but the exit checklist at the end is not ticked, and an audit found that "no new facts" did not hold. See [The State of NNRT](../STATE_OF_NNRT.md) for the current position.
+> **Note (2026-12-23):** the phases below are marked COMPLETE, but the exit checklist at the end is not ticked, and an audit found that "no new facts" did not hold. See [The State of NTNRT](../STATE_OF_NTNRT.md) for the current position.
 
 ## The Promise (Recap)
 
-> NNRT will produce a **neutral, structured representation** that makes explicit:
+> NTNRT will produce a **neutral, structured representation** that makes explicit:
 > - What is **claimed**
 > - What is **observed**
 > - What is **assumed**
@@ -38,7 +38,7 @@
 
 ## Pre-Alpha Definition
 
-> NNRT is pre-alpha when it can transform arbitrary human narratives into
+> NTNRT is pre-alpha when it can transform arbitrary human narratives into
 > **structured neutral representations** where a human can answer:
 >
 > 1. What is being claimed?
@@ -154,12 +154,12 @@ class StatementType(Enum):
 ```
 
 #### 2.2 Implementation
-- Create `nnrt/output/structured.py`
+- Create `ntnrt/output/structured.py`
 - Add `--format structured|text` CLI flag
 - Update `p80_package.py` to support both formats
 
 #### Exit Criteria
-- [x] `nnrt transform --format structured` works
+- [x] `ntnrt transform --format structured` works
 - [x] JSON output validates against schema
 - [x] Schema is versioned
 
@@ -199,7 +199,7 @@ class UncertaintyType(Enum):
 - Create `p32_extract_entities.py` (High Fidelity with pronoun resolution)
 - Create `p34_extract_events.py` (Dependency-based)
 - Link entities/events to statements
-- Updated `nnrt/output/structured.py`
+- Updated `ntnrt/output/structured.py`
 
 #### Exit Criteria
 - [x] All named/referenced entities extracted
@@ -264,9 +264,9 @@ class UncertaintyType(Enum):
 
 ## Success Definition
 
-> **NNRT Pre-Alpha is complete when:**
+> **NTNRT Pre-Alpha is complete when:**
 >
-> Given any human narrative, NNRT produces a structured output where:
+> Given any human narrative, NTNRT produces a structured output where:
 > 1. A human can distinguish observations from claims
 > 2. All uncertainties are explicit
 > 3. No information was added

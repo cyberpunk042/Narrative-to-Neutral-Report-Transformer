@@ -11,10 +11,10 @@ Usage:
     python examples/v6_timeline_example.py
 """
 
-from nnrt.core.engine import Engine
-from nnrt.core.context import TransformRequest
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.render.structured import format_structured_output
+from ntnrt.core.engine import Engine
+from ntnrt.core.context import TransformRequest
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.render.structured import format_structured_output
 
 
 def main():

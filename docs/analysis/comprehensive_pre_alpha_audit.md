@@ -58,7 +58,7 @@ The test suite reports **49/49 tests passing** with ~75% code coverage. The vali
 
 ### The Core Problem
 
-NNRT v0.3.0 is a **prototype pretending to be an architecture**. It has:
+NTNRT v0.3.0 is a **prototype pretending to be an architecture**. It has:
 
 1. **Interfaces without implementations** — `interfaces.py` defines `SpanTagger` and `EventExtractor` but passes use spaCy directly
 2. **Two competing extraction systems** — `p32/p34` and `p40` can both run, with `p40` as a "shadow" fallback
@@ -71,7 +71,7 @@ NNRT v0.3.0 is a **prototype pretending to be an architecture**. It has:
 
 ### 2.1 The "Potemkin Village" Architecture
 
-**Location:** Entire `nnrt/` structure  
+**Location:** Entire `ntnrt/` structure  
 **Severity:** 🔴 CRITICAL  
 **Type:** Architectural Dishonesty
 
@@ -108,10 +108,10 @@ The codebase presents a modular, interface-driven architecture that does not act
 ```
 
 **Evidence:**
-- `nnrt/nlp/interfaces.py` — Lines 39-97 define `SpanTagger` and `EventExtractor`
-- `nnrt/passes/p32_extract_entities.py` — Line 13: `import spacy` (direct import, no interface)
-- `nnrt/passes/p34_extract_events.py` — Line 11: `import spacy` (direct import, no interface)
-- Test coverage report: `nnrt/nlp/interfaces.py` — **0% coverage**
+- `ntnrt/nlp/interfaces.py` — Lines 39-97 define `SpanTagger` and `EventExtractor`
+- `ntnrt/passes/p32_extract_entities.py` — Line 13: `import spacy` (direct import, no interface)
+- `ntnrt/passes/p34_extract_events.py` — Line 11: `import spacy` (direct import, no interface)
+- Test coverage report: `ntnrt/nlp/interfaces.py` — **0% coverage**
 
 **Impact:**
 - Cannot swap NLP backends without rewriting passes
@@ -122,7 +122,7 @@ The codebase presents a modular, interface-driven architecture that does not act
 
 ### 2.2 The Shadow Pipeline (p40)
 
-**Location:** `nnrt/passes/p40_build_ir.py` lines 128-129  
+**Location:** `ntnrt/passes/p40_build_ir.py` lines 128-129  
 **Severity:** 🔴 CRITICAL  
 **Type:** Non-Deterministic Fallback
 
@@ -209,7 +209,7 @@ for token in doc:
 
 ### 2.4 Policy Engine Disconnect
 
-**Location:** `nnrt/policy/engine.py`  
+**Location:** `ntnrt/policy/engine.py`  
 **Severity:** 🔴 CRITICAL  
 **Type:** Semantic Blindness
 
@@ -244,14 +244,14 @@ def _match_rule(self, rule: PolicyRule, text: str) -> list[RuleMatch]:
 
 ### 2.5 NLP Backend Abandonment
 
-**Location:** `nnrt/nlp/backends/`  
+**Location:** `ntnrt/nlp/backends/`  
 **Severity:** 🔴 CRITICAL  
 **Type:** Incomplete Implementation
 
 The `backends/` directory was designed to hold pluggable NLP implementations:
 
 ```
-nnrt/nlp/backends/
+ntnrt/nlp/backends/
 ├── __init__.py      (67 bytes - empty)
 ├── hf_encoder.py    (258 bytes - TODO comment only)
 ├── json_instruct.py (468 bytes - TODO comment only)  
@@ -326,7 +326,7 @@ VERB_TYPES = {
 
 ### 3.2 Hardcoded Model Dependencies
 
-**Location:** `nnrt/render/constrained.py` (line 25)  
+**Location:** `ntnrt/render/constrained.py` (line 25)  
 **Severity:** 🟠 SEVERE  
 **Type:** Infrastructure Lock-in
 
@@ -474,10 +474,10 @@ tests/
 
 **Coverage by module (from pytest output):**
 ```
-nnrt/nlp/interfaces.py           32     32     0%   ← CRITICAL: 0%
-nnrt/nlp/backends/stub.py        14     14     0%   ← Never used
-nnrt/core/contracts.py           11     11     0%   ← Never used
-nnrt/core/versioning.py           7      7     0%   ← Never used
+ntnrt/nlp/interfaces.py           32     32     0%   ← CRITICAL: 0%
+ntnrt/nlp/backends/stub.py        14     14     0%   ← Never used
+ntnrt/core/contracts.py           11     11     0%   ← Never used
+ntnrt/core/versioning.py           7      7     0%   ← Never used
 ```
 
 ---
@@ -508,7 +508,7 @@ if ent.label == "Individual (Unidentified)":
 
 ### 4.3 Incomplete Backend Implementations
 
-**Location:** `nnrt/nlp/backends/`  
+**Location:** `ntnrt/nlp/backends/`  
 **Severity:** 🟡 MODERATE  
 **Type:** Broken Abstractions
 
@@ -796,7 +796,7 @@ Before declaring pre-alpha, we must verify:
 
 ### Infrastructure Requirements
 - [x] Centralized NLP resource manager ✅ *spacy_loader.py*
-- [x] Configurable backend selection ✅ *NNRT_LLM_MODEL env var*
+- [x] Configurable backend selection ✅ *NTNRT_LLM_MODEL env var*
 - [ ] Native jar integration path documented (Phase F, deferred)
 
 ### Documentation Requirements
@@ -825,17 +825,17 @@ Before declaring pre-alpha, we must verify:
 
 ### Key Fixes Applied
 1. Removed shadow pipeline from `p40_build_ir.py`
-2. Centralized spaCy loading via `nnrt/nlp/spacy_loader.py`
+2. Centralized spaCy loading via `ntnrt/nlp/spacy_loader.py`
 3. p32/p34 now use `EntityExtractor`/`EventExtractor` interfaces
 4. Fixed `SPEECH_ACT_VERBS` to use lemmas instead of past tense
 5. Added semantic matching (`ENTITY_ROLE`, `ENTITY_TYPE`, `EVENT_TYPE`) to policy engine
-6. Made LLM model configurable via `NNRT_LLM_MODEL` environment variable
+6. Made LLM model configurable via `NTNRT_LLM_MODEL` environment variable
 
 ---
 
 ## Conclusion
 
-NNRT v0.3.0+ has completed **core architectural remediation**. The critical issues identified in this audit have been addressed:
+NTNRT v0.3.0+ has completed **core architectural remediation**. The critical issues identified in this audit have been addressed:
 
 1. ✅ **Shadow pipeline killed** — p40 is now a pure IR assembler
 2. ✅ **Interfaces enforced** — Passes use NLP abstractions

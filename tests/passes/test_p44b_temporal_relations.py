@@ -6,9 +6,9 @@ V6 Timeline Reconstruction: Stage 2 Tests
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import AllenRelation, EventType, RelationEvidence
-from nnrt.ir.schema_v0_1 import Event, Segment
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import AllenRelation, EventType, RelationEvidence
+from ntnrt.ir.schema_v0_1 import Event, Segment
 
 pytestmark = pytest.mark.unit
 
@@ -29,7 +29,7 @@ class TestBasicRelations:
 
     def test_creates_relations_between_adjacent_events(self):
         """Should create relations between adjacent event pairs."""
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "He arrived. He spoke. He left."
         events = [
@@ -46,7 +46,7 @@ class TestBasicRelations:
 
     def test_default_relation_is_before(self):
         """Without markers, narrative order implies BEFORE."""
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "He arrived. He left."
         events = [
@@ -68,8 +68,8 @@ class TestMarkerBasedRelations:
 
     def test_then_marker_creates_before(self):
         """'then' marker creates BEFORE relation with explicit evidence."""
-        from nnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "He arrived then left."
         events = [
@@ -89,8 +89,8 @@ class TestMarkerBasedRelations:
 
     def test_while_marker_creates_during(self):
         """'while' marker creates DURING relation."""
-        from nnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "While he was running, she was watching."
         events = [
@@ -108,8 +108,8 @@ class TestMarkerBasedRelations:
 
     def test_duration_marker_creates_before(self):
         """'20 minutes later' creates BEFORE relation with gap."""
-        from nnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "He arrived. About 20 minutes later she left."
         events = [
@@ -156,7 +156,7 @@ class TestEdgeCases:
 
     def test_no_events_no_crash(self):
         """Handles empty event list gracefully."""
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "Some text without events."
         ctx = _make_context_with_events(text, [])
@@ -166,7 +166,7 @@ class TestEdgeCases:
 
     def test_single_event_no_relations(self):
         """Single event has no relations."""
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "He arrived."
         events = [
@@ -180,7 +180,7 @@ class TestEdgeCases:
 
     def test_adds_trace(self):
         """Should add trace entry."""
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = "He arrived. He left."
         events = [
@@ -200,8 +200,8 @@ class TestComplexScenarios:
 
     def test_full_narrative(self):
         """Full narrative with multiple relation types."""
-        from nnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
         text = """At 11:30 PM I was walking. Officer Jenkins approached me then grabbed my arm.
         About 20 minutes later, Sergeant Williams arrived. The next day, I filed a complaint."""

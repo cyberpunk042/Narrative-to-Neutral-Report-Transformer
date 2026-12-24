@@ -4,9 +4,9 @@ Unit tests for early pipeline passes (p00, p10, p20, p22).
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.passes.p00_normalize import normalize
-from nnrt.passes.p10_segment import segment
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.passes.p00_normalize import normalize
+from ntnrt.passes.p10_segment import segment
 
 pytestmark = pytest.mark.unit
 

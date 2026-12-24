@@ -1,6 +1,6 @@
 # V6 Verification Platform Features
 
-NNRT V6 transforms the tool from a simple neutralization utility into a comprehensive **Verification Platform** for investigating incident narratives. This document covers the three major V6 features.
+NTNRT V6 transforms the tool from a simple neutralization utility into a comprehensive **Verification Platform** for investigating incident narratives. This document covers the three major V6 features.
 
 ## Overview
 
@@ -67,7 +67,7 @@ RECONSTRUCTED TIMELINE
 ### Key Data Structures
 
 ```python
-from nnrt.ir import TemporalExpression, TemporalRelationship, TimelineEntry, TimeGap
+from ntnrt.ir import TemporalExpression, TemporalRelationship, TimelineEntry, TimeGap
 
 # TemporalExpression: A normalized time reference
 expr = TemporalExpression(
@@ -117,7 +117,7 @@ V6 analyzes the narrative and timeline to automatically generate investigation q
 ### Usage
 
 ```python
-from nnrt.v6.questions import generate_all_questions
+from ntnrt.v6.questions import generate_all_questions
 
 question_set = generate_all_questions(
     time_gaps=result.time_gaps,
@@ -175,7 +175,7 @@ Compare multiple accounts of the same incident to identify:
 ### Usage
 
 ```python
-from nnrt.v6.comparison import compare_narratives, format_comparison_report
+from ntnrt.v6.comparison import compare_narratives, format_comparison_report
 
 # Compare two narratives
 result = compare_narratives([
@@ -244,14 +244,14 @@ curl -X POST http://localhost:5000/transform \
 ### CLI
 
 ```bash
-nnrt transform --input narrative.txt --output report.txt --mode structured
+ntnrt transform --input narrative.txt --output report.txt --mode structured
 ```
 
 ### Programmatic
 
 ```python
-from nnrt.core.engine import Engine
-from nnrt.cli.main import setup_default_pipeline
+from ntnrt.core.engine import Engine
+from ntnrt.cli.main import setup_default_pipeline
 
 engine = Engine()
 setup_default_pipeline(engine)
@@ -303,7 +303,7 @@ result.time_gaps  # List[TimeGap]
 ### Questions
 
 ```python
-from nnrt.v6.questions import (
+from ntnrt.v6.questions import (
     generate_all_questions,
     QuestionSet,
     InvestigationQuestion,
@@ -315,7 +315,7 @@ from nnrt.v6.questions import (
 ### Comparison
 
 ```python
-from nnrt.v6.comparison import (
+from ntnrt.v6.comparison import (
     compare_narratives,
     format_comparison_report,
     ComparisonResult,

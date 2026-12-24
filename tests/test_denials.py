@@ -2,10 +2,10 @@
 
 import pytest
 
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
-from nnrt.output.structured import build_structured_output
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.output.structured import build_structured_output
 
 pytestmark = pytest.mark.integration
 

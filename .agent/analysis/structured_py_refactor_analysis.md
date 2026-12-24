@@ -1,4 +1,4 @@
-# Deep Architectural Analysis — NNRT Refactoring
+# Deep Architectural Analysis — NTNRT Refactoring
 
 ## The Vision You're Describing
 

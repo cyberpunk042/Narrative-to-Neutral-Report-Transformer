@@ -10,7 +10,7 @@ Tests that legal claims are correctly classified into sub-types:
 
 import pytest
 
-from nnrt.passes.p27_epistemic_tag import _classify_epistemic
+from ntnrt.passes.p27_epistemic_tag import _classify_epistemic
 
 pytestmark = pytest.mark.unit
 

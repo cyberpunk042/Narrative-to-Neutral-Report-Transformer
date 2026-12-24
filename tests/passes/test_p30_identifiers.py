@@ -4,10 +4,10 @@ Unit tests for p30_extract_identifiers pass.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import IdentifierType
-from nnrt.ir.schema_v0_1 import Segment
-from nnrt.passes.p30_extract_identifiers import extract_identifiers
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import IdentifierType
+from ntnrt.ir.schema_v0_1 import Segment
+from ntnrt.passes.p30_extract_identifiers import extract_identifiers
 
 pytestmark = pytest.mark.unit
 

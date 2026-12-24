@@ -7,8 +7,8 @@ or removed. No unattributed allegations should survive.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.passes.p72_safety_scrub import safety_scrub
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.passes.p72_safety_scrub import safety_scrub
 
 pytestmark = pytest.mark.unit
 

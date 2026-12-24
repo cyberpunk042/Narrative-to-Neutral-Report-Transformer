@@ -1,4 +1,4 @@
-# NNRT — Narrative-to-Neutral Report Transformer
+# NTNRT — Narrative-to-Neutral Report Transformer
 
 > A local, deterministic pipeline that converts first‑person narratives into neutral, fact‑focused, legally cautious text — preserving lived experience while stripping accusation, intent, and inflammatory phrasing.
 
@@ -10,7 +10,7 @@
 
 ## What it is
 
-NNRT is a **local text‑to‑text transformer** that runs a deterministic, inspectable pipeline over a raw narrative and emits a constrained output that:
+NTNRT is a **local text‑to‑text transformer** that runs a deterministic, inspectable pipeline over a raw narrative and emits a constrained output that:
 
 - Keeps the narrator's own account in the first person, and lists events separately in the third person ("Reporter").
 - Foregrounds observable actions and direct statements.
@@ -21,7 +21,7 @@ It is a tool for **language hygiene**, not truth determination.
 
 ## What it is NOT
 
-NNRT is not a reporting platform, a complaint submission system, a verification engine, a legal judgment tool, or an incident database. It does not determine whether events occurred, assign fault, or replace courts, journalism, or oversight bodies. See [`docs/SCOPE_AND_ETHICS.md`](docs/SCOPE_AND_ETHICS.md) for the full ethical framing.
+NTNRT is not a reporting platform, a complaint submission system, a verification engine, a legal judgment tool, or an incident database. It does not determine whether events occurred, assign fault, or replace courts, journalism, or oversight bodies. See [`docs/SCOPE_AND_ETHICS.md`](docs/SCOPE_AND_ETHICS.md) for the full ethical framing.
 
 ---
 
@@ -29,7 +29,7 @@ NNRT is not a reporting platform, a complaint submission system, a verification 
 
 **Version:** `0.3.0` · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
 
-NNRT currently ships:
+NTNRT currently ships:
 
 - A multi-pipeline CLI (`default`, `raw`, `structured_only`).
 - A default pipeline of 30 passes spanning normalization, segmentation, decomposition, classification, entity/event extraction, coreference, timeline, policy, selection, and rendering.
@@ -43,13 +43,13 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 
 **This is not intended for production use.** A person must compare every report with the original narrative. Some accusations still pass through unchanged: about 1 in 4 in our test, and about 1 in 7 without even a "please check" note. Names and badge numbers are printed unless you ask for a [clean report](#clean-report).
 
-[`docs/STATE_OF_NNRT.md`](docs/STATE_OF_NNRT.md) lists what works, what was broken and what is still wrong.
+[`docs/STATE_OF_NTNRT.md`](docs/STATE_OF_NTNRT.md) lists what works, what was broken and what is still wrong.
 
 ---
 
 ## Install
 
-NNRT requires **Python ≥ 3.11**.
+NTNRT requires **Python ≥ 3.11**.
 
 ```bash
 git clone https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer.git
@@ -71,7 +71,7 @@ py -m venv .venv
 
 There, write `.venv\Scripts\python` wherever this page says `python`. This way the environment needs no activation, which PowerShell may block.
 
-The last line is **required**: NNRT cannot read a narrative without this language model, and `pip` does not install it.
+The last line is **required**: NTNRT cannot read a narrative without this language model, and `pip` does not install it.
 
 ### Optional extras
 
@@ -94,7 +94,7 @@ Example: `pip install -e ".[all]"`.
 Turn a short narrative into a neutral report (parties, observed events, events with an unclear person, denials, original wording, unresolved items, timeline and the neutralized narrative):
 
 ```bash
-nnrt transform "Officer Smith grabbed me and shouted that I was resisting."
+ntnrt transform "Officer Smith grabbed me and shouted that I was resisting."
 ```
 
 The report lists `Officer Smith grabbed Reporter.` as an observed event. It does **not** list "Reporter resisted", because that is what the officer said, not what the narrator says happened.
@@ -102,27 +102,27 @@ The report lists `Officer Smith grabbed Reporter.` as an observed event. It does
 For the rewritten prose alone, use the `raw` pipeline:
 
 ```bash
-nnrt transform "The man attacked her." --pipeline raw
+ntnrt transform "The man attacked her." --pipeline raw
 # The man made physical contact with her.
 ```
 
 Or read from a file or stdin (`-`):
 
 ```bash
-nnrt transform path/to/narrative.txt
-echo "..." | nnrt transform -
+ntnrt transform path/to/narrative.txt
+echo "..." | ntnrt transform -
 ```
 
 Get the structured pre-alpha JSON (atomic statements, entities, events, identifiers, diagnostics):
 
 ```bash
-nnrt transform "..." --format structured
+ntnrt transform "..." --format structured
 ```
 
 Switch the policy profile, selection mode, or pipeline:
 
 ```bash
-nnrt transform "..." --profile law_enforcement --mode timeline --pipeline default
+ntnrt transform "..." --profile law_enforcement --mode timeline --pipeline default
 ```
 
 A reader unfamiliar with the project can run a transform within minutes using only the commands above.
@@ -131,7 +131,7 @@ A reader unfamiliar with the project can run a transform within minutes using on
 
 ## CLI summary
 
-`nnrt transform <input> [flags]`. The `<input>` may be a literal string, a path to a text file, or `-` for stdin.
+`ntnrt transform <input> [flags]`. The `<input>` may be a literal string, a path to a text file, or `-` for stdin.
 
 | Flag             | Values                                                                | Default          | Purpose                                                                |
 | ---------------- | --------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------- |
@@ -144,11 +144,11 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | `--llm`          | flag                                                                  | off              | Enable LLM-assisted rendering (requires the `nlp` extra).              |
 | `--raw`          | flag                                                                  | off              | Debug: emit raw decomposed IR without rewriting.                       |
 | `--no-prose`     | flag                                                                  | off              | Skip prose rendering, return structured data only.                     |
-| `--log-level`    | `silent`, `info`, `verbose`, `debug`                                  | `silent`         | Log verbosity (or `NNRT_LOG_LEVEL`). Logs go to stderr.                |
+| `--log-level`    | `silent`, `info`, `verbose`, `debug`                                  | `silent`         | Log verbosity (or `NTNRT_LOG_LEVEL`). Logs go to stderr.                |
 | `--log-channel`  | comma-separated subset of `pipeline,transform,extract,policy,render,system` | all       | Restrict log output to specific channels.                              |
 | `--version`      | flag                                                                  | —                | Print the installed version and exit.                                  |
 
-Run `nnrt transform --help` for the up-to-date authoritative list.
+Run `ntnrt transform --help` for the up-to-date authoritative list.
 
 ### Clean report
 
@@ -157,7 +157,7 @@ Whoever submits the narrative chooses whether the report may identify people. It
 | Where | How |
 |---|---|
 | Web UI | Switch on **Clean report** |
-| Command line | `nnrt transform narrative.txt --clean-report` |
+| Command line | `ntnrt transform narrative.txt --clean-report` |
 | Python | `TransformRequest(text=text, clean_report=True)` |
 | Web API | `"clean_report": true` |
 
@@ -175,8 +175,8 @@ The pipeline is a sequence of small, named **passes** (`p00_normalize` → `p90_
 
 - Architecture overview: [`docs/architecture/architecture_guide.md`](docs/architecture/architecture_guide.md)
 - Intermediate Representation contract: [`docs/IR_SPEC_v0_1.md`](docs/IR_SPEC_v0_1.md)
-- Output schema (YAML): [`docs/schema/nnrt_output_schema_v0.1.yaml`](docs/schema/nnrt_output_schema_v0.1.yaml)
-- Pipeline pass sources: [`nnrt/passes/`](nnrt/passes/)
+- Output schema (YAML): [`docs/schema/ntnrt_output_schema_v0.1.yaml`](docs/schema/ntnrt_output_schema_v0.1.yaml)
+- Pipeline pass sources: [`ntnrt/passes/`](ntnrt/passes/)
 
 ---
 
@@ -191,7 +191,7 @@ python -m web.server            # serves on http://localhost:5050
 
 Then open <http://localhost:5050>. Opening `web/index.html` as a file does not work: the page needs the server.
 
-On **Windows**, double-click [`start-windows.bat`](start-windows.bat) instead. The first time it installs what is missing; every time it starts the server and opens the page. Keep its window open while you use NNRT.
+On **Windows**, double-click [`start-windows.bat`](start-windows.bat) instead. The first time it installs what is missing; every time it starts the server and opens the page. Keep its window open while you use NTNRT.
 
 It listens on your own machine only. It has no login, and it saves narratives as plain files in `web/history/`. Do not expose it to a network. On start it stops any process already using port 5050 (not on Windows).
 
@@ -205,7 +205,7 @@ Start at [`docs/README.md`](docs/README.md) — the canonical documentation inde
 
 Frequently linked entry points:
 
-- [`docs/STATE_OF_NNRT.md`](docs/STATE_OF_NNRT.md) — what really works today, and what does not.
+- [`docs/STATE_OF_NTNRT.md`](docs/STATE_OF_NTNRT.md) — what really works today, and what does not.
 - [`docs/SCOPE_AND_ETHICS.md`](docs/SCOPE_AND_ETHICS.md) — design boundaries and ethical position.
 - [`docs/IR_SPEC_v0_1.md`](docs/IR_SPEC_v0_1.md) — Intermediate Representation v0.1.
 - [`docs/architecture/architecture_guide.md`](docs/architecture/architecture_guide.md) — architecture overview.
@@ -222,10 +222,10 @@ Frequently linked entry points:
 
 Licensed under the **Apache License 2.0**. See [`LICENSE.md`](LICENSE.md) for the full text.
 
-The word list in `nnrt/nlp/data/accusations.txt` is derived from WordNet 3.0, Copyright 2006 by Princeton University; its license is in the file.
+The word list in `ntnrt/nlp/data/accusations.txt` is derived from WordNet 3.0, Copyright 2006 by Princeton University; its license is in the file.
 
 ---
 
 ## Closing note
 
-NNRT is an exploration of how careful process design can let difficult experiences be expressed *without becoming accusations*, and *without requiring individuals to navigate legal complexity on their own*. It does not claim to solve injustice; it demonstrates one way language can be handled more responsibly under constraint.
+NTNRT is an exploration of how careful process design can let difficult experiences be expressed *without becoming accusations*, and *without requiring individuals to navigate legal complexity on their own*. It does not claim to solve injustice; it demonstrates one way language can be handled more responsibly under constraint.

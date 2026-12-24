@@ -151,10 +151,10 @@ class TimeType(Enum):
 - Filter out bare role labels that aren't properly named entities
 
 **Files modified:**
-- `nnrt/ir/enums.py` - Added Participation enum
-- `nnrt/ir/schema_v0_1.py` - Added participation field to Entity
-- `nnrt/passes/p32_extract_entities.py` - WORKPLACE_CONTACT patterns
-- `nnrt/render/structured.py` - Three-tier PARTIES rendering
+- `ntnrt/ir/enums.py` - Added Participation enum
+- `ntnrt/ir/schema_v0_1.py` - Added participation field to Entity
+- `ntnrt/passes/p32_extract_entities.py` - WORKPLACE_CONTACT patterns
+- `ntnrt/render/structured.py` - Three-tier PARTIES rendering
 
 **Actual effort:** ~1 hour
 
@@ -176,11 +176,11 @@ class TimeType(Enum):
 - Verbatim text extraction preserves negations, auxiliaries, word order
 
 **Files modified:**
-- `nnrt/nlp/interfaces.py` - Extended EventExtractResult
-- `nnrt/nlp/backends/spacy_backend.py` - Full event extraction with V5 fields
-- `nnrt/passes/p34_extract_events.py` - Pronoun resolution
-- `nnrt/ir/schema_v0_1.py` - Extended Event model
-- `nnrt/render/structured.py` - Schema-based event rendering
+- `ntnrt/nlp/interfaces.py` - Extended EventExtractResult
+- `ntnrt/nlp/backends/spacy_backend.py` - Full event extraction with V5 fields
+- `ntnrt/passes/p34_extract_events.py` - Pronoun resolution
+- `ntnrt/ir/schema_v0_1.py` - Extended Event model
+- `ntnrt/render/structured.py` - Schema-based event rendering
 
 **Actual effort:** ~2 hours
 
@@ -213,8 +213,8 @@ class TimeType(Enum):
 - `inference` - Intent/motive claims
 
 **Files modified:**
-- `nnrt/passes/p27_epistemic_tag.py` - Pattern splitting and classification
-- `nnrt/render/structured.py` - New section rendering
+- `ntnrt/passes/p27_epistemic_tag.py` - Pattern splitting and classification
+- `ntnrt/render/structured.py` - New section rendering
 - `scripts/stress_test.py` - Updated expected types/sections
 - `tests/test_p27_epistemic_tag.py` - Updated tests
 
@@ -248,10 +248,10 @@ class TimeType(Enum):
 - Cited: 2 statements (documents, quotes)
 
 **Files modified:**
-- `nnrt/ir/enums.py` - Added SourceType, ProvenanceStatus enums
-- `nnrt/passes/p26_decompose.py` - Added provenance fields to AtomicStatement
-- `nnrt/passes/p27_epistemic_tag.py` - Provenance assignment
-- `nnrt/render/structured.py` - Provenance display
+- `ntnrt/ir/enums.py` - Added SourceType, ProvenanceStatus enums
+- `ntnrt/passes/p26_decompose.py` - Added provenance fields to AtomicStatement
+- `ntnrt/passes/p27_epistemic_tag.py` - Provenance assignment
+- `ntnrt/render/structured.py` - Provenance display
 
 **Actual effort:** ~45 minutes
 
@@ -273,9 +273,9 @@ class TimeType(Enum):
   - Fallback to statement-based quotes with speaker extraction
 
 **Files modified:**
-- `nnrt/ir/schema_v0_1.py` - V5 fields added to SpeechAct
-- `nnrt/passes/p40_build_ir.py` - Enhanced speech act extraction
-- `nnrt/render/structured.py` - Speaker-attributed quote rendering
+- `ntnrt/ir/schema_v0_1.py` - V5 fields added to SpeechAct
+- `ntnrt/passes/p40_build_ir.py` - Enhanced speech act extraction
+- `ntnrt/render/structured.py` - Speaker-attributed quote rendering
 
 **Actual effort:** ~30 minutes
 
@@ -323,8 +323,8 @@ REFERENCE DATA
 ```
 
 **Files modified:**
-- `nnrt/ir/enums.py` - Added TimeContext, LocationType enums
-- `nnrt/render/structured.py` - Restructured REFERENCE DATA
+- `ntnrt/ir/enums.py` - Added TimeContext, LocationType enums
+- `ntnrt/render/structured.py` - Restructured REFERENCE DATA
 
 **Actual effort:** ~30 minutes
 
@@ -350,8 +350,8 @@ REFERENCE DATA
   - Leading punctuation removal
 
 **Files modified:**
-- `nnrt/render/structured.py` - Renamed section, added V5 documentation
-- `nnrt/passes/p70_render.py` - Enhanced _clean_text grammar fixes
+- `ntnrt/render/structured.py` - Renamed section, added V5 documentation
+- `ntnrt/passes/p70_render.py` - Enhanced _clean_text grammar fixes
 
 **Actual effort:** ~20 minutes
 

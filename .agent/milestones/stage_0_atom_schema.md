@@ -10,7 +10,7 @@ Enhance the IR schema so that all classification metadata has a permanent home o
 
 ## Current State
 
-### Atom Types in NNRT
+### Atom Types in NTNRT
 
 | Type | Location | Status |
 |------|----------|--------|

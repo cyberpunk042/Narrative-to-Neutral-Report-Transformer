@@ -29,11 +29,11 @@ jobs:
         run: python -m spacy download en_core_web_sm
 
       - name: Lint (ruff)
-        run: ruff check nnrt/ tests/
+        run: ruff check ntnrt/ tests/
 
       - name: Test (pytest)
         env:
-          NNRT_REQUIRE_NLP_MODEL: "1"
+          NTNRT_REQUIRE_NLP_MODEL: "1"
         run: pytest tests/ -v --tb=short
 
       - name: Stress suite
@@ -80,11 +80,11 @@ jobs:
           }
 
       - name: Redirect a report to a file
-        run: .venv\Scripts\python -m nnrt.cli.main transform "He grabbed my arm." > report.txt
+        run: .venv\Scripts\python -m ntnrt.cli.main transform "He grabbed my arm." > report.txt
 
       - name: Test (pytest)
         env:
-          NNRT_REQUIRE_NLP_MODEL: "1"
+          NTNRT_REQUIRE_NLP_MODEL: "1"
         run: |
           .venv\Scripts\python -m pip install -e ".[dev]"
           .venv\Scripts\python -m pytest tests/ --tb=short -q --no-cov

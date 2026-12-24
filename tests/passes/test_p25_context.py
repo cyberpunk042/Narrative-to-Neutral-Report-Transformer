@@ -4,10 +4,10 @@ Unit tests for p25_annotate_context pass.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import SegmentContext
-from nnrt.ir.schema_v0_1 import Segment
-from nnrt.passes.p25_annotate_context import annotate_context
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import SegmentContext
+from ntnrt.ir.schema_v0_1 import Segment
+from ntnrt.passes.p25_annotate_context import annotate_context
 
 pytestmark = pytest.mark.unit
 

@@ -6,10 +6,10 @@ Test-driven development: these tests define expected behavior before implementat
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EntityRole, EntityType, GroupType, StatementType
-from nnrt.ir.schema_v0_1 import Entity, Segment
-from nnrt.passes.p26_decompose import AtomicStatement
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EntityRole, EntityType, GroupType, StatementType
+from ntnrt.ir.schema_v0_1 import Entity, Segment
+from ntnrt.passes.p26_decompose import AtomicStatement
 
 pytestmark = pytest.mark.unit
 
@@ -42,7 +42,7 @@ class TestEncounterGrouping:
 
     def test_groups_physical_actions(self):
         """Physical actions during incident should be ENCOUNTER."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("Officer Jenkins grabbed my arm. He pushed me against the car.")
         ctx.atomic_statements = [
@@ -62,7 +62,7 @@ class TestEncounterGrouping:
 
     def test_encounter_gets_title(self):
         """Encounter groups should have descriptive title."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("The officer arrested me.")
         ctx.atomic_statements = [
@@ -83,7 +83,7 @@ class TestMedicalGrouping:
 
     def test_groups_medical_treatment(self):
         """Medical treatment statements should be MEDICAL."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("Dr. Foster examined my injuries. She documented bruises on my arm.")
         ctx.atomic_statements = [
@@ -102,7 +102,7 @@ class TestMedicalGrouping:
 
     def test_medical_mentions_hospital(self):
         """Hospital mentions should trigger MEDICAL group."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("I was treated at St. Mary's Hospital.")
         ctx.atomic_statements = [
@@ -121,7 +121,7 @@ class TestWitnessGrouping:
 
     def test_groups_witness_observations(self):
         """Witness observations should be WITNESS_ACCOUNT."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("Marcus saw the incident. He started recording with his phone.")
         ctx.atomic_statements = [
@@ -144,7 +144,7 @@ class TestOfficialGrouping:
 
     def test_groups_complaint_filing(self):
         """Complaint filing should be OFFICIAL."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("I filed a complaint with Internal Affairs. The investigation took months.")
         ctx.atomic_statements = [
@@ -164,7 +164,7 @@ class TestEmotionalGrouping:
 
     def test_groups_emotional_impact(self):
         """Emotional impact statements should be EMOTIONAL."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("I was terrified. I couldn't sleep for weeks.")
         ctx.atomic_statements = [
@@ -184,7 +184,7 @@ class TestQuoteGrouping:
 
     def test_quotes_stay_as_quote_group(self):
         """Direct quotes should be in QUOTE group."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context('He yelled "Stop resisting!"')
         ctx.atomic_statements = [
@@ -203,7 +203,7 @@ class TestGroupSequencing:
 
     def test_groups_have_sequence_order(self):
         """Groups should have sequence order based on narrative position."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("Officer grabbed me. I was treated at hospital. I filed a complaint.")
         ctx.atomic_statements = [
@@ -225,7 +225,7 @@ class TestEdgeCases:
 
     def test_no_statements_no_crash(self):
         """Should handle case with no statements gracefully."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("Some text.")
         ctx.atomic_statements = []
@@ -236,7 +236,7 @@ class TestEdgeCases:
 
     def test_adds_trace(self):
         """Should add trace entry."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("Officer grabbed me.")
         ctx.atomic_statements = [
@@ -251,7 +251,7 @@ class TestEdgeCases:
 
     def test_ungrouped_statements_get_default(self):
         """Statements that don't match any pattern should get a group."""
-        from nnrt.passes.p46_group_statements import group_statements
+        from ntnrt.passes.p46_group_statements import group_statements
 
         ctx = _make_context("Something happened.")
         ctx.atomic_statements = [

@@ -22,12 +22,12 @@
 
 | File | Claimed | Status |
 |------|---------|--------|
-| `nnrt/domain/__init__.py` | Yes | ✅ EXISTS (1129 bytes) |
-| `nnrt/domain/schema.py` | 270 lines | ✅ EXISTS (10897 bytes) |
-| `nnrt/domain/loader.py` | 230 lines | ✅ EXISTS (7919 bytes) |
-| `nnrt/domain/integration.py` | Yes | ✅ EXISTS (5246 bytes, 207 lines) |
-| `nnrt/domain/configs/base.yaml` | 280 lines, 37 rules | ✅ EXISTS |
-| `nnrt/domain/configs/law_enforcement.yaml` | 430 lines | ✅ EXISTS (488 lines) |
+| `ntnrt/domain/__init__.py` | Yes | ✅ EXISTS (1129 bytes) |
+| `ntnrt/domain/schema.py` | 270 lines | ✅ EXISTS (10897 bytes) |
+| `ntnrt/domain/loader.py` | 230 lines | ✅ EXISTS (7919 bytes) |
+| `ntnrt/domain/integration.py` | Yes | ✅ EXISTS (5246 bytes, 207 lines) |
+| `ntnrt/domain/configs/base.yaml` | 280 lines, 37 rules | ✅ EXISTS |
+| `ntnrt/domain/configs/law_enforcement.yaml` | 430 lines | ✅ EXISTS (488 lines) |
 
 **Verdict: Files created as claimed ✅**
 
@@ -75,9 +75,9 @@
 
 | Search | Result |
 |--------|--------|
-| `from nnrt.domain` in passes/ | ❌ NO RESULTS |
-| `from nnrt.domain` in render/ | ❌ NO RESULTS |
-| `nnrt.domain` in tests/ | ❌ NO RESULTS |
+| `from ntnrt.domain` in passes/ | ❌ NO RESULTS |
+| `from ntnrt.domain` in render/ | ❌ NO RESULTS |
+| `ntnrt.domain` in tests/ | ❌ NO RESULTS |
 | `get_domain` usage | ❌ ONLY IN domain/ module itself |
 | `load_domain` usage | ❌ ONLY IN domain/ module itself |
 | `domain_to_ruleset` usage | ❌ ONLY IN domain/ module itself |
@@ -148,27 +148,27 @@ For the domain system to actually replace V1 inline logic:
 
 ### 1. p32_extract_entities.py should use domain entity_roles
 ```python
-from nnrt.domain import get_domain
+from ntnrt.domain import get_domain
 domain = get_domain('law_enforcement')
 role_keywords = domain.get_entity_role_keywords()
 ```
 
 ### 2. p35_classify_events.py should use domain classification
 ```python
-from nnrt.domain import get_domain
+from ntnrt.domain import get_domain
 domain = get_domain('law_enforcement')
 camera_friendly_verbs = domain.get_camera_friendly_verbs()
 ```
 
 ### 3. structured.py should use domain vocabulary
 ```python
-from nnrt.domain import get_vocabulary_replacements
+from ntnrt.domain import get_vocabulary_replacements
 replacements = get_vocabulary_replacements(domain)
 ```
 
 ### 4. PolicyEngine should load domain rules
 ```python
-from nnrt.domain import get_domain_ruleset
+from ntnrt.domain import get_domain_ruleset
 ruleset = get_domain_ruleset('law_enforcement')
 engine.load_ruleset(ruleset)
 ```
@@ -207,7 +207,7 @@ engine.load_ruleset(ruleset)
 | V1 inline logic replaced | Yes | No | ❌ |
 
 ### What Was Done
-1. ✅ Created `nnrt/domain/` module with schema, loader, integration
+1. ✅ Created `ntnrt/domain/` module with schema, loader, integration
 2. ✅ Created `law_enforcement.yaml` (488 lines) with comprehensive config
 3. ✅ Created `base.yaml` with universal transformations
 4. ✅ Created integration functions to convert Domain → PolicyRuleset

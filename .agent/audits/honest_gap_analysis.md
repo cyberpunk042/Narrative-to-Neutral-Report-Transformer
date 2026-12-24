@@ -14,7 +14,7 @@
 - Result: Statements weren't being routed to correct SelectionResult fields
 
 ### The Fix
-1. Created **shared contract**: `nnrt/selection/epistemic_types.py`
+1. Created **shared contract**: `ntnrt/selection/epistemic_types.py`
 2. Updated **p55_select.py** to use `get_selection_field()` with prefix matching
 3. Now `legal_claim_attorney` → routes to `legal_allegations` ✅
 
@@ -56,7 +56,7 @@
 | V2 Renderer | ✅ Active (structured_v2) |
 | Selection Layer | ✅ Routing statements |
 | Tests | ✅ 594 passed, 0 failed |
-| Shared Contract | ✅ `nnrt/selection/epistemic_types.py` |
+| Shared Contract | ✅ `ntnrt/selection/epistemic_types.py` |
 
 ---
 
@@ -78,7 +78,7 @@ This is **pattern tuning**, not architectural work. The routing is correct.
 Schema contract mismatch between p27 (classification) and p55 (selection).
 
 ### Solution
-Created `nnrt/selection/epistemic_types.py` with:
+Created `ntnrt/selection/epistemic_types.py` with:
 - Shared routing table
 - Prefix matching via `get_selection_field()`
 - Single source of truth for taxonomy

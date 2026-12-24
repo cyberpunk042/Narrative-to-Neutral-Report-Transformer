@@ -1,8 +1,8 @@
-# NNRT — Project Governance, Planning, and Documentation Guidelines
+# NTNRT — Project Governance, Planning, and Documentation Guidelines
 
-This document defines **how NNRT is developed**, not what it does.
+This document defines **how NTNRT is developed**, not what it does.
 
-NNRT treats planning, analysis, and documentation as first-class artifacts. Code is a downstream product.
+NTNRT treats planning, analysis, and documentation as first-class artifacts. Code is a downstream product.
 
 ---
 
@@ -10,13 +10,13 @@ NNRT treats planning, analysis, and documentation as first-class artifacts. Code
 
 > **Nothing is built without being named, scoped, analyzed, and documented first.**
 
-This is not bureaucracy. It is how NNRT avoids drift, overreach, and accidental authority.
+This is not bureaucracy. It is how NTNRT avoids drift, overreach, and accidental authority.
 
 ---
 
 ## 2. Hierarchical Planning Model
 
-NNRT development is structured into four explicit layers:
+NTNRT development is structured into four explicit layers:
 
 1. **Milestones** — major phases of capability
 2. **Milestone Documents** — intent, boundaries, and exit criteria
@@ -143,7 +143,7 @@ Once a document is frozen:
 
 ## 8. Change Discipline
 
-NNRT does not accept:
+NTNRT does not accept:
 
 * "Small" changes that alter guarantees
 * "Temporary" shortcuts
@@ -174,7 +174,7 @@ If code cannot be explained by a document, it does not belong.
 
 ## 10. Why This Exists
 
-NNRT operates in a sensitive conceptual space.
+NTNRT operates in a sensitive conceptual space.
 
 The greatest risk is not bugs — it is **becoming something it never intended to be**.
 
@@ -189,7 +189,7 @@ These guidelines ensure:
 
 ## Closing Statement
 
-NNRT is not built by accident.
+NTNRT is not built by accident.
 
 It advances one carefully defined step at a time.
 

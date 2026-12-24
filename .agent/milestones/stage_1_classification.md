@@ -255,7 +255,7 @@ Applies classification rules to all events, setting:
 - contains_interpretive
 """
 
-from nnrt.policy.engine import get_policy_engine
+from ntnrt.policy.engine import get_policy_engine
 
 def classify_events(ctx: TransformContext) -> TransformContext:
     engine = get_policy_engine()

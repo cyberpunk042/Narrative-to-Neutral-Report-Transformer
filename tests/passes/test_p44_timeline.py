@@ -6,9 +6,9 @@ Test-driven development: these tests define expected behavior before implementat
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EventType, IdentifierType
-from nnrt.ir.schema_v0_1 import Event, Identifier, Segment
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EventType, IdentifierType
+from ntnrt.ir.schema_v0_1 import Event, Identifier, Segment
 
 pytestmark = pytest.mark.unit
 
@@ -27,7 +27,7 @@ class TestAbsoluteTimeExtraction:
 
     def test_uses_existing_time_identifiers(self):
         """Should use TIME identifiers already extracted by p30."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("At 11:30 PM, Officer Jenkins arrived.")
         ctx.identifiers = [
@@ -56,7 +56,7 @@ class TestAbsoluteTimeExtraction:
 
     def test_uses_existing_date_identifiers(self):
         """Should use DATE identifiers for full temporal context."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("On January 15th, 2026, the incident occurred.")
         ctx.identifiers = [
@@ -88,7 +88,7 @@ class TestRelativeTimeExtraction:
 
     def test_detects_then(self):
         """'Then' indicates sequence."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("Officer Jenkins arrived. Then he approached the vehicle.")
         ctx.events = [
@@ -106,7 +106,7 @@ class TestRelativeTimeExtraction:
 
     def test_detects_after_that(self):
         """'After that' indicates sequence."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("He grabbed my arm. After that, I screamed.")
         ctx.events = [
@@ -120,7 +120,7 @@ class TestRelativeTimeExtraction:
 
     def test_detects_later(self):
         """'Later', 'X minutes later' indicates time gap."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("The arrest happened. 20 minutes later, Sergeant Williams arrived.")
         ctx.events = [
@@ -138,7 +138,7 @@ class TestRelativeTimeExtraction:
 
     def test_detects_the_next_day(self):
         """'The next day' indicates day boundary."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("I was released that night. The next day, I filed a complaint.")
         ctx.events = [
@@ -159,7 +159,7 @@ class TestSequenceOrdering:
 
     def test_narrative_order_as_fallback(self):
         """Events without explicit time markers use narrative order."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("He arrived. He spoke. He left.")
         ctx.events = [
@@ -177,7 +177,7 @@ class TestSequenceOrdering:
 
     def test_absolute_time_overrides_narrative(self):
         """Events with absolute times should be ordered by time."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         # Narrative mentions 3:00 before 11:30, but 11:30 came first
         ctx = _make_context("At 3:00 AM he was released. Earlier, at 11:30 PM, he was arrested.")
@@ -204,7 +204,7 @@ class TestTemporalRelations:
 
     def test_before_relation(self):
         """'Before' should create relation."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("Before the arrest, I asked what was happening.")
         ctx.events = [
@@ -223,7 +223,7 @@ class TestEdgeCases:
 
     def test_no_events_no_crash(self):
         """Should handle case with no events gracefully."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("Some text without events.")
         ctx.events = []
@@ -234,7 +234,7 @@ class TestEdgeCases:
 
     def test_adds_trace(self):
         """Should add trace entry."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("At 11:30 PM, something happened.")
         ctx.events = [
@@ -248,7 +248,7 @@ class TestEdgeCases:
 
     def test_confidence_for_explicit_times(self):
         """Entries with explicit times should have higher confidence."""
-        from nnrt.passes.p44_timeline import build_timeline
+        from ntnrt.passes.p44_timeline import build_timeline
 
         ctx = _make_context("At 11:30 PM he arrived. Something else happened.")
         ctx.identifiers = [

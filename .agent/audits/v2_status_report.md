@@ -84,12 +84,12 @@ V2 has some quotes V1 doesn't:
 - "cops" should become "officers"
 - "brutal" remnants should be removed
 
-**File**: `nnrt/passes/p70_neutralize_text.py` or similar
+**File**: `ntnrt/passes/p70_neutralize_text.py` or similar
 
 ### 2. Section Title Alignment
 - Match V1's naming conventions for consistency
 
-**File**: `nnrt/render/structured_v2.py` - section header strings
+**File**: `ntnrt/render/structured_v2.py` - section header strings
 
 ---
 

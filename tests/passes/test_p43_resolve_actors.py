@@ -7,11 +7,11 @@ that fragments/quote-interpretation splits are properly handled.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EntityRole, EntityType, MentionType
-from nnrt.ir.schema_v0_1 import Entity, Mention
-from nnrt.passes.p26_decompose import AtomicStatement
-from nnrt.passes.p43_resolve_actors import (
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EntityRole, EntityType, MentionType
+from ntnrt.ir.schema_v0_1 import Entity, Mention
+from ntnrt.passes.p26_decompose import AtomicStatement
+from ntnrt.passes.p43_resolve_actors import (
     _build_pronoun_map,
     _is_fragment,
     _split_quote_interpretation,

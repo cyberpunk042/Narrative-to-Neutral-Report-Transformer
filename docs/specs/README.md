@@ -47,7 +47,7 @@ p34_extract_events.py        ← Phase 4
 
 ### New Modules
 ```
-nnrt/output/structured.py    ← Phase 2
+ntnrt/output/structured.py    ← Phase 2
 ```
 
 ### New Enums
@@ -60,8 +60,8 @@ StatementType.QUOTE          # "'Stop!' he yelled"
 
 ### CLI Changes
 ```bash
-nnrt transform "..." --format structured   # JSON output
-nnrt transform "..." --format text         # Current behavior
+ntnrt transform "..." --format structured   # JSON output
+ntnrt transform "..." --format text         # Current behavior
 ```
 
 ---
@@ -82,7 +82,7 @@ nnrt transform "..." --format text         # Current behavior
 ## Exit Criteria Summary
 
 1. **Statement Classification**: Every segment has `statement_type`
-2. **Structured Output**: `nnrt --format structured` produces valid JSON
+2. **Structured Output**: `ntnrt --format structured` produces valid JSON
 3. **Uncertainty**: All ambiguities in `uncertainties` array
 4. **Entity/Event**: Actors and events extracted
 5. **Validation**: All test suites pass

@@ -1,5 +1,5 @@
 @echo off
-rem Double-click to install NNRT (first time only), start it and open it in the browser.
+rem Double-click to install NTNRT (first time only), start it and open it in the browser.
 setlocal
 cd /d "%~dp0"
 set "PY=.venv\Scripts\python.exe"
@@ -12,7 +12,7 @@ for %%P in ("py -3" "python") do if not defined FOUND (
 )
 if not defined FOUND (
     echo.
-    echo NNRT needs Python 3.11 or newer. Install it from https://www.python.org/downloads/
+    echo NTNRT needs Python 3.11 or newer. Install it from https://www.python.org/downloads/
     echo and start this file again.
     goto failed
 )
@@ -20,7 +20,7 @@ if not defined FOUND (
 
 :packages
 "%PY%" -c "import flask, spacy, structlog, yaml, pydantic" >nul 2>&1 && goto model
-echo Installing NNRT. This takes a few minutes, the first time only ...
+echo Installing NTNRT. This takes a few minutes, the first time only ...
 "%PY%" -m pip install -e ".[web]" || goto failed
 
 :model
@@ -30,12 +30,12 @@ echo Downloading the language model ...
 
 :start
 echo.
-echo Keep this window open while you use NNRT. Close it to stop.
+echo Keep this window open while you use NTNRT. Close it to stop.
 "%PY%" -m web.server --open || goto failed
 exit /b 0
 
 :failed
 echo.
-echo NNRT did not start. The lines above say why.
+echo NTNRT did not start. The lines above say why.
 pause
 exit /b 1

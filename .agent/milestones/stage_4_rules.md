@@ -16,7 +16,7 @@ Unify all rule types under the Policy Engine. Consolidate duplicated patterns sc
 
 ### 1. Policy Engine (Current Capabilities)
 
-The PolicyEngine (`nnrt/policy/engine.py`) currently supports:
+The PolicyEngine (`ntnrt/policy/engine.py`) currently supports:
 
 **Rule Actions**:
 - `REMOVE` — Delete matched text
@@ -299,7 +299,7 @@ overrides:
 ```python
 def test_pattern_migration_equivalence():
     """Ensure YAML rules match Python patterns exactly."""
-    from nnrt.passes.p25_annotate_context import CHARGE_PATTERNS
+    from ntnrt.passes.p25_annotate_context import CHARGE_PATTERNS
     
     engine = get_policy_engine()
     rules = engine.get_rules_by_tag("charge_context")

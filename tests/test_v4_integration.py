@@ -59,7 +59,7 @@ class TestFormatStructuredOutputIntegration:
 
     def test_direct_events_appear_in_observed_events_section(self):
         """direct_event statements should appear in OBSERVED EVENTS or NARRATIVE EXCERPTS."""
-        from nnrt.render.structured import format_structured_output
+        from ntnrt.render.structured import format_structured_output
 
         statements = [
             AtomicStatement(
@@ -83,7 +83,7 @@ class TestFormatStructuredOutputIntegration:
 
     def test_self_reports_appear_in_self_reported_section(self):
         """self_report statements should appear in SELF-REPORTED STATE section."""
-        from nnrt.render.structured import format_structured_output
+        from ntnrt.render.structured import format_structured_output
 
         statements = [
             AtomicStatement(
@@ -107,7 +107,7 @@ class TestFormatStructuredOutputIntegration:
 
     def test_follow_up_events_categorized_correctly(self):
         """Follow-up events should appear in FOLLOW-UP ACTIONS section."""
-        from nnrt.render.structured import format_structured_output
+        from ntnrt.render.structured import format_structured_output
 
         statements = [
             AtomicStatement(
@@ -130,7 +130,7 @@ class TestFormatStructuredOutputIntegration:
 
     def test_interpretive_content_excluded_from_observed_events(self):
         """Statements with interpretive words should go to REPORTER DESCRIPTIONS."""
-        from nnrt.render.structured import format_structured_output
+        from ntnrt.render.structured import format_structured_output
 
         statements = [
             AtomicStatement(
@@ -153,7 +153,7 @@ class TestFormatStructuredOutputIntegration:
 
     def test_mixed_epistemic_types_route_correctly(self):
         """Mixed statements should route to correct sections."""
-        from nnrt.render.structured import format_structured_output
+        from ntnrt.render.structured import format_structured_output
 
         statements = [
             AtomicStatement(id="s1", text="Officer grabbed my arm", epistemic_type="direct_event"),
@@ -180,8 +180,8 @@ class TestPipelineIntegration:
 
     def test_structured_pipeline_includes_epistemic_tag(self):
         """structured_only_pipeline should include tag_epistemic pass."""
-        from nnrt.cli.main import setup_structured_only_pipeline
-        from nnrt.core.engine import Engine
+        from ntnrt.cli.main import setup_structured_only_pipeline
+        from ntnrt.core.engine import Engine
 
         engine = Engine()
         setup_structured_only_pipeline(engine)
@@ -197,8 +197,8 @@ class TestPipelineIntegration:
 
     def test_default_pipeline_includes_attribution(self):
         """Default pipeline should include attribute_statements pass."""
-        from nnrt.cli.main import setup_default_pipeline
-        from nnrt.core.engine import Engine
+        from ntnrt.cli.main import setup_default_pipeline
+        from ntnrt.core.engine import Engine
 
         engine = Engine()
         setup_default_pipeline(engine, profile="law_enforcement")
@@ -219,7 +219,7 @@ class TestCameraFriendlyFilterIntegration:
     """
     def test_all_interpretive_words_filtered(self):
         """All defined interpretive words should cause exclusion."""
-        from nnrt.render.structured import format_structured_output
+        from ntnrt.render.structured import format_structured_output
 
         interpretive_words = [
             'horrifying', 'brutal', 'brutally', 'viciously', 'psychotic',

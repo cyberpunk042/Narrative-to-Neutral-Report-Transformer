@@ -65,7 +65,7 @@
 **Priority**: Medium (for QUOTES section)
 **Status**: ✅ DONE (2026-01-19)
 
-**Created file**: `nnrt/passes/p36_resolve_quotes.py`
+**Created file**: `ntnrt/passes/p36_resolve_quotes.py`
 
 **Migrated V1 logic (lines 1315-1410):**
 - ✅ SPEECH_VERBS (17 verbs)
@@ -85,7 +85,7 @@
 **Priority**: Medium (for ITEMS DISCOVERED section)
 **Status**: ✅ DONE (2026-01-19)
 
-**Created file**: `nnrt/passes/p38_extract_items.py`
+**Created file**: `ntnrt/passes/p38_extract_items.py`
 
 **Migrated V1 logic (lines 828-1031):**
 - ✅ DISCOVERY_PATTERNS (3 regexes)
@@ -102,7 +102,7 @@
 **Priority**: Medium (for TIMELINE section)
 **Status**: ✅ DONE (2026-01-19)
 
-**Updated file**: `nnrt/passes/p44_timeline.py`
+**Updated file**: `ntnrt/passes/p44_timeline.py`
 
 **Migrated V1 logic (lines 1715-1778):**
 - ✅ SKIP_PATTERNS (28 patterns for subjective language)
@@ -117,7 +117,7 @@
 **Priority**: Low (for correct section routing)
 **Status**: ✅ DONE (2026-01-19)
 
-**Updated file**: `nnrt/passes/p27_classify_atomic.py`
+**Updated file**: `ntnrt/passes/p27_classify_atomic.py`
 
 **Migrated V1 logic (lines 1125-1134):**
 - ✅ MEDICAL_PROVIDERS (10 terms)

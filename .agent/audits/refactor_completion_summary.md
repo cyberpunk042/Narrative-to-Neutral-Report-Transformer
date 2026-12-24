@@ -113,16 +113,16 @@ OUTPUT
 
 ## FILES MODIFIED (This Session)
 
-1. `nnrt/passes/__init__.py` - Added exports for new passes
-2. `nnrt/passes/p27_classify_atomic.py` - Medical content routing
-3. `nnrt/passes/p36_resolve_quotes.py` - NEW FILE
-4. `nnrt/passes/p38_extract_items.py` - NEW FILE
-5. `nnrt/passes/p44_timeline.py` - Timeline neutralization
-6. `nnrt/passes/p55_select.py` - Statement/identifier selection
-7. `nnrt/passes/p90_render_structured.py` - V2 renderer switch
-8. `nnrt/selection/models.py` - New SelectionResult fields
-9. `nnrt/render/structured_v2.py` - New section renderers
-10. `nnrt/policy/rulesets/_classification/neutralization.yaml` - 6 words added
+1. `ntnrt/passes/__init__.py` - Added exports for new passes
+2. `ntnrt/passes/p27_classify_atomic.py` - Medical content routing
+3. `ntnrt/passes/p36_resolve_quotes.py` - NEW FILE
+4. `ntnrt/passes/p38_extract_items.py` - NEW FILE
+5. `ntnrt/passes/p44_timeline.py` - Timeline neutralization
+6. `ntnrt/passes/p55_select.py` - Statement/identifier selection
+7. `ntnrt/passes/p90_render_structured.py` - V2 renderer switch
+8. `ntnrt/selection/models.py` - New SelectionResult fields
+9. `ntnrt/render/structured_v2.py` - New section renderers
+10. `ntnrt/policy/rulesets/_classification/neutralization.yaml` - 6 words added
 
 ---
 

@@ -1,4 +1,4 @@
-# NNRT v3 Implementation Plan — Clean Architecture Approach
+# NTNRT v3 Implementation Plan — Clean Architecture Approach
 
 **Date**: 2026-01-15
 **Philosophy**: Infrastructure first, test-driven, incremental validation
@@ -436,10 +436,10 @@ def test_witness_statements_grouped():
 
 ### New Files
 ```
-nnrt/passes/p42_coreference.py
-nnrt/passes/p44_timeline.py
-nnrt/passes/p46_group_statements.py
-nnrt/passes/p48_classify_evidence.py
+ntnrt/passes/p42_coreference.py
+ntnrt/passes/p44_timeline.py
+ntnrt/passes/p46_group_statements.py
+ntnrt/passes/p48_classify_evidence.py
 
 tests/passes/test_coreference.py
 tests/passes/test_timeline.py
@@ -449,10 +449,10 @@ tests/passes/test_evidence.py
 
 ### Modified Files
 ```
-nnrt/ir/schema_v0_1.py          # Add new models
-nnrt/core/context.py            # Add new fields to TransformContext
-nnrt/cli/main.py                # Register new passes
-nnrt/output/structured.py       # Add new sections to output
+ntnrt/ir/schema_v0_1.py          # Add new models
+ntnrt/core/context.py            # Add new fields to TransformContext
+ntnrt/cli/main.py                # Register new passes
+ntnrt/output/structured.py       # Add new sections to output
 web/server.py                   # Include new data in response
 web/app.js                      # Render new sections
 ```

@@ -109,7 +109,7 @@ Very useful for investigators.
 
 | Issue | File |
 |-------|------|
-| Quote pronoun resolution | `nnrt/render/structured_v2.py` - `_render_preserved_quotes` |
-| Duplicate quotes | `nnrt/render/structured_v2.py` - `_render_preserved_quotes` |
-| Actor unresolved section | `nnrt/render/structured_v2.py` - Add new function |
-| Investigation questions | `nnrt/render/structured_v2.py` - Add new function |
+| Quote pronoun resolution | `ntnrt/render/structured_v2.py` - `_render_preserved_quotes` |
+| Duplicate quotes | `ntnrt/render/structured_v2.py` - `_render_preserved_quotes` |
+| Actor unresolved section | `ntnrt/render/structured_v2.py` - Add new function |
+| Investigation questions | `ntnrt/render/structured_v2.py` - Add new function |

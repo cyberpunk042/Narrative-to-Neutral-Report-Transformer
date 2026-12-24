@@ -12,7 +12,7 @@ Classify each segment/statement into one of four types:
 
 ## New Enum: StatementType
 
-Location: `nnrt/ir/enums.py`
+Location: `ntnrt/ir/enums.py`
 
 ```python
 class StatementType(str, Enum):
@@ -29,7 +29,7 @@ class StatementType(str, Enum):
 
 ## Schema Changes
 
-Location: `nnrt/ir/schema_v0_1.py`
+Location: `ntnrt/ir/schema_v0_1.py`
 
 Add to `Segment` model:
 
@@ -53,7 +53,7 @@ class Segment(BaseModel):
 
 ## Classification Pass: p22_classify_statements.py
 
-Location: `nnrt/passes/p22_classify_statements.py`
+Location: `ntnrt/passes/p22_classify_statements.py`
 
 ### Pipeline Position
 ```

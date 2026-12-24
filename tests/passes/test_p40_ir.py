@@ -4,10 +4,10 @@ Unit tests for p40_build_ir pass.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EntityRole, EntityType, EventType, SpanLabel, SpeechActType
-from nnrt.ir.schema_v0_1 import Entity, Event, Segment, SemanticSpan
-from nnrt.passes.p40_build_ir import build_ir
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EntityRole, EntityType, EventType, SpanLabel, SpeechActType
+from ntnrt.ir.schema_v0_1 import Entity, Event, Segment, SemanticSpan
+from ntnrt.passes.p40_build_ir import build_ir
 
 pytestmark = pytest.mark.unit
 

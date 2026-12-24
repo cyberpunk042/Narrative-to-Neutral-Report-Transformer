@@ -1,8 +1,8 @@
-# NNRT — Milestone 1: Core NLP Integration
+# NTNRT — Milestone 1: Core NLP Integration
 
 ## Purpose
 
-Milestone 1 implements the **semantic sensing layer** of NNRT — the NLP components that detect structure in human narrative.
+Milestone 1 implements the **semantic sensing layer** of NTNRT — the NLP components that detect structure in human narrative.
 
 This milestone transforms the stub pipeline into a functional prototype that can:
 
@@ -55,7 +55,7 @@ This milestone transforms the stub pipeline into a functional prototype that can
 ### Phase 2: Span Tagging
 
 1. Implement span tagger interface with HuggingFace encoder
-2. Create label mapping for NNRT semantic labels
+2. Create label mapping for NTNRT semantic labels
 3. Integrate into p20_tag_spans pass
 
 ### Phase 3: Entity & Event Extraction
@@ -118,7 +118,7 @@ Every pass must pass the auditor test:
 
 Milestone 1 is complete when:
 
-- [x] `nnrt transform` produces meaningful neutral output
+- [x] `ntnrt transform` produces meaningful neutral output
 - [x] Span tagging uses real NLP model (not stub) — *spaCy-based*
 - [x] Entities and events are extracted from narrative
 - [x] Output preserves semantic content of input

@@ -12,13 +12,13 @@ pytestmark = pytest.mark.integration
 @pytest.mark.parametrize("pipeline", ["default", "raw"])
 def test_redirected_report_is_utf8(pipeline):
     result = subprocess.run(
-        [sys.executable, "-m", "nnrt.cli.main", "transform", "He said “stop” to me.",
+        [sys.executable, "-m", "ntnrt.cli.main", "transform", "He said “stop” to me.",
          "--pipeline", pipeline],
         capture_output=True,
         env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
     )
     assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
-    assert "NNRT" in result.stdout.decode("utf-8") or "NEUTRAL" in result.stdout.decode("utf-8")
+    assert "NTNRT" in result.stdout.decode("utf-8") or "NEUTRAL" in result.stdout.decode("utf-8")
 
 
 def test_server_starts_when_its_output_is_redirected():

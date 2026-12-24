@@ -1,0 +1,1306 @@
+"""
+Structured Output Formatter V2 (Clean Architecture)
+
+Pure formatting from SelectionResult. No classification. No selection logic.
+Just formatting pre-selected, pre-classified atoms.
+
+This is what the renderer SHOULD look like after Stage 3 completion.
+"""
+
+import re
+from collections import defaultdict
+from typing import TYPE_CHECKING, Any
+
+from ntnrt.ir.enums import EntityRole
+from ntnrt.nlp.observed_events import is_told
+from ntnrt.render.verbatim import (
+    DENIALS_HEADER,
+    NARRATIVE_NOTE,
+    ORIGINAL_WORDING_HEADER,
+    TO_CHECK_HEADER,
+)
+
+if TYPE_CHECKING:
+    from ntnrt.selection.models import SelectionResult
+
+
+# V7.3: Helper for filtering and deduplicating statement text
+# V7.5: Replaced FRAGMENT_PATTERNS with NLP-based detection
+MIN_MEANINGFUL_LENGTH = 25  # Skip fragments shorter than this
+
+
+def _is_meaningful_text(text: str, stmt: Any = None) -> bool:
+    """
+    Check if text is meaningful enough to display.
+
+    V7.5: Now uses NLP-based detection via AtomicStatement.is_complete_sentence
+    instead of brittle string pattern matching.
+    """
+    stripped = text.strip()
+
+    # Too short
+    if len(stripped) < MIN_MEANINGFUL_LENGTH:
+        return False
+
+    # V7.5: Check statement completeness if available
+    if stmt is not None:
+        is_complete = getattr(stmt, 'is_complete_sentence', None)
+        if is_complete is not None:
+            return is_complete
+
+    # Fallback for legacy data: use NLP analysis
+    # Import here to avoid circular imports and only when needed
+    try:
+        from ntnrt.nlp.spacy_loader import get_nlp
+        nlp = get_nlp()
+        doc = nlp(stripped)
+
+        # Check for subject
+        subject_deps = {'nsubj', 'nsubjpass', 'expl', 'csubj', 'csubjpass'}
+        has_subject = any(tok.dep_ in subject_deps for tok in doc)
+
+        # Check for main verb (V7.5.1: include AUX as ROOT for copular sentences)
+        has_main_verb = any(
+            (tok.pos_ == 'VERB' and tok.dep_ not in ('aux', 'auxpass')) or
+            (tok.pos_ == 'AUX' and tok.dep_ == 'ROOT')
+            for tok in doc
+        )
+
+        # V7.5.1: Check for subordinating conjunction (dependent clause)
+        has_subordinator = any(tok.dep_ == 'mark' and tok.pos_ == 'SCONJ' for tok in doc)
+        if has_subordinator:
+            return False
+
+        # V7.5.2: Check for relative pronouns at start
+        relative_pronouns = {'which', 'who', 'whom', 'whose'}
+        if doc and doc[0].text.lower() in relative_pronouns:
+            return False
+
+        return has_subject and has_main_verb
+    except Exception:
+        # If NLP fails, default to True (don't filter)
+        return True
+
+def _dedupe_key(text: str) -> str:
+    """Generate a key for deduplication (lowercased, stripped)."""
+    return text.strip().lower()[:50]
+
+
+def format_structured_output_v2(
+    selection_result: "SelectionResult",
+    entities: list[Any],
+    events: list[Any],
+    identifiers: list[Any],
+    timeline: list[Any] = None,
+    time_gaps: list[Any] = None,
+    atomic_statements: list[Any] = None,
+    segments: list[Any] = None,  # V7: For event_generator
+    metadata: Any = None,
+    rendered_text: str = "",
+) -> str:
+    """
+    Format a structured report from pre-selected atoms.
+
+    This is PURE FORMATTING. All decisions about what to include
+    were made by p55_select and stored in SelectionResult.
+
+    Args:
+        selection_result: REQUIRED - Contains IDs of what to render in each section
+        entities: List of Entity objects (for lookup by ID)
+        events: List of Event objects (for lookup by ID)
+        identifiers: List of Identifier objects
+        timeline: Optional list of TimelineEntry objects
+        time_gaps: Optional list of TimeGap objects
+        atomic_statements: Optional list of AtomicStatement objects
+        metadata: Optional metadata with speech_acts etc.
+        rendered_text: Optional rendered narrative text
+
+    Returns:
+        Formatted plain text report
+    """
+    sel = selection_result
+    lines = []
+
+    # Build lookups
+    entity_lookup = {e.id: e for e in entities} if entities else {}
+    event_lookup = {e.id: e for e in events} if events else {}
+    timeline_lookup = {e.id: e for e in timeline} if timeline else {}
+
+    # V7 / Stage 3: Build statement lookup by ID for new SelectionResult fields
+    statement_lookup = {}
+    if atomic_statements:
+        for stmt in atomic_statements:
+            statement_lookup[stmt.id] = stmt
+
+    # Build statements by epistemic type (legacy - for backwards compat)
+    statements_by_epistemic = defaultdict(list)
+    if atomic_statements:
+        for stmt in atomic_statements:
+            epistemic = getattr(stmt, 'epistemic_type', 'unknown')
+            text = getattr(stmt, 'text', str(stmt))
+            statements_by_epistemic[epistemic].append(text)
+
+    # =========================================================================
+    # HEADER
+    # =========================================================================
+    lines.append("═" * 70)
+    lines.append("                        NEUTRALIZED REPORT")
+    lines.append("═" * 70)
+    lines.append("")
+
+    # =========================================================================
+    # SECTION 1: PARTIES
+    # =========================================================================
+    _render_parties(lines, sel, entity_lookup)
+
+    # =========================================================================
+    # SECTION 2: REFERENCE DATA
+    # =========================================================================
+    _render_reference_data(lines, identifiers, entities)
+
+    # =========================================================================
+    # ACCOUNT SUMMARY HEADER (V1 compatibility)
+    # =========================================================================
+    lines.append("═" * 70)
+    lines.append("                         ACCOUNT SUMMARY")
+    lines.append("═" * 70)
+    lines.append("")
+
+    # =========================================================================
+    # SECTION 3: OBSERVED EVENTS (STRICT)
+    # =========================================================================
+    told = _render_observed_events(lines, sel, event_lookup, events, segments, atomic_statements, entities)
+
+    # =========================================================================
+    # SECTION 3.5: DENIALS
+    # =========================================================================
+    denied_segments = _render_denials(lines, sel, statement_lookup, segments)
+
+    # =========================================================================
+    # SECTION 4: FOLLOW-UP ACTIONS
+    # =========================================================================
+    _render_follow_up_events(lines, sel, event_lookup)
+
+    # =========================================================================
+    # V7 / Stage 3: SECTION 5: ITEMS DISCOVERED
+    # =========================================================================
+    _render_items_discovered(lines, metadata)
+
+    # =========================================================================
+    # SECTION 6: NARRATIVE EXCERPTS
+    # =========================================================================
+    _render_narrative_excerpts(lines, sel, event_lookup, denied_segments, told)
+
+    # =========================================================================
+    # SECTION 7: SOURCE-DERIVED INFORMATION
+    # =========================================================================
+    _render_source_derived(lines, sel, event_lookup)
+
+    # =========================================================================
+    # V7 / Stage 3: SECTION 8-12: SELF-REPORTED (5 subsections)
+    # =========================================================================
+    _render_self_reported_v2(lines, sel, statement_lookup)
+
+    # =========================================================================
+    # V7 / Stage 3: SECTION 13: LEGAL ALLEGATIONS
+    # =========================================================================
+    _render_legal_allegations(lines, sel, statement_lookup)
+
+    # =========================================================================
+    # SECTION 14: REPORTER DESCRIPTIONS (CHARACTERIZATIONS)
+    # =========================================================================
+    _render_reporter_descriptions(lines, statements_by_epistemic)
+
+    # =========================================================================
+    # V7 / Stage 3: SECTION 15: REPORTER INFERENCES
+    # =========================================================================
+    _render_inferences(lines, sel, statement_lookup)
+
+    # =========================================================================
+    # V7 / Stage 3: SECTION 16: REPORTER INTERPRETATIONS
+    # =========================================================================
+    _render_interpretations(lines, sel, statement_lookup)
+
+    # =========================================================================
+    # V7 / Stage 3: SECTION 17: CONTESTED ALLEGATIONS
+    # =========================================================================
+    _render_contested(lines, sel, statement_lookup)
+
+    # =========================================================================
+    # SECTION 18: MEDICAL FINDINGS
+    # =========================================================================
+    _render_medical_findings_v2(lines, sel, statement_lookup)
+
+    # =========================================================================
+    # V7 / Stage 3: SECTION 19: ADMINISTRATIVE ACTIONS
+    # =========================================================================
+    _render_admin_actions(lines, sel, statement_lookup)
+
+    # =========================================================================
+    # SECTION 20: PRESERVED QUOTES
+    # =========================================================================
+    _render_quotes(lines, sel, metadata, entities)
+
+    # =========================================================================
+    # SECTION 20.5: EVENTS (ACTOR UNRESOLVED) - Transparency about filtering
+    # =========================================================================
+    _render_actor_unresolved_events(lines, events, denied_segments, told)
+
+    # =========================================================================
+    # SECTION 21: RECONSTRUCTED TIMELINE
+    # =========================================================================
+    _render_timeline(lines, sel, timeline_lookup, event_lookup)
+
+    # =========================================================================
+    # SECTION 22: INVESTIGATION QUESTIONS
+    # =========================================================================
+    _render_investigation_questions(lines, time_gaps, atomic_statements, events)
+
+    # =========================================================================
+    # SECTION 22.5: ORIGINAL WORDING
+    # =========================================================================
+    _render_original_wording(lines, segments)
+    _render_to_check(lines, segments)
+
+    # =========================================================================
+    # SECTION 23: RAW NARRATIVE
+    # =========================================================================
+    if rendered_text:
+        lines.append("─" * 70)
+        lines.append("")
+        lines.append("RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)")
+        lines.append("─" * 70)
+        lines.append(NARRATIVE_NOTE)
+        lines.append("")
+        lines.append(rendered_text)
+        lines.append("")
+
+    # =========================================================================
+    # FOOTER
+    # =========================================================================
+    lines.append("═" * 70)
+
+    return "\n".join(lines)
+
+
+# =============================================================================
+# SECTION RENDERERS - Pure formatting functions
+# =============================================================================
+
+def _render_parties(lines: list[str], sel: "SelectionResult", entity_lookup: dict) -> None:
+    """Render PARTIES section from pre-selected entity IDs."""
+    if not (sel.incident_participants or sel.post_incident_pros or sel.mentioned_contacts):
+        return
+
+    lines.append("PARTIES")
+    lines.append("─" * 70)
+
+    if sel.incident_participants:
+        lines.append("  INCIDENT PARTICIPANTS:")
+        for entity_id in sel.incident_participants:
+            entity = entity_lookup.get(entity_id)
+            if entity:
+                lines.append(_party_line(entity))
+
+    if sel.post_incident_pros:
+        lines.append("  PROFESSIONALS (MEDICAL, LEGAL, INVESTIGATIVE):")
+        for entity_id in sel.post_incident_pros:
+            entity = entity_lookup.get(entity_id)
+            if entity:
+                lines.append(_party_line(entity))
+
+    if sel.mentioned_contacts:
+        lines.append("  MENTIONED CONTACTS:")
+        for entity_id in sel.mentioned_contacts:
+            entity = entity_lookup.get(entity_id)
+            if entity:
+                lines.append(_party_line(entity))
+
+    lines.append("")
+
+
+def _render_reference_data(lines: list[str], identifiers: list[Any], entities: list[Any] = None) -> None:
+    """Render REFERENCE DATA section with V1-style sub-structure."""
+    if not identifiers:
+        return
+
+    ident_by_type = defaultdict(list)
+    for ident in identifiers:
+        ident_type = getattr(ident, 'type', None)
+        if hasattr(ident_type, 'value'):
+            ident_type = ident_type.value
+        ident_type = str(ident_type) if ident_type else 'unknown'
+        value = getattr(ident, 'value', str(ident))
+        ident_by_type[ident_type].append(value)
+
+    if not ident_by_type:
+        return
+
+    lines.append("REFERENCE DATA")
+    lines.append("─" * 70)
+
+    # INCIDENT DATETIME sub-section
+    dates = ident_by_type.get('date', [])
+    times = ident_by_type.get('time', [])
+    if dates or times:
+        # Which of several dates is "the incident" is not ours to decide
+        lines.append("  DATES AND TIMES (as stated by Reporter):")
+        for value in _deduplicate(sorted(dates, key=_date_vagueness)):
+            lines.append(f"    Date: {value}")
+        for value in _deduplicate(times):
+            lines.append(f"    Time: {value}")
+        lines.append("")
+
+    # INCIDENT LOCATION sub-section
+    locations = ident_by_type.get('location', [])
+    if locations:
+        lines.append(f"  INCIDENT LOCATION: {locations[0]}")
+        if len(locations) > 1:
+            lines.append("  SECONDARY LOCATIONS:")
+            for loc in locations[1:]:
+                lines.append(f"    • {loc}")
+        lines.append("")
+
+    # OFFICER IDENTIFICATION sub-section (V7 FIX: Link badges to names)
+    officer_titles = ['officer', 'sergeant', 'detective', 'captain', 'lieutenant', 'deputy']
+    officer_lines = []
+    linked_badges = set()
+
+    # Build officer list from entities (with linked badges)
+    if entities:
+        for entity in entities:
+            label = getattr(entity, 'label', None)
+            role = getattr(entity, 'role', None)
+            is_officer = role in {EntityRole.SUBJECT_OFFICER, EntityRole.WITNESS_OFFICIAL}
+            if label and (is_officer or any(t in label.lower() for t in officer_titles)):
+                badge = getattr(entity, 'badge_number', None)
+                if badge:
+                    officer_lines.append(f"    • {label} (Badge #{badge})")
+                    linked_badges.add(str(badge))
+                else:
+                    officer_lines.append(f"    • {label}")
+
+    # Add any unlinked badges from identifiers
+    badges = ident_by_type.get('badge_number', [])
+    unlinked_badges = [b for b in badges if str(b) not in linked_badges]
+
+    if officer_lines or unlinked_badges:
+        lines.append("  OFFICER IDENTIFICATION:")
+        for line in officer_lines:
+            lines.append(line)
+        for badge in unlinked_badges:
+            lines.append(f"    • Badge #{badge} (officer unknown)")
+        lines.append("")
+
+    # Other identifiers (vehicle, employee ID, etc.)
+    # NOTE: 'name' excluded - names are shown in PARTIES section
+    other_types = ['vehicle_plate', 'employee_id', 'other']
+    has_other = any(ident_by_type.get(t) for t in other_types)
+    if has_other:
+        lines.append("  OTHER IDENTIFIERS:")
+        for ident_type in other_types:
+            values = ident_by_type.get(ident_type, [])
+            if values:
+                label = ident_type.replace('_', ' ').title()
+                lines.append(f"    {label}: {', '.join(values)}")
+        lines.append("")
+
+    # If we didn't add any sub-sections, add a blank line
+    if not (dates or times or locations or badges or has_other):
+        lines.append("")
+
+
+
+def _render_observed_events(
+    lines: list[str],
+    sel: "SelectionResult",
+    event_lookup: dict,
+    events: list[Any] = None,
+    segments: list[Any] = None,
+    atomic_statements: list[Any] = None,
+    entities: list[Any] = None,
+) -> list[Any]:
+    """Render OBSERVED EVENTS (STRICT) section. Returns the verbs of the listed events.
+
+    V7 FIX: Now uses event_generator.get_strict_event_sentences for high-quality
+    event sentences with full targets (e.g., "jumped out of the car" not just "jumped").
+    """
+    if not sel.observed_events and not events:
+        return []
+
+    lines.append("OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)")
+    lines.append("─" * 70)
+
+    # There is no "Context:" line. It joined the first date, the first time and every
+    # officer into one encounter, and read "I was shocked" as "feeling frightened".
+
+    # =========================================================================
+    # V7: Use event_generator for high-quality sentences
+    # =========================================================================
+    from ntnrt.render.event_generator import get_strict_event_sentences
+
+    unclear: list[str] = []
+    told: list[Any] = []
+    strict_sentences = get_strict_event_sentences(
+        segments=segments or [],
+        entities=entities,
+        unclear=unclear,
+        told=told,
+    )
+
+    if strict_sentences:
+        # Use high-quality sentences from event_generator
+        lines.append("ℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.")
+        lines.append("")
+
+        for sentence in strict_sentences:
+            lines.append(f"  • {sentence}")
+    else:
+        lines.append("  (No event could be stated as actor + action + object; see the excerpts below.)")
+
+    lines.append("")
+
+    if unclear:
+        lines.append("EVENTS WITH AN UNCLEAR PERSON")
+        lines.append("─" * 70)
+        lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who or what is meant.")
+        lines.append("")
+        lines += [f"  • {sentence}" for sentence in unclear]
+        lines.append("")
+
+    return told
+
+
+def _render_original_wording(lines: list[str], segments: list[Any] | None) -> None:
+    """Pair each neutral word in the narrative with the word Reporter used."""
+    body = []
+    for segment in segments or []:
+        kept = sorted(
+            (t for t in getattr(segment, 'transforms', []) if t.keep_original),
+            key=lambda t: t.start_offset,
+        )
+        if not kept:
+            continue
+        for change in kept:
+            now = f'"{change.replacement_text}"' if change.replacement_text else "(left out)"
+            was = re.sub(r"^(and|or|&)\s+|\s+(and|or|&)$", "", change.original_text.strip())
+            body.append(f'  • "{was}" → {now}')
+        body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
+        body.append("")
+
+    if body:
+        lines.append(ORIGINAL_WORDING_HEADER)
+        lines.append("─" * 70)
+        lines.append("ℹ️ The narrative below uses other words here, or leaves the word out.")
+        lines.append("")
+        lines.extend(body)
+
+
+def _render_to_check(lines: list[str], segments: list[Any] | None) -> None:
+    """List judgments the narrative leaves in Reporter's words, for a person to decide."""
+    body = []
+    for segment in segments or []:
+        doubts = getattr(segment, 'doubts', [])
+        if not doubts:
+            continue
+        body.extend(f'  • "{doubt.text}" ({doubt.kind})' for doubt in doubts)
+        body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
+        body.append("")
+
+    if body:
+        lines.append(TO_CHECK_HEADER)
+        lines.append("─" * 70)
+        lines.append("ℹ️ The narrative below leaves these words as written. Others may be missing here.")
+        lines.append("")
+        lines.extend(body)
+
+
+def _render_denials(
+    lines: list[str],
+    sel: "SelectionResult",
+    statement_lookup: dict,
+    segments: list[Any] | None,
+) -> set[str]:
+    """Render DENIALS and return the IDs of the segments it shows.
+
+    Each denial is shown as the narrator's whole sentence. A shortened clause
+    can change it: "I did not hit him until he hit me" is not "I did not hit him".
+    """
+    segment_text = {s.id: s.text for s in segments or []}
+    groups = [
+        ("ABOUT REPORTER", sel.reporter_denials),
+        ("ABOUT OTHERS", sel.other_denials),
+    ]
+    shown: set[str] = set()
+    body: list[str] = []
+
+    for title, statement_ids in groups:
+        sentences = []
+        for statement_id in statement_ids:
+            stmt = statement_lookup.get(statement_id)
+            if not stmt or stmt.segment_id in shown:
+                continue
+            shown.add(stmt.segment_id)
+            sentences.append(" ".join(segment_text.get(stmt.segment_id, stmt.text).split()))
+        if sentences:
+            body.append(f"  {title}:")
+            body.extend(f"    • {sentence}" for sentence in sentences)
+            body.append("")
+
+    if body:
+        lines.append(DENIALS_HEADER)
+        lines.append("─" * 70)
+        lines.append("ℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.")
+        lines.append("")
+        lines.extend(body)
+
+    return shown
+
+
+def _is_shown_denial(event: Any, denied_segments: set[str]) -> bool:
+    """True if DENIALS already shows this event, so it is not an unresolved one."""
+    return (
+        getattr(event, 'factuality', 'asserted') == 'denied'
+        and any(span in denied_segments for span in event.source_spans)
+    )
+
+
+def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_lookup: dict) -> None:
+    """Render FOLLOW-UP ACTIONS section.
+
+    V7 FIX: Uses original description with pronoun replacement for complete sentences.
+    """
+    if not sel.follow_up_events:
+        return
+
+    lines.append("OBSERVED EVENTS (FOLLOW-UP ACTIONS)")
+    lines.append("─" * 70)
+
+    import re
+    for event_id in sel.follow_up_events:
+        event = event_lookup.get(event_id)
+        if event:
+            # V7 FIX: Check if neutralized_description is incomplete
+            # (ends with just verb like "went." or missing location/target)
+            neutralized = getattr(event, 'neutralized_description', None)
+            description = event.description or ""
+
+            # Use neutralized if it looks complete (>20 chars and has substance)
+            # Otherwise use original description with pronoun replacement
+            if neutralized and len(neutralized) > 20:
+                text = neutralized
+            else:
+                # Use original description and apply pronoun replacement
+                text = description
+
+            # Comprehensive pronoun normalization (V1 A2.4 fix)
+            text = re.sub(r'\bI\s+went\b', 'Reporter went', text)
+            text = re.sub(r'\bI\s+filed\b', 'Reporter filed', text)
+            text = re.sub(r'\bI\s+received\b', 'Reporter received', text)
+            text = re.sub(r'\bI\s+was\b', 'Reporter was', text)
+            text = re.sub(r'\bmy\s+', "Reporter's ", text, flags=re.IGNORECASE)
+            text = re.sub(r'^I\s+', 'Reporter ', text)
+            text = re.sub(r'\bI\s+', 'Reporter ', text)
+            text = re.sub(r'\bme\b', 'Reporter', text)
+
+            # Clean up characterizations
+            text = re.sub(r'\bbrutally\b', '', text, flags=re.IGNORECASE)
+            text = re.sub(r'\bdeliberately\b', '', text, flags=re.IGNORECASE)
+            text = re.sub(r'\s+', ' ', text).strip()
+
+            # Ensure ends with period
+            if text and not text.endswith('.'):
+                text += '.'
+
+            lines.append(f"  • {text}")
+
+    lines.append("")
+
+
+def _render_source_derived(lines: list[str], sel: "SelectionResult", event_lookup: dict) -> None:
+    """Render SOURCE-DERIVED INFORMATION section."""
+    if not sel.source_derived_events:
+        return
+
+    lines.append("SOURCE-DERIVED INFORMATION")
+    lines.append("─" * 70)
+    lines.append("ℹ️ The following statements are derived from research, comparisons, or conclusions:")
+    lines.append("")
+
+    for event_id in sel.source_derived_events:
+        event = event_lookup.get(event_id)
+        if event:
+            lines.append(f"  • {event.description}")
+
+    lines.append("")
+
+
+def _render_narrative_excerpts(
+    lines: list[str],
+    sel: "SelectionResult",
+    event_lookup: dict,
+    denied_segments: set[str],
+    told: list[Any],
+) -> None:
+    """Render NARRATIVE EXCERPTS section, without what is already listed as an event."""
+    excerpts = [
+        (event_lookup[event_id], reason)
+        for event_id, reason in sel.narrative_excerpts
+        if event_id in event_lookup
+        and not _is_shown_denial(event_lookup[event_id], denied_segments)
+        and event_lookup[event_id].factuality != "quoted"  # Listed whole under QUOTES
+        and not is_told(event_lookup[event_id].description, told)
+    ]
+    if not excerpts:
+        return
+
+    lines.append("NARRATIVE EXCERPTS (UNNORMALIZED)")
+    lines.append("─" * 70)
+    lines.append("⚠️ These excerpts couldn't be normalized. Listed by rejection reason:")
+    lines.append("")
+
+    # Group by reason
+    by_reason = defaultdict(list)
+    for event, reason in excerpts:
+        by_reason[reason].append(event.description)
+
+    REASON_LABELS = {
+        'pronoun_actor_unresolved': 'Pronoun without named actor',
+        'conjunction_start': 'Fragment (starts with conjunction)',
+        'verb_start': 'Incomplete (starts with verb)',
+        'contains_quote': 'Contains embedded quote',
+        'interpretive_content': 'Contains interpretive language',
+        'too_short': 'Too short to normalize',
+        'low_confidence': 'Low classification confidence',
+    }
+
+    for reason, texts in by_reason.items():
+        label = REASON_LABELS.get(reason, reason.replace('_', ' ').title())
+        lines.append(f"  [{label}]")
+        for text in texts[:5]:
+            lines.append(f"    - {_shorten(text)}")
+
+    lines.append("")
+
+
+def _render_self_reported(lines: list[str], statements_by_epistemic: dict) -> None:
+    """Render SELF-REPORTED STATE section."""
+    self_reports = statements_by_epistemic.get('self_report', [])
+    if not self_reports:
+        return
+
+    lines.append("SELF-REPORTED STATE")
+    lines.append("─" * 70)
+    lines.append("  Reporter reports:")
+
+    for text in self_reports:
+        lines.append(f"    • {text}")
+
+    lines.append("")
+
+
+def _render_reporter_descriptions(lines: list[str], statements_by_epistemic: dict) -> None:
+    """Render REPORTER DESCRIPTIONS section."""
+    characterizations = statements_by_epistemic.get('characterization', [])
+    if not characterizations:
+        return
+
+    lines.append("REPORTER DESCRIPTIONS (CHARACTERIZATIONS)")
+    lines.append("─" * 70)
+    lines.append("⚠️ These are the reporter's subjective characterizations, not camera-friendly facts:")
+    lines.append("")
+
+    for text in characterizations:
+        lines.append(f"  • {text}")
+
+    lines.append("")
+
+
+def _render_medical_findings(lines: list[str], statements_by_epistemic: dict) -> None:
+    """Render MEDICAL FINDINGS section."""
+    medical = statements_by_epistemic.get('medical_finding', [])
+    if not medical:
+        return
+
+    lines.append("MEDICAL FINDINGS (as reported by Reporter)")
+    lines.append("─" * 70)
+    lines.append("  ℹ️ Medical provider statements cited by Reporter")
+    lines.append("  Status: Cited (no medical record attached)")
+    lines.append("")
+
+    import re
+    for text in medical:
+        # V7.4: Clean up attribution markers in medical findings
+        clean_text = re.sub(r'-- reporter [^-]+ --', '', text).strip()
+        # Fix double spaces that might result
+        clean_text = re.sub(r'  +', ' ', clean_text)
+        if clean_text:
+            lines.append(f"  • {clean_text}")
+
+    lines.append("")
+
+
+def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, entities: list[Any] = None) -> None:
+    """Render PRESERVED QUOTES section.
+
+    V7 FIX: Resolves pronouns to named speakers and deduplicates quotes.
+    """
+    if not sel.preserved_quotes and not sel.quarantined_quotes:
+        return
+
+    # Build speech_act lookup
+    speech_act_lookup = {}
+    if metadata and hasattr(metadata, 'speech_acts') and metadata.speech_acts:
+        for sa in metadata.speech_acts:
+            speech_act_lookup[sa.id] = sa
+
+    # A speaker is only shown as resolved if the narrative names them. Pronouns
+    # and roles stay visible but go to SPEAKER UNRESOLVED: choosing a name here
+    # would attribute words to a specific person on a guess.
+    UNNAMED_SPEAKERS = {
+        'he', 'she', 'they', 'it', 'we', 'you', 'who', 'someone', 'unknown',
+        'he also', 'she also', 'he then', 'she then', 'they say',
+    }
+
+    # Collect and dedupe resolved quotes
+    seen_content = set()
+    resolved_quotes = []
+    unresolved_quotes = []  # (content, reason)
+
+    if sel.preserved_quotes:
+        for quote_id in sel.preserved_quotes:
+            quote = speech_act_lookup.get(quote_id)
+            if quote:
+                speaker = getattr(quote, 'speaker_label', None) or 'Unknown'
+                verb = getattr(quote, 'speech_verb', None) or 'said'
+                content = getattr(quote, 'content', '')
+
+                # Skip if content already seen (dedup)
+                content_key = content.strip().lower()[:50]  # Normalize for comparison
+                if content_key in seen_content:
+                    continue
+                seen_content.add(content_key)
+
+                speaker = speaker.strip()
+                if speaker.lower() in {'i', 'i also', 'i then'}:
+                    speaker = "Reporter"
+
+                if speaker.lower() in UNNAMED_SPEAKERS or len(speaker) < 2 or speaker[0].islower():
+                    unresolved_quotes.append((content, f'speaker given only as "{speaker}"'))
+                    continue
+
+                resolved_quotes.append((speaker, verb, content))
+
+    if resolved_quotes:
+        lines.append("PRESERVED QUOTES (SPEAKER RESOLVED)")
+        lines.append("─" * 70)
+
+        for speaker, verb, content in resolved_quotes:
+            # V7.4: Normalize verbs to past tense
+            if verb == 'say':
+                verb = 'said'
+            elif verb == 'ask':
+                verb = 'asked'
+            lines.append(f"  • {speaker} {verb}: {content}")
+
+        lines.append("")
+
+    for quote_id, reason in sel.quarantined_quotes:
+        quote = speech_act_lookup.get(quote_id)
+        if not quote:
+            continue
+        content = getattr(quote, 'content', None) or ''
+        content_key = content.strip().lower()[:50]
+        if content_key in seen_content:
+            continue
+        seen_content.add(content_key)
+        unresolved_quotes.append((content, reason))
+
+    if unresolved_quotes:
+        lines.append("QUOTES (SPEAKER UNRESOLVED)")
+        lines.append("─" * 70)
+        lines.append("  ⚠️ The narrative does not name who said these:")
+        lines.append("")
+
+        for content, reason in unresolved_quotes:
+            lines.append(f'  ❌ "{content}"')
+            lines.append(f"      Reason: {reason}")
+
+        lines.append("")
+
+
+def _render_actor_unresolved_events(
+    lines: list[str],
+    events: list[Any],
+    denied_segments: set[str],
+    told: list[Any],
+) -> None:
+    """Render EVENTS (ACTOR UNRESOLVED) section.
+
+    V7: Shows events that were filtered from STRICT section with reasons.
+    Provides transparency about what was excluded and why.
+    """
+    if not events:
+        return
+
+    events = [
+        e for e in events
+        if not _is_shown_denial(e, denied_segments)
+        and getattr(e, 'factuality', None) != "quoted"
+        and not is_told(getattr(e, 'description', None) or "", told)
+    ]
+
+    # Find events that failed camera-friendly validation
+    failed_events = []
+    for event in events:
+        is_cf = getattr(event, 'is_camera_friendly', True)
+        reason = getattr(event, 'camera_friendly_reason', None)
+        is_follow_up = getattr(event, 'is_follow_up', False)
+        is_source = getattr(event, 'is_source_derived', False)
+
+        # Only show events that failed for interesting reasons
+        # Skip follow-up and source-derived (they're not supposed to be camera-friendly)
+        if not is_cf and reason and not is_follow_up and not is_source:
+            failed_events.append((event, reason))
+
+    if not failed_events:
+        return
+
+    lines.append("EVENTS (ACTOR UNRESOLVED)")
+    lines.append("─" * 70)
+    lines.append("  ⚠️ These events could not be validated for neutral rendering:")
+    lines.append("")
+
+    for event, reason in failed_events[:10]:  # Limit to 10
+        desc = _shorten(getattr(event, 'description', str(event)))
+
+        # Format reason nicely
+        if reason.startswith('bare_role:'):
+            issue = f"Actor is bare role: '{reason.split(':')[1]}'"
+        elif reason.startswith('characterization_in_actor:'):
+            issue = f"Actor contains characterization: '{reason.split(':')[1]}'"
+        elif reason.startswith('invalid_actor_label:'):
+            issue = f"Actor is not a proper noun: '{reason.split(':')[1]}'"
+        elif reason == 'no_actor_label':
+            issue = "No actor specified"
+        elif reason == 'fragment':
+            issue = "Event is a fragment"
+        elif reason == 'pronoun_start':
+            issue = "Starts with unresolved pronoun"
+        else:
+            issue = reason
+
+        lines.append(f"  ❌ {desc}")
+        lines.append(f"      Issues: {issue}")
+        lines.append("")
+
+    if len(failed_events) > 10:
+        lines.append(f"  ... and {len(failed_events) - 10} more events with unresolved actors")
+        lines.append("")
+
+
+
+def _render_timeline(
+    lines: list[str],
+    sel: "SelectionResult",
+    timeline_lookup: dict,
+    event_lookup: dict
+) -> None:
+    """Render RECONSTRUCTED TIMELINE section."""
+    if not sel.timeline_entries:
+        return
+
+    lines.append("─" * 70)
+    lines.append("")
+    lines.append("RECONSTRUCTED TIMELINE")
+    lines.append("─" * 70)
+    lines.append("In the order the Reporter tells them. A day heading holds until the "
+                 "Reporter names another day.")
+    lines.append("")
+
+    # Group by day
+    entries_by_day = defaultdict(list)
+    for entry_id in sel.timeline_entries:
+        entry = timeline_lookup.get(entry_id)
+        if entry:
+            day = getattr(entry, 'day_offset', 0) or 0
+            entries_by_day[day].append(entry)
+
+    # Render each day
+    for day_offset in sorted(entries_by_day.keys()):
+        day_entries = entries_by_day[day_offset]
+
+        if day_offset == 0:
+            day_label = "INCIDENT DAY (Day 0)"
+        elif day_offset == 1:
+            day_label = "NEXT DAY (Day 1)"
+        else:
+            day_label = f"DAY {day_offset}"
+
+        lines.append(f"  ┌─── {day_label} ───")
+        lines.append("  │")
+
+        for entry in day_entries:
+            event = event_lookup.get(entry.event_id) if entry.event_id else None
+            desc = getattr(event, 'description', entry.event_id or 'Unknown') if event else entry.event_id or 'Unknown'
+
+            # V7.4: Clean up attribution markers in timeline descriptions
+            if desc and '-- reporter' in desc.lower():
+                # Skip entries with heavy attribution (not useful in timeline)
+                continue
+
+            time_info = ""
+            relative = entry.relative_time or ""
+            if relative.lower() in {"then", "while", "during", "meanwhile"}:
+                relative = ""  # Order, not time
+            when = [w for w in (entry.date, entry.absolute_time, relative) if w]
+            if when:
+                time_info = f"[{', '.join(when)}] "
+
+            lines.append(f"  │  {time_info}{_shorten(desc)}")
+
+        lines.append("  │")
+
+    lines.append("  └─────────────────────────────")
+    lines.append("")
+    lines.append(f"  📊 Timeline: {len(sel.timeline_entries)} events")
+    lines.append("")
+
+
+def _render_investigation_questions(
+    lines: list[str],
+    time_gaps: list[Any],
+    atomic_statements: list[Any],
+    events: list[Any],
+) -> None:
+    """Render INVESTIGATION QUESTIONS section.
+
+    V7: Auto-generates follow-up questions for investigators based on
+    time gaps, statements, and events.
+    """
+    try:
+        from ntnrt.v6.questions import generate_all_questions
+
+        question_set = generate_all_questions(
+            time_gaps=time_gaps,
+            atomic_statements=atomic_statements,
+            events=events,
+        )
+
+        if question_set.total_count > 0:
+            lines.append("─" * 70)
+            lines.append("")
+            lines.append("INVESTIGATION QUESTIONS")
+            lines.append("─" * 70)
+            lines.append("Auto-generated questions for investigator follow-up:")
+            lines.append("")
+
+            # Priority icons
+            priority_icons = {
+                'critical': '🔴',
+                'high': '🟠',
+                'medium': '🟡',
+                'low': '⚪',
+            }
+
+            # Show critical and high priority questions
+            shown = 0
+            for q in question_set.questions:
+                if shown >= 10:
+                    remaining = question_set.total_count - shown
+                    if remaining > 0:
+                        lines.append(f"  ... and {remaining} more questions (see full report)")
+                    break
+
+                priority_val = q.priority.value if hasattr(q.priority, 'value') else str(q.priority)
+                icon = priority_icons.get(priority_val, '○')
+                category_val = q.category.value if hasattr(q.category, 'value') else str(q.category)
+
+                lines.append(f"  {icon} [{priority_val.upper()}] {category_val.replace('_', ' ').title()}")
+                lines.append(f"     {q.text}")
+                if q.related_text:
+                    excerpt = q.related_text[:50] + "..." if len(q.related_text) > 50 else q.related_text
+                    lines.append(f"     Context: \"{excerpt}\"")
+                lines.append("")
+                shown += 1
+
+            # Summary
+            lines.append(f"  📊 Question Summary: {question_set.total_count} total")
+            if question_set.critical_count > 0:
+                lines.append(f"      🔴 Critical: {question_set.critical_count}")
+            if question_set.high_count > 0:
+                lines.append(f"      🟠 High Priority: {question_set.high_count}")
+            lines.append("")
+    except ImportError:
+        pass  # V6 questions module not available
+    except Exception:
+        # Don't crash render if question generation fails
+        pass
+
+
+# =============================================================================
+# V7 / Stage 3: NEW SECTION RENDERERS
+# =============================================================================
+
+def _render_items_discovered(lines: list[str], metadata: Any) -> None:
+    """V7 / Stage 3: Render ITEMS DISCOVERED section from p38 extraction."""
+    # Items are stored in ctx.discovered_items by p38
+    discovered_items = getattr(metadata, 'discovered_items', None)
+    if not discovered_items:
+        return
+
+    lines.append("ITEMS DISCOVERED (as claimed by Reporter)")
+    lines.append("─" * 70)
+    lines.append("  ℹ️ Items Reporter states were found during search.")
+    lines.append("  Status: Reporter's account only. No seizure/inventory records attached.")
+    lines.append("")
+
+    # Group by category
+    categories = {}
+    for item in discovered_items:
+        cat = getattr(item, 'category', 'other')
+        if cat not in categories:
+            categories[cat] = []
+        categories[cat].append(item)
+
+    CATEGORY_LABELS = {
+        'personal_effects': 'PERSONAL EFFECTS',
+        'work_items': 'WORK-RELATED ITEMS',
+        'valuables': 'VALUABLES/CURRENCY',
+        'contraband': 'CONTRABAND (as claimed)',
+        'unspecified_substances': '❓ UNSPECIFIED SUBSTANCES (Requires Clarification)',
+        'weapons': 'WEAPONS (as claimed)',
+        'other': 'OTHER ITEMS',
+    }
+
+    for cat, items in categories.items():
+        label = CATEGORY_LABELS.get(cat, cat.upper())
+        lines.append(f"  {label}:")
+        for item in items:
+            desc = getattr(item, 'description', str(item))
+            if cat == 'unspecified_substances':
+                lines.append(f'    • "{desc}" — term is ambiguous')
+            else:
+                lines.append(f"    • {desc}")
+        lines.append("")
+
+    lines.append("")
+
+
+def _render_self_reported_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+    """V7 / Stage 3: Render 5 SELF-REPORTED subsections using SelectionResult fields."""
+    sections = [
+        ('acute_state', 'SELF-REPORTED STATE (ACUTE)', 'During incident'),
+        ('injury_state', 'SELF-REPORTED STATE (INJURY)', 'Physical injuries reported'),
+        ('psychological_state', 'SELF-REPORTED STATE (PSYCHOLOGICAL)', 'Emotional/psychological impact'),
+        ('socioeconomic_impact', 'SELF-REPORTED STATE (SOCIOECONOMIC)', 'Economic/livelihood impact'),
+        ('general_self_report', 'SELF-REPORTED STATE (GENERAL)', 'General self-report'),
+    ]
+
+    for field_name, title, desc in sections:
+        stmt_ids = getattr(sel, field_name, [])
+        if not stmt_ids:
+            continue
+
+        lines.append(title)
+        lines.append("─" * 70)
+        lines.append(f"  ℹ️ {desc}")
+        lines.append("")
+
+        seen = set()  # V7.3: Dedupe within section
+        for stmt_id in stmt_ids:
+            stmt = statement_lookup.get(stmt_id)
+            if stmt:
+                text = getattr(stmt, 'text', str(stmt))
+                # V7.5: Pass stmt for NLP-based completeness detection
+                if not _is_meaningful_text(text, stmt):
+                    continue
+                key = _dedupe_key(text)
+                if key in seen:
+                    continue
+                seen.add(key)
+                lines.append(f"  • {text}")
+
+        lines.append("")
+
+
+def _render_legal_allegations(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+    """V7 / Stage 3: Render LEGAL ALLEGATIONS section."""
+    if not sel.legal_allegations:
+        return
+
+    lines.append("LEGAL ALLEGATIONS (Reporter's claims)")
+    lines.append("─" * 70)
+    lines.append("  ⚠️ These are legal claims made by the Reporter, not established facts:")
+    lines.append("")
+
+    seen = set()  # V7.3: Dedupe
+    for stmt_id in sel.legal_allegations:
+        stmt = statement_lookup.get(stmt_id)
+        if stmt:
+            text = getattr(stmt, 'text', str(stmt))
+            if not _is_meaningful_text(text, stmt):
+                continue
+            key = _dedupe_key(text)
+            if key in seen:
+                continue
+            seen.add(key)
+            lines.append(f"  • {text}")
+
+    lines.append("")
+
+
+def _render_inferences(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+    """V7 / Stage 3: Render REPORTER INFERENCES section."""
+    if not sel.inferences:
+        return
+
+    lines.append("REPORTER INFERENCES")
+    lines.append("─" * 70)
+    lines.append("  ⚠️ These are conclusions drawn by the Reporter, not direct observations:")
+    lines.append("")
+
+    for stmt_id in sel.inferences:
+        stmt = statement_lookup.get(stmt_id)
+        if stmt:
+            text = getattr(stmt, 'text', str(stmt))
+            lines.append(f"  • {text}")
+
+    lines.append("")
+
+
+def _render_interpretations(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+    """V7 / Stage 3: Render REPORTER INTERPRETATIONS section."""
+    if not sel.interpretations:
+        return
+
+    lines.append("REPORTER INTERPRETATIONS")
+    lines.append("─" * 70)
+    lines.append("  ⚠️ These are the Reporter's interpretations of others' mental states or intentions:")
+    lines.append("")
+
+    for stmt_id in sel.interpretations:
+        stmt = statement_lookup.get(stmt_id)
+        if stmt:
+            text = getattr(stmt, 'text', str(stmt))
+            lines.append(f"  • {text}")
+
+    lines.append("")
+
+
+def _render_contested(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+    """V7 / Stage 3: Render CONTESTED ALLEGATIONS section."""
+    if not sel.contested_allegations:
+        return
+
+    lines.append("CONTESTED ALLEGATIONS")
+    lines.append("─" * 70)
+    lines.append("  ⚠️ These claims involve conspiracy or systemic allegations requiring verification:")
+    lines.append("")
+
+    for stmt_id in sel.contested_allegations:
+        stmt = statement_lookup.get(stmt_id)
+        if stmt:
+            text = getattr(stmt, 'text', str(stmt))
+            lines.append(f"  • {text}")
+
+    lines.append("")
+
+
+def _render_medical_findings_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+    """V7 / Stage 3: Render MEDICAL FINDINGS using SelectionResult."""
+    if not sel.medical_findings:
+        return
+
+    lines.append("MEDICAL FINDINGS (as reported by Reporter)")
+    lines.append("─" * 70)
+    lines.append("  ℹ️ Medical provider statements cited by Reporter")
+    lines.append("  Status: Cited (no medical record attached)")
+    lines.append("")
+
+    import re
+    for stmt_id in sel.medical_findings:
+        stmt = statement_lookup.get(stmt_id)
+        if stmt:
+            text = getattr(stmt, 'text', str(stmt))
+            # V7.4: Clean up attribution markers
+            clean_text = re.sub(r'-- reporter [^-]+ --', '', text).strip()
+            clean_text = re.sub(r'  +', ' ', clean_text)
+            if clean_text:
+                lines.append(f"  • {clean_text}")
+
+    lines.append("")
+
+
+def _render_admin_actions(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+    """V7 / Stage 3: Render ADMINISTRATIVE ACTIONS section."""
+    if not sel.admin_actions:
+        return
+
+    lines.append("ADMINISTRATIVE ACTIONS")
+    lines.append("─" * 70)
+    lines.append("  ℹ️ Administrative or procedural actions taken:")
+    lines.append("")
+
+    for stmt_id in sel.admin_actions:
+        stmt = statement_lookup.get(stmt_id)
+        if stmt:
+            text = getattr(stmt, 'text', str(stmt))
+            lines.append(f"  • {text}")
+
+    lines.append("")
+
+
+# =============================================================================
+# HELPER FUNCTIONS
+# =============================================================================
+
+def _shorten(text: str, limit: int = 80) -> str:
+    """Cut at a word, visibly: "February 1st, 2" would look like a date."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(" ,;") + " …"
+
+
+def _get_role_display(entity: Any) -> str:
+    """What the narrative says this person is, or "" if it does not say."""
+    relation = getattr(entity, 'relation', None)
+    if relation:
+        return f"Reporter's {relation}"
+    role = getattr(entity, 'role', 'unknown')
+    if hasattr(role, 'value'):
+        role = role.value
+    if role in {'unknown', 'subject', 'authority', 'other'}:
+        return ""
+    if role == 'subject_officer':
+        return "Officer"  # "Subject" would say that the complaint is about them
+    return str(role).replace('_', ' ').title()
+
+
+def _date_vagueness(value: str) -> int:
+    """0 for a full date, 1 for a day, 2 for anything vaguer ("last Saturday")."""
+    if re.search(r"\b\d{4}\b", value) and re.search(r"\d{1,2}(?!\d)", value):
+        return 0
+    return 1 if re.search(r"\b\d{1,2}(?:st|nd|rd|th)?\b", value) else 2
+
+
+_TITLES = {"Officer", "Deputy", "Sergeant", "Detective", "Lieutenant", "Captain", "Constable",
+           "Trooper", "Nurse", "Doctor", "Dr.", "Reporter"}
+
+
+def _party_line(entity: Any) -> str:
+    role = _get_role_display(entity)
+    if (entity.label or "").split(" ")[0] in _TITLES:
+        role = ""  # "Officer Trent" says it already
+    return f"    • {entity.label} ({role})" if role else f"    • {entity.label}"
+
+
+def _deduplicate(items: list[str]) -> list[str]:
+    """Remove duplicate strings, keeping order."""
+    seen = set()
+    result = []
+    for item in items:
+        if item.lower() not in seen:
+            seen.add(item.lower())
+            result.append(item)
+    return result

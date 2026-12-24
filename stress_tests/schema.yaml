@@ -3,7 +3,7 @@
 
 version: "1.0"
 description: |
-  NNRT Stress Test Schema
+  NTNRT Stress Test Schema
   
   Each test case defines:
   - input: The narrative text to transform

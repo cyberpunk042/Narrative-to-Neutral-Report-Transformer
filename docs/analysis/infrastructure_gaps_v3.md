@@ -334,8 +334,8 @@ And for gerund:
 
 | File | Changes |
 |------|---------|
-| `nnrt/policy/engine.py` | Fix span consumption for replacements |
-| `nnrt/policy/rulesets/_categories/loaded_verbs.yaml` | Split by tense |
-| `nnrt/policy/rulesets/_categories/intent_attribution.yaml` | Fix mocking |
-| `nnrt/policy/rulesets/_categories/inflammatory_language.yaml` | Fix terrorize |
-| `nnrt/passes/p75_cleanup_punctuation.py` | Add article fix |
+| `ntnrt/policy/engine.py` | Fix span consumption for replacements |
+| `ntnrt/policy/rulesets/_categories/loaded_verbs.yaml` | Split by tense |
+| `ntnrt/policy/rulesets/_categories/intent_attribution.yaml` | Fix mocking |
+| `ntnrt/policy/rulesets/_categories/inflammatory_language.yaml` | Fix terrorize |
+| `ntnrt/passes/p75_cleanup_punctuation.py` | Add article fix |

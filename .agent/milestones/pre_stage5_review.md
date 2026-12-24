@@ -250,17 +250,17 @@ Then proceed to Stage 5.
 
 ### TODO/FIXME Comments Found
 ```
-nnrt/nlp/backends/hf_encoder.py:7:# TODO: Implement when NLP dependencies are added
-nnrt/nlp/backends/json_instruct.py:12:# TODO: Implement when NLP dependencies are added
+ntnrt/nlp/backends/hf_encoder.py:7:# TODO: Implement when NLP dependencies are added
+ntnrt/nlp/backends/json_instruct.py:12:# TODO: Implement when NLP dependencies are added
 ```
 
 ### Stub/Placeholder Files
 ```
-nnrt/nlp/backends/stub.py — Test stubs (expected)
-nnrt/nlp/backends/hf_encoder.py — Future implementation
-nnrt/nlp/backends/json_instruct.py — Future implementation
-nnrt/passes/p60_augment_ir.py — Stub pass (expected)
-nnrt/validate/idempotence.py — Stub validation
+ntnrt/nlp/backends/stub.py — Test stubs (expected)
+ntnrt/nlp/backends/hf_encoder.py — Future implementation
+ntnrt/nlp/backends/json_instruct.py — Future implementation
+ntnrt/passes/p60_augment_ir.py — Stub pass (expected)
+ntnrt/validate/idempotence.py — Stub validation
 ```
 
 ### Legacy Paths in structured.py

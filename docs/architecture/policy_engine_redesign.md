@@ -32,7 +32,7 @@ Current architecture has **single `base.yaml`** with ~80 rules. To support all i
 ### Directory Structure
 
 ```
-nnrt/policy/rulesets/
+ntnrt/policy/rulesets/
 ├── _meta/
 │   └── schema.yaml           # Rule schema definition
 ├── _core/                    # Universal rules (always applied)
@@ -305,9 +305,9 @@ def detect_domain(text: str) -> str:
 3. Test comprehensive sweep
 
 ### Phase 3: API Enhancement
-1. Add profile selection to CLI: `nnrt transform --profile law_enforcement`
+1. Add profile selection to CLI: `ntnrt transform --profile law_enforcement`
 2. Add domain auto-detection option
-3. Add category enable/disable: `nnrt transform --disable-category certainty`
+3. Add category enable/disable: `ntnrt transform --disable-category certainty`
 
 ---
 

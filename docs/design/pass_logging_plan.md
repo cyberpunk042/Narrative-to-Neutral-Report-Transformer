@@ -124,8 +124,8 @@ Each pass should follow this pattern:
 Pass XX — Description
 """
 
-from nnrt.core.context import TransformContext
-from nnrt.core.logging import get_pass_logger
+from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 
 PASS_NAME = "pXX_name"
 log = get_pass_logger(PASS_NAME)

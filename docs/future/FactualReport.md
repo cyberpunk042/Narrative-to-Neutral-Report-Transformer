@@ -37,7 +37,7 @@ FactualReport inverts this flow.
 
 FactualReport is best understood as a **three-layer system**, even if only some layers are ever realized.
 
-### 3.1 NNRT — Narrative-to-Neutral Report Transformer (Atomic Layer)
+### 3.1 NTNRT — Narrative-to-Neutral Report Transformer (Atomic Layer)
 
 The foundational unit.
 
@@ -50,7 +50,7 @@ The foundational unit.
 - Explainable
 - Domain-aware but not outcome-aware
 
-**NNRT does not**
+**NTNRT does not**
 - Infer intent
 - Judge credibility
 - Decide truth
@@ -71,7 +71,7 @@ This layer is epistemic infrastructure.
 
 The invariant core.
 
-The Engine wraps NNRT and adds structure, guarantees, and extensibility.
+The Engine wraps NTNRT and adds structure, guarantees, and extensibility.
 
 **Responsibilities**
 - Pipeline orchestration
@@ -227,7 +227,7 @@ This makes the system ethically safer than reactive moderation or judgment-based
 
 Possible future evolutions include:
 
-- Formal NNRT specification
+- Formal NTNRT specification
 - Domain-specific ontologies
 - Deterministic + hybrid NLP models
 - Structured reference linking (documents, laws, policies)
@@ -243,7 +243,7 @@ None of these require a public platform.
 
 **FactualReport** remains the umbrella concept.  
 **FactualReport Engine** names the invariant core.  
-**NNRT** names the atomic transformer.
+**NTNRT** names the atomic transformer.
 
 The name signals **process integrity**, not authority.
 

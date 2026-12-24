@@ -1,10 +1,10 @@
-# NNRT Architecture Guide
+# NTNRT Architecture Guide
 
 > **Version**: v0.3.1 (Post-Remediation)  
 > **Last Updated**: 2026-01-14  
 > **Status**: Living Document
 
-This document provides visual explanations of NNRT's core architectural patterns.
+This document provides visual explanations of NTNRT's core architectural patterns.
 
 ---
 
@@ -22,10 +22,10 @@ This document provides visual explanations of NNRT's core architectural patterns
 
 ## 1. High-Level Pipeline Flow
 
-The NNRT pipeline transforms narrative text through a series of passes, building up a rich Intermediate Representation (IR).
+The NTNRT pipeline transforms narrative text through a series of passes, building up a rich Intermediate Representation (IR).
 
 ```
-                              NNRT PIPELINE
+                              NTNRT PIPELINE
     ════════════════════════════════════════════════════════════════
 
     INPUT                      PASSES                         OUTPUT
@@ -73,7 +73,7 @@ The NLP layer uses **interfaces** to decouple passes from specific NLP implement
 
 ```
                     ┌─────────────────────────────────────┐
-                    │           NNRT Pipeline             │
+                    │           NTNRT Pipeline             │
                     │                                     │
    ┌────────────────┴─────────────────┐                   │
    │                                  │                   │
@@ -97,7 +97,7 @@ The NLP layer uses **interfaces** to decouple passes from specific NLP implement
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                     nnrt/nlp/interfaces.py                          │
+│                     ntnrt/nlp/interfaces.py                          │
 ├─────────────────────────────────────────────────────────────────────┤
 │                                                                     │
 │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
@@ -539,7 +539,7 @@ The final rendering stage converts IR to neutral text:
 ## File Structure Reference
 
 ```
-nnrt/
+ntnrt/
 ├── core/
 │   ├── context.py          # TransformContext
 │   ├── engine.py           # Pipeline orchestration

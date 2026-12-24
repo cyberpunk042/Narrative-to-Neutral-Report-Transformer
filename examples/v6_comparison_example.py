@@ -12,10 +12,10 @@ Usage:
     python examples/v6_comparison_example.py
 """
 
-from nnrt.core.engine import Engine
-from nnrt.core.context import TransformRequest
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.v6.comparison import compare_narratives, format_comparison_report
+from ntnrt.core.engine import Engine
+from ntnrt.core.context import TransformRequest
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.v6.comparison import compare_narratives, format_comparison_report
 
 
 def main():

@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EntityRole, EntityType, EventType
-from nnrt.ir.schema_v0_1 import Entity, Segment
-from nnrt.passes.p34_extract_events import extract_events
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EntityRole, EntityType, EventType
+from ntnrt.ir.schema_v0_1 import Entity, Segment
+from ntnrt.passes.p34_extract_events import extract_events
 
 pytestmark = pytest.mark.unit
 
@@ -186,8 +186,8 @@ class TestInterfaceSwapping:
 
     def test_can_use_stub_extractor(self):
         """Verify stub extractor can be injected for testing."""
-        from nnrt.nlp.backends.stub import StubEventExtractor
-        from nnrt.passes.p34_extract_events import reset_extractor, set_extractor
+        from ntnrt.nlp.backends.stub import StubEventExtractor
+        from ntnrt.passes.p34_extract_events import reset_extractor, set_extractor
 
         try:
             # Inject stub extractor
@@ -204,7 +204,7 @@ class TestInterfaceSwapping:
 
     def test_default_extractor_works_after_reset(self):
         """Verify reset_extractor restores default behavior."""
-        from nnrt.passes.p34_extract_events import reset_extractor
+        from ntnrt.passes.p34_extract_events import reset_extractor
 
         reset_extractor()
 

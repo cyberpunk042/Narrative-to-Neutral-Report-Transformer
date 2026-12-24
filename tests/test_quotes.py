@@ -1,11 +1,11 @@
-"""Nothing NNRT does may change what someone is quoted as saying."""
+"""Nothing NTNRT does may change what someone is quoted as saying."""
 
 import pytest
 
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
-from nnrt.nlp.quotes import find_quotes, straighten_quotes
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.nlp.quotes import find_quotes, straighten_quotes
 
 
 @pytest.fixture(scope="module")

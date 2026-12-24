@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines how NNRT supports **rich metadata**, **external references**, and **complex domain-specific terminology** while remaining:
+This document defines how NTNRT supports **rich metadata**, **external references**, and **complex domain-specific terminology** while remaining:
 
 * non-adjudicative
 * domain-agnostic
@@ -17,7 +17,7 @@ All information described here exists as **metadata and annotations**, never as 
 
 > Metadata provides context. It does not provide truth.
 
-NNRT treats metadata as an **envelope around the narrative**, not as evidence, interpretation, or authority.
+NTNRT treats metadata as an **envelope around the narrative**, not as evidence, interpretation, or authority.
 
 ---
 
@@ -29,8 +29,8 @@ This metadata is:
 
 * optional
 * caller-provided
-* opaque to NNRT logic
-* never inferred by NNRT
+* opaque to NTNRT logic
+* never inferred by NTNRT
 
 ### Context Scope
 
@@ -42,7 +42,7 @@ Context metadata may describe:
 * operational environment
 * time or situational framing
 
-NNRT stores this information but does not reason over it.
+NTNRT stores this information but does not reason over it.
 
 ---
 
@@ -77,13 +77,13 @@ Examples include:
 * operational mode (e.g. emergency, routine)
 * temporal context (approximate, unknown allowed)
 
-NNRT does not validate, normalize, or interpret these values.
+NTNRT does not validate, normalize, or interpret these values.
 
 ---
 
 ## External References
 
-NNRT supports references to **external documents or materials** that are relevant to a narrative or its interpretation.
+NTNRT supports references to **external documents or materials** that are relevant to a narrative or its interpretation.
 
 References are **pointers**, not embedded content.
 
@@ -109,7 +109,7 @@ Each reference includes:
 * optional jurisdiction or domain tag
 * optional neutral note
 
-NNRT does not verify reference accuracy or applicability.
+NTNRT does not verify reference accuracy or applicability.
 
 ---
 
@@ -125,18 +125,18 @@ Examples include:
 * interference
 * compliance
 
-NNRT does not interpret these terms as facts or determinations.
+NTNRT does not interpret these terms as facts or determinations.
 
 ---
 
 ## Term Mentions vs. Assertions
 
-NNRT distinguishes between:
+NTNRT distinguishes between:
 
 * **term mentions** (a word used in the narrative)
 * **term assertions** (a claim that the term accurately applies)
 
-NNRT only captures **mentions**, never assertions.
+NTNRT only captures **mentions**, never assertions.
 
 ---
 
@@ -154,7 +154,7 @@ This preserves linguistic fidelity without endorsing meaning.
 
 ## Domain Lexicons
 
-NNRT may optionally load **domain lexicons** to support consistent handling of complex terms.
+NTNRT may optionally load **domain lexicons** to support consistent handling of complex terms.
 
 Lexicons:
 
@@ -178,7 +178,7 @@ When rendering neutral narratives:
   * "the term used was 'obstructing'"
   * "I was told I was being accused of 'eluding'"
 
-NNRT must not render such terms as established facts.
+NTNRT must not render such terms as established facts.
 
 ---
 
@@ -208,7 +208,7 @@ This system does not:
 
 ## Design Constraint
 
-If metadata, references, or term handling are used to imply correctness, blame, or truth, the system has violated NNRT design principles.
+If metadata, references, or term handling are used to imply correctness, blame, or truth, the system has violated NTNRT design principles.
 
 ---
 
@@ -216,6 +216,6 @@ If metadata, references, or term handling are used to imply correctness, blame, 
 
 Context, references, and complex terms exist to **support understanding without deciding meaning**.
 
-NNRT preserves language, structure, and perspective while refusing to become an authority.
+NTNRT preserves language, structure, and perspective while refusing to become an authority.
 
 This separation is intentional and non-negotiable.

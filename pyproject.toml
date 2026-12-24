@@ -3,14 +3,14 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "nnrt"
+name = "ntnrt"
 version = "0.3.0"
 description = "Narrative-to-Neutral Report Transformer"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
 authors = [
-    { name = "NNRT Contributors" }
+    { name = "NTNRT Contributors" }
 ]
 keywords = ["nlp", "text-transformation", "narrative", "neutral"]
 classifiers = [
@@ -26,7 +26,7 @@ classifiers = [
 dependencies = [
     # Core
     "pydantic>=2.0",
-    # spaCy is the core NLP engine (imported across nnrt/passes and nnrt/nlp);
+    # spaCy is the core NLP engine (imported across ntnrt/passes and ntnrt/nlp);
     # the language model (en_core_web_sm) is a separate data download.
     "spacy>=3.7",
     # spaCy's CLI imports `click` directly (spacy/cli/_util.py) but only declares
@@ -34,7 +34,7 @@ dependencies = [
     "click>=8.0",
     # structlog is the logging backbone, imported unconditionally in core passes.
     "structlog>=23.0",
-    # PyYAML backs the policy/domain config loaders (nnrt/policy, nnrt/domain).
+    # PyYAML backs the policy/domain config loaders (ntnrt/policy, ntnrt/domain).
     "pyyaml>=6.0",
     # Heavy / optional (local-LLM event extraction) stay in the `nlp` extra:
     # transformers, torch, accelerate, sentencepiece, google-generativeai.
@@ -62,14 +62,14 @@ web = [
 all = [
     # structlog, pyyaml and spaCy are now core dependencies; `all` adds the
     # dev tooling plus the heavy local-LLM stack.
-    "nnrt[dev,nlp,web]",
+    "ntnrt[dev,nlp,web]",
 ]
 
 [project.scripts]
-nnrt = "nnrt.cli.main:main"
+ntnrt = "ntnrt.cli.main:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["nnrt"]
+packages = ["ntnrt"]
 
 [tool.ruff]
 line-length = 100
@@ -93,7 +93,7 @@ warn_unused_configs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v --cov=nnrt --cov-report=term-missing"
+addopts = "-v --cov=ntnrt --cov-report=term-missing"
 markers = [
     "unit: fast, isolated tests for a single pass or module",
     "integration: multi-pass or full pipeline tests",

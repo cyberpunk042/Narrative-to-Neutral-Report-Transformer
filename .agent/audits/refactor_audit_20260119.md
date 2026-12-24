@@ -305,10 +305,10 @@ This would make v2 grow to 2000+ lines, defeating the purpose of the refactoring
 ### Option B: Keep v1, Incrementally Refactor (CORRECT)
 1. **Don't replace structured.py.** It works.
 2. Migrate logic piece by piece:
-   - Move `is_strict_camera_friendly` verbatim to `nnrt/classification/camera_friendly.py`
-   - Move item discovery to `nnrt/extraction/items.py`
-   - Move quote speaker extraction to `nnrt/extraction/quotes.py`
-   - Move timeline resolution to `nnrt/extraction/timeline.py`
+   - Move `is_strict_camera_friendly` verbatim to `ntnrt/classification/camera_friendly.py`
+   - Move item discovery to `ntnrt/extraction/items.py`
+   - Move quote speaker extraction to `ntnrt/extraction/quotes.py`
+   - Move timeline resolution to `ntnrt/extraction/timeline.py`
 3. Update structured.py to call these modules instead of inline functions
 4. Verify output remains identical after each migration
 5. Only after ALL logic is migrated, structured.py becomes thin wrapper

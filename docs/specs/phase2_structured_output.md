@@ -2,7 +2,7 @@
 
 ## Overview
 
-Create a JSON output schema that exposes all NNRT analysis in structured form.
+Create a JSON output schema that exposes all NTNRT analysis in structured form.
 
 ---
 
@@ -12,7 +12,7 @@ Create a JSON output schema that exposes all NNRT analysis in structured form.
 
 ```json
 {
-  "nnrt_version": "0.3.0",
+  "ntnrt_version": "0.3.0",
   "schema_version": "1.0",
   "input_hash": "sha256:abc123...",
   "timestamp": "2026-01-13T23:30:00Z",
@@ -133,7 +133,7 @@ Create a JSON output schema that exposes all NNRT analysis in structured form.
 
 ## Implementation
 
-### New Module: `nnrt/output/structured.py`
+### New Module: `ntnrt/output/structured.py`
 
 ```python
 from pydantic import BaseModel, Field
@@ -182,7 +182,7 @@ class EventOutput(BaseModel):
     confidence: float
 
 class StructuredOutput(BaseModel):
-    nnrt_version: str
+    ntnrt_version: str
     schema_version: str = "1.0"
     input_hash: str
     timestamp: datetime
@@ -203,7 +203,7 @@ class StructuredOutput(BaseModel):
 
 ## CLI Changes
 
-Location: `nnrt/cli/main.py`
+Location: `ntnrt/cli/main.py`
 
 ```python
 @app.command()
@@ -244,7 +244,7 @@ def build_structured_output(result: TransformResult) -> StructuredOutput:
     uncertainties = build_uncertainties(result)
     
     return StructuredOutput(
-        nnrt_version=VERSION,
+        ntnrt_version=VERSION,
         input_hash=hash_input(result.context.input_text),
         timestamp=datetime.utcnow(),
         transformed=result.status == TransformStatus.TRANSFORMED,
@@ -260,7 +260,7 @@ def build_structured_output(result: TransformResult) -> StructuredOutput:
 ## Exit Criteria
 
 - [ ] `StructuredOutput` model exists
-- [ ] `nnrt transform --format structured` works
+- [ ] `ntnrt transform --format structured` works
 - [ ] Output validates against schema
 - [ ] All statement types appear correctly
 - [ ] Uncertainties appear in structured form

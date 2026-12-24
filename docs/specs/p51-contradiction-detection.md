@@ -12,7 +12,7 @@
 
 The contradiction detection pass (`p51_detect_contradictions`) identifies pairs of statements in the IR that are logically, temporally, or positionally incompatible with one another.
 
-NNRT's goal is to transform narrative text into a neutral report without losing factual fidelity. Contradictions within a narrative are significant forensic signals — they may indicate:
+NTNRT's goal is to transform narrative text into a neutral report without losing factual fidelity. Contradictions within a narrative are significant forensic signals — they may indicate:
 
 - Unreliable narration (memory gaps, fabrication)
 - Physical impossibility (sequential events that cannot both be true)
@@ -160,7 +160,7 @@ class ContradictionRecord(BaseModel):
     )
 ```
 
-### 4.3 New Enums (add to `nnrt/ir/enums.py`)
+### 4.3 New Enums (add to `ntnrt/ir/enums.py`)
 
 ```python
 class ContradictionType(str, Enum):
@@ -291,13 +291,13 @@ def _deduplicate_and_score(candidates: list[ContradictionRecord]) -> list[Contra
 
 ## 6. Integration in `__init__.py`
 
-Add to `nnrt/passes/__init__.py`:
+Add to `ntnrt/passes/__init__.py`:
 
 ```python
-from nnrt.passes.p51_detect_contradictions import detect_contradictions
+from ntnrt.passes.p51_detect_contradictions import detect_contradictions
 ```
 
-Add to the default pipeline in `nnrt/core/engine.py` (or pipeline config) after `evaluate_policy`:
+Add to the default pipeline in `ntnrt/core/engine.py` (or pipeline config) after `evaluate_policy`:
 
 ```python
 evaluate_policy,
@@ -310,9 +310,9 @@ select,                  # p55
 ## 7. Pass Signature
 
 ```python
-# nnrt/passes/p51_detect_contradictions.py
+# ntnrt/passes/p51_detect_contradictions.py
 
-from nnrt.core.context import TransformContext
+from ntnrt.core.context import TransformContext
 
 PASS_NAME = "p51_detect_contradictions"
 
@@ -334,7 +334,7 @@ def detect_contradictions(ctx: TransformContext) -> TransformContext:
 `TransformContext` must be extended:
 
 ```python
-# In nnrt/core/context.py, add to TransformContext:
+# In ntnrt/core/context.py, add to TransformContext:
 contradictions: list["ContradictionRecord"] = field(default_factory=list)
 ```
 
@@ -428,13 +428,13 @@ The following are intentionally deferred to a future version:
 | Cross-document contradictions | Requires multi-document context (not in scope for single-narrative transform) |
 | Speaker-attributed contradictions (TESTIMONIAL type) | Requires reliable speaker resolution across all SpeechActs; p36 resolution confidence not yet stable enough |
 | ML-based contradiction scoring | Rule-based first; ML upgrade when golden test corpus is ≥ 50 labeled pairs |
-| Contradiction resolution / arbitration | NNRT preserves all statements; resolution is a human decision |
+| Contradiction resolution / arbitration | NTNRT preserves all statements; resolution is a human decision |
 
 ---
 
 ## 11. Governance
 
-Per NNRT project rule: **every new pass requires a backing spec before code may be written.**
+Per NTNRT project rule: **every new pass requires a backing spec before code may be written.**
 
 This document satisfies that requirement for `p51_detect_contradictions`.
 
@@ -446,6 +446,6 @@ This document satisfies that requirement for `p51_detect_contradictions`.
 
 - [Milestone 3 — Intelligence & Edge Cases](../milestones/milestone3.md)
 - [IR Schema v0.1](../IR_SPEC_v0_1.md)
-- [p48 Evidence Classification](../../nnrt/passes/p48_classify_evidence.py) — existing `contradicting_ids` field
-- [p44b Temporal Relations](../../nnrt/passes/p44b_temporal_relations.py) — Allen temporal model
-- [p50 Policy Pass](../../nnrt/passes/p50_policy.py) — upstream policy decisions
+- [p48 Evidence Classification](../../ntnrt/passes/p48_classify_evidence.py) — existing `contradicting_ids` field
+- [p44b Temporal Relations](../../ntnrt/passes/p44b_temporal_relations.py) — Allen temporal model
+- [p50 Policy Pass](../../ntnrt/passes/p50_policy.py) — upstream policy decisions

@@ -128,7 +128,7 @@ Should be "Reporter's shift" for full neutralization
 
 | Issue | Primary File |
 |-------|-------------|
-| Quote speaker resolution | `nnrt/passes/p42_extract_speech_acts.py` |
-| RAW NARRATIVE neutralization | `nnrt/passes/p70_neutralize_text.py` |
-| Truncation issues | `nnrt/passes/p70_neutralize_text.py` |
-| Section titles | `nnrt/render/structured_v2.py` |
+| Quote speaker resolution | `ntnrt/passes/p42_extract_speech_acts.py` |
+| RAW NARRATIVE neutralization | `ntnrt/passes/p70_neutralize_text.py` |
+| Truncation issues | `ntnrt/passes/p70_neutralize_text.py` |
+| Section titles | `ntnrt/render/structured_v2.py` |

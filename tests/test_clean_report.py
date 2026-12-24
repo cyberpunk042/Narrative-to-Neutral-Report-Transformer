@@ -7,12 +7,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from nnrt.cli.main import PIPELINE_SETUPS, main
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
-from nnrt.nlp import clean_report
-from nnrt.nlp.clean_report import clean_text
-from nnrt.output.structured import build_structured_output
+from ntnrt.cli.main import PIPELINE_SETUPS, main
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.nlp import clean_report
+from ntnrt.nlp.clean_report import clean_text
+from ntnrt.output.structured import build_structured_output
 
 pytestmark = pytest.mark.integration
 
@@ -211,7 +211,7 @@ def test_a_failure_never_returns_the_names(engine, monkeypatch):
 
 @pytest.mark.parametrize("options", [[], ["--format", "json"], ["--format", "structured"], ["--raw"], ["--no-prose"]])
 def test_command_line(options, capsys, monkeypatch):
-    monkeypatch.setattr("sys.argv", ["nnrt", "transform", STORY, "--clean-report", *options])
+    monkeypatch.setattr("sys.argv", ["ntnrt", "transform", STORY, "--clean-report", *options])
     assert main() == 0
     output = capsys.readouterr()
     assert "Officer 1" in output.out

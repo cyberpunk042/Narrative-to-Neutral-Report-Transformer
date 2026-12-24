@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from nnrt.cli.main import main
+from ntnrt.cli.main import main
 
 pytestmark = pytest.mark.integration
 
@@ -12,7 +12,7 @@ TEXT = "Officer Smith brutally grabbed my arm."
 
 
 def run(monkeypatch, capsys, *args):
-    monkeypatch.setattr("sys.argv", ["nnrt", "transform", *args])
+    monkeypatch.setattr("sys.argv", ["ntnrt", "transform", *args])
     code = main()
     captured = capsys.readouterr()
     return code, captured.out, captured.err
@@ -34,7 +34,7 @@ def test_json_stdout_is_parseable_with_logging_on(monkeypatch, capsys, fmt):
 
 
 def test_quiet_by_default(monkeypatch, capsys):
-    monkeypatch.delenv("NNRT_LOG_LEVEL", raising=False)
+    monkeypatch.delenv("NTNRT_LOG_LEVEL", raising=False)
     _, _, err = run(monkeypatch, capsys, TEXT)
     assert err == ""
 

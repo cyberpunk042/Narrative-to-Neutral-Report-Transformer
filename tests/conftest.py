@@ -12,7 +12,7 @@ missing is a *skip*, not a failure. Tests that never touch the NLP engine are
 unaffected — the guard only intercepts ``spacy.load``. Install the model and the
 same tests run normally.
 
-CI installs the model and sets ``NNRT_REQUIRE_NLP_MODEL=1``, which turns a missing
+CI installs the model and sets ``NTNRT_REQUIRE_NLP_MODEL=1``, which turns a missing
 model into an error so the NLP tests can never be skipped there unnoticed.
 """
 from __future__ import annotations
@@ -35,8 +35,8 @@ def _model_available() -> bool:
 
 _NLP_MODEL_AVAILABLE = _model_available()
 
-if os.environ.get("NNRT_REQUIRE_NLP_MODEL") == "1" and not _NLP_MODEL_AVAILABLE:
-    raise RuntimeError(f"NNRT_REQUIRE_NLP_MODEL=1 but spaCy model {SPACY_MODEL!r} cannot be loaded")
+if os.environ.get("NTNRT_REQUIRE_NLP_MODEL") == "1" and not _NLP_MODEL_AVAILABLE:
+    raise RuntimeError(f"NTNRT_REQUIRE_NLP_MODEL=1 but spaCy model {SPACY_MODEL!r} cannot be loaded")
 
 
 @pytest.fixture(autouse=True)

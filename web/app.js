@@ -1,5 +1,5 @@
 /**
- * NNRT Web Interface — Application Logic (v2 with Filters)
+ * NTNRT Web Interface — Application Logic (v2 with Filters)
  */
 
 const API_BASE = '/api';
@@ -177,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialize scroll-to-top button
     initScrollToTop();
 
-    console.log('NNRT v2 initialized');
+    console.log('NTNRT v2 initialized');
 });
 
 // =============================================================================
@@ -1392,7 +1392,7 @@ function clearInput() {
 
 function loadPrefs() {
     try {
-        const p = JSON.parse(localStorage.getItem('nnrt_prefs') || '{}');
+        const p = JSON.parse(localStorage.getItem('ntnrt_prefs') || '{}');
         if (p.useLLM && elements.llmToggle) {
             useLLM = true;
             elements.llmToggle.checked = true;
@@ -1424,7 +1424,7 @@ function loadPrefs() {
 }
 
 function savePrefs() {
-    localStorage.setItem('nnrt_prefs', JSON.stringify({ useLLM, showLogs, showMetadata, outputMode, fastMode, cleanReport }));
+    localStorage.setItem('ntnrt_prefs', JSON.stringify({ useLLM, showLogs, showMetadata, outputMode, fastMode, cleanReport }));
 }
 
 // =============================================================================
@@ -1456,7 +1456,7 @@ async function loadHistory() {
         const r = await fetch(`${API_BASE}/history`);
         if (r.ok) history = await r.json();
     } catch (e) {
-        history = JSON.parse(localStorage.getItem('nnrt_history') || '[]');
+        history = JSON.parse(localStorage.getItem('ntnrt_history') || '[]');
     }
     renderHistory();
 }
@@ -1489,7 +1489,7 @@ async function loadHistoryItem(id) {
 function clearHistory() {
     if (!confirm('Clear all transformation history?')) return;
     history = [];
-    localStorage.removeItem('nnrt_history');
+    localStorage.removeItem('ntnrt_history');
     renderHistory();
 }
 
@@ -1503,7 +1503,7 @@ async function saveToHistory(result) {
     } catch (e) {
         history.unshift({ id: result.id, timestamp: result.timestamp, preview: (result.input || '').substring(0, 80) + '...', status: result.status });
         history = history.slice(0, 50);
-        localStorage.setItem('nnrt_history', JSON.stringify(history));
+        localStorage.setItem('ntnrt_history', JSON.stringify(history));
     }
     loadHistory();
 }

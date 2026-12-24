@@ -4,10 +4,10 @@ Tests for the pipeline engine and passes.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.core.engine import Engine, Pipeline
-from nnrt.ir.enums import TransformStatus
-from nnrt.passes import normalize, package, render, segment, tag_spans
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.core.engine import Engine, Pipeline
+from ntnrt.ir.enums import TransformStatus
+from ntnrt.passes import normalize, package, render, segment, tag_spans
 
 pytestmark = pytest.mark.integration
 

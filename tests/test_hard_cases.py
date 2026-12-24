@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine, Pipeline
-from nnrt.passes import (
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine, Pipeline
+from ntnrt.passes import (
     augment_ir,
     build_ir,
     evaluate_policy,
@@ -243,8 +243,8 @@ def run_all_cases(engine) -> dict:
 
 if __name__ == "__main__":
     # Quick test runner
-    from nnrt.core.engine import Engine, Pipeline
-    from nnrt.passes import (
+    from ntnrt.core.engine import Engine, Pipeline
+    from ntnrt.passes import (
         augment_ir,
         build_ir,
         evaluate_policy,

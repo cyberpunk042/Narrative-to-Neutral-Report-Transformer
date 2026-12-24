@@ -1,4 +1,4 @@
-# NNRT v2 Quick Reference
+# NTNRT v2 Quick Reference
 
 ## The Shift
 
@@ -41,23 +41,23 @@ docs/
 ├── analysis/
 │   └── architectural_gap_analysis_v4.md  # The problem
 ├── schema/
-│   ├── nnrt_output_schema_v0.1.yaml      # The solution
+│   ├── ntnrt_output_schema_v0.1.yaml      # The solution
 │   └── gold_standard_example.md          # Correct output example
 └── roadmap/
-    └── nnrt_v2_roadmap.md                # How to get there
+    └── ntnrt_v2_roadmap.md                # How to get there
 ```
 
 ## CLI Options
 
 ```bash
 # Current (v1)
-nnrt transform "text"              # Softened prose (default)
-nnrt transform "text" --raw        # Debug: show decomposition
+ntnrt transform "text"              # Softened prose (default)
+ntnrt transform "text" --raw        # Debug: show decomposition
 
 # Future (v2)
-nnrt transform "text" --format structured  # NEW default
-nnrt transform "text" --format prose       # Old mode (deprecated)
-nnrt transform "text" --filter observations
+ntnrt transform "text" --format structured  # NEW default
+ntnrt transform "text" --format prose       # Old mode (deprecated)
+ntnrt transform "text" --filter observations
 ```
 
 ## Next Session

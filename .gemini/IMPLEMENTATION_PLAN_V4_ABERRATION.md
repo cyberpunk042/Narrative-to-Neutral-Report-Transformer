@@ -127,7 +127,7 @@ class AtomicStatement:
 ## 4. Implementation Plan
 
 ### Phase 1: Schema Extension
-**Files**: `nnrt/passes/p26_decompose.py`
+**Files**: `ntnrt/passes/p26_decompose.py`
 
 Add new fields to `AtomicStatement`:
 - `attributed_text: Optional[str]`
@@ -136,7 +136,7 @@ Add new fields to `AtomicStatement`:
 - `extracted_claim: Optional[str]`
 
 ### Phase 2: Aberration Detection
-**Files**: `nnrt/passes/p27_epistemic_tag.py` (extend)
+**Files**: `ntnrt/passes/p27_epistemic_tag.py` (extend)
 
 Add invective and conspiracy detection:
 ```python
@@ -159,7 +159,7 @@ UNFALSIFIABLE_PATTERNS = [
 Return `is_aberrated=True` for these patterns.
 
 ### Phase 3: Claim Extraction & Rewriting
-**Files**: New pass `nnrt/passes/p27b_attribute_statements.py`
+**Files**: New pass `ntnrt/passes/p27b_attribute_statements.py`
 
 For statements marked for rephrasing:
 1. Extract the core claim using pattern matching
@@ -193,7 +193,7 @@ def _extract_and_attribute(stmt: AtomicStatement) -> tuple[str, str]:
 ```
 
 ### Phase 4: Rendering Integration
-**Files**: `nnrt/passes/p70_render.py`, `nnrt/output/structured.py`
+**Files**: `ntnrt/passes/p70_render.py`, `ntnrt/output/structured.py`
 
 1. **Rendering**: Exclude aberrated segments from `rendered_text`, or use `attributed_text`
 2. **Structured output**: 
@@ -201,7 +201,7 @@ def _extract_and_attribute(stmt: AtomicStatement) -> tuple[str, str]:
    - For `reporter_conspiracy_claims`: output aberration notice, not raw text
 
 ### Phase 5: Output Bucket Refinement
-**Files**: `nnrt/output/structured.py`
+**Files**: `ntnrt/output/structured.py`
 
 Update `AtomicStatementOutput`:
 ```python

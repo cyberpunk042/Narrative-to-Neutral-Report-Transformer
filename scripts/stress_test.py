@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-V5 Stress Test for NNRT
+V5 Stress Test for NTNRT
 
 Comprehensive stress test that validates:
 1. All V5 epistemic types are correctly classified
@@ -22,11 +22,11 @@ from collections import Counter
 from dataclasses import dataclass
 
 # Suppress logging during test
-logging.getLogger("nnrt").setLevel(logging.ERROR)
+logging.getLogger("ntnrt").setLevel(logging.ERROR)
 
-from nnrt.core.engine import Engine
-from nnrt.cli.main import setup_default_pipeline, setup_structured_only_pipeline
-from nnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.cli.main import setup_default_pipeline, setup_structured_only_pipeline
+from ntnrt.core.context import TransformRequest
 
 
 # =============================================================================

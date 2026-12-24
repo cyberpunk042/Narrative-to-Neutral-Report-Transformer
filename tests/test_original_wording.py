@@ -2,13 +2,13 @@
 
 import pytest
 
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
-from nnrt.output.structured import build_structured_output
-from nnrt.policy.engine import get_policy_engine
-from nnrt.policy.models import RuleAction
-from nnrt.render.verbatim import ORIGINAL_WORDING_HEADER, mask_verbatim, unmask_verbatim
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.output.structured import build_structured_output
+from ntnrt.policy.engine import get_policy_engine
+from ntnrt.policy.models import RuleAction
+from ntnrt.render.verbatim import ORIGINAL_WORDING_HEADER, mask_verbatim, unmask_verbatim
 
 pytestmark = pytest.mark.integration
 

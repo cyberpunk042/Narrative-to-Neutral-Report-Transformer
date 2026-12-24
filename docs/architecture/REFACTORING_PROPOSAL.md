@@ -1,4 +1,4 @@
-# NNRT Architecture Review & Refactoring Proposal
+# NTNRT Architecture Review & Refactoring Proposal
 
 **Date:** 2026-01-13  
 **Status:** ✅ COMPLETE

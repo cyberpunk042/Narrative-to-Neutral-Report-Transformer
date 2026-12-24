@@ -7,7 +7,7 @@ with their epistemic type (direct_event, self_report, interpretation, etc.)
 
 import pytest
 
-from nnrt.passes.p27_epistemic_tag import (
+from ntnrt.passes.p27_epistemic_tag import (
     CONSPIRACY_PATTERNS,
     INTERPRETATION_PATTERNS,
     LEGAL_CLAIM_PATTERNS,

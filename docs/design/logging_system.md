@@ -1,8 +1,8 @@
-# NNRT Logging System — Channel-Aware Architecture
+# NTNRT Logging System — Channel-Aware Architecture
 
 ## Overview
 
-This document describes the channel-aware logging system for NNRT. The system provides:
+This document describes the channel-aware logging system for NTNRT. The system provides:
 
 1. **Channel-based categorization** — Log messages are tagged with semantic channels
 2. **Level-based filtering** — Fine-grained control over verbosity
@@ -16,7 +16,7 @@ This document describes the channel-aware logging system for NNRT. The system pr
 CLI (--log-level, --log-channel)
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
-│                    nnrt/core/logging.py                     │
+│                    ntnrt/core/logging.py                     │
 │  ┌──────────────────────────────────────────────────────┐   │
 │  │ Channel-aware Logger                                  │   │
 │  │  - PIPELINE: pass start/end, timing                  │   │
@@ -68,21 +68,21 @@ CLI (--log-level, --log-channel)
 ### Environment Variables
 
 ```bash
-NNRT_LOG_LEVEL=verbose           # Global log level
-NNRT_LOG_FORMAT=console          # console or json
-NNRT_LOG_CHANNELS=pipeline,policy  # Comma-separated channel filter
+NTNRT_LOG_LEVEL=verbose           # Global log level
+NTNRT_LOG_FORMAT=console          # console or json
+NTNRT_LOG_CHANNELS=pipeline,policy  # Comma-separated channel filter
 ```
 
 ### CLI Flags
 
 ```bash
-nnrt transform "text" --log-level debug --log-channel pipeline,extract
+ntnrt transform "text" --log-level debug --log-channel pipeline,extract
 ```
 
 ### Programmatic
 
 ```python
-from nnrt.core.logging import configure_logging, LogLevel, LogChannel
+from ntnrt.core.logging import configure_logging, LogLevel, LogChannel
 
 configure_logging(
     level=LogLevel.VERBOSE,
@@ -97,7 +97,7 @@ configure_logging(
 ### Core Logger API
 
 ```python
-from nnrt.core.logging import get_logger, LogChannel
+from ntnrt.core.logging import get_logger, LogChannel
 
 # Get a channel-specific logger
 log = get_logger(LogChannel.EXTRACT)
@@ -114,7 +114,7 @@ Each pass gets a pre-configured logger:
 
 ```python
 # In p32_extract_entities.py
-from nnrt.core.logging import get_pass_logger
+from ntnrt.core.logging import get_pass_logger
 
 PASS_NAME = "p32_extract_entities"
 log = get_pass_logger(PASS_NAME, LogChannel.EXTRACT)
@@ -189,9 +189,9 @@ The logs panel displays:
 
 | File | Changes |
 |------|---------|
-| `nnrt/core/logging.py` | Complete rewrite with channels |
-| `nnrt/cli/main.py` | Add `--log-level`, `--log-channel` flags |
-| `nnrt/passes/*.py` | Add logging calls |
+| `ntnrt/core/logging.py` | Complete rewrite with channels |
+| `ntnrt/cli/main.py` | Add `--log-level`, `--log-channel` flags |
+| `ntnrt/passes/*.py` | Add logging calls |
 | `web/server.py` | Update LogCapture for channels |
 | `web/app.js` | Update logs panel rendering |
 | `web/styles.css` | Add channel badge styles |

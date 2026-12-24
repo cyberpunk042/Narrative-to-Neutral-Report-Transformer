@@ -11,7 +11,7 @@ tests:
     
     input: |
       Your narrative text goes here. This is what will be
-      transformed by NNRT.
+      transformed by NTNRT.
     
     criteria:
       # Strings that MUST appear in the output

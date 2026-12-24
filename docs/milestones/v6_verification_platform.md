@@ -1,4 +1,4 @@
-# NNRT V6 — Road to Verification and Analysis
+# NTNRT V6 — Road to Verification and Analysis
 
 ## Status: 📋 PLANNING
 ## Created: 2026-01-16
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-V6 extends NNRT beyond single-narrative neutralization to become a **verification and analysis platform**. Three major features are planned:
+V6 extends NTNRT beyond single-narrative neutralization to become a **verification and analysis platform**. Three major features are planned:
 
 | Feature | Priority | Complexity | Dependencies |
 |---------|----------|------------|--------------|

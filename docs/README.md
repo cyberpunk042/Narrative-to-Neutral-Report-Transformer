@@ -1,6 +1,6 @@
-# NNRT Documentation Index
+# NTNRT Documentation Index
 
-Welcome to the NNRT documentation. This page is the canonical entry point: it lists every document under `docs/` and groups them by audience so you can land on the right page without digging.
+Welcome to the NTNRT documentation. This page is the canonical entry point: it lists every document under `docs/` and groups them by audience so you can land on the right page without digging.
 
 If you are new to the project, start with the repository [README.md](../README.md) and then [`CONVERSATION_INTRO_AND_CONTEXT.md`](CONVERSATION_INTRO_AND_CONTEXT.md).
 
@@ -10,12 +10,12 @@ If you are new to the project, start with the repository [README.md](../README.m
 
 ## For users
 
-You want to run NNRT or understand what it produces.
+You want to run NTNRT or understand what it produces.
 
 | Doc | What it covers |
 |-----|----------------|
-| [**State of NNRT**](STATE_OF_NNRT.md) | What works today, what was broken, known gaps and next steps (2026-12-23) |
-| [Repository README](../README.md) | Project overview, motivation, what NNRT is and is not |
+| [**State of NTNRT**](STATE_OF_NTNRT.md) | What works today, what was broken, known gaps and next steps (2026-12-23) |
+| [Repository README](../README.md) | Project overview, motivation, what NTNRT is and is not |
 | [CLI reference](#cli-reference) *(planned — see [WOR-14](#planned-pages))* | Flags, env vars, formats, pipelines, profiles, selection modes |
 | [Web app guide](#web-app-guide) *(planned — see [WOR-18](#planned-pages))* | The Flask + SSE backend in `web/` and its browser frontend |
 | [`v6_features.md`](v6_features.md) | V6 Verification Platform features (entity tracking, timeline, contradiction surfaces) |
@@ -45,9 +45,9 @@ You are writing or reviewing a pass, an IR change, or an output schema.
 | Doc | What it covers |
 |-----|----------------|
 | [`IR_SPEC_v0_1.md`](IR_SPEC_v0_1.md) | Intermediate Representation specification (v0.1) — the contract between passes |
-| [`schema/nnrt_output_schema_v0.1.yaml`](schema/nnrt_output_schema_v0.1.yaml) | Structured output schema (YAML) |
+| [`schema/ntnrt_output_schema_v0.1.yaml`](schema/ntnrt_output_schema_v0.1.yaml) | Structured output schema (YAML) |
 | [`schema/gold_standard_example.md`](schema/gold_standard_example.md) | Worked example of correct decomposition |
-| [`CONTEXT_METADATA_AND_REFERENCES.md`](CONTEXT_METADATA_AND_REFERENCES.md) | How NNRT carries metadata, external references, and complex domain terms |
+| [`CONTEXT_METADATA_AND_REFERENCES.md`](CONTEXT_METADATA_AND_REFERENCES.md) | How NTNRT carries metadata, external references, and complex domain terms |
 | [`NARRATIVE_RESPONSE_AND_DEFENSE_MOTIVATION.md`](NARRATIVE_RESPONSE_AND_DEFENSE_MOTIVATION.md) | Why narrative and thread identifiers exist, and how they enable response/defense flows |
 
 ### Pass and feature specs (`specs/`)
@@ -86,17 +86,17 @@ Sequenced delivery targets. The current focus is Milestone 3.
 
 | Doc | What it covers |
 |-----|----------------|
-| [`roadmap/nnrt_v2_roadmap.md`](roadmap/nnrt_v2_roadmap.md) | v2 implementation roadmap (lexical → structural decomposer) |
+| [`roadmap/ntnrt_v2_roadmap.md`](roadmap/ntnrt_v2_roadmap.md) | v2 implementation roadmap (lexical → structural decomposer) |
 | [`roadmap/QUICK_REFERENCE.md`](roadmap/QUICK_REFERENCE.md) | One-page v2 reference |
 
 ### Governance, scope, ethics, positioning
 
 | Doc | What it covers |
 |-----|----------------|
-| [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) | What NNRT will and will not do — design constraints, ethical guardrails |
+| [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) | What NTNRT will and will not do — design constraints, ethical guardrails |
 | [`PROJECT_GOVERNANCE_AND_PLANNING.md`](PROJECT_GOVERNANCE_AND_PLANNING.md) | Planning, spec, and documentation rules |
 | [`CONVERSATION_INTRO_AND_CONTEXT.md`](CONVERSATION_INTRO_AND_CONTEXT.md) | Quick-establish-context primer for new discussions |
-| [`../LLM_VS_NLP_POSITIONING.md`](../LLM_VS_NLP_POSITIONING.md) | LLM usage policy — what models may and may not do inside NNRT |
+| [`../LLM_VS_NLP_POSITIONING.md`](../LLM_VS_NLP_POSITIONING.md) | LLM usage policy — what models may and may not do inside NTNRT |
 
 ### Analyses and audits (`analysis/`)
 
@@ -126,8 +126,8 @@ These are kept for traceability. They document earlier reasoning and exploratory
 | [`design/decomposition_rules.md`](design/decomposition_rules.md) | Phase 1: how to break segments into atomic statements |
 | [`design/diff_comparison_feature.md`](design/diff_comparison_feature.md) | Diff comparison feature plan |
 | [`design/logging_system.md`](design/logging_system.md) | Channel-aware logging architecture |
-| [`design/nnrt_quality_analysis.md`](design/nnrt_quality_analysis.md) | Pipeline quality issues |
-| [`design/nnrt_v3_architecture.md`](design/nnrt_v3_architecture.md) | v3 semantic-understanding architecture |
+| [`design/ntnrt_quality_analysis.md`](design/ntnrt_quality_analysis.md) | Pipeline quality issues |
+| [`design/ntnrt_v3_architecture.md`](design/ntnrt_v3_architecture.md) | v3 semantic-understanding architecture |
 | [`design/pass_logging_plan.md`](design/pass_logging_plan.md) | Pass logging instrumentation plan |
 | [`design/v3_implementation_plan.md`](design/v3_implementation_plan.md) | v3 clean-architecture implementation plan |
 | [`design/v4_remediation_plan.md`](design/v4_remediation_plan.md) | V4 remediation plan (post stress test) |

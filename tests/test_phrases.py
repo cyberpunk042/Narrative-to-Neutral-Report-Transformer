@@ -2,17 +2,17 @@
 
 import pytest
 
-from nnrt.nlp.phrases import (
+from ntnrt.nlp.phrases import (
     direct_object,
     is_job_title_misparse,
     noun_phrase,
     verb_complement,
 )
-from nnrt.nlp.relations import find_relations
-from nnrt.nlp.spacy_loader import get_nlp
-from nnrt.nlp.voice import subject
-from nnrt.passes.p30_extract_identifiers import _is_valid_date, _is_valid_time
-from nnrt.render.structured_v2 import _shorten
+from ntnrt.nlp.relations import find_relations
+from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.voice import subject
+from ntnrt.passes.p30_extract_identifiers import _is_valid_date, _is_valid_time
+from ntnrt.render.structured_v2 import _shorten
 
 pytestmark = pytest.mark.unit
 

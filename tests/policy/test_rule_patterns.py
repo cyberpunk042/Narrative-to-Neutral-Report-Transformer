@@ -5,9 +5,9 @@ from pathlib import Path
 
 import yaml
 
-import nnrt.policy
+import ntnrt.policy
 
-RULESETS = Path(nnrt.policy.__file__).parent / "rulesets"
+RULESETS = Path(ntnrt.policy.__file__).parent / "rulesets"
 
 # Found by this test in the "law_enforcement" profile. They have never matched; repairing
 # them changes which events are kept, so that needs its own review.

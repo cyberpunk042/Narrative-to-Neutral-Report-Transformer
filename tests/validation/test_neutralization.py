@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from nnrt.core.context import TransformRequest
+from ntnrt.core.context import TransformRequest
 
 pytestmark = pytest.mark.unit
 

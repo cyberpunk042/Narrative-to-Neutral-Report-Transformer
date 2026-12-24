@@ -215,9 +215,9 @@ In V2, we added `render_structured` (p90) to the pipeline:
 Run:
 ```bash
 python -c "
-from nnrt.core.engine import Engine
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
 
 with open('tests/fixtures/stress_test_narrative.txt') as f:
     text = f.read()

@@ -1,4 +1,4 @@
-# NNRT — Milestone 2: Advanced Features & Production Hardening
+# NTNRT — Milestone 2: Advanced Features & Production Hardening
 
 ## Purpose
 
@@ -153,7 +153,7 @@ Milestone 2 is complete when:
 - [x] LLM rendering produces fluent neutral text (optional mode) — *Flan-T5-small*
 - [x] LLM output is validated against IR (no new facts) — *validate_llm_output()*
 - [x] Structured logging is implemented — *structlog with timing*
-- [x] Configuration is externalized — *env vars (NNRT_LOG_LEVEL, NNRT_USE_LLM)*
+- [x] Configuration is externalized — *env vars (NTNRT_LOG_LEVEL, NTNRT_USE_LLM)*
 - [x] Tests cover all new functionality — *34 tests passing*
 
 **STATUS: COMPLETE** as of 2026-01-13

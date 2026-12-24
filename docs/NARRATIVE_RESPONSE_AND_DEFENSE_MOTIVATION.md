@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document explains **why NNRT includes narrative and thread identifiers**, with a specific focus on enabling **response, clarification, and defense of perspective** for parties described in an initial narrative (e.g., a second officer).
+This document explains **why NTNRT includes narrative and thread identifiers**, with a specific focus on enabling **response, clarification, and defense of perspective** for parties described in an initial narrative (e.g., a second officer).
 
 The goal is **procedural fairness of representation**, not adjudication.
 
@@ -20,13 +20,13 @@ In many real situations:
 
 Without a structured way to respond, the first narrative becomes **structurally dominant**.
 
-NNRT explicitly avoids this asymmetry.
+NTNRT explicitly avoids this asymmetry.
 
 ---
 
 ## Why Identifiers Exist
 
-NNRT introduces **minimal, non-semantic identifiers** so that multiple narratives can coexist without merging, scoring, or resolution.
+NTNRT introduces **minimal, non-semantic identifiers** so that multiple narratives can coexist without merging, scoring, or resolution.
 
 These identifiers enable **reference**, not judgment.
 
@@ -89,14 +89,14 @@ This avoids vague disputes and keeps responses precise.
   * actions taken were based on what they were told
   * certain interpretations do not reflect their understanding
 
-Officer B can produce a **separate narrative**, processed independently by NNRT, that:
+Officer B can produce a **separate narrative**, processed independently by NTNRT, that:
 
 * Shares the same `thread_id`
 * References Officer A’s `narrative_id`
 * Describes Officer B’s experience and information state
 * Makes no accusation or judgment
 
-NNRT does not decide who is correct.
+NTNRT does not decide who is correct.
 
 It ensures both perspectives are **structurally representable**.
 
@@ -112,7 +112,7 @@ These identifiers do not enable:
 * Credibility scoring
 * Automated adjudication
 
-Any system performing these actions is **out of scope** for NNRT.
+Any system performing these actions is **out of scope** for NTNRT.
 
 ---
 
@@ -122,7 +122,7 @@ Allowing response narratives is not an endorsement of any party.
 
 It is a refusal to let one narrative become dominant simply because it came first or was recorded earlier.
 
-NNRT treats:
+NTNRT treats:
 
 * Reports
 * Responses
@@ -139,7 +139,7 @@ Referencing another narrative is allowed.
 
 Interpreting, resolving, or deciding between narratives is not.
 
-Violating this constraint breaks NNRT’s core guarantees.
+Violating this constraint breaks NTNRT’s core guarantees.
 
 ---
 
@@ -147,6 +147,6 @@ Violating this constraint breaks NNRT’s core guarantees.
 
 These identifiers exist so that **being described does not mean being silenced**.
 
-They ensure that responses and defenses can exist with the same structural dignity as initial reports — without forcing NNRT to decide who is right.
+They ensure that responses and defenses can exist with the same structural dignity as initial reports — without forcing NTNRT to decide who is right.
 
 This is about **making space for more than one perspective**, not producing conclusions.

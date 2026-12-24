@@ -4,7 +4,7 @@ Unit tests for V6 Multi-Narrative Comparison.
 
 import pytest
 
-from nnrt.v6.comparison import (
+from ntnrt.v6.comparison import (
     ComparisonResult,
     ComparisonType,
     NarrativeSource,

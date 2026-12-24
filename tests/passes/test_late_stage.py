@@ -4,12 +4,12 @@ Unit tests for late-stage passes (p60, p70, p80).
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import TransformStatus
-from nnrt.ir.schema_v0_1 import Segment
-from nnrt.passes.p60_augment_ir import augment_ir
-from nnrt.passes.p70_render import render
-from nnrt.passes.p80_package import package
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import TransformStatus
+from ntnrt.ir.schema_v0_1 import Segment
+from ntnrt.passes.p60_augment_ir import augment_ir
+from ntnrt.passes.p70_render import render
+from ntnrt.passes.p80_package import package
 
 pytestmark = pytest.mark.unit
 

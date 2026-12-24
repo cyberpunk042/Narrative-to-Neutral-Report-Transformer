@@ -1,10 +1,10 @@
-# NNRT Architecture Refactoring — Master Roadmap
+# NTNRT Architecture Refactoring — Master Roadmap
 
 ## Overview
 
-This document provides a high-level roadmap for the architectural refactoring of NNRT. Each stage is a substantial body of work that warrants its own detailed planning document.
+This document provides a high-level roadmap for the architectural refactoring of NTNRT. Each stage is a substantial body of work that warrants its own detailed planning document.
 
-**Goal**: Transform NNRT from a monolithic design where layers are mixed, to a clean layered architecture that enables multiple output modes including future narrative recomposition.
+**Goal**: Transform NTNRT from a monolithic design where layers are mixed, to a clean layered architecture that enables multiple output modes including future narrative recomposition.
 
 ---
 
@@ -137,7 +137,7 @@ Strip the renderer down to **formatting-only**. It should receive pre-classified
 5. ✅ All 602 tests pass
 6. ✅ `format_structured_output` accepts `selection_result` directly (2026-01-18)
 7. ✅ Web server updated to use `build_selection_from_result()` (2026-01-18)
-8. ✅ `nnrt/selection/utils.py` created with helper function
+8. ✅ `ntnrt/selection/utils.py` created with helper function
 9. ✅ All legacy blocks marked DEPRECATED with TODO comments
 
 **Remaining (optional cleanup)**:
@@ -191,16 +191,16 @@ Complete the domain system so that each domain is a self-contained configuration
 
 **Completed**:
 1. ✅ Phase 1: Domain Schema
-   - `nnrt/domain/schema.py` - Pydantic models
-   - `nnrt/domain/loader.py` - Load, cache, merge
+   - `ntnrt/domain/schema.py` - Pydantic models
+   - `ntnrt/domain/loader.py` - Load, cache, merge
 2. ✅ Phase 2: Migrate Existing Rules
-   - `nnrt/domain/configs/base.yaml` - Universal rules (37 transformations)
+   - `ntnrt/domain/configs/base.yaml` - Universal rules (37 transformations)
    - Migrated rules from `_categories/` files
 3. ✅ Phase 3: Domain Composition
    - `law_enforcement.yaml` extends `base`
    - 50 rules (37 base + 13 domain-specific)
 4. ✅ Phase 4: Integration
-   - `nnrt/domain/integration.py` - Bridge to PolicyEngine
+   - `ntnrt/domain/integration.py` - Bridge to PolicyEngine
    - Domain→PolicyRuleset conversion working
 
 **Remaining (optional)**:

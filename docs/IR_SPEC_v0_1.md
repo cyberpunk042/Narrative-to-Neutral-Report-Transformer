@@ -1,8 +1,8 @@
-# NNRT — Intermediate Representation Specification v0.1
+# NTNRT — Intermediate Representation Specification v0.1
 
 ## Purpose
 
-This document defines the **Intermediate Representation (IR)** for NNRT.
+This document defines the **Intermediate Representation (IR)** for NTNRT.
 
 The IR is the **source of truth** for all transformations. Text output is a rendering of the IR.
 
@@ -31,7 +31,7 @@ If a field implies judgment, intent, or truth-determination, it does not belong 
 ```python
 @dataclass
 class TransformResult:
-    """The complete output of an NNRT transformation."""
+    """The complete output of an NTNRT transformation."""
     
     version: str                    # IR schema version (e.g., "0.1.0")
     request_id: str                 # Unique identifier for this transformation

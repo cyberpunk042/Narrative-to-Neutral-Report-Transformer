@@ -1,4 +1,4 @@
-# NNRT — Milestone 3: Intelligence & Edge Cases
+# NTNRT — Milestone 3: Intelligence & Edge Cases
 
 ## Purpose
 
@@ -9,7 +9,7 @@ Milestone 3 focuses on **intelligent detection capabilities** that go beyond sim
 3. **Identify contradictions** in the narrative
 4. **Handle sarcasm/irony** appropriately
 
-This milestone transforms NNRT from a "dumb transformer" to an "intelligent advisor."
+This milestone transforms NTNRT from a "dumb transformer" to an "intelligent advisor."
 
 ---
 

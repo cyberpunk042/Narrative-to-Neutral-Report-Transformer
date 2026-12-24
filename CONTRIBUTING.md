@@ -1,4 +1,4 @@
-# Contributing to NNRT
+# Contributing to NTNRT
 
 Thank you for your interest in contributing!
 
@@ -27,7 +27,7 @@ pytest tests/test_fact_integrity.py   # the "no new facts" promise
 pytest -k "test_name"         # filter by name
 ```
 
-Set `NNRT_REQUIRE_NLP_MODEL=1`, as CI does, to make a missing language model an error instead of a skip.
+Set `NTNRT_REQUIRE_NLP_MODEL=1`, as CI does, to make a missing language model an error instead of a skip.
 
 If you change how events, speakers or rewrites are produced, add a case to `tests/test_fact_integrity.py`. The report must never say more than the narrator did.
 
@@ -36,9 +36,9 @@ Coverage is reported automatically. Keep it green before submitting a PR.
 ## Code Style
 
 ```bash
-ruff check nnrt/ tests/   # lint (what CI runs)
+ruff check ntnrt/ tests/   # lint (what CI runs)
 ruff format .     # format (line-length 100, target py311)
-mypy nnrt/        # type check (has existing errors; do not add new ones)
+mypy ntnrt/        # type check (has existing errors; do not add new ones)
 ```
 
 All public functions require type hints and docstrings on non-obvious logic.
@@ -63,7 +63,7 @@ Examples:
 
 1. Fork the repo and create a branch: `git checkout -b feat/your-feature`
 2. Make changes with tests alongside implementation.
-3. Run `pytest` and `ruff check nnrt/ tests/` — both must pass.
+3. Run `pytest` and `ruff check ntnrt/ tests/` — both must pass.
 4. Open a PR with a clear title (conventional commit format) and description.
 5. Address review comments promptly.
 

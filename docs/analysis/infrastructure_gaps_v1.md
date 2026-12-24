@@ -248,7 +248,7 @@ The officer behind the wheel was clearly looking for trouble. I just wanted to g
 ## Implementation Summary (2026-01-14)
 
 ### ✅ Gap 1: Token Group Merging (COMPLETED)
-**File**: `nnrt/policy/engine.py`
+**File**: `ntnrt/policy/engine.py`
 
 Implemented `_group_adjacent_matches()` method that:
 - Groups adjacent matches with the SAME replacement target
@@ -256,7 +256,7 @@ Implemented `_group_adjacent_matches()` method that:
 - Generic solution - works for ANY adjacent words targeting same output
 
 ### ✅ Gap 2: Exempt Following Words (COMPLETED)
-**Files**: `nnrt/policy/models.py`, `nnrt/policy/engine.py`, `nnrt/policy/loader.py`, `nnrt/policy/rulesets/base.yaml`
+**Files**: `ntnrt/policy/models.py`, `ntnrt/policy/engine.py`, `ntnrt/policy/loader.py`, `ntnrt/policy/rulesets/base.yaml`
 
 - Added `exempt_following: list[str]` to `RuleMatch` model
 - Added `_check_exempt_following()` method to policy engine
@@ -264,7 +264,7 @@ Implemented `_group_adjacent_matches()` method that:
 - Updated `intent_wanted_to` rule with exempt verbs
 
 ### ✅ Gap 3: Punctuation Cleanup Pass (COMPLETED)
-**File**: `nnrt/passes/p75_cleanup_punctuation.py`
+**File**: `ntnrt/passes/p75_cleanup_punctuation.py`
 
 New pass added to pipeline that fixes:
 - Double spaces
@@ -274,14 +274,14 @@ New pass added to pipeline that fixes:
 - Orphaned commas
 
 ### ✅ Gap 4: Grammar-Aware Reframes (COMPLETED)
-**File**: `nnrt/policy/rulesets/base.yaml`
+**File**: `ntnrt/policy/rulesets/base.yaml`
 
 Split interpretation rules by part-of-speech:
 - Adjectives: `"described as {original}"`
 - Adverbs: `"in a manner described as [adjective]"`
 
 ### ✅ Gap 5: Quote Protection (COMPLETED)
-**File**: `nnrt/policy/engine.py`
+**File**: `ntnrt/policy/engine.py`
 
 Implemented protected ranges for PRESERVE rules:
 - When processing matches, first identify all PRESERVE matches (quotes, timestamps)

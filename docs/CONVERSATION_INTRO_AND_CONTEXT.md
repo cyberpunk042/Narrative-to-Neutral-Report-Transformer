@@ -1,24 +1,24 @@
-# NNRT — Conversation Introduction & Context Guide
+# NTNRT — Conversation Introduction & Context Guide
 
-This document is intended to be shared or referenced **at the start of any new discussion** about NNRT.
+This document is intended to be shared or referenced **at the start of any new discussion** about NTNRT.
 
 Its purpose is to quickly establish context, boundaries, and direction — without re-explaining the entire project.
 
 ---
 
-## 1. What NNRT Is (Short)
+## 1. What NTNRT Is (Short)
 
-NNRT (Narrative-to-Neutral Report Transformer) is a **language transformation tool**.
+NTNRT (Narrative-to-Neutral Report Transformer) is a **language transformation tool**.
 
 It converts raw first-person narratives into **neutral, non-accusatory, procedurally safe** representations.
 
-NNRT is a **tool**, not a platform.
+NTNRT is a **tool**, not a platform.
 
 ---
 
-## 2. What NNRT Is Not (Short)
+## 2. What NTNRT Is Not (Short)
 
-NNRT is **not**:
+NTNRT is **not**:
 
 * A reporting or submission system
 * A publishing platform
@@ -48,7 +48,7 @@ These principles are non-negotiable.
 For full context, the following files define the project:
 
 * `README.md`
-  High-level description of NNRT, its purpose, and design philosophy.
+  High-level description of NTNRT, its purpose, and design philosophy.
 
 * `SCOPE_AND_ETHICS.md`
   Hard boundaries, ethical constraints, and non-goals.
@@ -65,7 +65,7 @@ Any proposal that conflicts with these documents must be reconsidered or rejecte
 
 ## 5. How Work Is Structured
 
-NNRT development follows this order:
+NTNRT development follows this order:
 
 1. **Milestone definition**
 2. **Milestone document**
@@ -104,7 +104,7 @@ Unless explicitly stated otherwise, assume:
 
 ## Closing Note
 
-NNRT is intentionally careful.
+NTNRT is intentionally careful.
 
 This guide exists so that each new conversation can start **aligned**, focused, and productive — without needing to rediscover the project’s foundations.
 

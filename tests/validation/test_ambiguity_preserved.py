@@ -1,7 +1,7 @@
 import pytest
 
-from nnrt.core.context import TransformRequest
-from nnrt.output.structured import build_structured_output
+from ntnrt.core.context import TransformRequest
+from ntnrt.output.structured import build_structured_output
 
 pytestmark = pytest.mark.unit
 

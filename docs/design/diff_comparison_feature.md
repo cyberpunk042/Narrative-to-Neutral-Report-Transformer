@@ -33,7 +33,7 @@ Input Text → Segments → [Passes] → p70_render (records transforms) → Out
 ## Phase 1: Add SegmentTransform Model ✅
 
 **Files to modify:**
-- `nnrt/ir/schema_v0_1.py` — Add `SegmentTransform` model
+- `ntnrt/ir/schema_v0_1.py` — Add `SegmentTransform` model
 - Update `Segment` to include `transforms` field
 
 ```python
@@ -54,7 +54,7 @@ class SegmentTransform(BaseModel):
 ## Phase 2: Refactor p70_render to Record Transforms
 
 **Files to modify:**
-- `nnrt/passes/p70_render.py`
+- `ntnrt/passes/p70_render.py`
 
 **Changes:**
 1. Before applying a transformation, record it in segment.transforms
@@ -72,7 +72,7 @@ class SegmentTransform(BaseModel):
 ## Phase 3: Add diff_data to API Response
 
 **Files to modify:**
-- `nnrt/output/structured.py` — Add `DiffSegment`, `DiffData` models
+- `ntnrt/output/structured.py` — Add `DiffSegment`, `DiffData` models
 - `web/server.py` — Include diff_data in response
 
 **New response structure:**

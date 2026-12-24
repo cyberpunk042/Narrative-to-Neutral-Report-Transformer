@@ -695,7 +695,7 @@ def format_structured_output(
     # =========================================================================
     
     # V9: Import and use the new event generator
-    from nnrt.render.event_generator import get_strict_event_sentences
+    from ntnrt.render.event_generator import get_strict_event_sentences
     
     v9_strict_events = []
     if events:
@@ -1075,7 +1075,7 @@ def format_structured_output(
     # Uses VERIFIED_HAS_EVIDENCE invariant to ensure honest status labels.
     # =========================================================================
     if source_derived:
-        from nnrt.validation import check_verified_has_evidence
+        from ntnrt.validation import check_verified_has_evidence
         
         lines.append("SOURCE-DERIVED INFORMATION")
         lines.append("─" * 70)
@@ -1289,7 +1289,7 @@ def format_structured_output(
     # =========================================================================
     
     if statements_by_type.get('quote') or (hasattr(metadata, 'speech_acts') if metadata else False):
-        from nnrt.validation import check_quote_has_speaker, InvariantSeverity
+        from ntnrt.validation import check_quote_has_speaker, InvariantSeverity
         
         validated_quotes = []     # Pass speaker validation
         quarantined_quotes = []   # Fail speaker validation
@@ -1502,7 +1502,7 @@ def format_structured_output(
     # =========================================================================
     
     if events:
-        from nnrt.validation import (
+        from ntnrt.validation import (
             check_event_has_actor,
             check_event_not_fragment,
             check_event_has_verb,
@@ -1935,7 +1935,7 @@ def format_structured_output(
     # V6: INVESTIGATION QUESTIONS SECTION
     # ==========================================================================
     try:
-        from nnrt.v6.questions import generate_all_questions
+        from ntnrt.v6.questions import generate_all_questions
         
         question_set = generate_all_questions(
             time_gaps=time_gaps,

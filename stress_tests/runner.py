@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NNRT Stress Test Runner
+NTNRT Stress Test Runner
 
 Runs stress tests from YAML files with strict pass/fail criteria.
 
@@ -19,10 +19,10 @@ from typing import Optional
 
 import yaml
 
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import get_engine
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.policy.loader import clear_cache
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import get_engine
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.policy.loader import clear_cache
 
 
 @dataclass
@@ -94,7 +94,7 @@ def neutralized_text(report: str) -> str:
 
 
 class StressTestRunner:
-    """Runs NNRT stress tests with validation."""
+    """Runs NTNRT stress tests with validation."""
     
     def __init__(self, profile: str = "law_enforcement", verbose: bool = False):
         self.profile = profile
@@ -263,7 +263,7 @@ class StressTestRunner:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="NNRT Stress Test Runner")
+    parser = argparse.ArgumentParser(description="NTNRT Stress Test Runner")
     parser.add_argument("files", nargs="*", help="Test suite YAML files to run")
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
     parser.add_argument("--profile", default="law_enforcement", help="Policy profile")

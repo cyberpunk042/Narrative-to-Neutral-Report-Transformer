@@ -4,7 +4,7 @@ Unit tests for V6 Question Generation.
 
 import pytest
 
-from nnrt.v6.questions import (
+from ntnrt.v6.questions import (
     QuestionCategory,
     QuestionPriority,
     generate_all_questions,

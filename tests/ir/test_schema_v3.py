@@ -8,12 +8,12 @@ timeline, and evidence classification.
 
 import pytest
 
-from nnrt.ir.enums import (
+from ntnrt.ir.enums import (
     EvidenceType,
     GroupType,
     MentionType,
 )
-from nnrt.ir.schema_v0_1 import (
+from ntnrt.ir.schema_v0_1 import (
     CoreferenceChain,
     EvidenceClassification,
     Mention,

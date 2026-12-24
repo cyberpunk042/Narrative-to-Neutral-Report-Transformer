@@ -6,17 +6,17 @@ V6 Timeline Reconstruction: Stages 3 & 4 Tests
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EventType, TimeGapType, TimeSource
-from nnrt.ir.schema_v0_1 import Event, Segment
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EventType, TimeGapType, TimeSource
+from ntnrt.ir.schema_v0_1 import Event, Segment
 
 pytestmark = pytest.mark.unit
 
 
 def _make_full_ctx(text: str, events: list) -> TransformContext:
     """Helper to create a context, run expressions and relations."""
-    from nnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
-    from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
+    from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
+    from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
 
     req = TransformRequest(text=text)
     ctx = TransformContext(request=req, raw_text=text)
@@ -34,7 +34,7 @@ class TestTimelineOrdering:
 
     def test_creates_timeline_entries_for_events(self):
         """Should create one timeline entry per event."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
 
         text = "He arrived. He left."
         events = [
@@ -51,7 +51,7 @@ class TestTimelineOrdering:
 
     def test_explicit_time_gets_normalized(self):
         """Events with explicit times get normalized_time."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
 
         text = "At 11:30 PM I was walking on Cedar Street."
         events = [
@@ -66,7 +66,7 @@ class TestTimelineOrdering:
 
     def test_time_expression_used_once(self):
         """TIME expressions should only be assigned to one event."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
 
         text = "At 11:30 PM I walked. Then I ran. Then I stopped."
         events = [
@@ -85,7 +85,7 @@ class TestTimelineOrdering:
 
     def test_multi_day_support(self):
         """'The next day' creates day_offset=1."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
 
         text = "At 11:30 PM I was walking. The next day I went to the hospital."
         events = [
@@ -101,7 +101,7 @@ class TestTimelineOrdering:
 
     def test_three_months_later(self):
         """'Three months later' creates day_offset=90."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
 
         text = "I was walking. Three months later I filed a complaint."
         events = [
@@ -116,7 +116,7 @@ class TestTimelineOrdering:
 
     def test_sequence_order_assigned(self):
         """Entries should have sequential order numbers."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
 
         text = "He arrived. He spoke. He left."
         events = [
@@ -137,8 +137,8 @@ class TestGapDetection:
 
     def test_explained_gap_not_flagged(self):
         """Gaps with markers should not require investigation."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         text = "He arrived. About 20 minutes later he left."
         events = [
@@ -156,8 +156,8 @@ class TestGapDetection:
 
     def test_unexplained_gap_flagged(self):
         """Gaps without markers should be flagged for investigation."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         text = "At 11:30 PM I walked. I woke up in the car."
         events = [
@@ -174,8 +174,8 @@ class TestGapDetection:
 
     def test_day_boundary_detected(self):
         """Day boundaries should be detected."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         text = "At 11:30 PM I walked. The next day I went to the hospital."
         events = [
@@ -192,8 +192,8 @@ class TestGapDetection:
 
     def test_suggested_question_generated(self):
         """Unexplained gaps should have suggested questions."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         text = "At 11:30 PM I walked. I woke up in the car."
         events = [
@@ -212,8 +212,8 @@ class TestGapDetection:
 
     def test_gap_links_to_entry(self):
         """Gaps should be linked to their following entry."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         text = "He arrived. He left."
         events = [
@@ -238,8 +238,8 @@ class TestFullPipeline:
 
     def test_memory_gap_narrative(self):
         """Should detect memory gap in officer encounter narrative."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         text = """At 11:30 PM I was walking on Cedar Street.
         Officer Jenkins approached me.
@@ -268,8 +268,8 @@ class TestFullPipeline:
 
     def test_adds_trace(self):
         """Should add trace entries."""
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         text = "He arrived. He left."
         events = [

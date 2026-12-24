@@ -4,7 +4,7 @@ Unit tests for the Policy Engine.
 
 import pytest
 
-from nnrt.policy.engine import PolicyEngine
+from ntnrt.policy.engine import PolicyEngine
 
 pytestmark = pytest.mark.unit
 
@@ -170,8 +170,8 @@ class TestSemanticMatching:
 
     def test_find_semantic_matches_with_entities(self):
         """Verify semantic matching works with entities."""
-        from nnrt.ir.enums import EntityRole, EntityType
-        from nnrt.ir.schema_v0_1 import Entity
+        from ntnrt.ir.enums import EntityRole, EntityType
+        from ntnrt.ir.schema_v0_1 import Entity
 
         engine = PolicyEngine("base")
 
@@ -201,8 +201,8 @@ class TestSemanticMatching:
 
     def test_find_semantic_matches_with_events(self):
         """Verify semantic matching works with events."""
-        from nnrt.ir.enums import EventType
-        from nnrt.ir.schema_v0_1 import Event
+        from ntnrt.ir.enums import EventType
+        from ntnrt.ir.schema_v0_1 import Event
 
         engine = PolicyEngine("base")
 
@@ -224,8 +224,8 @@ class TestSemanticMatching:
 
     def test_evaluate_semantic_returns_decisions(self):
         """Verify evaluate_semantic returns PolicyDecision objects."""
-        from nnrt.ir.enums import EntityRole, EntityType
-        from nnrt.ir.schema_v0_1 import Entity
+        from ntnrt.ir.enums import EntityRole, EntityType
+        from ntnrt.ir.schema_v0_1 import Entity
 
         engine = PolicyEngine("base")
 

@@ -7,8 +7,8 @@ from rendered text.
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.passes.p72_safety_scrub import (
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.passes.p72_safety_scrub import (
     CONSPIRACY_SCRUB_PATTERNS,
     INVECTIVE_SCRUB_PATTERNS,
     LEGAL_SCRUB_PATTERNS,

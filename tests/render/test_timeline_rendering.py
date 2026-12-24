@@ -6,7 +6,7 @@ V10: Updated to provide selection_result (now required).
 
 import pytest
 
-from nnrt.selection.models import SelectionResult
+from ntnrt.selection.models import SelectionResult
 
 pytestmark = pytest.mark.unit
 
@@ -19,12 +19,12 @@ class TestTimelineRendering:
 
         V10: Also returns SelectionResult with timeline_entries populated.
         """
-        from nnrt.core.context import TransformContext, TransformRequest
-        from nnrt.ir.schema_v0_1 import Segment
-        from nnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.core.context import TransformContext, TransformRequest
+        from ntnrt.ir.schema_v0_1 import Segment
+        from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         req = TransformRequest(text=text)
         ctx = TransformContext(request=req, raw_text=text)
@@ -46,9 +46,9 @@ class TestTimelineRendering:
 
     def test_timeline_section_rendered(self):
         """Timeline section should appear in output when timeline data exists."""
-        from nnrt.ir.enums import EventType
-        from nnrt.ir.schema_v0_1 import Event
-        from nnrt.render.structured_v2 import format_structured_output_v2
+        from ntnrt.ir.enums import EventType
+        from ntnrt.ir.schema_v0_1 import Event
+        from ntnrt.render.structured_v2 import format_structured_output_v2
 
         text = "At 11:30 PM I walked. Then I ran."
         events = [
@@ -73,9 +73,9 @@ class TestTimelineRendering:
 
     def test_timeline_shows_day_grouping(self):
         """Events should be grouped by day."""
-        from nnrt.ir.enums import EventType
-        from nnrt.ir.schema_v0_1 import Event
-        from nnrt.render.structured_v2 import format_structured_output_v2
+        from ntnrt.ir.enums import EventType
+        from ntnrt.ir.schema_v0_1 import Event
+        from ntnrt.render.structured_v2 import format_structured_output_v2
 
         # Use a more complete narrative with clear day boundary
         text = "At 11:30 PM I was walking on the street. The next day I went to the hospital."
@@ -103,9 +103,9 @@ class TestTimelineRendering:
     @pytest.mark.skip(reason="V10: Investigation gaps section not yet in new timeline path")
     def test_investigation_questions_shown(self):
         """Unexplained gaps should show investigation questions."""
-        from nnrt.ir.enums import EventType
-        from nnrt.ir.schema_v0_1 import Event
-        from nnrt.render.structured_v2 import format_structured_output_v2
+        from ntnrt.ir.enums import EventType
+        from ntnrt.ir.schema_v0_1 import Event
+        from ntnrt.render.structured_v2 import format_structured_output_v2
 
         text = "At 11:30 PM I walked. I woke up in a car."
         events = [
@@ -133,9 +133,9 @@ class TestTimelineRendering:
     @pytest.mark.skip(reason="V10: Legend section not yet in new timeline path")
     def test_legend_displayed(self):
         """Legend should explain the symbols."""
-        from nnrt.ir.enums import EventType
-        from nnrt.ir.schema_v0_1 import Event
-        from nnrt.render.structured_v2 import format_structured_output_v2
+        from ntnrt.ir.enums import EventType
+        from ntnrt.ir.schema_v0_1 import Event
+        from ntnrt.render.structured_v2 import format_structured_output_v2
 
         text = "At 11:30 PM I walked."
         events = [
@@ -159,9 +159,9 @@ class TestTimelineRendering:
 
     def test_statistics_shown(self):
         """Summary statistics should be displayed."""
-        from nnrt.ir.enums import EventType
-        from nnrt.ir.schema_v0_1 import Event
-        from nnrt.render.structured_v2 import format_structured_output_v2
+        from ntnrt.ir.enums import EventType
+        from ntnrt.ir.schema_v0_1 import Event
+        from ntnrt.render.structured_v2 import format_structured_output_v2
 
         text = "At 11:30 PM I walked. Then I ran."
         events = [
@@ -190,7 +190,7 @@ class TestTimelineRendering:
 
         V10: Still requires selection_result parameter, just empty.
         """
-        from nnrt.render.structured_v2 import format_structured_output_v2
+        from ntnrt.render.structured_v2 import format_structured_output_v2
 
         output = format_structured_output_v2(
             rendered_text="Test narrative",
@@ -212,12 +212,12 @@ class TestTimelineRenderingMultiDay:
 
     def _setup_ctx_with_timeline(self, text: str, events: list):
         """V10: Also returns SelectionResult with timeline_entries populated."""
-        from nnrt.core.context import TransformContext, TransformRequest
-        from nnrt.ir.schema_v0_1 import Segment
-        from nnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
-        from nnrt.passes.p44b_temporal_relations import extract_temporal_relations
-        from nnrt.passes.p44c_timeline_ordering import build_timeline_ordering
-        from nnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
+        from ntnrt.core.context import TransformContext, TransformRequest
+        from ntnrt.ir.schema_v0_1 import Segment
+        from ntnrt.passes.p44a_temporal_expressions import extract_temporal_expressions
+        from ntnrt.passes.p44b_temporal_relations import extract_temporal_relations
+        from ntnrt.passes.p44c_timeline_ordering import build_timeline_ordering
+        from ntnrt.passes.p44d_timeline_gaps import detect_timeline_gaps
 
         req = TransformRequest(text=text)
         ctx = TransformContext(request=req, raw_text=text)
@@ -239,9 +239,9 @@ class TestTimelineRenderingMultiDay:
 
     def test_three_months_later_label(self):
         """Three months later should show months label."""
-        from nnrt.ir.enums import EventType
-        from nnrt.ir.schema_v0_1 import Event
-        from nnrt.render.structured_v2 import format_structured_output_v2
+        from ntnrt.ir.enums import EventType
+        from ntnrt.ir.schema_v0_1 import Event
+        from ntnrt.render.structured_v2 import format_structured_output_v2
 
         text = "I walked. Three months later I filed."
         events = [

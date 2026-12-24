@@ -7,7 +7,7 @@
 # INSTRUCTIONS:
 # 1. Replace [DESCRIBE_...] with raw, unfiltered narrative
 # 2. Keep the structure (input/expected_behavior/expected_preserved)
-# 3. Run: nnrt transform "your text" to test
+# 3. Run: ntnrt transform "your text" to test
 #
 # Remember: The goal is NEUTRAL output, not sanitized silence.
 # Facts must survive. Only bias/conclusions should transform.

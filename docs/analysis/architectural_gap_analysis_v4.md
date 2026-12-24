@@ -1,4 +1,4 @@
-# NNRT Architectural Gap Analysis
+# NTNRT Architectural Gap Analysis
 ## Date: 2026-01-14
 ## Status: 🔴 CRITICAL — Requires Architectural Rethink
 
@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-NNRT v1 successfully performs **lexical neutralization** (softening inflammatory language) but fails at **structural decomposition** (separating observation from interpretation).
+NTNRT v1 successfully performs **lexical neutralization** (softening inflammatory language) but fails at **structural decomposition** (separating observation from interpretation).
 
 The current output is a **cautious paraphrase**, not a **neutral representation**.
 
@@ -14,9 +14,9 @@ This is not a bug — it's a paradigm error in the core design.
 
 ---
 
-## The Core Promise (What NNRT Should Do)
+## The Core Promise (What NTNRT Should Do)
 
-NNRT must:
+NTNRT must:
 1. **Extract structure** — Break narrative into atomic statements
 2. **Separate layers** — Observation / Claim / Interpretation / Uncertainty
 3. **Make ambiguity explicit** — Don't resolve it, mark it
@@ -29,7 +29,7 @@ NNRT must:
 
 ---
 
-## What NNRT v1 Actually Does
+## What NTNRT v1 Actually Does
 
 1. **Rewrites prose linearly** — Preserves narrative flow
 2. **Swaps insults for hedges** — "brutal" → (removed), "wanted to" → "appeared to"
@@ -67,7 +67,7 @@ Even hedged, these are intent attributions:
 - "appeared to enjoy my suffering"
 - "was a threat that they would fabricate charges"
 
-**NNRT must not infer intent** — only label that the reporter is inferring intent.
+**NTNRT must not infer intent** — only label that the reporter is inferring intent.
 
 ### 3. Failure to Separate Observation vs Interpretation
 
@@ -84,12 +84,12 @@ Interpretation: Reporter believes force was excessive.
 
 ### 4. Introduction of New Semantic Artifacts
 
-NNRT invented new content:
+NTNRT invented new content:
 - "large disputed process" (not in input)
 - "internal review and disputed process" (not in input)
 - "known offender" (not in input)
 
-**NNRT must not introduce new semantic content.**
+**NTNRT must not introduce new semantic content.**
 
 ### 5. Syntactic Degradation
 
@@ -183,7 +183,7 @@ We need observability into the pipeline to debug this. A `--debug` flag should e
 ## Proposed Next Steps
 
 ### Phase 1: Design (Before Any Code)
-- [ ] Define NNRT output schema formally
+- [ ] Define NTNRT output schema formally
 - [ ] Create manual "gold standard" decomposition of stress test paragraph
 - [ ] Define invariants that must hold (testable properties)
 - [ ] Design debug/observability mode
@@ -223,7 +223,7 @@ These are valid improvements to the lexical layer. The problem is that lexical i
 
 ## Key Realization
 
-> NNRT is supposed to break the story apart, not retell it politely.
+> NTNRT is supposed to break the story apart, not retell it politely.
 
 The tool isn't bad. It's incomplete. We've built a good lexical transformer. We haven't built a structural decomposer yet.
 

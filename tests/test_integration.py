@@ -1,15 +1,15 @@
 """
-Integration tests for the full NNRT pipeline.
+Integration tests for the full NTNRT pipeline.
 
 Tests transformation behavior with realistic synthetic narratives.
 """
 
 import pytest
 
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine, Pipeline
-from nnrt.ir.enums import TransformStatus
-from nnrt.passes import (
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine, Pipeline
+from ntnrt.ir.enums import TransformStatus
+from ntnrt.passes import (
     augment_ir,
     build_ir,
     evaluate_policy,
@@ -30,7 +30,7 @@ def engine():
     eng = Engine()
     pipeline = Pipeline(
         id="default",
-        name="Default NNRT Pipeline",
+        name="Default NTNRT Pipeline",
         passes=[
             normalize,
             segment,

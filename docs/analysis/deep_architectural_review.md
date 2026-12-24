@@ -6,10 +6,10 @@
 
 ## 1. Executive Summary
 
-NNRT v0.3.0 presents itself as a robust, modular "Narrative-to-Neutral" engine. However, a deep review reveals it is a "Potemkin Village":
-- **Interfaces are bypassed:** While `nnrt/nlp/interfaces.py` defines clean abstractions, the actual passes (`p32`, `p34`) directly import and depend on specific libraries (`spacy`), checking internal attributes (`token.dep_`) rather than using the defined contracts.
+NTNRT v0.3.0 presents itself as a robust, modular "Narrative-to-Neutral" engine. However, a deep review reveals it is a "Potemkin Village":
+- **Interfaces are bypassed:** While `ntnrt/nlp/interfaces.py` defines clean abstractions, the actual passes (`p32`, `p34`) directly import and depend on specific libraries (`spacy`), checking internal attributes (`token.dep_`) rather than using the defined contracts.
 - **The "Policy" is blind:** The Policy Engine (`p50`) scans raw text strings for keywords, completely ignoring the high-fidelity Entity/Event graph built in previous phases. This makes sophisticated policies (e.g. "Redact Victim Names") impossible to implement reliably.
-- **Infrastructure is ignored:** The presence of `scripts/00_search_native_jars.py` suggests a Java/Native integration requirement or existing capability that was completely ignored in favor of hardcoding `transformers` and `flan-t5` in `nnrt/render/constrained.py`.
+- **Infrastructure is ignored:** The presence of `scripts/00_search_native_jars.py` suggests a Java/Native integration requirement or existing capability that was completely ignored in favor of hardcoding `transformers` and `flan-t5` in `ntnrt/render/constrained.py`.
 
 ## 2. Structural Integrity Vulnerabilities
 
@@ -25,14 +25,14 @@ As identified in the initial audit, `p40_build_ir.py` contains a complete, infer
 - **Fix:** Refactor `p34` to use `EventExtractor` interface, and implement a `SpacyEventExtractor` backend.
 
 ### 2.3 Policy Disconnect
-`p50_policy.py` runs *after* `build_ir`. It has access to the full Context. Yet, `nnrt/policy/engine.py` only implements regex matching on `text`.
+`p50_policy.py` runs *after* `build_ir`. It has access to the full Context. Yet, `ntnrt/policy/engine.py` only implements regex matching on `text`.
 - **Consequence:** We calculate semantic roles (`AUTHORITY`, `SUBJECT`) in `p32` but cannot write a policy rule that uses them. We can only write rules for the word "Officer".
 - **Fix:** Update Policy Engine to match against `Entity` and `Event` objects, not just text.
 
 ## 3. Infrastructure & DevOps Gaps
 
 ### 3.1 Hardcoded Models
-`nnrt/render/constrained.py` hardcodes `google/flan-t5-small`.
+`ntnrt/render/constrained.py` hardcodes `google/flan-t5-small`.
 - **Risk:** This assumes internet access (for HuggingFace) and Python environment compatibility.
 - **Conflict:** The user environment contains scripts for searching "native jars" and "tiny jar". This suggests a requirement for local, possibly non-Python model execution which we completely missed.
 

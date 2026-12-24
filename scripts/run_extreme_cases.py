@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Run all extreme cases through NNRT and analyze results.
+Run all extreme cases through NTNRT and analyze results.
 """
 
 import yaml
@@ -10,9 +10,9 @@ from pathlib import Path
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import get_engine
-from nnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import get_engine
+from ntnrt.cli.main import setup_default_pipeline
 
 
 def load_extreme_cases():
@@ -69,7 +69,7 @@ def main():
     cases = data["cases"]  # Changed from extreme_cases
     
     print(f"=" * 80)
-    print(f"NNRT Extreme Case Analysis")
+    print(f"NTNRT Extreme Case Analysis")
     print(f"=" * 80)
     print(f"Running {len(cases)} extreme cases...\n")
     

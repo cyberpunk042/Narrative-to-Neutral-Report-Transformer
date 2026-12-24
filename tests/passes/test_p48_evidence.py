@@ -6,10 +6,10 @@ Test-driven development: these tests define expected behavior before implementat
 
 import pytest
 
-from nnrt.core.context import TransformContext, TransformRequest
-from nnrt.ir.enums import EntityRole, EntityType, EvidenceType, StatementType
-from nnrt.ir.schema_v0_1 import Entity, Segment
-from nnrt.passes.p26_decompose import AtomicStatement
+from ntnrt.core.context import TransformContext, TransformRequest
+from ntnrt.ir.enums import EntityRole, EntityType, EvidenceType, StatementType
+from ntnrt.ir.schema_v0_1 import Entity, Segment
+from ntnrt.passes.p26_decompose import AtomicStatement
 
 pytestmark = pytest.mark.unit
 
@@ -42,7 +42,7 @@ class TestDirectWitnessEvidence:
 
     def test_first_person_observation_is_direct(self):
         """First-person observations should be DIRECT_WITNESS."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("I saw Officer Jenkins grab my arm.")
         ctx.atomic_statements = [
@@ -61,7 +61,7 @@ class TestDirectWitnessEvidence:
 
     def test_i_felt_is_direct(self):
         """First-person sensory experiences should be DIRECT_WITNESS."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("I felt a sharp pain in my shoulder.")
         ctx.atomic_statements = [
@@ -77,7 +77,7 @@ class TestDirectWitnessEvidence:
 
     def test_direct_witness_high_reliability(self):
         """Direct witness evidence should have higher reliability."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("I saw him hit me.")
         ctx.atomic_statements = [
@@ -96,7 +96,7 @@ class TestReportedEvidence:
 
     def test_he_said_is_reported(self):
         """'He said' patterns should be REPORTED."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("He told me that the officer used excessive force.")
         ctx.atomic_statements = [
@@ -112,7 +112,7 @@ class TestReportedEvidence:
 
     def test_witness_said_is_reported(self):
         """Witness statements should be REPORTED with source entity."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("Marcus said he saw the whole thing.")
         ctx.atomic_statements = [
@@ -134,7 +134,7 @@ class TestDocumentaryEvidence:
 
     def test_medical_records_is_documentary(self):
         """Medical records should be DOCUMENTARY."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("The medical report documented multiple bruises.")
         ctx.atomic_statements = [
@@ -149,7 +149,7 @@ class TestDocumentaryEvidence:
 
     def test_official_records_is_documentary(self):
         """Official records should be DOCUMENTARY."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("The police report states that force was used.")
         ctx.atomic_statements = [
@@ -164,7 +164,7 @@ class TestDocumentaryEvidence:
 
     def test_documentary_has_higher_reliability(self):
         """Documentary evidence should have high reliability."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("The body camera footage shows the incident.")
         ctx.atomic_statements = [
@@ -183,7 +183,7 @@ class TestPhysicalEvidence:
 
     def test_injuries_are_physical(self):
         """Physical injuries should be PHYSICAL evidence."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("I had visible bruises on my arm.")
         ctx.atomic_statements = [
@@ -202,7 +202,7 @@ class TestCorroboration:
 
     def test_detects_corroboration(self):
         """Should detect when statements corroborate each other."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         # First person saw + document confirms = corroboration
         ctx = _make_context("I saw him push me. The video footage shows him push me.")
@@ -224,7 +224,7 @@ class TestEdgeCases:
 
     def test_no_statements_no_crash(self):
         """Should handle case with no statements gracefully."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("Some text.")
         ctx.atomic_statements = []
@@ -235,7 +235,7 @@ class TestEdgeCases:
 
     def test_adds_trace(self):
         """Should add trace entry."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("I saw something.")
         ctx.atomic_statements = [
@@ -250,7 +250,7 @@ class TestEdgeCases:
 
     def test_all_statements_get_classified(self):
         """Every statement should get a classification."""
-        from nnrt.passes.p48_classify_evidence import classify_evidence
+        from ntnrt.passes.p48_classify_evidence import classify_evidence
 
         ctx = _make_context("Something happened. Then something else.")
         ctx.atomic_statements = [

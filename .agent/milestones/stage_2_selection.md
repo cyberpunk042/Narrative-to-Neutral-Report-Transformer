@@ -309,7 +309,7 @@ def render_entities(ctx: TransformContext) -> list[str]:
 
 ### Step 1: Define Selection Models
 
-**File:** `nnrt/selection/models.py`
+**File:** `ntnrt/selection/models.py`
 
 ```python
 from dataclasses import dataclass, field
@@ -358,7 +358,7 @@ class SelectionResult:
 
 ### Step 2: Add SelectionResult to TransformContext
 
-**File:** `nnrt/core/context.py`
+**File:** `ntnrt/core/context.py`
 
 ```python
 class TransformContext:
@@ -383,7 +383,7 @@ class TransformContext:
 
 ### Step 3: Create Selection Pass
 
-**File:** `nnrt/passes/p55_select.py`
+**File:** `ntnrt/passes/p55_select.py`
 
 Core selection logic:
 1. Event selection using pre-computed `is_camera_friendly`, `is_follow_up`, etc.
@@ -397,10 +397,10 @@ Core selection logic:
 
 ### Step 4: Wire Selection Pass into Pipeline
 
-**File:** `nnrt/cli/main.py`
+**File:** `ntnrt/cli/main.py`
 
 ```python
-from nnrt.passes.p55_select import select
+from ntnrt.passes.p55_select import select
 
 def setup_default_pipeline(engine):
     # ... existing passes ...
@@ -414,7 +414,7 @@ def setup_default_pipeline(engine):
 
 ### Step 5: Update Renderer to Read SelectionResult
 
-**File:** `nnrt/render/structured.py`
+**File:** `ntnrt/render/structured.py`
 
 Phase 1: Add optional path that reads from `SelectionResult`
 Phase 2: Remove inline selection logic once Phase 1 is proven
@@ -436,7 +436,7 @@ def format_structured_output(...):
 
 ### Step 6: Add Mode Configuration
 
-**File:** `nnrt/cli/main.py`
+**File:** `ntnrt/cli/main.py`
 
 ```python
 @click.option('--mode', type=click.Choice(['strict', 'full', 'timeline', 'events', 'recompose']), 

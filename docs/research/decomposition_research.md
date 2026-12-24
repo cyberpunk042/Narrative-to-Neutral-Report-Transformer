@@ -1,4 +1,4 @@
-# NNRT Decomposition & Classification: Research Summary
+# NTNRT Decomposition & Classification: Research Summary
 ## Date: 2026-01-14
 ## Purpose: Ground Phase 1-2 in established NLP science
 
@@ -39,7 +39,7 @@
 - **Nucleus vs Satellite**: Core content vs supporting content
 - **Discourse Relations**: evidence, elaboration, cause-effect, concession
 
-**RST is EXACTLY what NNRT needs**:
+**RST is EXACTLY what NTNRT needs**:
 - "Claim → Evidence" = observation → supporting interpretation
 - "Cause → Result" = action → consequence
 - "Nucleus → Satellite" = main fact → supplementary detail
@@ -61,7 +61,7 @@
 
 ### 3. Epistemic Status Classification
 
-**This is the CORE of NNRT's statement typing.**
+**This is the CORE of NTNRT's statement typing.**
 
 **Key Categories** (aligned with our schema):
 | Category | Definition | Linguistic Markers |

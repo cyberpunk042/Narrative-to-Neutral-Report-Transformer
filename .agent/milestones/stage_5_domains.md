@@ -5,8 +5,8 @@
 
 **Latest Progress (2026-01-18)**:
 - ✅ Phase 1: Domain Schema - COMPLETE
-  - Created `nnrt/domain/schema.py` with Pydantic models
-  - Created `nnrt/domain/loader.py` with load/cache/merge functions
+  - Created `ntnrt/domain/schema.py` with Pydantic models
+  - Created `ntnrt/domain/loader.py` with load/cache/merge functions
 - ✅ Phase 2: Migrate Existing Rules - COMPLETE
   - Created `base.yaml` with 37 universal transformations
   - Migrated rules from _categories/ files
@@ -14,7 +14,7 @@
   - Inheritance working: law_enforcement extends base
   - 50 rules total (37 base + 13 domain-specific)
 - ✅ Phase 4: Integration - COMPLETE
-  - Created `nnrt/domain/integration.py` - Bridge to PolicyEngine
+  - Created `ntnrt/domain/integration.py` - Bridge to PolicyEngine
   - Domain converts to PolicyRuleset (50 rules)
   - Vocabulary, entity roles, event types all extractable
 - All 602 tests pass
@@ -35,7 +35,7 @@ Enable clean domain composition and provide a template for adding new domains.
 
 ### What Exists
 
-The current domain system is partially implemented in `nnrt/policy/rulesets/`:
+The current domain system is partially implemented in `ntnrt/policy/rulesets/`:
 
 ```
 profiles/
@@ -287,15 +287,15 @@ metadata:
 ### Phase 1: Domain Schema ✅ COMPLETE
 
 **Tasks**:
-1. ✅ Create domain schema Pydantic models in `nnrt/domain/schema.py`
-2. ✅ Create domain loader in `nnrt/domain/loader.py`
+1. ✅ Create domain schema Pydantic models in `ntnrt/domain/schema.py`
+2. ✅ Create domain loader in `ntnrt/domain/loader.py`
 3. ✅ Create schema validation (Pydantic validates on load)
 
 **Files created**:
-- ✅ `nnrt/domain/__init__.py`
-- ✅ `nnrt/domain/schema.py` - Domain Pydantic models (270 lines)
-- ✅ `nnrt/domain/loader.py` - Load, cache, merge functions (230 lines)
-- ✅ `nnrt/domain/configs/law_enforcement.yaml` - Complete domain (430 lines)
+- ✅ `ntnrt/domain/__init__.py`
+- ✅ `ntnrt/domain/schema.py` - Domain Pydantic models (270 lines)
+- ✅ `ntnrt/domain/loader.py` - Load, cache, merge functions (230 lines)
+- ✅ `ntnrt/domain/configs/law_enforcement.yaml` - Complete domain (430 lines)
 
 ### Phase 2: Migrate Existing Rules ✅ COMPLETE
 
@@ -310,7 +310,7 @@ metadata:
 3. ✅ Law enforcement domain extends base
 
 **Files created**:
-- ✅ `nnrt/domain/configs/base.yaml` - Universal rules (280 lines)
+- ✅ `ntnrt/domain/configs/base.yaml` - Universal rules (280 lines)
 - ✅ Updated `law_enforcement.yaml` with `extends: base`
 
 ### Phase 3: Domain Composition ✅ COMPLETE
@@ -341,7 +341,7 @@ vocabulary:
 ### Phase 4: Integration ✅ COMPLETE
 
 **Tasks**:
-1. ✅ Created `nnrt/domain/integration.py` - Bridge module
+1. ✅ Created `ntnrt/domain/integration.py` - Bridge module
 2. ✅ `domain_to_ruleset()` - Convert Domain to PolicyRuleset
 3. ✅ `get_vocabulary_replacements()` - Get derogatory→neutral map
 4. ✅ `get_entity_role_keywords()` - Get role detection keywords

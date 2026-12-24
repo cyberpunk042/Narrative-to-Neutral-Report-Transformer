@@ -24,7 +24,7 @@ After this assessment, we took action:
 
 ### The Goal
 
-> Transform NNRT from a monolithic design where layers are mixed, to a clean layered architecture that enables multiple output modes including future narrative recomposition.
+> Transform NTNRT from a monolithic design where layers are mixed, to a clean layered architecture that enables multiple output modes including future narrative recomposition.
 
 ### The Target
 

@@ -165,9 +165,9 @@ The multi-stage architectural refactoring claimed to be "complete" across 6 stag
 
 **Domain system usage**:
 ```
-grep "from nnrt.domain" nnrt/passes/  → NO RESULTS
-grep "from nnrt.domain" nnrt/render/  → NO RESULTS
-grep "nnrt.domain" tests/             → NO RESULTS
+grep "from ntnrt.domain" ntnrt/passes/  → NO RESULTS
+grep "from ntnrt.domain" ntnrt/render/  → NO RESULTS
+grep "ntnrt.domain" tests/             → NO RESULTS
 ```
 
 **Actual work done**: ~5% (files created, never connected)

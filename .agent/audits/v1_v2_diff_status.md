@@ -192,9 +192,9 @@ Some sections appear in different order or have different groupings.
 
 | File | Changes |
 |------|---------|
-| `nnrt/passes/p35_classify_events.py` | Added `_conjugate_past_tense()` with phrasal verb support; rewrote Step 3 to construct neutralized_description from resolved components |
-| `nnrt/passes/p72_safety_scrub.py` | Removed global double-space replacement; preserved leading whitespace in line-by-line processing |
-| `nnrt/render/structured_v2.py` | Rewrote `_render_reference_data()` for V1-style structure; added ACCOUNT SUMMARY header |
+| `ntnrt/passes/p35_classify_events.py` | Added `_conjugate_past_tense()` with phrasal verb support; rewrote Step 3 to construct neutralized_description from resolved components |
+| `ntnrt/passes/p72_safety_scrub.py` | Removed global double-space replacement; preserved leading whitespace in line-by-line processing |
+| `ntnrt/render/structured_v2.py` | Rewrote `_render_reference_data()` for V1-style structure; added ACCOUNT SUMMARY header |
 
 ---
 
@@ -207,7 +207,7 @@ python3 scripts/stress_test.py --input tests/fixtures/stress_test_narrative.txt
 
 # Debug intermediate output
 python3 -c "
-from nnrt.passes.p72_safety_scrub import _clean_artifacts
+from ntnrt.passes.p72_safety_scrub import _clean_artifacts
 # Test with sample text
 "
 ```

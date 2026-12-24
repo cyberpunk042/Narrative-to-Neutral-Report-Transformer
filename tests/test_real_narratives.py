@@ -2,16 +2,16 @@
 Faults that published real narratives brought to light.
 
 The sentences are our own, modelled on the faults. The narratives came from the CFPB
-complaint archive and NASA ASRS report sets; see docs/STATE_OF_NNRT.md, section 5.12.
+complaint archive and NASA ASRS report sets; see docs/STATE_OF_NTNRT.md, section 5.12.
 """
 
 import pytest
 
-from nnrt.cli.main import setup_default_pipeline
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
-from nnrt.render.event_generator import get_strict_event_sentences
-from nnrt.render.verbatim import NARRATIVE_NOTE
+from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
+from ntnrt.render.event_generator import get_strict_event_sentences
+from ntnrt.render.verbatim import NARRATIVE_NOTE
 
 
 @pytest.fixture(scope="module")

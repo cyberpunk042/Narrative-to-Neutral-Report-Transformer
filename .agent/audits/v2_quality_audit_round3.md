@@ -61,21 +61,21 @@ Could standardize on fewer attribution phrases, but current variety is acceptabl
 
 ## FILES MODIFIED IN THIS SESSION
 
-1. **`nnrt/policy/engine.py`**
+1. **`ntnrt/policy/engine.py`**
    - Added GROUP and EXTRACT to CLASSIFICATION_ACTIONS
    - Allows policy rules to work correctly without consuming spans
 
-2. **`nnrt/passes/p72_safety_scrub.py`**
+2. **`ntnrt/passes/p72_safety_scrub.py`**
    - Fixed brutal→brutality word boundary
    - Fixed massive cover-up → proper attribution
    - Added double attribution cleanup patterns
 
-3. **`nnrt/passes/p75_cleanup_punctuation.py`**
+3. **`ntnrt/passes/p75_cleanup_punctuation.py`**
    - Added comma after bullet cleanup
    - Added duplicate word removal
    - Added "like a/an" orphan cleanup
 
-4. **`nnrt/render/structured_v2.py`**
+4. **`ntnrt/render/structured_v2.py`**
    - Added helper functions for fragment filtering
    - Added deduplication to self-reported sections
    - Added deduplication to legal allegations

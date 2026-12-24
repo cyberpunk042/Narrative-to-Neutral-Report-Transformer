@@ -2,9 +2,9 @@
 
 import pytest
 
-from nnrt.cli.main import setup_default_pipeline, setup_raw_pipeline
-from nnrt.core.context import TransformRequest
-from nnrt.core.engine import Engine
+from ntnrt.cli.main import setup_default_pipeline, setup_raw_pipeline
+from ntnrt.core.context import TransformRequest
+from ntnrt.core.engine import Engine
 
 pytestmark = pytest.mark.integration
 

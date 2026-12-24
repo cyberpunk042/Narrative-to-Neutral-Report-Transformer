@@ -42,7 +42,7 @@ Every output must pass these gates:
 
 ### 0.1 Create Invariant Infrastructure
 
-**File:** `nnrt/validation/invariants.py`
+**File:** `ntnrt/validation/invariants.py`
 
 ```python
 from dataclasses import dataclass
@@ -96,10 +96,10 @@ class InvariantRegistry:
 
 ### 0.2 Define Core Invariants
 
-**File:** `nnrt/validation/event_invariants.py`
+**File:** `ntnrt/validation/event_invariants.py`
 
 ```python
-from nnrt.validation.invariants import Invariant, InvariantResult, InvariantSeverity, InvariantRegistry
+from ntnrt.validation.invariants import Invariant, InvariantResult, InvariantSeverity, InvariantRegistry
 
 PRONOUNS = {"he", "she", "they", "him", "her", "them", "i", "me", "we", "us", "it"}
 
@@ -587,4 +587,4 @@ python scripts/stress_test.py --check-invariants
 
 ## Next Step
 
-Create `nnrt/validation/` module and implement Phase 0 foundation.
+Create `ntnrt/validation/` module and implement Phase 0 foundation.

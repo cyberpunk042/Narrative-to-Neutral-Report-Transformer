@@ -4,9 +4,9 @@ Unit tests for NLP backends.
 
 import pytest
 
-from nnrt.ir.enums import EntityRole, EventType, SpanLabel
-from nnrt.nlp.backends.spacy_backend import SpacyEntityExtractor, SpacyEventExtractor
-from nnrt.nlp.backends.stub import StubEntityExtractor, StubEventExtractor, StubSpanTagger
+from ntnrt.ir.enums import EntityRole, EventType, SpanLabel
+from ntnrt.nlp.backends.spacy_backend import SpacyEntityExtractor, SpacyEventExtractor
+from ntnrt.nlp.backends.stub import StubEntityExtractor, StubEventExtractor, StubSpanTagger
 
 pytestmark = pytest.mark.unit
 

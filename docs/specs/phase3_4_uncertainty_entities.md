@@ -31,7 +31,7 @@ Uncertainties appear in structured output:
 #### 1. Add uncertainty tracking to TransformContext
 
 ```python
-# In nnrt/core/context.py
+# In ntnrt/core/context.py
 class TransformContext:
     uncertainties: list[Uncertainty] = []
     
@@ -116,7 +116,7 @@ Identifiers (names, dates, badges) are extracted, but:
 
 #### 1. Entity Extraction
 
-Create `nnrt/passes/p32_extract_entities.py`:
+Create `ntnrt/passes/p32_extract_entities.py`:
 
 ```python
 # Entity patterns
@@ -156,7 +156,7 @@ def extract_entities(ctx: TransformContext) -> TransformContext:
 
 #### 2. Event Extraction
 
-Create `nnrt/passes/p34_extract_events.py`:
+Create `ntnrt/passes/p34_extract_events.py`:
 
 ```python
 EVENT_PATTERNS = {
