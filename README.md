@@ -112,11 +112,13 @@ ntnrt transform path/to/narrative.txt
 echo "..." | ntnrt transform -
 ```
 
-Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.0.json):
+Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.2.json):
 
 ```bash
 ntnrt transform "..." --format result
 ```
+
+An item can have a `certainty`: how the narrator puts it, such as `uncertain` ("maybe he hit me") or `believed` ("I think he hit me"). It names the wording, not how likely the event is. **No `certainty` does not mean that the narrator is certain**, only that no reservation was recognized.
 
 Get NTNRT's working data (atomic statements, entities, events, identifiers, diagnostics). It can change at any time and is not always neutral:
 

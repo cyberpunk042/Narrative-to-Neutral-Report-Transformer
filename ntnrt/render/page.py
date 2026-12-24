@@ -23,6 +23,7 @@ SECTIONS = {
     "unclear_events": "The same, but the narrative leaves open who or what is meant",
     "denials": "What the narrator says did not happen, verbatim. `group`: about_reporter or about_others",
     "reported_claims": "What others told the narrator",
+    "reservations": "What the narrator does not simply state. `certainty`: how it is put; `note`: the deciding word",
     "follow_up_events": "What was done afterwards",
     "items_discovered": "Things the narrator says were found. `group`: kind",
     "excerpts": "Passages that could not be stated as an event. `note`: why",

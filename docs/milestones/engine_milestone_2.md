@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | **Step 1 done.** Next: decide at the stop point, then step 2 |
+| **Progress** | **Steps 1 and 2 done.** Next: step 3, the release |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Follows** | [Milestone 1, the boundary](engine_milestone.md), complete |
@@ -128,6 +128,8 @@ The check will sit in one function, so that changing the tool later is a small j
 
 ### 5.3 Certainty
 
+*Built with two more values than planned here: see [step 2, as built](#step-2-as-built).*
+
 Each item gets an optional field `certainty`. The values describe the *wording*:
 
 | Value | Example |
@@ -171,7 +173,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 | Step | Work | Proof |
 |---|---|---|
 | **1. Input checks** ✔ | [5.1](#51-input-checks), [5.2](#52-which-language-check) | Every row of 2.1 gives the result of 5.1. No English text refused: 210 real complaints, 26 invented narratives, 500 public texts. All English reports unchanged |
-| **2. Certainty** | [5.3](#53-certainty) | The three missed shapes are no longer facts. No item is lost: each of the 1,100 is found again. No reservation is printed twice. All *other* sections unchanged, except for intended corrections, listed one by one |
+| **2. Certainty** ✔ | [5.3](#53-certainty) | The three missed shapes are no longer facts. No item is lost: each of the 1,100 is found again. No reservation is printed twice. All *other* sections unchanged, except for intended corrections, listed one by one |
 | **3. Release 0.4.0** | [5.4](#54-release) | In a new, empty environment on Linux and Windows, one command installs it and the README example works. GitHub checks this on every release |
 
 **Stop point after step 1.** It fixes the worst fault and is useful alone.
@@ -204,6 +206,52 @@ Each step is one pull request, leaves everything working, and can be the last on
 - The invented second-language sentences are few. Real ones would be a better test.
 - The language is guessed, so its name can be wrong (random letters "look like Latin"). The refusal does not depend on the name.
 
+### Step 2, as built
+
+(2026-12-24)
+
+`ntnrt/nlp/factuality.py` decides how the narrator puts an event, and both the report and the data follow it. The report has the section SAID WITH A RESERVATION; the data has `certainty` (format **1.2**).
+
+| Value | Heading in the report | Example |
+|---|---|---|
+| `uncertain` | UNCERTAIN | "Maybe he hit me", "I'm not sure, but he hit me" |
+| `believed` | REPORTER'S BELIEF | "I think he hit me" |
+| `reported` | SAID BY SOMEBODY, or the section REPORTED CLAIMS | "She said he hit me" |
+| `possible` | POSSIBLE, CONDITIONAL OR EXPECTED | "He might hit me", "If he had hit me" |
+| `intended` | WANTED, TRIED OR UNABLE TO | "He tried to hit me", "I could not breathe" |
+| `denied` | SAID NOT TO HAVE HAPPENED, or the section DENIALS | "He did not hit me" |
+| `asked` | ASKED | "Did he hit me?" |
+| `unclear` | NOT CLEAR HOW IT IS MEANT | "I know he hit me", and parts of sentences that were not understood |
+
+| Check | Result |
+|---|---|
+| The three missed shapes, and nine relatives | None is a fact any more. Doubt about something else ("I'm not sure why, but …") leaves the fact alone |
+| Items of the two old sections found again | All 3,271 in the real complaints, all 736 in the reports of the invented narratives |
+| Printed twice | None |
+| Internal `not_asserted_…` codes left in a report | None |
+| Other sections, 210 real complaints | All identical |
+| Other sections, 312 reports of invented narratives | Identical, except for one correction in 8 of them (below) |
+| Processor time per report | 2.5% slower than before the milestone, step 1 included |
+
+**Intended corrections outside the new section**
+
+1. "I believe she wanted to get rid of me because I had reported a problem" left REPORTED CLAIMS, which is for what *other people* said. It stood there only because it holds the word "reported".
+2. "I'm not sure, but …" and "I'm not sure it was Smith." are no longer DENIALS: they deny nothing.
+
+**Changed from the plan**
+
+- **`not_done` became `intended` and `denied`.** "He used his baton to hit me" and "he tried to hit me" do not say that it was not done, so `not_done` would have claimed something the narrator did not say.
+- **`unclear` is new.** "I know he hit me" is neither a belief nor somebody else's claim. Saying "reported" there would be wrong; saying nothing would hide the item.
+- **"I could not breathe"** used to count as a possibility. It now counts as unable to.
+
+**Limits**
+
+- **`unclear` is large:** 184 of the 721 items listed in the real complaints. The parts depend on verbs such as "show", "realized" or "found", or the sentence was not understood. The report says so instead of guessing.
+- **The real complaints hold none of the three shapes.** They are proved by invented sentences only.
+- A doubt is noticed in the same sentence or in the one right after it, not later.
+- Some items in REPORTED CLAIMS were never told by anybody ("I asked them to stop calling"). They were there before. Their `certainty` is `unclear`; the stricter rule was tried and also removed real claims.
+- A belief can also stand under SOURCE-DERIVED INFORMATION, as before, with "I believe" in front of it.
+
 ## 7. Ethical considerations
 
 | Risk | Safeguard |
@@ -229,9 +277,9 @@ Each step is one pull request, leaves everything working, and can be the last on
 - [x] The Spanish sentence of 2.1 is refused
 - [x] No English text of the three test sets is refused
 - [x] Wrong types and very long texts have a defined, tested result
-- [ ] A program can read from each item how the narrator put it, without internal codes
-- [ ] The three missed shapes no longer give a plain fact
-- [ ] Format 1.2 is published, and saved results of 1.0 and 1.1 still load
+- [x] A program can read from each item how the narrator put it, without internal codes
+- [x] The three missed shapes no longer give a plain fact
+- [x] Format 1.2 is published, and saved results of 1.0 and 1.1 still load
 - [ ] One command installs a released version on Linux and Windows, model included
 - [ ] No more than 5% slower than before the milestone
 

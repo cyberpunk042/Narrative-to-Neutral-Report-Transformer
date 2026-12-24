@@ -27,7 +27,7 @@ from ntnrt.render.page import SECTIONS
 if TYPE_CHECKING:
     from factualreport.report import Report
 
-FORMAT_VERSION = "1.1"
+FORMAT_VERSION = "1.2"
 SCHEMA_FILE = Path(__file__).parent / "schema" / f"result-{FORMAT_VERSION}.json"
 
 
@@ -45,6 +45,12 @@ class Item(BaseModel):
     when: str | None = Field(None, description="Timeline: the narrator's words for the time")
     replacement: str | None = Field(None, description="Original wording: the neutral words used instead")
     sentence: str | None = Field(None, description="The narrator's whole sentence, verbatim")
+    certainty: str | None = Field(None, description=(
+        "How the narrator puts it: uncertain, believed, reported, possible, "
+        "intended (wanted, tried or unable to), denied, asked or unclear. "
+        "It names the wording, not how likely it is. Missing means that no reservation was recognized, "
+        "NOT that the narrator is certain. Later versions can add values"
+    ))
 
     @model_serializer(mode="wrap")
     def _without_empty_fields(self, write: SerializerFunctionWrapHandler) -> dict[str, Any]:

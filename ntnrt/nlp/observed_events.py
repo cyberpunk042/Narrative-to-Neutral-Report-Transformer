@@ -19,7 +19,7 @@ import re
 from typing import TYPE_CHECKING
 
 from ntnrt.nlp.accusing_words import is_accusing
-from ntnrt.nlp.factuality import assess_factuality, is_quoted
+from ntnrt.nlp.factuality import assess_factuality, is_quoted, taken_back
 from ntnrt.nlp.phrases import (
     core_tokens,
     direct_object,
@@ -225,12 +225,16 @@ def observed_events(
     referents = ReferentTracker([n for n in names if not re.search(r"X{2,}", n)])
     events: list[str] = []
     previous = None
-    for sent in doc.sents:
+    sentences = list(doc.sents)
+    for sent, following in zip(sentences, [*sentences[1:], None], strict=True):
         if previous is not None:
             referents.finish_sentence(previous)
         previous = sent
         for token in sent:
             if token.pos_ != "VERB" or not _is_told_event(token):
+                continue
+            who = subject(token)
+            if following is not None and who is not None and taken_back(noun_phrase(who), following.text):
                 continue
             try:
                 events.append(_state(token, referents, past_tense))

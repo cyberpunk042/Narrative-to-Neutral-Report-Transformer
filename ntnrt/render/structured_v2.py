@@ -186,6 +186,11 @@ def format_structured_output_v2(
     reported_claim_ids = _render_reported_claims(lines, events, denied_segments, told)
 
     # =========================================================================
+    # SECTION 3.7: SAID WITH A RESERVATION
+    # =========================================================================
+    reserved = _render_reservations(lines, sel, events, denied_segments, told, reported_claim_ids)
+
+    # =========================================================================
     # SECTION 4: FOLLOW-UP ACTIONS
     # =========================================================================
     _render_follow_up_events(lines, sel, event_lookup)
@@ -198,7 +203,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 6: NARRATIVE EXCERPTS
     # =========================================================================
-    _render_narrative_excerpts(lines, sel, event_lookup, denied_segments, told)
+    _render_narrative_excerpts(lines, sel, event_lookup, denied_segments, told, reserved)
 
     # =========================================================================
     # SECTION 7: SOURCE-DERIVED INFORMATION
@@ -253,7 +258,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 20.5: EVENTS (ACTOR UNRESOLVED) - Transparency about filtering
     # =========================================================================
-    _render_actor_unresolved_events(lines, events, denied_segments, told, reported_claim_ids)
+    _render_actor_unresolved_events(lines, events, denied_segments, told, reserved)
 
     # =========================================================================
     # SECTION 21: RECONSTRUCTED TIMELINE
@@ -467,7 +472,7 @@ def _render_observed_events(
         for sentence in strict_sentences:
             lines.item(sentence)
     else:
-        lines.append("  (No event could be stated as actor + action + object; see the excerpts below.)")
+        lines.append("  (No event could be stated as actor + action + object; see the sections below.)")
 
     lines.append("")
 
@@ -580,7 +585,8 @@ def _render_denials(
         if sentences:
             body.append(f"  {title}:")
             body.extend(f"    • {sentence}" for sentence in sentences)
-            items += [{"text": sentence, "group": title.lower().replace(" ", "_")} for sentence in sentences]
+            items += [{"text": sentence, "group": title.lower().replace(" ", "_"), "certainty": "denied"}
+                      for sentence in sentences]
             body.append("")
 
     if body:
@@ -665,7 +671,7 @@ def _render_source_derived(lines: Page, sel: "SelectionResult", event_lookup: di
     for event_id in sel.source_derived_events:
         event = event_lookup.get(event_id)
         if event:
-            lines.item(event.description)
+            lines.item(event.description, certainty=event.certainty)
 
     lines.append("")
 
@@ -676,6 +682,7 @@ def _render_narrative_excerpts(
     event_lookup: dict[str, Any],
     denied_segments: set[str],
     told: list[Any],
+    reserved: set[str],
 ) -> None:
     """Render NARRATIVE EXCERPTS section, without what is already listed as an event."""
     excerpts = [
@@ -683,7 +690,8 @@ def _render_narrative_excerpts(
         for event_id, reason in sel.narrative_excerpts
         if event_id in event_lookup
         and not _is_shown_denial(event_lookup[event_id], denied_segments)
-        and event_lookup[event_id].factuality != "quoted"  # Listed whole under QUOTES
+        and event_lookup[event_id].factuality == "asserted"  # Others: QUOTES, or with a reservation
+        and event_lookup[event_id].description not in reserved
         and not is_told(event_lookup[event_id].description, told)
     ]
     if not excerpts:
@@ -859,7 +867,7 @@ def _render_reported_claims(
     for event in events:
         if _is_shown_denial(event, denied_segments):
             continue
-        if getattr(event, "factuality", None) != "reported":
+        if event.factuality != "reported" or event.certainty == "believed":  # "I believe she lied": nobody told that
             continue
         if getattr(event, "is_follow_up", False) or getattr(event, "is_source_derived", False):
             continue
@@ -874,11 +882,12 @@ def _render_reported_claims(
             continue
         key = " ".join(words.lower().split())
         if key in seen_sentences:
+            shown.append(event.id)
             continue  # several fragments of one sentence: list it once
         seen_sentences.add(key)
         shown.append(event.id)
         body.append(f"    • {_shorten(words)}")
-        items.append({"text": words})
+        items.append({"text": words, "certainty": event.certainty})
 
     if body:
         lines.section("reported_claims", "REPORTED CLAIMS (as told to Reporter)")
@@ -893,12 +902,92 @@ def _render_reported_claims(
     return set(shown)
 
 
+_RESERVATIONS = {
+    "uncertain": "UNCERTAIN",
+    "believed": "REPORTER'S BELIEF",
+    "reported": "SAID BY SOMEBODY",
+    "possible": "POSSIBLE, CONDITIONAL OR EXPECTED",
+    "intended": "WANTED, TRIED OR UNABLE TO",
+    "denied": "SAID NOT TO HAVE HAPPENED",
+    "asked": "ASKED",
+    "unclear": "NOT CLEAR HOW IT IS MEANT",
+}
+_NEEDS_ITS_SENTENCE = re.compile(r"(?:to|who|whom|whose|which)\b", re.IGNORECASE)
+_WORTH_SHOWING = {"uncertain", "believed", "reported"}  # Their deciding word helps a reader
+
+
+def _render_reservations(
+    lines: Page,
+    sel: "SelectionResult",
+    events: list[Any],
+    denied_segments: set[str],
+    told: list[Any],
+    shown_reported: set[str],
+) -> set[str]:
+    """
+    What the narrator does not simply state, each once and with how it was put. Returns the texts.
+
+    The narrator's own words, because a rewritten sentence cannot carry the reservation.
+    """
+    groups: dict[str, dict[str, Any]] = {name: {} for name in _RESERVATIONS}
+    elsewhere = {item.text.rstrip(".") for section in lines.sections
+                 if section.id in {"denials", "reported_claims"} for item in section.items}
+    elsewhere |= {" ".join(event.description.split()).rstrip(".") for event in events or [] if event.id in sel.source_derived_events}
+    for event in events or []:
+        if (
+            event.certainty is None
+            or event.id in sel.source_derived_events
+            or event.id in shown_reported
+            or _is_shown_denial(event, denied_segments)
+            or is_told(event.description, told)
+        ):
+            continue
+        # "who pushed me", "to open my bag" say too little without their sentence
+        whole = _NEEDS_ITS_SENTENCE.match(event.description) and event.source_sentence
+        whole = " ".join((whole or "").split()).rstrip(".")
+        # A long sentence would be cut short, and hide the very words it is shown for
+        text = whole if 0 < len(whole) <= _SHORT else event.description
+        if " ".join(text.split()).rstrip(".") not in elsewhere:
+            groups[event.certainty].setdefault(text, event)
+    texts: set[str] = set()
+    for name, found in groups.items():
+        # One sentence can hold two verbs: it stands under the first heading only.
+        # "If I had moved" is already in "If I had moved, he would have shot me"
+        groups[name] = {
+            text: event for text, event in found.items()
+            if text not in texts and not any(text in other and text != other and event.source_spans == found[other].source_spans for other in found)
+        }
+        texts |= set(found)
+    if not any(groups.values()):
+        return texts
+
+    lines.section("reservations", "SAID WITH A RESERVATION")
+    lines.append("ℹ️ Reporter does not simply state that these happened. The headings say how Reporter puts it,")
+    lines.append("   not how likely it is.")
+    lines.append("")
+    for name, found in groups.items():
+        if not found:
+            continue
+        lines.append(f"  {_RESERVATIONS[name]}:")
+        for text, event in found.items():
+            cue = event.factuality_cue if name in _WORTH_SHOWING else None
+            if cue in {"that", "like"} or cue and cue.lower() in text.lower():
+                cue = None
+            sentence = " ".join((event.source_sentence or "").split())
+            lines.item(
+                text, f"    • {_shorten(text)}" + (f' ("{cue}")' if cue else ""),
+                certainty=name, note=cue, sentence=sentence if sentence.rstrip(".") != text.rstrip(".") else None,
+            )
+        lines.append("")
+    return texts
+
+
 def _render_actor_unresolved_events(
     lines: Page,
     events: list[Any],
     denied_segments: set[str],
     told: list[Any],
-    shown_reported: set[str] | None = None,
+    reserved: set[str],
 ) -> None:
     """Render EVENTS (ACTOR UNRESOLVED) section.
 
@@ -911,8 +1000,8 @@ def _render_actor_unresolved_events(
     events = [
         e for e in events
         if not _is_shown_denial(e, denied_segments)
-        and getattr(e, 'factuality', None) != "quoted"
-        and e.id not in (shown_reported or ())
+        and getattr(e, 'factuality', None) == "asserted"  # Others: QUOTES, or with a reservation
+        and e.description not in reserved
         and not is_told(getattr(e, 'description', None) or "", told)
     ]
 
@@ -1321,7 +1410,10 @@ def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup:
 # HELPER FUNCTIONS
 # =============================================================================
 
-def _shorten(text: str, limit: int = 80) -> str:
+_SHORT = 80
+
+
+def _shorten(text: str, limit: int = _SHORT) -> str:
     """Cut at a word, visibly: "February 1st, 2" would look like a date."""
     if len(text) <= limit:
         return text

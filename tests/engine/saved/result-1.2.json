@@ -1,0 +1,290 @@
+{
+  "format_version": "1.2",
+  "status": "success",
+  "text": "══════════════════════════════════════════════════════════════════════\n                        NEUTRALIZED REPORT\n══════════════════════════════════════════════════════════════════════\n\nPARTIES\n──────────────────────────────────────────────────────────────────────\n  INCIDENT PARTICIPANTS:\n    • Reporter\n    • Jones (Officer)\n    • Officer Smith\n\nREFERENCE DATA\n──────────────────────────────────────────────────────────────────────\n  DATES AND TIMES (as stated by Reporter):\n    Date: May 3, 2024\n\n  OFFICER IDENTIFICATION:\n    • Jones\n    • Officer Smith\n\n══════════════════════════════════════════════════════════════════════\n                         ACCOUNT SUMMARY\n══════════════════════════════════════════════════════════════════════\n\nOBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)\n──────────────────────────────────────────────────────────────────────\nℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.\n\n  • Officer Smith grabbed Reporter's arm.\n\nDENIALS (as stated by Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.\n\n  ABOUT REPORTER:\n    • I did not hit anyone.\n\nREPORTED CLAIMS (as told to Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What other people told the Reporter, in the Reporter's words. Not verified.\n\n  AS TOLD:\n    • My neighbor said Officer Smith laughed.\n\nSAID WITH A RESERVATION\n──────────────────────────────────────────────────────────────────────\nℹ️ Reporter does not simply state that these happened. The headings say how Reporter puts it,\n   not how likely it is.\n\n  UNCERTAIN:\n    • Maybe he hit the door\n\n  REPORTER'S BELIEF:\n    • Officer Jones broke my window (\"think\")\n\n  POSSIBLE, CONDITIONAL OR EXPECTED:\n    • If I had moved, Officer Smith would have shot me\n\n  WANTED, TRIED OR UNABLE TO:\n    • Officer Jones was unable to open my bag\n\n  ASKED:\n    • Why did he stop me\n\n──────────────────────────────────────────────────────────────────────\n\nRECONSTRUCTED TIMELINE\n──────────────────────────────────────────────────────────────────────\nIn the order the Reporter tells them. A day heading holds until the Reporter names another day.\n\n  ┌─── INCIDENT DAY (Day 0) ───\n  │\n  │ [May 3, 2024] On May 3, 2024 Officer Smith grabbed my arm\n  │ I think Officer Jones broke my window\n  │ My neighbor said Officer Smith laughed\n  │\n  └─────────────────────────────\n\n  📊 Timeline: 3 events\n\n──────────────────────────────────────────────────────────────────────\n\nINVESTIGATION QUESTIONS\n──────────────────────────────────────────────────────────────────────\nAuto-generated questions for investigator follow-up:\n\n  🟡 [MEDIUM] Vague Description\n     What makes you uncertain?\n     Context: \"Maybe he hit the door.\"\n\n  🟡 [MEDIUM] Vague Description\n     What makes you uncertain?\n     Context: \"I think Officer Jones broke my window.\"\n\n  📊 Question Summary: 2 total\n\nNOT ANALYZED (ANOTHER LANGUAGE)\n──────────────────────────────────────────────────────────────────────\n⚠️ Only English can be read. The rest of this report does not cover these sentences:\n\n  • Il m'a poussé contre le mur et il a pris mon téléphone. [French]\n\n──────────────────────────────────────────────────────────────────────\n\nRAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)\n──────────────────────────────────────────────────────────────────────\n⚠️ This is machine-generated neutralization. Review for accuracy.\n\nOn May 3, 2024 Officer Smith grabbed my arm. Maybe he hit the door. I think Officer Jones broke my window. My neighbor said Officer Smith laughed. If I had moved, Officer Smith would have shot me. Officer Jones was unable to open my bag. I did not hit anyone. Why did he stop me? Il m'a poussé contre le mur et il a pris mon téléphone.\n\n══════════════════════════════════════════════════════════════════════",
+  "sections": [
+    {
+      "id": "parties",
+      "title": "PARTIES",
+      "items": [
+        {
+          "text": "Reporter",
+          "group": "incident_participants"
+        },
+        {
+          "text": "Jones",
+          "group": "incident_participants",
+          "note": "Officer"
+        },
+        {
+          "text": "Officer Smith",
+          "group": "incident_participants"
+        }
+      ]
+    },
+    {
+      "id": "reference_data",
+      "title": "REFERENCE DATA",
+      "items": [
+        {
+          "text": "May 3, 2024",
+          "group": "date"
+        },
+        {
+          "text": "Jones",
+          "group": "officer"
+        },
+        {
+          "text": "Officer Smith",
+          "group": "officer"
+        }
+      ]
+    },
+    {
+      "id": "observed_events",
+      "title": "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)",
+      "items": [
+        {
+          "text": "Officer Smith grabbed Reporter's arm."
+        }
+      ]
+    },
+    {
+      "id": "denials",
+      "title": "DENIALS (as stated by Reporter)",
+      "items": [
+        {
+          "text": "I did not hit anyone.",
+          "group": "about_reporter",
+          "certainty": "denied"
+        }
+      ]
+    },
+    {
+      "id": "reported_claims",
+      "title": "REPORTED CLAIMS (as told to Reporter)",
+      "items": [
+        {
+          "text": "My neighbor said Officer Smith laughed.",
+          "certainty": "reported"
+        }
+      ]
+    },
+    {
+      "id": "reservations",
+      "title": "SAID WITH A RESERVATION",
+      "items": [
+        {
+          "text": "Maybe he hit the door",
+          "certainty": "uncertain"
+        },
+        {
+          "text": "Officer Jones broke my window",
+          "note": "think",
+          "sentence": "I think Officer Jones broke my window.",
+          "certainty": "believed"
+        },
+        {
+          "text": "If I had moved, Officer Smith would have shot me",
+          "certainty": "possible"
+        },
+        {
+          "text": "Officer Jones was unable to open my bag",
+          "certainty": "intended"
+        },
+        {
+          "text": "Why did he stop me",
+          "sentence": "Why did he stop me?",
+          "certainty": "asked"
+        }
+      ]
+    },
+    {
+      "id": "timeline",
+      "title": "RECONSTRUCTED TIMELINE",
+      "items": [
+        {
+          "text": "On May 3, 2024 Officer Smith grabbed my arm",
+          "group": "day_0",
+          "when": "May 3, 2024"
+        },
+        {
+          "text": "I think Officer Jones broke my window",
+          "group": "day_0"
+        },
+        {
+          "text": "My neighbor said Officer Smith laughed",
+          "group": "day_0"
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "title": "INVESTIGATION QUESTIONS",
+      "items": []
+    },
+    {
+      "id": "not_analyzed",
+      "title": "NOT ANALYZED (ANOTHER LANGUAGE)",
+      "items": [
+        {
+          "text": "Il m'a poussé contre le mur et il a pris mon téléphone.",
+          "note": "French"
+        }
+      ]
+    },
+    {
+      "id": "narrative",
+      "title": "RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)",
+      "items": [
+        {
+          "text": "On May 3, 2024 Officer Smith grabbed my arm. Maybe he hit the door. I think Officer Jones broke my window. My neighbor said Officer Smith laughed. If I had moved, Officer Smith would have shot me. Officer Jones was unable to open my bag. I did not hit anyone. Why did he stop me? Il m'a poussé contre le mur et il a pris mon téléphone."
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "warning",
+      "code": "SENTENCE_NOT_ANALYZED",
+      "message": "Sentences in another language were kept word for word and not analyzed: 1 (French)"
+    },
+    {
+      "level": "info",
+      "code": "ACTOR_UNRESOLVED",
+      "message": "1 statements have unresolved actors (pronouns without clear antecedent)"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_PRESERVE",
+      "message": "Preserve date expressions: 'May 3, 2024'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect grabbing/seizing actions: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect grabbing/seizing actions: 'grabbed my'"
+    },
+    {
+      "level": "info",
+      "code": "PHYSICAL_ACTION_DESCRIBED",
+      "message": "Physical action described - preserving factual content: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'hit'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'shot'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect firearm involvement: 'shot'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'hit'"
+    }
+  ],
+  "record": {
+    "request_id": "17c2dd4e-28c3-466b-ba22-2e4055aa222c",
+    "made_at": "2026-12-24T18:33:53.439092+00:00",
+    "versions": {
+      "engine": "0.1.0",
+      "ntnrt": "0.3.0",
+      "rules": "2.0",
+      "result_format": "1.2",
+      "spacy": "3.8.21",
+      "language_model": "en_core_web_sm 3.8.0"
+    },
+    "code": "sha256:44be166473676971a685d7570a8d2cc3569c839a9371b6e6effc489740ba8cd4",
+    "rules": {
+      "profile": "law_enforcement",
+      "fingerprint": "sha256:b4a7d8e49464d67e1109e01953e0d4be697a00f7072c536b8d26309ead377ab4"
+    },
+    "options": {
+      "profile": "law_enforcement",
+      "mode": "report",
+      "selection": "strict",
+      "clean_report": false,
+      "rephrase": null,
+      "ai_review": "off",
+      "ai_review_model": null
+    },
+    "input": "sha256:e3fb43d32cabd2620ea64b5114aab8ba9348bb6369b59e38a3b60a194a3b4751",
+    "steps": [
+      "normalize",
+      "segment",
+      "tag_spans",
+      "annotate_context",
+      "classify_statements",
+      "decompose",
+      "tag_epistemic",
+      "attribute_statements",
+      "classify_atomic",
+      "link_provenance",
+      "extract_identifiers",
+      "extract_entities",
+      "extract_events",
+      "classify_events",
+      "resolve_quotes",
+      "extract_items",
+      "build_ir",
+      "resolve_coreference",
+      "resolve_actors",
+      "build_enhanced_timeline",
+      "group_statements",
+      "classify_evidence",
+      "evaluate_policy",
+      "find_witnesses",
+      "select",
+      "augment_ir",
+      "render",
+      "render_structured",
+      "safety_scrub",
+      "cleanup_punctuation",
+      "package"
+    ],
+    "writing_models": []
+  },
+  "metadata": {}
+}
