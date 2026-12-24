@@ -37,6 +37,7 @@ class Engine:
         text: str,
         options: Options | None = None,
         metadata: Mapping[str, Any] | None = None,
+        request_id: str | None = None,
     ) -> Report:
         """
         Make one report.
@@ -46,6 +47,8 @@ class Engine:
             options: The choices for this report.
             metadata: The caller's own labels. They come back unchanged and are
                 not checked for names, not even for a clean report.
+            request_id: The caller's own name for this report. None: one is made.
+                It goes into the record and into every log line of the report.
 
         Returns:
             The report. Its status is ``refused`` if the text is empty, too long or
@@ -64,6 +67,7 @@ class Engine:
             result = self._transformer.transform(
                 TransformRequest(
                     text=text,
+                    request_id=request_id,
                     metadata={"selection_mode": options.selection},
                     clean_report=options.clean_report,
                     profile=options.adapter.rules,

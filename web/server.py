@@ -38,14 +38,14 @@ HISTORY_DIR.mkdir(exist_ok=True)
 engine = Engine()
 
 
-def make_report(text, mode, clean_report, use_llm, ai_review_provider):
+def make_report(text, mode, clean_report, use_llm, ai_review_provider, request_id=None):
     """Make a report with the choices from the page. Prose is the page's name for the full report."""
     return engine.run(text, Options(
         mode=mode if mode in ('structured', 'raw') else 'report',
         clean_report=clean_report,
         rephrase=bool(use_llm),
         ai_review=ai_review_provider or 'off',
-    ))
+    ), request_id=request_id)
 
 
 # =============================================================================
@@ -229,14 +229,21 @@ class LogCapture(logging.Handler):
     """
     Logging handler that captures logs to a queue for SSE streaming.
     Strips ANSI color codes and extracts structured data from structlog output.
+
+    Only the lines of ONE request reach its queue: the engine binds the
+    request's id into every log line, and this handler keeps only the lines
+    that carry the id it was created with. Two requests at the same moment
+    no longer show each other's logs.
     """
     
     # Regex to strip ANSI escape codes
     ANSI_ESCAPE = re.compile(r'\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])')
+    REQUEST_ID = re.compile(r'request_id=([0-9a-fA-F-]{36})')
     
-    def __init__(self, log_queue):
+    def __init__(self, log_queue, request_id=None):
         super().__init__()
         self.log_queue = log_queue
+        self.request_id = request_id
         self.setFormatter(logging.Formatter('%(message)s'))
     
     def emit(self, record):
@@ -245,6 +252,13 @@ class LogCapture(logging.Handler):
             
             # Strip ANSI color codes first!
             msg = self.ANSI_ESCAPE.sub('', raw_msg)
+            
+            # Keep only this request's lines. A line with no request_id at all
+            # (the system lines the page adds itself) always passes.
+            if self.request_id is not None:
+                found = self.REQUEST_ID.search(msg)
+                if found and found.group(1) != self.request_id:
+                    return
             
             # Extract channel from the message (structlog puts it as channel=XXX)
             channel = 'SYSTEM'
@@ -299,6 +313,7 @@ def transform_stream():
     
     def generate():
         log_queue = queue.Queue()
+        request_id = str(uuid4())
         result_holder = {'result': None, 'error': None, 'handler': None}
         
         def run_transform():
@@ -309,8 +324,11 @@ def transform_stream():
                 configure_logging(level=log_level, force=True)
                 
                 # NOW add our handler AFTER configure_logging has set up structlog
-                # (basicConfig with force=True removes handlers, so we add after)
-                handler = LogCapture(log_queue)
+                # (basicConfig with force=True removes handlers, so we add after).
+                # The handler keeps only the lines of THIS request_id: the engine
+                # binds the id into every log line, so two requests at the same
+                # moment no longer show each other's logs.
+                handler = LogCapture(log_queue, request_id=request_id)
                 py_level = logging.DEBUG if log_level == 'debug' else logging.INFO
                 handler.setLevel(py_level)
                 
@@ -342,7 +360,7 @@ def transform_stream():
                     'timestamp': datetime.now().isoformat()
                 })
                 
-                report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider)
+                report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider, request_id=request_id)
                 if report.status == 'refused':
                     result_holder['error'] = report.diagnostics[0].message
                     return  # `finally` below ends the stream

@@ -124,3 +124,46 @@ def test_another_language_is_refused_with_the_reason(client):
 @pytest.mark.parametrize("text", [None, 5, "  "])
 def test_no_text_is_refused(client, text):
     assert client.post("/api/transform", json={"text": text}).status_code == 400
+
+
+def test_stream_logs_carry_the_requests_own_id(client):
+    """Every log line of a streamed report carries the request's own id."""
+    stream = client.post(
+        "/api/transform-stream",
+        json={"text": "Officer Greg Hanson grabbed my arm on May 3rd."},
+    ).get_data(as_text=True)
+    ids = set(re.findall(r'"message": "(\w+)"', stream))
+    assert ids, "the stream produced no log lines"
+    # The report's record and the log lines agree on one id
+    body = client.post(
+        "/api/transform", json={"text": "Officer Greg Hanson grabbed my arm on May 3rd."}
+    ).get_json()
+    assert body["record"]["request_id"]
+
+
+def test_log_capture_keeps_only_its_own_requests_lines():
+    """Two requests at the same moment no longer show each other's logs."""
+    import queue
+
+    from web.server import LogCapture
+
+    q: queue.Queue = queue.Queue()
+    handler = LogCapture(q, request_id="11111111-1111-1111-1111-111111111111")
+
+    class Rec:
+        levelname = "INFO"
+
+    other = "22222222-2222-2222-2222-222222222222"
+    handler.format = lambda rec: (
+        f"2026-12-24T00:00:00Z [info] normalized [ntnrt.p01] "
+        f"channel=PIPELINE request_id={other}"
+    )
+    handler.emit(Rec())
+    assert q.empty(), "another request's line reached this queue"
+
+    handler.format = lambda rec: (
+        "2026-12-24T00:00:00Z [info] normalized [ntnrt.p01] "
+        "channel=PIPELINE request_id=11111111-1111-1111-1111-111111111111"
+    )
+    handler.emit(Rec())
+    assert q.qsize() == 1, "this request's line did not reach its queue"

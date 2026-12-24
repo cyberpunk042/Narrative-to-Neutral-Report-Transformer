@@ -65,11 +65,19 @@ class Engine:
             TransformResult with IR, trace, and diagnostics
         """
         from ntnrt.core.ids import numbered_ids
+        from ntnrt.core.logging import bind_request_context, clear_request_context
         from ntnrt.nlp.spacy_loader import remember_parses
 
         request = replace(request, profile=request.profile or self.profile)
-        with remember_parses(), numbered_ids():
-            return self._transform(request, pipeline_id)
+        # Every log line of this request carries its id, and nothing of it
+        # leaks into the next request on the same thread.
+        clear_request_context()
+        bind_request_context(request_id=request.request_id)
+        try:
+            with remember_parses(), numbered_ids():
+                return self._transform(request, pipeline_id)
+        finally:
+            clear_request_context()
 
     def _transform(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
         if not request.clean_report:
