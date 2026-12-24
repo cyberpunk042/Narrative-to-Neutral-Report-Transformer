@@ -20,7 +20,7 @@
 
 ## 1. Summary
 
-NTNRT is a real, working, local pipeline: 30 passes run by default, on a typed intermediate representation, with YAML policy rules and no network calls. It is worth building on.
+NTNRT is a real, working, local pipeline: 30 passes run by default, on a typed intermediate representation, with YAML policy rules and no network calls unless the optional AI review is switched on. It is worth building on.
 
 It was also breaking its most important promise. It could turn a **denial** into an **observed event**, turn an **accusation** into a **fact**, and credit quotes to **people who were not in the narrative**. Those cases are fixed and tested. Other gaps remain, and [section 6](#6-known-gaps) lists them.
 
@@ -147,16 +147,16 @@ Some rules describe a physical act in milder words. The project owner's decision
 
 ```text
 ORIGINAL WORDING (Reporter's own words)
-  • "slammed" → "pushed"
-      Reporter's sentence: Officer Smith slammed me against the car and threw me to the ground.
+  • "attacked" → "made physical contact with"
+      Reporter's sentence: Officer Smith attacked me.
 ```
 
-- A rule opts in with `keep_original: true`. Today: "slammed", "attacked" / "assaulted", "assaulting", and the accusations in 5.7.
-- "Threw" is not softened. The project owner's decision (2026-12-24): "Keep threw". It names an act somebody can see; "moved" hid the force.
+- A rule opts in with `keep_original: true`. Today: "attacked" / "assaulted", "assaulting", and the accusations in 5.7.
+- "Slammed" and "threw" are not softened. The project owner's decisions (2026-12-24): "Keep threw", "yes fix the slammed". They name acts somebody can see; "pushed" and "moved" hid the force.
 - This section and the denials are shielded from the passes that rewrite the finished report (`ntnrt/render/verbatim.py`).
 - In the JSON, `original_wording` lists the word, its replacement, the whole sentence and the rule.
-- "slammed" → "pushed" had never run: rules that only *label* text were blocking rules that change it.
-- Observed events are built from the original text, so they still say "slammed".
+- Rules that only *label* text used to block rules that change it, so some replacements never ran. That is fixed.
+- Observed events are built from the original text, so they still say "attacked".
 
 ### 5.6 Quotes are never edited
 
@@ -166,7 +166,7 @@ What someone is quoted as saying is evidence, so no step may change it. One defi
 |---|---|---|
 | 'He yelled "The cop wanted to kill me."' | *He yelled "The cop -- reporter infers intent to cause harm --"* | Unchanged |
 | 'He yelled "Call the cops!"' | *He yelled "Call the officers!"* | Unchanged |
-| 'He yelled “I was innocent. They slammed me.”' (curly quotes) | *They pushed me* | Unchanged |
+| 'He yelled “I was innocent. They slammed me.”' (curly quotes) | *They pushed me* (a rule since removed, 5.5) | Unchanged |
 | "I didn't see the brutal cop who wasn't there." | *the cop*: the text between two apostrophes counted as a quote | *the officer* |
 
 - Curly quotes and apostrophes, which phones type by default, become straight ones on input. The words do not change.
@@ -185,7 +185,7 @@ An accusation joins an act to a judgment. NTNRT keeps the act and marks the judg
 | A label on a person | "He is a **liar**." | *He is described as a liar.* |
 
 - **A grave act never gets a weaker word.** "He sexually assaulted her" used to become *He sexually made physical contact with her*. It is now *He allegedly sexually assaulted her*.
-- **Only the narrator's assertions about someone else change.** Denials, the narrator's own admissions, questions, conditions and other people's words stay as written. This also applies to "attacked", "slammed" and "threw": "I never attacked him" used to become *I never made physical contact with him*, a different denial.
+- **Only the narrator's assertions about someone else change.** Denials, the narrator's own admissions, questions, conditions and other people's words stay as written. This also applies to "attacked": "I never attacked him" used to become *I never made physical contact with him*, a different denial.
 - **"I was raped" stays as written.** It accuses nobody, and "allegedly" would only cast doubt on the narrator.
 - **Nouns count too.** "It was a cover-up" becomes *It was described as a cover-up*, and "The harassment got worse" becomes *The alleged harassment got worse*. It used to become *It was a disputed process*, which hid the claim. "The murder trial", "accused of theft" and "I reported the theft" stay: a charge or a report is already attributed.
 - **The narrator's own conclusions are claims.** "I found out he lied" and "which proves they lied" are marked. "She said he lied" is not: that is her claim.
@@ -238,7 +238,7 @@ A further 390 weaker words feed this list. It is a help, not a guarantee: of the
 
 ### 5.9 Whole stories with known facts
 
-[`data/narratives/narratives.yaml`](../data/narratives/narratives.yaml) holds 23 invented stories: a workplace dispute, a traffic stop, neighbours, a hospital, a non-native speaker, a landlord, a school, online harassment, a car accident, a protest and others. For each one the file lists the facts: who did what, what the narrator denies, who is who, and which dates are named. `tests/test_narratives.py` compares the report with that list.
+[`data/narratives/narratives.yaml`](../data/narratives/narratives.yaml) holds 26 invented stories: a workplace dispute, a traffic stop, neighbours, a hospital, a non-native speaker, a landlord, a school, online harassment, a car accident, a protest and others. For each one the file lists the facts: who did what, what the narrator denies, who is who, and which dates are named. `tests/test_narratives.py` compares the report with that list.
 
 The facts are written from the story, not copied from NTNRT's output. Twelve stories came first. Four more were written after the fixes for those twelve, to test the fixes on unseen text, and they found further faults. Seven more came with the observed events (5.10).
 
@@ -658,9 +658,8 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
 - A day heading in the timeline applies until the narrator names another day. A remark such as "I never hit Robert" can therefore stand under a later day.
 - A denied act can still appear as a line in the timeline, in the narrator's words.
-- `polarity` in the JSON can say `denied` for someone else's denial ("Officer Smith said I did not cooperate"). Use `denial` instead.
+- `polarity` in the JSON can say `denial` for someone else's denial ("Officer Smith said I did not cooperate"). Use the `denial` field instead: it is `"reporter"` only for the narrator's own.
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
-- `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
 - Some witnesses are not marked (5.18): "my sister saw it", because "it" may be a letter, and people another person mentions ("she said two children saw him").
 - Two people with the same surname can be merged: "Officer Lane" and "Sergeant Lane" (5.19).
 - In a scan or a hasty text, one missing comma can still give a wrong line (5.19).
@@ -679,8 +678,6 @@ The suite now checks only the observed events and the neutralized narrative.
 
 ### 6.5 Engineering
 
-- `mypy ntnrt/` reports 412 errors, and CI does not run it.
-- `web/server.py` kills whatever process already uses port 5050 when it starts (Linux and macOS).
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 
 ### 6.6 Not tested
@@ -705,10 +702,9 @@ The suite now checks only the observed events and the neutralized narrative.
 
 In this order, because each step protects the next:
 
-1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
+1. **Protect real narratives.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about work or housing.
 3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little, and a larger model costs too much (5.16).
-4. **Work down the `mypy` errors.**
 
 ## 9. Reproduce every number here
 
@@ -721,7 +717,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1740 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1794 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner
