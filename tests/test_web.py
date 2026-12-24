@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("flask")
 
 from factualreport.ai.review import ProviderName  # noqa: E402
+from ntnrt.nlp.clean_report import KINDS  # noqa: E402
 from web import server  # noqa: E402
 
 pytestmark = pytest.mark.integration
@@ -100,8 +101,27 @@ def test_llm_list_offers_off_first_and_every_provider(client):
     assert set(options) == {*get_args(ProviderName), "rephrase"}
 
 
-def test_strip_names_list(client):
-    assert _options(client.get("/").text, "cleanReportSelect") == ["off", "on"]
+def test_the_page_offers_every_choice_for_every_kind(client):
+    page = client.get("/").text
+    assert _options(page, "detailsSelect") == ["inline", "separate", "drop", "names", "custom"]
+    assert re.findall(r'data-kind="(\w+)"', page) == list(KINDS)
+
+
+def test_details_are_apart_from_the_report_and_never_in_the_history(client, tmp_path):
+    text = "Officer Daniel Marsh hit me on Elm Street."
+    for url in ("/api/transform", "/api/transform-stream"):
+        answer = client.post(url, json={"text": text, "details": {"person": "separate"}}).get_data(as_text=True)
+        body = json.loads(answer.split("data: ")[-1] if "stream" in url else answer)
+        details = body.pop("details")
+        assert details["details"][0]["said"] == ["Daniel Marsh"]
+        assert "Marsh" not in json.dumps(body) and "Elm Street" in body["rendered_text"]
+    client.post("/api/history", json={**body, "details": details})
+    assert not any("Marsh" in f.read_text(encoding="utf-8") for f in (tmp_path / "history").iterdir())
+
+
+def test_an_unknown_choice_of_details_is_refused(client):
+    answer = client.post("/api/transform", json={"text": "He hit me.", "details": {"person": "hide"}})
+    assert answer.status_code == 400 and "person=hide" in answer.json["error"]
 
 
 def test_result_says_whether_rephrasing_could_run(client, monkeypatch):

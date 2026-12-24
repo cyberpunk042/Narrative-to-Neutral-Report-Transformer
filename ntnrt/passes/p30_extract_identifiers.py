@@ -22,6 +22,7 @@ from ntnrt.ir.enums import IdentifierType
 from ntnrt.ir.schema_v0_1 import Identifier
 from ntnrt.nlp.relations import find_relations
 from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.things import MAKE
 
 PASS_NAME = "p30_extract_identifiers"
 log = get_pass_logger(PASS_NAME)
@@ -40,7 +41,8 @@ IDENTIFIER_PATTERNS = {
     ],
     IdentifierType.VEHICLE_PLATE: [
         r'\b(?:license\s+)?plate\s*:?\s*([A-Z0-9]{5,8})\b',
-        r'\b([A-Z]{2,3}[-\s]?\d{3,4}[-\s]?[A-Z]{0,3})\b',
+        # With its capitals: not "at 118 Elm", "red 2019" or "at 937-"
+        r'\b((?-i:[A-Z]{2,3}[-\s]?\d{3,4}(?:[-\s]?[A-Z]{1,3})?))\b',
     ],
     IdentifierType.TIME: [
         # Full time with minutes required: "11:30 PM"
@@ -171,6 +173,10 @@ def _is_valid_date(value: str) -> tuple[bool, float]:
     if re.search(r'\b(years?|months?|weeks?|days?|hours?|minutes?)$', value_lower) and re.match(
         rf'^(?:about |around |over |almost |nearly |the |past |last )*(?:{_COUNT})\b', value_lower
     ):
+        return (False, 0.0)
+
+    # "My case number is 25-00817"
+    if re.fullmatch(r'\d+-\d{5,}', value):
         return (False, 0.0)
 
     # V4 ALPHA: Reject unanchored relative dates
@@ -500,6 +506,9 @@ def _extract_ner_identifiers(text: str, segment_id: str, full_doc: Doc | None = 
                 continue
             # Skip if contains stoplist terms
             if any(stop in ent_text_lower for stop in DATE_STOPLIST):
+                continue
+            # "a red 2019 Ford Mustang"
+            if re.fullmatch(r'(?:19|20)\d\d', ent.text) and re.match(rf' (?:{MAKE})\b', text[ent.end_char:]):
                 continue
             # V4: Skip decade patterns like "40s", "30s" (age ranges)
             if re.match(r'^\d{2}s$', ent_text_lower):

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Step 1 is built: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 and 2 are built: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
@@ -117,7 +117,7 @@ An invented example:
   "details": [
     {"label": "Officer 1", "kind": "person", "said": ["Officer Daniel Marsh", "Marsh"],
      "title": "Officer", "has": ["Badge 1"]},
-    {"label": "Badge 1", "kind": "number", "said": ["4471"], "number_kind": "badge"},
+    {"label": "Badge 1", "kind": "number", "said": ["4471"], "type": "badge"},
     {"label": "Officer 2", "kind": "person", "said": ["His partner"], "description": ["a tall blond woman"]}
   ]
 }
@@ -236,6 +236,7 @@ The web sources were read as search summaries, not in full.
 - Project: [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md) §2 and §6 · [`CONTEXT_METADATA_AND_REFERENCES.md`](../CONTEXT_METADATA_AND_REFERENCES.md) · [`STATE_OF_NTNRT.md`](../STATE_OF_NTNRT.md) 5.11 · [`two_judges.md`](two_judges.md)
 - Keeping identities apart, and why it is not anonymity: [EDPB, summary of guidelines 01/2025][edpb]
 - Details that give a person away only in combination: [Text Anonymization Benchmark][tab]
+- Labels of kind and number: [Anoppi][anoppi]
 - Notes kept apart from the text: [STAM][stam] · [brat][brat]
 - Persons in police reports: [Metropolitan Police, Washington DC][mpdc] · [Police1][police1]
 
@@ -277,10 +278,66 @@ The sentences for the first two rows were written by the author of the fix, and 
 - The details are a file with a format of its own (1.0). The result format stays 1.3, because the result never contains them.
 - A person can appear with another title: "Sergeant 1" is the same person as "Officer 1" if the narrator used both titles. The number is what counts, and the details know it. Step 3 looks at this again.
 
-**Still open, for step 2:** the local web page can only choose between names and no names. Some numbers get the wrong kind (2.3).
+**Left open for step 2:** the local web page could only choose between names and no names, and some numbers got the wrong kind (2.3).
+
+### Step 2: all kinds, and the choice per kind (2026-12-24)
+
+**Built:** organizations, places, dates and times, vehicles and descriptions; a choice for each kind in Python, on the command line and on the web page, where the details can be saved as a file.
+
+#### The 23 kinds of 2.2, counted again
+
+| | Before | Now, all kinds separate |
+|---|---|---|
+| Replaced by a fitting label, and restored exactly | 7 | **22** |
+| Replaced by something wrong | 2 | **0** |
+| Stay | 14 | 1: the job that points to one person |
+
+One invented sentence per kind, and the rules were written with them in view. It shows that the kinds work, **not how often**. Step 4 measures that.
+
+#### The wrong kinds of 2.3
+
+| Narrative | Before | Now |
+|---|---|---|
+| "My case number is 25-00817" | A date | A case number |
+| "at 118 Elm Street" | A plate | A place |
+| "a red 2019 Ford Mustang" | A plate | A vehicle |
+| A phone number | A plate | A phone number |
+| "in Dayton", "Miami Valley Hospital" | Nothing | A place, a hospital |
+
+The normal report no longer has the four wrong entries either.
+
+#### The other proofs, all with every kind separate
+
+| Proof | Texts | Result |
+|---|---|---|
+| Round trip | 67 texts of the project, 240 public complaints, 350 scanned pages of public police files | **All exact** |
+| Round trip | 3,000 random mixes of awkward sentences, 20 of them new | **All exact** |
+| No leak in the text, JSON, record, data or printed form | 66 texts of the project, full report | **None** |
+| Nothing in the history or the page | One report made in a real browser, and tests | **None** |
+| The timeline has the same days | One story with three dates, and 26 test stories | The same days. In 2 of the 26 stories the count of listed sentences or parties changes by one or two, the same as with names only |
+| Time per report | The 23 test stories | Normal report -0.1%, names only +2.7%, compared with before step 1. All kinds: 156 ms, names only 148 ms, normal 117 ms |
+
+**What is replaced on real text?** In the 240 complaints: about 110 things found besides people and numbers, almost all of them real companies, places and dates. Reading that list showed four faults, now fixed ("Honda Finance" as a car, "page 2" as an age, "U.S. Bank" and "M & T Bank" cut in half). The reader was the AI that wrote the rules, so this is a check and not a measurement.
+
+**A fault of step 1, found here and fixed:** in a clean report, the word in front of a title was lost. "At 9:15 PM Officer Marsh" became "At 9:15 Officer 1", "At Walmart Officer Marsh" became "At Officer 1". The round trip did not show it, because the lost word stood in the details as a part of the name.
+
+**Different from the plan:**
+
+| Plan | Built | Why |
+|---|---|---|
+| "City 1" and "Place 1" | "Place 1" for all; the details say street, address or city | One series is easier to read, and a label never claims a wrong type |
+| "Day 1" for a date | "[Date 1]" | The timeline already counts "Day 0", "DAY 6" |
+| `inline` always lists the details | Only when each kind is chosen as `inline` | A list of names is made only if somebody asks for it |
+| `clean_report=True` as `details="drop"` | People and numbers only | It keeps doing what it did before |
+| Separate also vehicles and descriptions by default | They stay unless chosen | A report without them is hard to use, like dates (decision 2) |
+
+**The categories are not our own invention.** A public benchmark for hiding identities uses eight kinds that match ours closely: person, code, location, organization, demographic, date and time, quantity, other ([Text Anonymization Benchmark][tab]). A label of kind and number is also what others use ([Anoppi][anoppi], for Finnish court decisions).
+
+**Still open, for step 3:** the actors of 2.4. "Badge 4471 (officer unknown)" is still wrong, and people without a name have no label.
 
 [edpb]: https://edpb.europa.eu/system/files/2025-02/edpb_summary_202501_pseudonymisation_en.pdf
 [tab]: https://arxiv.org/abs/2202.00443
+[anoppi]: https://seco.cs.aalto.fi/publications/2019/oksanen-et-al-anoppi-2019.pdf
 [stam]: https://annotation.github.io/stam
 [brat]: https://brat.nlplab.org/standoff
 [mpdc]: https://mpdc.dc.gov/sites/default/files/dc/sites/mpdc/publication/attachments/3.1%20Basic%20Report%20Writing%20-%20IA.pdf

@@ -151,6 +151,8 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | `--pipeline`     | `default`, `raw`, `structured_only`                                   | `default`        | Which registered pipeline to run.                                      |
 | `--profile`      | `base`, `standard`, `law_enforcement`                                 | `law_enforcement`| Policy profile applied at the policy pass.                             |
 | `--mode`         | `strict`, `full`, `timeline`, `events`, `recompose`                   | `strict`         | Atom selection mode for structured output.                             |
+| `--details` | `inline`, `separate`, `drop`, or per kind | `inline` | [Names, places and numbers](#clean-report): keep, separate or remove. |
+| `--details-file` | file | none | Where the separated details go. |
 | `--clean-report` | flag                                                                  | off              | Replace names, badge numbers and other identifiers.                    |
 | `--llm`          | flag                                                                  | off              | Enable LLM-assisted rendering (requires the `nlp` extra).              |
 | `--ai-review`    | flag                                                                  | off              | Let an AI model finish the wording. Its version replaces the report if it keeps the facts. |
@@ -186,47 +188,54 @@ report.to_json()      # The report as data, for other programs
 
 ### Clean report
 
-Whoever submits the narrative chooses whether the report may identify people. It is off by default.
+Whoever submits the narrative chooses whether the report may identify people. By default everything stays as told. The rest is one choice, for everything or for each kind:
+
+| Choice | Report | Second part, the **details** |
+|---|---|---|
+| `inline` (default) | The narrator's words | None |
+| `separate` | Labels: "Officer 1 stopped me on Place 1" | Who and what the labels stand for |
+| `drop` | Labels | **None. Nobody can bring the names back** |
+
+| Narrative | With labels |
+|---|---|
+| Officer Greg Hanson, badge number 4821, grabbed me on Elm Street. Hanson laughed. | Officer 1, badge number [Badge 1], grabbed me on Place 1. Officer 1 laughed. |
+
+One word (`"separate"`, `"drop"`) covers the first four kinds. The other three leave the report only if you name them, because a report without dates is hard to use.
+
+| Kind | Examples | Label | Changed by one word |
+|---|---|---|---|
+| `person` | Names, nicknames | Officer 1, Person 2 | Yes |
+| `number` | Badge, case, phone, plate, e-mail, account | [Badge 1] | Yes |
+| `organization` | Hospital, school, company, police department | Hospital 1, Company 1 | Yes |
+| `place` | Address, street, city | Place 1 | Yes |
+| `date` | Date, time, weekday | [Date 1], [Time 1] | No |
+| `vehicle` | "a red 2019 Ford Mustang" | Vehicle 1 | No |
+| `description` | Age, height, looks, clothes | [Description 1] | No |
 
 | Where | How |
 |---|---|
-| Web UI | Set **Strip names** to **On** |
-| Command line | `ntnrt transform narrative.txt --clean-report` |
-| Python | `Options(details="drop")`, or `Options(clean_report=True)` |
-| Web API | `"clean_report": true` |
-
-| Narrative | Clean report |
-|---|---|
-| Officer Greg Hanson, badge number 4821, grabbed me. Hanson laughed. | Officer 1, badge number [Badge 1], grabbed me. Officer 1 laughed. |
-
-The same number always gets the same label. Names inside quotes are replaced too. Dates, places and organizations stay. **Detection is automatic and misses some names.** Words that stayed but could be names are listed at the top of the report; check those first, then read the rest before you share it.
-
-#### Keep the names, but apart
-
-The clean report forgets who "Officer 1" is. If somebody will need to know, ask for the **details** as a second part:
+| Web UI | **Names and places**: Keep, Separate, Remove, or a choice for each kind. **Save details** saves the second part |
+| Command line | `ntnrt transform narrative.txt --details-file details.json`, with `--details person=separate,date=drop` for a choice |
+| Python | `Options(details="separate")`, or `Options(details={"person": "separate", "date": "drop"})` |
+| Web API | `"details": "separate"`, or an object as in Python |
+| Only names and numbers, dropped | `--clean-report`, `Options(clean_report=True)`, `"clean_report": true` |
 
 ```python
 from factualreport import Details, Engine, Options
 
 report = Engine().run(text, Options(details="separate"))
-report.text                            # "Officer 1, badge number [Badge 1], grabbed me."
+report.text                            # "Officer 1, badge number [Badge 1], grabbed me on Place 1."
 report.details.to_json()               # Who Officer 1 is. Save it in a file of its own
 report.details.join(report.text)       # The report with names
 report.details.restore(report.source)  # The narrative exactly as told
 ```
 
-On the command line: `ntnrt transform narrative.txt --details-file details.json`.
-
-| `details=` | Report | Second part |
-|---|---|---|
-| `"inline"` (default) | Names and numbers, as told | None |
-| `"separate"` | Labels | Who and what they stand for |
-| `"drop"` | Labels | **None. Nobody can bring the names back** |
-
-- The report, its JSON, the record and the logs never contain the details.
-- They say who, never what somebody is accused of.
+- **Detection is automatic and misses some.** Words that stayed but could be names are listed at the top of the report. Check those first, then read the rest before you share it.
+- The report, its JSON, the record, the logs and the saved history never contain the details.
+- The details say who and where, never what somebody is accused of. Kinds that stay in the report are listed in them too, kinds that are dropped are not.
 - **The details are a short list of names: protect them better than the report.** A report without them is not anonymous either, because the events can give a person away.
-- For now they cover people and numbers. Places, organizations and dates [follow](docs/milestones/details_milestone.md).
+- With `date`, the order of the dates and the number of days between them stay in the report.
+- A job that points to one person ("the night manager") stays.
 
 ### AI review (optional)
 

@@ -15,10 +15,10 @@ class Detail:
     """One person or number, and the label that stands for it in the report."""
 
     label: str                # "Officer 1", "[Badge 1]"
-    kind: str                 # person, number or sentence
+    kind: str                 # person, number, organization, place, date, vehicle, description or sentence
     said: tuple[str, ...]     # Every form the narrator used, in order
     title: str | None = None  # People: "Officer"
-    number_kind: str | None = None  # Numbers: "badge"
+    type: str | None = None  # All but people: badge, hospital, street, age, ...
 
 
 @dataclass(frozen=True)

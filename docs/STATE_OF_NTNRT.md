@@ -291,7 +291,7 @@ The last row is the fairest estimate for new text by the same author. Real narra
 
 ### 5.11 The clean report
 
-A choice made with the input (`clean_report`), as [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §6 describes. Code: [`ntnrt/nlp/clean_report.py`](../ntnrt/nlp/clean_report.py).
+A choice made with the input (`details`, or `clean_report` for names and numbers only), as [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §6 describes. Code: [`ntnrt/nlp/clean_report.py`](../ntnrt/nlp/clean_report.py).
 
 1. **Identifiers go before the first pass.** They cannot reach the report, the JSON, the trace, the logs or the saved history.
 2. **The analysis works on stand-in names**, because it must see that "Officer 1" is a person. A label such as "Officer A" lost observed events; with stand-ins, all 23 stories keep every one.
@@ -300,7 +300,14 @@ A choice made with the input (`clean_report`), as [`SCOPE_AND_ETHICS.md`](SCOPE_
 
 Two people never share a label on purpose: with two Marshes in the story, a bare "Marsh" becomes "Person 1 or Person 2".
 
-**What was taken out can be kept apart** (`Options(details="separate")`): who stands behind each label, and where in the text. Before it is returned, code puts it back into the labelled narrative; if that does not give the original exactly, there is no result. How it was tested: [step 1 of the details milestone](milestones/details_milestone.md#14-results).
+**What was taken out can be kept apart** (`Options(details="separate")`): who stands behind each label, and where in the text. Before it is returned, code puts it back into the labelled narrative; if that does not give the original exactly, there is no result. How it was tested: [the results of the details milestone](milestones/details_milestone.md#14-results).
+
+**Seven kinds, each with its own choice:** people, numbers, organizations, places, dates, vehicles, descriptions. The last five are found by [`ntnrt/nlp/things.py`](../ntnrt/nlp/things.py):
+
+- **Organizations say what they are** by their last word (hospital, school, LLC), or are on a short list of well-known companies.
+- **Places** come from the list of places, and from words such as Street and Park. A name that is also a surname counts as a place only where it stands like one ("in Dayton").
+- **Dates move together,** all by the same number of days, so that order and distance stay right for the timeline. Times keep their order and their half of the day. The reader sees labels, not the moved dates.
+- **Not found:** a company without such a word that is not on the list, unless the narrator works there; a job that points to one person; "noon", "yesterday" and other words without a date.
 
 #### Which capitalized word is a person?
 
@@ -336,8 +343,8 @@ These are single sentences. The real narratives in 5.12 have their names removed
 - Some names that are also ordinary words: "Skip told me to sit down". Most are listed, not all.
 - Names without capitals, unless they are common in the United States: "i saw thandiwe".
 - Names in scripts without capitals (Arabic, Chinese) are listed, not replaced.
-- Nicknames and descriptions: "Big Red", "the only dentist in town".
-- A person can be recognisable from the date, the place and the events; those stay.
+- Nicknames without a hint: "Big Red pushed me" ("a man they call Big Red" works). Jobs that point to one person: "the only dentist in town".
+- A person can be recognisable from the events, and from every kind that was not chosen.
 
 ### 5.12 Real narratives
 

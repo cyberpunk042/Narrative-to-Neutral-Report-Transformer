@@ -75,6 +75,7 @@ def test_relations(text, expected):
 @pytest.mark.parametrize("value, valid", [
     ("six years", False), ("two days", False), ("the past two weeks", False),
     ("March 3rd, 2025", True), ("last Saturday", True), ("2019", True),
+    ("25-00817", False), ("2025-01-02", True),
 ])
 def test_durations_are_not_dates(value, valid):
     assert _is_valid_date(value)[0] is valid

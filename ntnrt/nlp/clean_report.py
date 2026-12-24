@@ -12,6 +12,9 @@ of the result: not the report, the JSON, the trace or the logs. The analysis
 still needs to see that "Officer 1" is a person, so it works on stand-in names.
 ``finish`` then turns those into labels everywhere in the result.
 
+The caller chooses for each kind of detail: people, numbers, organizations and so on
+(see `KINDS`; ntnrt/nlp/things.py finds all but the first two).
+
 With ``keep_details=True`` the caller also gets what was taken out, apart from
 the report (see ntnrt/ir/details.py). Without it, nobody does.
 
@@ -24,7 +27,7 @@ import dataclasses
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from itertools import count, product
@@ -42,6 +45,7 @@ from ntnrt.nlp.proper_names import (
     MONTHS,
     SURNAMES,
     Verdict,
+    is_company,
     is_english,
     is_place_name,
     judge,
@@ -54,16 +58,23 @@ from ntnrt.nlp.proper_names import (
 from ntnrt.nlp.referents import FEMALE_FIRST_NAMES, MALE_FIRST_NAMES
 from ntnrt.nlp.relations import LOWER, RELATIONS, UPPER, find_relations
 from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.things import Labels, Thing, assign, find_named, find_things
 
 if TYPE_CHECKING:
     from spacy.tokens import Doc
 
     from ntnrt.ir.schema_v0_1 import TransformResult
 
-NOTICE = (
-    "CLEAN REPORT: names, badge numbers and other identifiers were replaced.\n"
-    "This is automatic and can miss some. Check the report before you share it."
-)
+# What can be kept in the report, kept apart or dropped
+KINDS = ("person", "number", "organization", "place", "date", "vehicle", "description")
+CHOICES = ("inline", "separate", "drop")
+NAMES_AND_NUMBERS = {"person": "drop", "number": "drop"}
+
+NOTICE = "This is automatic and can miss some. Check the report before you share it."
+_CALLED = {
+    "person": ["names"], "number": ["badge numbers", "other identifiers"], "organization": ["organizations"],
+    "place": ["places"], "date": ["dates", "times"], "vehicle": ["vehicles"], "description": ["descriptions of people"],
+}
 
 # =============================================================================
 # Names
@@ -133,6 +144,13 @@ _LAST = [
     "Osborne", "Holloway", "Merritt", "Vaughn", "Prescott", "Dalton", "Norwood", "Iverson",
     "Radcliffe", "Underwood", "Keller", "Easton", "Hawkins", "Donovan", "Mercer", "Bradshaw",
 ]
+
+
+# "A man they call Big Red"
+_NICKNAMED = re.compile(
+    rf"\b(?i:(?:they|we|people|everyone|everybody) (?:all )?calls?(?: him| her)?|known as|goes by|went by|nicknamed|alias|a\.?k\.?a\.?|"
+    rf"calls? (?:him|her)self)[ ][\"“']?(?P<name>{_NAME})"
+)
 
 
 @dataclass
@@ -206,6 +224,7 @@ class CleanText:
     unsure: list[str]                        # Words that stayed, but could be names
     left_out: int                            # Sentences in another language
     details: SeparatedDetails | None = field(repr=False)  # What was taken out, if asked for
+    replaced: list[str]                      # The kinds that were replaced, in words
     _label: Callable[[str], str]
 
     def finish(self, result: TransformResult) -> TransformResult:
@@ -213,7 +232,10 @@ class CleanText:
         finished = _relabel(result, self._label, self.text)
         finished.cleaned_input = self.labelled
         finished.details = self.details
-        notice = NOTICE
+        if not self.replaced:
+            return finished  # Everything stays in the report; the details are only listed
+        what = " and ".join(filter(None, [", ".join(self.replaced[:-1]), self.replaced[-1]]))
+        notice = f"CLEAN REPORT: {what} were replaced.\n{NOTICE}"
         if self.unsure:
             notice += f"\nThese words were kept, but could be names: {', '.join(self.unsure)}."
         if self.left_out:
@@ -227,25 +249,113 @@ class CleanText:
         return finished
 
 
-def clean_text(text: str, *, keep_details: bool = False) -> CleanText:
-    """
-    Take every identifier out of ``text``.
+@dataclass
+class _Edit:
+    """One detail in the narrative, and what stands in for it."""
 
-    With ``keep_details``, the details and the labelled text give the narrative back exactly.
+    start: int
+    end: int
+    stand_in: str
+    kind: str
+    labels: tuple[str, ...] = ()
+    inside: list[_Edit] = field(default_factory=list)
+
+
+def clean_text(text: str, choices: Mapping[str, str] = NAMES_AND_NUMBERS, *, keep_details: bool = False) -> CleanText:
     """
-    narrative = text = unicodedata.normalize("NFC", text)  # "é" as one letter
-    foreign = find_foreign(text)
-    text = blank(text, foreign)
+    Take identifiers out of ``text``.
+
+    Args:
+        choices: For each of `KINDS`: ``inline`` (stays), ``separate`` or ``drop``. A kind that is
+            missing stays.
+        keep_details: Also return what was found. A dropped kind is never in there. With
+            nothing dropped, the details and the labelled text give the narrative back exactly.
+    """
+    narrative = unicodedata.normalize("NFC", text)  # "é" as one letter
+    replaced = {kind for kind in KINDS if choices.get(kind, "inline") != "inline"}
+    foreign = find_foreign(narrative) if replaced else []
+    base = blank(narrative, foreign)
+    edits, people, found, labels, unsure = _find_edits(base, replaced, everything=keep_details)
+
+    inline = [e for e in edits if e.kind not in replaced]
+    wanted = [e for e in edits if e.kind in replaced] + [i for e in inline for i in e.inside if i.kind in replaced]
+    wanted.sort(key=lambda e: e.start)
+    first_step: _Changes = [(e.start, e.end, e.stand_in) for e in wanted]
+    stand_in = _apply(base, first_step)
+
+    changes_to_labels = _labeller(
+        people if "person" in replaced else [],
+        {e.stand_in: e.labels[0] for e in wanted if e.kind == "number"}, labels,
+    )
+
+    def label(words: str) -> str:
+        return _apply(words, changes_to_labels(words))
+
+    last_step = changes_to_labels(stand_in)
+    labelled = _apply(stand_in, last_step)
+    if _is_left(labelled, wanted, people, labels):
+        raise StandInLeftError
+    kept = [w for w in dict.fromkeys(unsure) if re.search(rf"\b{re.escape(w)}\b", labelled)] if "person" in replaced else []
+
+    details = None
+    if keep_details:
+        mentions = _mentions(narrative, last_step, lambda a, b: _before(first_step, a, b), found)
+        for number, sentence in enumerate(foreign, 1):
+            found.append(Detail(f"Sentence {number}", "sentence", (narrative[sentence.start : sentence.end],)))
+            inline.append(_Edit(sentence.start, sentence.end, "", "sentence", (f"Sentence {number}",)))
+        for edit in inline:
+            start, end = (_after(last_step, _after(first_step, n)) for n in (edit.start, edit.end))
+            mentions.append(Mention(start, end, narrative[edit.start : edit.end], edit.labels))
+        mentions.sort(key=lambda m: m.start)
+        if _apply(labelled, [(m.start, m.end, m.said) for m in mentions]) != narrative:
+            raise DetailsLostError
+        details = _without_dropped(found, mentions, {k for k in KINDS if choices.get(k) == "drop"})
+    return CleanText(
+        text=stand_in, labelled=labelled, unsure=kept, left_out=len(foreign), details=details,
+        replaced=[word for k in KINDS if k in replaced for word in _CALLED[k]], _label=label,
+    )
+
+
+def _without_dropped(found: list[Detail], mentions: list[Mention], dropped: set[str]) -> SeparatedDetails:
+    """A sentence in another language can hold a name of any kind, so it goes with the first one."""
+    if dropped:
+        dropped |= {"sentence"}
+    kept = {d.label for d in found if d.kind not in dropped}
+    return SeparatedDetails(
+        tuple(d for d in found if d.label in kept),
+        tuple(m for m in mentions if set(m.labels) <= kept),
+    )
+
+
+def _is_left(labelled: str, wanted: list[_Edit], people: list[_Person], labels: Labels) -> bool:
+    kinds = {e.kind for e in wanted}
+    lower = labelled.lower()
+    names = {n.lower() for p in people for n in (p.first, p.last)} if "person" in kinds else set()
+    return (
+        any(n in lower for n in names | set(labels.words))
+        or any(e.stand_in in labelled for e in wanted if e.kind == "number")
+        or any(True for _ in labels.changes(labelled))
+    )
+
+
+def _find_edits(
+    text: str, replaced: set[str], *, everything: bool
+) -> tuple[list[_Edit], list[_Person], list[Detail], Labels, list[str]]:
+    """All details in the narrative, whether they stay or not."""
+    narrative = text
     steps: list[_Changes] = [[
         (m.end() - 1, m.end(), "") for m in re.finditer(r"\b(?:[Oo]fficer|[Dd]eputy|[Tt]rooper) #(?=\d{3,8}\b)", text)
     ]]
     text = _apply(text, steps[0])
-    numbers, kinds, changes = _replace_numbers(text)
+    # "118 Elm Street" is one place, unless only the number has to go
+    skipped = set() if "number" in replaced and "place" not in replaced else {"house number"}
+    numbers, kinds, changes = _replace_numbers(text, skipped)
     steps += changes
     for change in changes:
         text = _apply(text, change)
     doc = get_nlp()(text)
-    mentions, unsure = _find_names(doc)
+    named = find_named(doc)
+    mentions, unsure = _find_names(doc, named)
     people = _group(text, mentions)
     _assign(people, text)
 
@@ -255,72 +365,76 @@ def clean_text(text: str, *, keep_details: bool = False) -> CleanText:
             start, end = _before(step, start, end)
         return start, end
 
+    owners = _owners(people)
+    names = _name_changes(text, owners, _all_mentions(doc, mentions, owners, unsure, named))
+    needed = everything or bool(replaced - {"person", "number"})
+    things = find_things(doc, named, [n[:2] for n in names]) if needed else []
+    labels = assign(things, text, narrative, replaced)
+
+    edits: list[_Edit] = []
+    for start, end, stand_in, who in names:
+        start, end = narrators_words(start, end)
+        edits.append(_Edit(start, end, stand_in, "person", tuple(p.label for p in who)))
+        if len(who) == 1:
+            who[0].said.append(narrative[start:end])
+    for thing in things:
+        edits.append(_Edit(*narrators_words(thing.start, thing.end), thing.stand_in, thing.kind, (thing.label,)))
+
+    places = [(n, *narrators_words(*m.span())) for m in re.finditer("|".join(numbers) or r"(?!)", text) for n in [m.group()]]
+    number_labels, found = _label_numbers([(n, kinds[n], narrative[start:end]) for n, start, end in places], narrative)
+    alone: list[_Edit] = []
+    for number, start, end in places:
+        edit = _Edit(start, end, number, "number", (number_labels[number],))
+        around = next((e for e in edits if e.start < end and start < e.end), None)
+        (around.inside if around else alone).append(edit)
+    edits = sorted([*edits, *alone], key=lambda e: e.start)
+
+    used = {name for e in edits for name in e.labels}
+    said: dict[str, list[str]] = {}
+    for edit in edits:
+        said.setdefault(edit.labels[0], []).append(narrative[edit.start : edit.end])
+    details = [Detail(p.label, "person", tuple(dict.fromkeys(p.said)), title=p.title) for p in people if p.said]
+    details += [d for d in found if d.label in used]
+    details += [
+        Detail(t.label, t.kind, tuple(dict.fromkeys(said[t.label])), type=t.type)
+        for t in {t.label: t for t in reversed(things)}.values()
+    ][::-1]
+    return edits, people, details, labels, unsure
+
+
+def _owners(people: list[_Person]) -> dict[str, list[_Person]]:
     owners: dict[str, list[_Person]] = {}
     for person in people:
         for word in person.words:
             owners.setdefault(word, []).append(person)
+    return owners
 
-    spans = _all_mentions(doc, mentions, owners, unsure)
-    changes_of_names: _Changes = []
+
+def _name_changes(
+    text: str, owners: dict[str, list[_Person]], spans: list[tuple[int, int]]
+) -> list[tuple[int, int, str, list[_Person]]]:
+    """Every name, its stand-in, and who it can be."""
+    result: list[tuple[int, int, str, list[_Person]]] = []
     for name_start, name_end in spans:
         words = _words(text[name_start:name_end])
         # "Hanson4e" in a scanned text: what is glued to a name goes with it
         start = name_start - len(re.search(r"\w*\Z", text[:name_start]).group())  # type: ignore[union-attr]
         end = name_end + len(re.match(r"\w*", text[name_end:]).group())  # type: ignore[union-attr]
-        if changes_of_names and start < changes_of_names[-1][1]:
+        if result and start < result[-1][1]:
             continue  # Two names in one garbled word: it has a label already
         candidates = [p for p in owners[words[-1]] if set(words) <= p.words] or owners[words[-1]]
         # "Marsh" with two Marshes: say so rather than choose one
         narrowed = _narrow(candidates, _title_before(text, start))
-        changes_of_names.append((start, end, _stand_in(narrowed, words)))
-        if len(narrowed) == 1:
-            narrowed[0].said.append(narrative[slice(*narrators_words(start, end))])
-    stand_in = _apply(text, changes_of_names)
-    steps.append(changes_of_names)
-
-    number_labels, number_details = _label_numbers(
-        [(n, kinds[n], narrative[slice(*narrators_words(m.start(), m.end()))])
-         for m in re.finditer("|".join(numbers) or r"(?!)", stand_in) for n in [m.group()]],
-        narrative,
-    )
-    changes_to_labels = _labeller(people, number_labels)
-
-    def label(words: str) -> str:
-        return _apply(words, changes_to_labels(words))
-
-    last_step = changes_to_labels(stand_in)
-    labelled = _apply(stand_in, last_step)
-    leftover = [n for p in people for n in (p.first, p.last) if n.lower() in labelled.lower()]
-    if leftover or any(n in labelled for n in numbers):
-        raise StandInLeftError
-    kept = [w for w in dict.fromkeys(unsure) if re.search(rf"\b{re.escape(w)}\b", labelled)]
-    details = None
-    if keep_details:
-        found = [
-            Detail(p.label, "person", tuple(dict.fromkeys(p.said)), title=p.title) for p in people if p.said
-        ] + number_details
-        places = _mentions(narrative, last_step, narrators_words, [d.label for d in found])
-        for number, sentence in enumerate(foreign, 1):
-            start, end = sentence.start, sentence.end
-            name = f"Sentence {number}"
-            found.append(Detail(name, "sentence", (narrative[start:end],)))
-            for step in [*steps, last_step]:
-                start, end = _after(step, start), _after(step, end)
-            places.append(Mention(start, end, narrative[sentence.start : sentence.end], (name,)))
-        places.sort(key=lambda m: m.start)
-        if _apply(labelled, [(m.start, m.end, m.said) for m in places]) != narrative:
-            raise DetailsLostError
-        details = SeparatedDetails(tuple(found), tuple(places))
-    return CleanText(
-        text=stand_in, labelled=labelled, unsure=kept, left_out=len(foreign), details=details, _label=label,
-    )
+        result.append((start, end, _stand_in(narrowed, words), narrowed))
+    return result
 
 
 def _mentions(
-    narrative: str, labels: _Changes, narrators_words: Callable[[int, int], tuple[int, int]], known: list[str],
+    narrative: str, labels: _Changes, narrators_words: Callable[[int, int], tuple[int, int]], details: list[Detail],
 ) -> list[Mention]:
     """Every label in the text, with the words it stands for."""
-    numbers = {label.split()[-1]: label for label in known if not label.startswith("[")}
+    known = {d.label for d in details}
+    numbers = {d.label.split()[-1]: d.label for d in details if d.kind == "person"}
     found: list[tuple[int, int, int, int, list[str]]] = []
     moved = 0
     for start, end, new in labels:
@@ -347,7 +461,7 @@ def _words(name: str) -> list[str]:
     return [w for w in words if w[0].isupper() or w.isdigit()]
 
 
-def _find_names(doc: Doc) -> tuple[list[_Mention], list[str]]:
+def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]]:
     """Every name, and the words that stay although they could be one."""
     text = doc.text
     found: list[_Mention] = []
@@ -375,6 +489,8 @@ def _find_names(doc: Doc) -> tuple[list[_Mention], list[str]]:
         add(relation.start, relation.end)
     for match in _INTRODUCED.finditer(text):
         add(*match.span("names"))
+    for match in _NICKNAMED.finditer(text):
+        add(*match.span("name"))
     unsure: list[str] = []
     for part in (p for match in _CAPITALIZED.finditer(text) for p in _name_parts(doc, *match.span())):
         span = _without_ordinary_start(text, *part)
@@ -410,7 +526,12 @@ def _find_names(doc: Doc) -> tuple[list[_Mention], list[str]]:
         add(token.idx, end)
     if not uses_many_capitals(doc):
         found = _widen(text, found)
+    found = [m for m in found if not _is_part(m.start, m.end, named)]  # "Rosie's Diner" is no Rosie
     return sorted(found, key=lambda m: m.start), unsure
+
+
+def _is_part(start: int, end: int, named: list[Thing]) -> bool:
+    return any(t.start < end and start < t.end for t in named)
 
 
 def _name_parts(doc: Doc, start: int, end: int, *, titled: bool = False) -> Iterator[tuple[int, int]]:
@@ -458,6 +579,8 @@ def _widen(text: str, found: list[_Mention]) -> list[_Mention]:
         span = _trim(text, *_without_ordinary_start(text, *match.span()), titled=titled)
         if not span or " " not in text[slice(*span)] or not known & set(_words(text[slice(*span)])):
             continue
+        # "At Walmart Officer Marsh", "at 9 PM Officer Marsh": his name starts after his title
+        span = max([span[0], *(m.start for m in found if m.title and span[0] <= m.start < span[1])]), span[1]
         inside = [m for m in found if span[0] <= m.start and m.end <= span[1]]
         across = any(m.start < span[1] and span[0] < m.end for m in found if m not in inside)
         if across or (len(inside) == 1 and (inside[0].start, inside[0].end) == span):
@@ -501,6 +624,14 @@ def _trim(
         (titled and len(words) == 1) or (len(words) > 1 and words[-2].group().lower() in FIRST_NAMES)
     ) and not re.match(r"[ ](?:wo)?m[ae]n\b|[ ](?:fe)?males?\b|[ ]people\b", text[end:]):
         return start + words[0].start(), start + words[-1].end()
+    if words and words[0].group() in {"AM", "PM"} and re.search(r"\d ?$", text[: start + words[0].start()]):
+        words.pop(0)
+    # "In Dayton, Ohio Daniel Marsh left"
+    if (
+        len(words) > 2 and words[1].group().lower() in FIRST_NAMES and (word := words[0].group().lower()) not in FIRST_NAMES
+        and (is_company(word) or is_place_name(word))
+    ):
+        words.pop(0)
     while words and words[0].group().lower().rstrip(".") in _NEVER_A_NAME:
         words.pop(0)
     while words and words[-1].group().lower().rstrip(".") in _NEVER_A_NAME:
@@ -597,7 +728,7 @@ def _assign(people: list[_Person], text: str) -> None:
 
 
 def _all_mentions(
-    doc: Doc, mentions: list[_Mention], owners: dict[str, list[_Person]], unsure: list[str]
+    doc: Doc, mentions: list[_Mention], owners: dict[str, list[_Person]], unsure: list[str], named: list[Thing]
 ) -> list[tuple[int, int]]:
     """Every place that names someone, also where only the first pass knew the name."""
     text = doc.text
@@ -629,7 +760,7 @@ def _all_mentions(
                 word = next(w for w in owners if w.upper() == match.group())
                 owners[match.group()] = owners[word]
                 spans.append(match.span())
-    return sorted(s for s in spans if _words(text[s[0] : s[1]]) and _words(text[s[0] : s[1]])[-1] in owners)
+    return sorted(s for s in spans if not _is_part(*s, named) and _words(text[s[0] : s[1]]) and _words(text[s[0] : s[1]])[-1] in owners)
 
 
 def _in_a_longer_name(text: str, start: int) -> bool:
@@ -663,10 +794,10 @@ def _stand_in(candidates: list[_Person], words: list[str]) -> str:
     return person.first if is_first_name else person.last
 
 
-def _labeller(people: list[_Person], numbers: dict[str, str]) -> Callable[[str], _Changes]:
+def _labeller(people: list[_Person], numbers: dict[str, str], things: Labels) -> Callable[[str], _Changes]:
     """A function that finds every stand-in in a text and says which label takes its place."""
     labels = {n.lower(): p.label for p in people for n in (p.first, p.last)}
-    if not labels and not numbers:
+    if not labels and not numbers and not things.words and not things.dates:
         return lambda _: []
     # First and last name of one person. Two names in a row can be two people
     name = "|".join([rf"{p.first}\s+{p.last}" for p in people] + list(labels)) or r"(?!)"
@@ -700,6 +831,9 @@ def _labeller(people: list[_Person], numbers: dict[str, str]) -> Callable[[str],
         for pattern, new in ((group, several), (names, one), (removed, lambda m: numbers[m.group()])):
             here = [(*m.span(), new(m)) for m in pattern.finditer(text)]
             found += [c for c in here if not any(c[0] < f[1] and f[0] < c[1] for f in found)]
+        for change in things.changes(text):
+            if not any(change[0] < f[1] and f[0] < change[1] for f in found):
+                found.append(change)
         return sorted(found)
 
     return changes
@@ -730,6 +864,9 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
         rf"\b(?P<kind>(?i:{_KINDS}))(?:[ ](?i:number|no\.?|id|code))?(?:[ ](?i:is|was)|:)?[ ]?#?[ ]?"
         r"(?P<value>(?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{2,}(?:[ ]\d{2,4}[A-Z]?)?)\b"
     )),
+    ("account", re.compile(
+        r"\b(?i:user ?name|account name|screen name|login|handle)(?:[ ](?i:is|was)|:)[ ]@?(?P<value>\w[\w.-]+\w)"
+    )),
     ("number", re.compile(r"\b(?i:number|no\.)[ ]#?(?P<value>\d{5,})\b")),
     ("birth date", re.compile(
         r"\b(?i:date of birth|dob|born on)(?:[ ](?i:is|was)|:)?[ ](?P<value>[\d/-]{6,10}|[A-Z][a-z]+ \d{1,2}(?:, \d{4})?)"
@@ -746,7 +883,7 @@ _SAME_KIND = {
 }
 
 
-def _replace_numbers(text: str) -> tuple[list[str], dict[str, str], list[_Changes]]:
+def _replace_numbers(text: str, skipped: set[str]) -> tuple[list[str], dict[str, str], list[_Changes]]:
     """
     A stand-in number for every identifying one.
 
@@ -756,6 +893,8 @@ def _replace_numbers(text: str) -> tuple[list[str], dict[str, str], list[_Change
     steps: list[_Changes] = []
     candidate = 90001
     for kind, pattern in _NUMBERS:
+        if kind in skipped:
+            continue
         step: _Changes = []
         for match in pattern.finditer(text):
             start, end = match.span("value") if "value" in pattern.groupindex else match.span()
@@ -793,7 +932,7 @@ def _label_numbers(found: list[tuple[str, str, str]], narrative: str) -> tuple[d
         said.setdefault(label, []).append(number)
         kind_of[label] = kind
     return labels, [
-        Detail(label, "number", tuple(dict.fromkeys(numbers)), number_kind=kind_of[label].lower())
+        Detail(label, "number", tuple(dict.fromkeys(numbers)), type=kind_of[label].lower())
         for label, numbers in said.items()
     ]
 

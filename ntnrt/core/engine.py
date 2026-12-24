@@ -80,13 +80,17 @@ class Engine:
             clear_request_context()
 
     def _transform(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
-        if not request.clean_report:
+        if not request.clean_report and not request.keep_details:
             return self._run(request, pipeline_id)
 
         # Imported here: a plain transformation does not need it
-        from ntnrt.nlp.clean_report import clean_text
+        from ntnrt.nlp.clean_report import NAMES_AND_NUMBERS, clean_text
         try:
-            clean = clean_text(request.text, keep_details=request.keep_details)
+            clean = clean_text(
+                request.text,
+                request.detail_choices or (NAMES_AND_NUMBERS if request.clean_report else {}),
+                keep_details=request.keep_details,
+            )
             result = self._run(replace(request, text=clean.text), pipeline_id)
             return clean.finish(result)
         except Exception as e:
