@@ -1,0 +1,96 @@
+# Housing Domain
+# Rules specific to complaints between tenants and landlords.
+#
+# An adapter only adds: it cannot leave out or switch off a standard rule.
+# Everything here neutralizes a word or flags a fact; nothing changes who
+# did what. The standard rules already handle the general accusations
+# ("illegally", "stole"); this file adds the field's own vocabulary.
+
+domain: housing
+description: "Transform housing-specific inflammatory language and terminology"
+priority_range: [55, 75]
+
+rules:
+  # Derogatory landlord terms
+  - id: housing_slumlord
+    category: housing
+    priority: 61
+    description: "Replace 'slumlord' with 'landlord'"
+    match:
+      type: keyword
+      patterns: ["slumlord", "slumlords"]
+    action: replace
+    replacement: "landlord"
+
+  - id: housing_shyster
+    category: housing
+    priority: 60
+    description: "Replace 'shyster' (lawyer/agent derogatory) with 'agent'"
+    match:
+      type: keyword
+      patterns: ["shyster"]
+    action: replace
+    replacement: "agent"
+
+  # Legal findings are not observations: the act is stated, the finding marked.
+  # keep_original lists the word in ORIGINAL WORDING so nothing is lost.
+  - id: housing_evicted
+    category: housing
+    priority: 88
+    description: "Eviction is a legal finding; the act is being locked out"
+    match:
+      type: keyword
+      patterns: ["evicted"]
+    action: replace
+    replacement: "locked out"
+    claim: true
+    keep_original: true
+
+  - id: housing_retaliatory
+    category: housing
+    priority: 88
+    description: "'Retaliatory' is a legal conclusion about motive"
+    match:
+      type: keyword
+      patterns: ["retaliatory", "retaliation"]
+    action: replace
+    replacement: "in response"
+    claim: true
+    keep_original: true
+
+  # Habitability facts are camera-friendly; flag them, never soften them
+  - id: housing_no_heat
+    category: housing
+    priority: 70
+    description: "Preserve lack-of-heat descriptions"
+    match:
+      type: phrase
+      patterns: ["no heat", "no hot water", "without heat", "without hot water"]
+    action: flag
+    diagnostic:
+      level: info
+      code: HABITABILITY_DESCRIBED
+      message: "Habitability condition described - preserving factual content"
+
+  - id: housing_severe_disrepair
+    category: housing
+    priority: 70
+    description: "Preserve disrepair descriptions"
+    match:
+      type: keyword
+      patterns: ["mold", "mould", "sewage", "vermin", "infestation"]
+    action: flag
+    diagnostic:
+      level: info
+      code: HABITABILITY_DESCRIBED
+      message: "Disrepair described - preserving factual content"
+
+  # An insult does not say who someone is
+  - id: housing_insult_modifier
+    category: housing
+    priority: 80
+    description: "Drop the insult when a role follows it ('slumlord landlord')"
+    match:
+      type: regex
+      patterns: ["\\b(slumlord|squatter)\\s+(?=(landlord|tenant|manager))"]
+    action: remove

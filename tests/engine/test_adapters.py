@@ -10,7 +10,7 @@ from factualreport import Engine, Options, load_adapter
 TEXT = "The slumlord brutally grabbed my arm. The slumlord stole my wallet. I did not hit Greg Hanson."
 
 HOUSING = """
-profile: {id: housing, version: "1.0", description: Complaints between tenants and landlords}
+profile: {id: tenant, version: "1.0", description: Complaints between tenants and landlords}
 extends: standard
 rules:
   - id: housing_slumlord
@@ -27,7 +27,7 @@ def engine():
 
 @pytest.fixture
 def write(tmp_path):
-    def file(content, name="housing.yaml"):
+    def file(content, name="tenant.yaml"):
         path = tmp_path / name
         path.write_text(content, encoding="utf-8")
         return path
@@ -48,20 +48,20 @@ def test_police_loads_like_any_adapter(engine):
 def test_an_adapter_adds_to_the_standard_rules(engine, write):
     narrative = {
         name: engine.run(TEXT, Options(mode="raw", profile=profile)).text
-        for name, profile in (("standard", "standard"), ("housing", load_adapter(write(HOUSING))))
+        for name, profile in (("standard", "standard"), ("tenant", load_adapter(write(HOUSING))))
     }
     assert "slumlord" in narrative["standard"]
-    assert "slumlord" not in narrative["housing"] and "landlord" in narrative["housing"]
+    assert "slumlord" not in narrative["tenant"] and "landlord" in narrative["tenant"]
     for word in ("brutally", "stole"):
-        assert word not in narrative["housing"], "the standard rules still apply"
-    assert "I did not hit Greg Hanson." in narrative["housing"]
+        assert word not in narrative["tenant"], "the standard rules still apply"
+    assert "I did not hit Greg Hanson." in narrative["tenant"]
 
 
 def test_the_record_names_the_adapter_and_not_its_file(engine, write):
     adapter = load_adapter(write(HOUSING))
     report = engine.run(TEXT, Options(profile=adapter))
-    assert report.record.rules == {"profile": "housing", "fingerprint": adapter.fingerprint}
-    assert report.record.options["profile"] == "housing"
+    assert report.record.rules == {"profile": "tenant", "fingerprint": adapter.fingerprint}
+    assert report.record.options["profile"] == "tenant"
     assert report.record.versions["rules"] == "1.0"
     assert str(write(HOUSING).parent) not in report.to_json()
 
@@ -93,8 +93,8 @@ def test_an_adapter_can_be_split_into_files(engine, write):
     (("extends: standard", "extends: nothing"), "'extends' must be one of"),
     (("extends: standard", "extends: standard\noverrides: [{id: accuse_stole, enabled: false}]"), "not allowed here: overrides"),
     (("extends: standard", "extends: standard\nai_review: claude"), "not allowed here: ai_review"),
-    (("id: housing,", "id: law_enforcement,"), "taken by a built-in"),
-    (("id: housing,", "id: 'My Housing',"), "profile.id must be"),
+    (("id: tenant,", "id: law_enforcement,"), "taken by a built-in"),
+    (("id: tenant,", "id: 'My Housing',"), "profile.id must be"),
     (('version: "1.0", ', ""), "profile.version is missing"),
     (("housing_slumlord", "accuse_stole"), "used twice"),
     (("action: replace", "action: invent"), "housing_slumlord.*invent"),

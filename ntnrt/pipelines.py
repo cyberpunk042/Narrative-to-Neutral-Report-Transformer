@@ -47,7 +47,7 @@ from ntnrt.passes.p90_render_structured import render_structured
 from ntnrt.policy.engine import DEFAULT_PROFILE
 from ntnrt.policy.loader import clear_cache
 
-PROFILES = ("standard", "law_enforcement", "base")
+PROFILES = ("standard", "law_enforcement", "housing", "base")
 
 DEFAULT_PASSES: list[PassFn] = [
     normalize,
