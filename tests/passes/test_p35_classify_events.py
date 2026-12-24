@@ -151,3 +151,26 @@ class TestDateAndInanimateSubjects:
         event = _first_event(engine, "One of them knocked over my table.")
         assert event is not None
         assert event.is_camera_friendly, event.camera_friendly_reason
+
+
+class TestRepairedFragmentRules:
+    """cf_conjunction_start and cf_verb_start never compiled (inline (?i) flag
+    after ^). Repaired 2026-12-24; the golden reports were compared before/after
+    and are identical. These lock the repaired behaviour."""
+
+    def test_conjunction_start_is_disqualified(self, engine):
+        event = _first_event(engine, "But he grabbed my arm anyway.")
+        assert event is not None
+        assert not event.is_camera_friendly
+        assert event.camera_friendly_reason.startswith("conjunction_start")
+
+    def test_verb_start_is_disqualified(self, engine):
+        event = _first_event(engine, "Grabbed my arm without warning.")
+        assert event is not None
+        assert not event.is_camera_friendly
+        assert event.camera_friendly_reason.startswith("verb_start_no_actor")
+
+    def test_a_real_actor_still_passes(self, engine):
+        event = _first_event(engine, "The man arrived.")
+        assert event is not None
+        assert event.is_camera_friendly, event.camera_friendly_reason

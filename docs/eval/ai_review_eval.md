@@ -1,13 +1,13 @@
 # AI finishing gate — evaluation on real narratives
 
 - Narratives: 26 (data/narratives/narratives.yaml)
-- Reviewer: recorded tape
-- Completion applied: 2/26
-- Mean content preservation (applied): 0.861
+- Reviewer: gpu-oracle via http://127.0.0.1:8083/v1
+- Completion applied: 1/26
+- Mean content preservation (applied): 0.856
 - Judgment/certainty language: 34 before -> 34 after
-- Content-preservation failures (<0.90): 2
+- Content-preservation failures (<0.90): 1
 - Fact-fidelity problems: 0
-- Mean pipeline latency: 0.46s
+- Mean pipeline latency: 8.13s
 
 ## Per narrative
 
@@ -31,7 +31,7 @@
 | pharmacy | 391 | no | 1.000 | 4->4 |
 | gym | 394 | no | 1.000 | 0->0 |
 | eviction | 424 | no | 1.000 | 0->0 |
-| school_bus | 381 | yes | 0.867 | 0->0 |
+| school_bus | 381 | no | 1.000 | 0->0 |
 | dog_walk | 418 | no | 1.000 | 0->0 |
 | market | 563 | no | 1.000 | 0->0 |
 | nursing_home | 430 | no | 1.000 | 0->0 |
@@ -43,4 +43,3 @@
 ## Preservation failures
 
 - protest_run_on: ratio 0.856, missing e.g. ['headings', 'likely', 'marks', 'meant', 'neutral', 'puts', 'quotation', 'rendering', 'say', 'settle']
-- school_bus: ratio 0.867, missing e.g. ['marks', 'meant', 'our', 'quotation', 'settle', 'word']

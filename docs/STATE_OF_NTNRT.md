@@ -431,7 +431,7 @@ On the working material the last row fell from 52% to 16%. The new sample shows 
 
 **No new false alarms were found in the wording.** Denials, questions, "a false alarm", "any fraudulent charges" and other people's accusations stay as written, and each has a test. No sentence changed by this work in the 120 complaints says something the source does not say.
 
-**A hidden fault in the rule engine.** It skips a rule pattern that does not compile, without a word. A misplaced bracket switched off "committed fraud" during this work, and only a look at the output showed it. A test now compiles every pattern. It found two older rules in the optional `law_enforcement` profile that have never worked (`cf_conjunction_start`, `cf_verb_start`). They are named in the test and were left alone, because repairing them changes which events are kept.
+**A hidden fault in the rule engine.** It skips a rule pattern that does not compile, without a word. A misplaced bracket switched off "committed fraud" during this work, and only a look at the output showed it. A test now compiles every pattern. It found two older rules in the optional `law_enforcement` profile that have never worked (`cf_conjunction_start`, `cf_verb_start`). They are named in the test. **Repaired 2026-12-24:** the break was an inline `(?i)` flag after `^`, which Python refuses; the engine already compiles case-insensitively, so the flag was removed. The six golden reports were compared before and after the repair and are identical — the events these rules disqualify were already quarantined by the actor check (`no_valid_actor`), so nothing a reader sees changes.
 
 **Limits.**
 
