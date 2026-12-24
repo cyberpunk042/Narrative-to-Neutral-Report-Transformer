@@ -79,8 +79,12 @@ _INCOMPLETE_ALONE = {
     "kick", "punch", "hold", "carry", "write", "report", "block", "borrow", "drive", "cut",
     "hurt", "refuse", "walk", "speak", "turn", "set", "show", "search", "treat", "charge",
     "twist", "pick", "drop", "open", "close", "touch", "hang", "wait", "meet", "end", "file",
-    "log", "advance", "recommend", "receive", "provide", "request", "submit",
+    "log", "advance", "opt", "dispute", "attend", "incur", "owe", "check", "pay",
+    "direct", "slip", "recommend", "receive", "provide", "request", "submit",
 }
+# "Reporter got a letter on", "The cleaners slipped on a few": something is missing
+_DANGLING = {"as", "of", "at", "for", "on", "with", "than", "to", "from", "and", "or", "the", "a",
+             "other", "having", "dated", "few", "only", "being"}
 _APPROXIMATE = {"almost", "nearly", "about", "approximately", "around", "roughly", "over", "under"}
 # These take the action they introduce with them: "started recording"
 _WITH_ACTION = {"start", "begin", "continue", "stop", "refuse", "proceed", "finish"}
@@ -223,7 +227,7 @@ def _is_past(verb: Token) -> bool:
         # "He take my bag": a present verb that does not fit its subject is a
         # learner's past tense. "He takes" and "I take" may be habits.
         who = subject(verb)
-        return who is not None and (who.lower_ in {"he", "she"} or who.tag_ == "NNP")
+        return who is not None and (who.lower_ in {"he", "she"} or who.ent_type_ == "PERSON" and "XX" not in who.text)
     return False
 
 
@@ -251,12 +255,18 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         rest = _rest(verb, referents, skip=set())
         if not rest and not passive and verb.lemma_.lower() in _INCOMPLETE_ALONE:
             raise UnclearError
+    if verb.lemma_.lower() == "rip" and "off" in rest:
+        raise UnclearError  # "I was ripped off" is a judgment
     if any(w in {"it", "itself"} for w in rest):
         raise UnclearError
+    if len(rest) > 1 and rest[-1].strip(".,") in _DANGLING:
+        raise UnclearError
+    if who.i and who.nbor(-1).text == "-" and not who.nbor(-1).whitespace_ and "-" not in actor:
+        raise UnclearError  # "Our web-site was down" is not "Site was down"
     sentence = " ".join([actor, *words, *rest])
     if actor != "Reporter" and re.search(rf"\b{re.escape(actor.lower())}\b", " ".join([*words[1:], *rest]).lower()):
         raise UnclearError  # "The passenger spoke to the passenger": one of them is somebody else
-    return sentence[0].upper() + sentence[1:] + "."
+    return sentence[0].upper() + sentence[1:].rstrip(".") + "."
 
 
 def _verb_phrase(
@@ -290,22 +300,47 @@ def _is_misread(verb: Token) -> bool:
     without a subject of its own is then a noun, with no "and" between them.
     """
     def is_robbed(token: Token) -> bool:
-        if token.tag_ != "VBD" or token.i == token.sent.start or token.dep_ in {"relcl", "acl"}:
+        helpers = [c for c in token.children if c.dep_ in {"aux", "auxpass"} and c.i < token.i]
+        if token.tag_ != "VBD" and not helpers or token.dep_ in {"relcl", "acl"}:
             return False
-        if any(c.dep_ in {"nsubj", "nsubjpass", "aux", "auxpass", "cc"} for c in token.children):
+        if any(c.dep_ in {"nsubj", "nsubjpass", "cc"} and c.i < token.i for c in token.children):
             return False
-        before = token.nbor(-1)
+        start = min([token, *helpers], key=lambda t: t.i)
+        if start.i == token.sent.start:
+            return False
+        before = start.nbor(-1)
         while before.pos_ == "ADV" and before.i > token.sent.start:
             before = before.nbor(-1)
-        return before.pos_ in {"NOUN", "PROPN"} and before.i != verb.i
+        # "The" before it: "due to this illegally reported information"
+        return (before.pos_ in {"NOUN", "PROPN"} or before.tag_ == "DT") and before.i != verb.i
 
     if is_robbed(verb):
+        return True
+    if verb.tag_ == "VBD" and passive_agent(verb) is not None and not passive_auxiliaries(verb):
+        return True  # "a long-term and valued one, by the bank"
+    if _changes_time(verb):
         return True
     return any(
         is_robbed(token) and verb.i < token.i and token.nbor(-1) in verb.subtree
         and subject(token) is not None and subject(token) == subject(verb)
         for token in verb.sent
     )
+
+
+def _changes_time(verb: Token) -> bool:
+    """
+    "I wrote because they have no phone line and was given a number": who was given it?
+
+    A verb without a subject that is past, joined to one that is not, in a side clause.
+    """
+    if verb.dep_ != "conj" or any(c.dep_ in {"nsubj", "nsubjpass"} for c in verb.children):
+        return False
+    clause = verb.head
+    while clause.dep_ == "conj":
+        clause = clause.head
+    helpers = {c.lower_ for c in clause.children if c.dep_ in {"aux", "auxpass"}}
+    is_past = clause.tag_ == "VBD" or bool(helpers & {"was", "were", "did", "had", "have", "has"})
+    return clause.dep_ in {"advcl", "relcl", "ccomp"} and not is_past and clause.tag_ != "VBG"
 
 
 def _object_is_elsewhere(verb: Token) -> bool:
@@ -343,6 +378,8 @@ def _actor(noun: Token, referents: ReferentTracker) -> str:
             clause = clause.head
         if clause.dep_ != "relcl":
             raise UnclearError
+        if noun.lower_ == "which" and clause.head.dep_ == "pobj":
+            raise UnclearError  # "a copy of the letter which arrived": the copy or the letter?
         return _actor(clause.head, referents)
     if noun.lower_ == "i":
         return "Reporter"

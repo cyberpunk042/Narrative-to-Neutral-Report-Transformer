@@ -23,7 +23,7 @@ from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.nlp.claims import fit_claim, fit_offence
 from nnrt.nlp.doubtful import find_doubts
-from nnrt.nlp.modifiers import Fit, fit_modifiers
+from nnrt.nlp.modifiers import Edit, Fit, fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.policy.engine import RuleMatch, get_policy_engine
 from nnrt.policy.models import RuleAction
@@ -48,6 +48,24 @@ def _fit_to_sentence(text: str, matches: list[RuleMatch]) -> list[Fit]:
             fits.append(fit_claim(doc, m.start, m.end, hedges=reframes))
         else:
             fits.append(next(modifier_fits))
+    return _without_loose_and(text, matches, fits)
+
+
+def _without_loose_and(text: str, matches: list[RuleMatch], fits: list[Fit]) -> list[Fit]:
+    """"illegally and intentionally reporting" -> "reporting", not "and reporting"."""
+    removed = [
+        i for i, (m, fit) in enumerate(zip(matches, fits, strict=True))
+        if fit.apply_rule and m.rule.action in {RuleAction.REMOVE, RuleAction.STRIP}
+    ]
+    for i in removed:
+        for j in removed:
+            between = text[matches[i].end:matches[j].start]
+            if matches[i].end < matches[j].start and between.strip().lower() in {"and", "or", "&"}:
+                fits[i] = Fit(edits=[Edit(matches[i].start, matches[j].start, "")])
+        # "illegally and intentionally" with the first word kept
+        before = re.search(r"\w+ly(\s+(?:and|or|&)\s+)$", text[: matches[i].start], re.IGNORECASE)
+        if before and not any(matches[j].end == before.start(1) for j in removed):
+            fits[i] = Fit(edits=[Edit(before.start(1), matches[i].end, "")])
     return fits
 
 

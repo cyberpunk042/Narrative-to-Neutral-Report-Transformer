@@ -38,6 +38,11 @@ def _events(engine, text: str) -> list[str]:
         "The clerk said at no time was I ever told about the fee.",
         "The valve for the second tank should have been closed and tagged.",
         "They said they would not honor it; that I had now been given the new offer.",
+        "Nor was I given a phone call.",
+        "I have never been late on this loan or have missed payments.",
+        "Had the bag being sealed and tied it was agreed amongst the crew.",
+        "Request Acme Funding, LLC remove the information from the file.",
+        "I feel my report was neglected by her.",
     ],
 )
 def test_what_did_not_happen_is_no_event(engine, text):
@@ -51,6 +56,10 @@ def test_what_did_not_happen_is_no_event(engine, text):
         ("I drove to a branch which was far from my work and completed the form.", "branch completed"),
         ("I reviewed the manual and the First Officer reviewed the handbook.", "Reporter reviewed the handbook"),
         ("I reviewed the manual and the First Officer reviewed the handbook.", "and the First Officer"),
+        ("The window looked normal apart from the light was illuminated on the wall.", "window was illuminated"),
+        ("The guest told me that they had called and they stated it was OK, plus the board had flown before.",
+         "board flew"),
+        ("I lost opportunities due to this illegally reported information.", "Reporter reported"),
         ("A collector was calling about a loan I had taken out in 2013.", "took out in 2013"),
     ],
 )
@@ -82,6 +91,10 @@ def test_events_keep_amounts_and_wording(engine, text, event):
         "If they had pulled aggressively enough they could have stalled.",
         "They let it dry completely.",
         "This is so beyond illegal!",
+        "I feel this is so unfair.",
+        "And I said absolutely not!",
+        "It was signed under penalty of perjury.",
+        "They gave us an aircraft with excessive heat in the cabin.",
         "Please help ... this is not mine to owe.",
         "I paid the fee , and nobody answered!!!",
     ],
@@ -101,6 +114,9 @@ def test_left_as_written(engine, text):
          "They are allegedly willfully breaching their duties."),
         ("Clearly, in our situation the checklist was not enough.",
          "In our situation the checklist was not enough."),
+        ("The bank falsely and unlawfully advised me to wait.", "The bank advised me to wait."),
+        ("The following unfair or deceptive act occurred.",
+         "The following allegedly unfair or deceptive act occurred."),
         ("He tried to hit me.", "He appeared to try to hit me."),
     ],
 )

@@ -467,7 +467,8 @@ def _render_original_wording(lines: list[str], segments: list[Any] | None) -> No
             continue
         for change in kept:
             now = f'"{change.replacement_text}"' if change.replacement_text else "(left out)"
-            body.append(f'  • "{change.original_text.strip()}" → {now}')
+            was = re.sub(r"^(and|or|&)\s+|\s+(and|or|&)$", "", change.original_text.strip())
+            body.append(f'  • "{was}" → {now}')
         body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
         body.append("")
 

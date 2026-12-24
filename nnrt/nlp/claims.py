@@ -35,7 +35,7 @@ ATTRIBUTES_OFFENCE = {
     "accuse", "charge", "convict", "report", "investigate", "allege", "suspect", "arrest",
     "deny", "acquit", "sue", "prosecute", "plead", "indict", "commit", "accusation",
     "allegation", "complaint", "investigation", "conviction", "count", "claim", "victim",
-    "survivor", "suspicion", "call", "describe", "label", "guilty", "innocent",
+    "survivor", "suspicion", "solve", "penalty", "call", "describe", "label", "guilty", "innocent",
 }
 # "The fraud scheme" is an accusation, "the fraud department" is not.
 _EVENT_NOUNS = {"incident", "scheme", "scandal", "plot", "operation", "episode", "campaign"}

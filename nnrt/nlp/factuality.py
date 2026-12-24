@@ -176,6 +176,20 @@ def _narrator_commits(verb: Token) -> bool:
 def _assess_own_clause(verb: Token) -> FactualityResult:
     """Cues attached directly to the verb."""
     children = list(verb.children)
+    if _is_had_he(verb):
+        return FactualityResult(Factuality.HYPOTHETICAL, "had")
+
+    # "Nor was I called", "I was never late or missed a payment"
+    joined = [c for c in (*verb.lefts, *(verb.head.rights if verb.dep_ == "conj" else ()))
+              if c.dep_ in {"cc", "preconj"} and c.i < verb.i]
+    if any(c.lower_ == "nor" for c in joined):
+        return FactualityResult(Factuality.DENIED, "nor")
+    if verb.dep_ == "conj" and any(c.lower_ == "or" for c in joined) and not any(
+        c.dep_ in {"nsubj", "nsubjpass"} for c in children
+    ):
+        shared = _assess_own_clause(verb.head)
+        if shared.value is Factuality.DENIED:
+            return shared
 
     # "I did not hit or push him": a bare second verb shares the first one's
     # auxiliaries, and therefore its negation and modality.
@@ -212,6 +226,15 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
             return FactualityResult(Factuality.REPORTED, "according to")
 
     return _ASSERTED
+
+
+def _is_had_he(verb: Token) -> bool:
+    """"Had the bag been sealed, we would have taken it": it was not."""
+    sent = verb.sent
+    return (
+        len(sent) > 1 and sent[0].lower_ == "had" and not sent.text.rstrip().endswith("?")
+        and sent[1].pos_ in {"DET", "PRON", "NOUN", "PROPN", "ADJ"}
+    )
 
 
 def _is_never(phrase: Token) -> bool:
@@ -253,6 +276,12 @@ def _assess_embedding(verb: Token) -> FactualityResult:
         if dep == "conj" and current.tag_ == "VBD" and _is_infinitive(head):
             current = head.head
             continue
+
+        # "She said they had called, plus the bag had flown before": still what she said
+        if dep == "conj" and head.lemma_.lower() in _NARRATOR_COMMITS and not _is_narrator(head) and any(
+            c.dep_ == "cc" and c.lower_ == "plus" for c in head.children
+        ):
+            return FactualityResult(Factuality.REPORTED, head.text)
 
         if dep in {"ccomp", "xcomp", "csubj", "csubjpass"}:
             result = _assess_complement(current, head)
