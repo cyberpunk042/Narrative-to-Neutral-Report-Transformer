@@ -202,7 +202,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 
 - A foreign sentence of one or two words, or part of an English sentence, is not noticed. "Pero yo no hice nada." alone gives only the warning.
 - The invented second-language sentences are few. Real ones would be a better test.
-- The language is guessed, so its name can be wrong ("looks like Galician"). The refusal does not depend on the name.
+- The language is guessed, so its name can be wrong (random letters "look like Latin"). The refusal does not depend on the name.
 
 ## 7. Ethical considerations
 
