@@ -19,6 +19,7 @@ import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
+from nnrt.core.patterns import search
 from nnrt.nlp.quotes import find_quotes
 
 PASS_NAME = "p27_epistemic_tag"
@@ -327,7 +328,7 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
 
     # 1. Conspiracy claims (highest priority - most dangerous)
     for pattern in CONSPIRACY_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("conspiracy_claim", "inference", 0.9)
 
     # 2. P2 FIX: Legal claims with sub-types for taxonomy purity
@@ -335,32 +336,32 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
 
     # 2a. Attorney opinions (professional opinion, highest specificity)
     for pattern in LEGAL_CLAIM_ATTORNEY_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("legal_claim_attorney", "opinion", 0.85)
 
     # 2b. Medical/psych causation claims (links condition to event)
     for pattern in LEGAL_CLAIM_CAUSATION_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("legal_claim_causation", "inference", 0.85)
 
     # 2c. Admin outcomes (IA findings, policy determinations)
     for pattern in LEGAL_CLAIM_ADMIN_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("legal_claim_admin", "document", 0.85)
 
     # 2d. Direct legal allegations (fallback for other legal claims)
     for pattern in LEGAL_CLAIM_DIRECT_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("legal_claim_direct", "inference", 0.85)
 
     # 3. V5: CHARACTERIZATION (name-calling, insults - distinct from inference)
     for pattern in CHARACTERIZATION_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("characterization", "opinion", 0.85)
 
     # 4. V5: INFERENCE (intent/motive attribution)
     for pattern in INFERENCE_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("inference", "inference", 0.85)
 
     # 5. P1 FIX: Medical findings BEFORE self-report
@@ -368,40 +369,40 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
     # medical_finding, not state_injury. Medical provider as subject changes
     # the provenance from self-report to document.
     for pattern in MEDICAL_FINDING_PATTERNS:
-        if re.search(pattern, text_lower):
+        if search(pattern, text_lower):
             return ("medical_finding", "document", 0.90)
 
     # 6. V5: Self-reported with sub-types
     # Only check these AFTER medical findings to avoid mis-classification
     for pattern in STATE_PSYCHOLOGICAL_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("state_psychological", "self_report", 0.9)
 
     for pattern in STATE_SOCIOECONOMIC_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("state_socioeconomic", "self_report", 0.9)
 
     for pattern in STATE_INJURY_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("state_injury", "self_report", 0.9)
 
     for pattern in STATE_ACUTE_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("state_acute", "self_report", 0.9)
 
     # General self-report (fallback)
     for pattern in SELF_REPORT_PATTERNS:
-        if re.search(pattern, own_words):
+        if search(pattern, own_words):
             return ("self_report", "self_report", 0.9)
 
     # 7. Administrative/document-based
     for pattern in DOCUMENT_PATTERNS:
-        if re.search(pattern, text_lower):
+        if search(pattern, text_lower):
             return ("admin_action", "document", 0.8)
 
     # 8. Direct quotes
     for pattern in QUOTE_PATTERNS:
-        if re.search(pattern, text_lower):
+        if search(pattern, text_lower):
             return ("quote", "direct_observation", 0.9)
 
     # 8. V4 ALPHA: Narrative glue (filler, transitions - low information value)
@@ -416,7 +417,7 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
         r'^just\s+then\b',
     ]
     for pattern in narrative_glue_patterns:
-        if re.search(pattern, text_lower):
+        if search(pattern, text_lower):
             return ("narrative_glue", "self_report", 0.6)
 
     # 9. V4 ALPHA: Expanded direct event patterns
@@ -447,7 +448,7 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
     ]
 
     for pattern in action_patterns:
-        if re.search(pattern, text_lower):
+        if search(pattern, text_lower):
             return ("direct_event", "self_report", 0.7)
 
     # 10. V4 ALPHA: Third-party reports
@@ -458,7 +459,7 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
         r'\b(they|he|she)\s+later\s+told\s+me\b',
     ]
     for pattern in third_party_patterns:
-        if re.search(pattern, text_lower):
+        if search(pattern, text_lower):
             return ("third_party_report", "third_party", 0.75)
 
     return ("unknown", "self_report", 0.5)

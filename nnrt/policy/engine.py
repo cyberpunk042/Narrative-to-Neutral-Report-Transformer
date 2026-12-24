@@ -12,6 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import uuid4
 
+from nnrt.core.patterns import compiled
 from nnrt.ir.enums import PolicyAction
 from nnrt.ir.schema_v0_1 import PolicyDecision
 from nnrt.nlp.accusing_words import find_accusing_words
@@ -112,7 +113,7 @@ class PolicyEngine:
 
             if rule.match.type == MatchType.KEYWORD:
                 # Word boundary matching
-                regex = re.compile(rf'\b{re.escape(search_pattern)}\b', re.IGNORECASE)
+                regex = compiled(rf'\b{re.escape(search_pattern)}\b', re.IGNORECASE)
                 for m in regex.finditer(text):
                     # Check context if specified
                     if self._check_context(text, m.start(), m.end(), rule.match.context):
@@ -144,7 +145,7 @@ class PolicyEngine:
             elif rule.match.type == MatchType.REGEX:
                 # Regex matching
                 try:
-                    regex = re.compile(pattern, re.IGNORECASE if not rule.match.case_sensitive else 0)
+                    regex = compiled(pattern, re.IGNORECASE if not rule.match.case_sensitive else 0)
                     for m in regex.finditer(text):
                         matches.append(RuleMatch(
                             rule=rule,
