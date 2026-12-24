@@ -92,6 +92,8 @@ The Engine exists to be embedded, reused, and integrated.
 
 It is intentionally boring — and therefore viable.
 
+The first milestone is described in [`engine_milestone.md`](../milestones/engine_milestone.md) (draft).
+
 ---
 
 ### 3.3 FactualReport Platform (Conceptual Surface)
