@@ -254,6 +254,9 @@ class Event(BaseModel):
 
     # Evidence
     source_spans: list[str] = Field(default_factory=list, description="Supporting span IDs")
+    source_statement: str | None = Field(
+        None, description="Statement ID this event was extracted from (None when unknown)"
+    )
     confidence: float = Field(..., ge=0.0, le=1.0, description="Extraction confidence")
 
     # Relationships (IDs link to Entity objects)

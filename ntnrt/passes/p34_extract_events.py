@@ -12,6 +12,7 @@ This pass:
 """
 
 import re
+from typing import Any
 from uuid import uuid4
 
 from ntnrt.core.context import TransformContext
@@ -83,6 +84,7 @@ def extract_events(ctx: TransformContext) -> TransformContext:
                 segment.id,
             )
             if event:
+                _link_event_to_statement(event, result, ctx, segment)
                 events.append(event)
 
     ctx.events = events
@@ -113,6 +115,34 @@ _SHARED_WORDS = {
     "police", "cop", "cops", "doctor", "nurse", "constable", "principal", "judge", "attorney",
     "mrs", "miss", "the", "individual", "unidentified",
 }
+
+
+def _link_event_to_statement(
+    event: Event, result: EventExtractResult, ctx: TransformContext, segment: Any
+) -> None:
+    """Record which statement the event's words stand in.
+
+    The statement is the one whose text contains the event's own span; when the
+    event's words are not found (the extractor paraphrased), the whole segment
+    stands as one statement's span.
+    """
+    start = segment.start_char + getattr(result, "source_start", 0)
+    end = segment.start_char + getattr(result, "source_end", 0)
+    best: tuple[int, str] | None = None
+    for stmt in ctx.atomic_statements or []:
+        if stmt.segment_id != segment.id:
+            continue
+        if stmt.span_start <= start and end <= stmt.span_end:
+            size = stmt.span_end - stmt.span_start
+            if best is None or size < best[0]:
+                best = (size, stmt.id)
+    if best is None:
+        for stmt in ctx.atomic_statements or []:
+            if stmt.segment_id == segment.id:
+                best = (0, stmt.id)
+                break
+    if best is not None:
+        event.source_statement = best[1]
 
 
 def _build_entity_lookup(entities: list[Entity]) -> dict[str, Entity]:

@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import StatementType
-from ntnrt.nlp.factuality import assess_denial, assess_factuality
+from ntnrt.nlp.factuality import Factuality, assess_denial, assess_factuality
 from ntnrt.nlp.spacy_loader import get_nlp
 
 PASS_NAME = "p26_decompose"
@@ -34,7 +34,7 @@ class AtomicStatement:
     - source: who is speaking (reporter, witness, medical, investigator, document)
     - epistemic_type: what kind of content (event, self_report, interpretation,
                       legal_claim, quote, admin_action, medical_finding)
-    - polarity: asserted/denied/uncertain
+    - polarity: asserted/denial/uncertain
 
     V5: Added provenance tracking with source_type, source_entity_id, provenance_status
     """
@@ -67,8 +67,8 @@ class AtomicStatement:
     #         quote, admin_action, medical_finding, documented_fact
     epistemic_type: str = "unknown"
 
-    # Polarity: Is this asserted, denied, or uncertain?
-    # Values: asserted, denied, uncertain, hypothetical
+    # Polarity: Is this asserted, a denial, or uncertain?
+    # Values: asserted, denial, uncertain, hypothetical
     polarity: str = "asserted"
 
     # Denial: the narrator says this did not happen. Whose conduct is it about?
@@ -304,7 +304,9 @@ def _extract_clauses(doc, segment) -> list[dict]:
         # Judged on the full parse: once "that I hit him" is split from
         # "he said", the clause no longer shows that it is only reported.
         head = clause.pop("head")
-        clause["polarity"] = assess_factuality(head).value.value
+        factuality = assess_factuality(head)
+        # The statement vocabulary says "denial"; the parse says "denied".
+        clause["polarity"] = "denial" if factuality.value is Factuality.DENIED else factuality.value.value
         clause["denial"] = assess_denial(head)
     return clauses
 

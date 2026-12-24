@@ -370,10 +370,12 @@ def _select_timeline(
         first_word = words[0].lower() if words else ''
 
         # A timeline states what happened. Clauses the narrator only reports,
-        # imagines or wants are excluded in every mode; denials keep their
-        # "did not" because entries are verbatim, so they may stay.
+        # imagines or wants are excluded in every mode. Denials stay out too:
+        # a day heading holds until the narrator names another day, so a later
+        # denial would stand under the wrong day ("I never hit Robert" after
+        # "Two days later I was suspended"). The DENIALS section shows them.
         linked = ctx.get_event_by_id(entry.event_id) if getattr(entry, 'event_id', None) else None
-        if linked and linked.factuality not in ("asserted", "denied"):
+        if linked and linked.factuality not in ("asserted",):
             result.excluded_timeline.append((entry.id, f"not_asserted_{linked.factuality}"))
             continue
 

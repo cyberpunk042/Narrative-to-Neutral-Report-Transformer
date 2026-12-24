@@ -45,7 +45,7 @@ class AtomicStatementOutput(BaseModel):
     V4 Alpha: Includes full epistemic tagging:
     - source: who is speaking
     - epistemic_type: what kind of content
-    - polarity: asserted/denied/uncertain
+    - polarity: asserted/denial/uncertain
     - evidence_source: what supports this
 
     V4 Attribution: For non-neutral content, attributed_text contains
@@ -71,7 +71,7 @@ class AtomicStatementOutput(BaseModel):
     # V4 ALPHA: Epistemic tagging
     source: str = Field(default="reporter", description="Who is speaking: reporter|witness|medical|investigator|document")
     epistemic_type: str = Field(default="unknown", description="Content type: direct_event|self_report|interpretation|legal_claim|quote|etc")
-    polarity: str = Field(default="asserted", description="asserted|denied|uncertain|hypothetical")
+    polarity: str = Field(default="asserted", description="asserted|denial|uncertain|hypothetical")
     denial: str | None = Field(
         default=None,
         description="reporter|other: whose conduct the narrator says did not happen (null = not a denial)",
@@ -149,7 +149,10 @@ class EventOutput(BaseModel):
 
     actors: list[str] = Field(default_factory=list, description="Entity IDs")
     targets: list[str] = Field(default_factory=list, description="Entity IDs")
-    source_statement: str = Field(..., description="Statement ID")
+    source_statement: str = Field(
+        default="unknown",
+        description="Statement ID the event was extracted from; 'unknown' when it could not be linked",
+    )
     confidence: float = Field(default=0.8)
     factuality: str = Field(
         default="asserted",
@@ -639,7 +642,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             description=evt.description,
             actors=[evt.actor_id] if evt.actor_id else [],
             targets=[evt.target_id] if evt.target_id else [],
-            source_statement="unknown",  # Linking logic to be refined
+            source_statement=evt.source_statement or "unknown",
             confidence=evt.confidence,
             factuality=evt.factuality,
         ))
