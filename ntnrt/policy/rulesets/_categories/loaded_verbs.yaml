@@ -82,21 +82,8 @@ rules:
     keep_original: true
     claim: true
 
-  - id: verb_thrown
-    category: loaded_verbs
-    priority: 78
-    description: "Replace 'threw/thrown' with neutral"
-    match:
-      type: regex
-      # Only a person being thrown. "He threw a punch" and "I threw up" are not moves.
-      patterns:
-        - "\\bthrew(?=\\s+(me|him|her|us|them)\\b)(?!\\s+\\w+\\s+(a|an|the)\\b)"
-        - "(?<=\\b(was|got) )thrown(?=\\s+(to|against|onto|on|into|down|across)\\b)"
-        - "(?<=\\bwere )thrown(?=\\s+(to|against|onto|on|into|down|across)\\b)"
-    action: replace
-    replacement: "moved"
-    keep_original: true
-    claim: true
+  # No rule for "threw me": being thrown is an act somebody can see, and "moved me"
+  # makes it sound mild. The project owner's decision (2026-12-24): "Keep threw".
 
   - id: verb_laughed_face
     category: loaded_verbs

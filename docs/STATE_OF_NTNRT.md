@@ -148,11 +148,11 @@ Some rules describe a physical act in milder words. The project owner's decision
 ```text
 ORIGINAL WORDING (Reporter's own words)
   • "slammed" → "pushed"
-  • "threw" → "moved"
       Reporter's sentence: Officer Smith slammed me against the car and threw me to the ground.
 ```
 
-- A rule opts in with `keep_original: true`. Today: "slammed", "threw" / "thrown" (a person), "attacked" / "assaulted", "assaulting", and the accusations in 5.7.
+- A rule opts in with `keep_original: true`. Today: "slammed", "attacked" / "assaulted", "assaulting", and the accusations in 5.7.
+- "Threw" is not softened. The project owner's decision (2026-12-24): "Keep threw". It names an act somebody can see; "moved" hid the force.
 - This section and the denials are shielded from the passes that rewrite the finished report (`ntnrt/render/verbatim.py`).
 - In the JSON, `original_wording` lists the word, its replacement, the whole sentence and the rule.
 - "slammed" → "pushed" had never run: rules that only *label* text were blocking rules that change it.
@@ -631,8 +631,6 @@ NTNRT now keeps a loaded word if removing it would break the sentence or change 
 
 Whether a word is safe to remove depends on the parse, so unusual grammar can still go wrong.
 
-A rule can also make violence sound mild: "threw me onto the floor" becomes *moved me onto the floor* in the narrative. The original stands under ORIGINAL WORDING, and the observed event says "threw". Whether that is right is the project owner's decision.
-
 ### 6.2 Accusations that still pass through
 
 - **In real bank complaints, about 1 in 4** accusations is stated as fact and not listed either (5.13). Usual reasons:
@@ -723,7 +721,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1739 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1740 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner
