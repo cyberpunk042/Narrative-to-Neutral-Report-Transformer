@@ -24,7 +24,7 @@ from nnrt.core.logging import get_pass_logger
 from nnrt.nlp.claims import fit_offence
 from nnrt.nlp.modifiers import fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
-from nnrt.render.verbatim import mask_verbatim, unmask_verbatim
+from nnrt.render.verbatim import NARRATIVE_NOTE, mask_verbatim, unmask_verbatim
 
 PASS_NAME = "p72_safety_scrub"
 log = get_pass_logger(PASS_NAME)
@@ -332,7 +332,12 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
     # Always clean up artifacts (article agreement, double spaces, etc.)
     # This must run even if no scrubs were applied, since policy may have
     # created issues like "an person" (when "innocent" was removed)
-    scrubbed = _clean_artifacts(scrubbed)
+    # A narrative without any scrub has no artifacts, only the narrator's own punctuation
+    sections, note, narrative = scrubbed.partition(NARRATIVE_NOTE)
+    if scrub_count > 0 or not note:
+        scrubbed = _clean_artifacts(scrubbed)
+    else:
+        scrubbed = _clean_artifacts(sections) + sections[len(sections.rstrip()):] + note + narrative
 
     # Always update the rendered text with the cleaned version
     ctx.rendered_text = scrubbed = unmask_verbatim(scrubbed, verbatim_lines)

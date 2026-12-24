@@ -43,7 +43,7 @@ rules:
     description: "Hedge 'tried to' as an appearance"
     match:
       type: regex
-      patterns: ["(?<!\\bI )\\btried to\\b(?!\\s+(go|get|leave|return|sleep|eat|rest|walk|run|work|find|make|see|be|feel|stay|live|move|have|take|keep|know|help|talk|call|ask)\\b)"]
+      patterns: ["(?<!\\bI )\\btried to\\b(?=\\s+(kill|hurt|harm|injure|hit|attack|assault|choke|strangle|stab|shoot|punch|kick|beat|rape|grab|run (me|us|him|her|them) over|frame|trick|deceive|cheat|steal|rob|blame|silence|scare|frighten|intimidate|threaten|provoke|humiliate|punish|destroy|ruin|trap|force|manipulate|kidnap|bully|harass)\\b)"]
     action: replace
     replacement: "appeared to try to"
 
@@ -96,6 +96,7 @@ rules:
       type: keyword
       patterns: ["deliberately", "purposefully", "purposely"]
     action: remove
+    keep_original: true
 
   - id: intent_intentionally
     category: intent_attribution
@@ -105,3 +106,4 @@ rules:
       type: keyword
       patterns: ["intentionally", "on purpose"]
     action: remove
+    keep_original: true

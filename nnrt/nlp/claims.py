@@ -47,6 +47,14 @@ _APPLY = Fit(apply_rule=True)
 _KEEP = Fit()
 
 
+def adjective_of(adverb: str) -> str:
+    """"fraudulently" -> "fraudulent", "sneakily" -> "sneaky", "despicably" -> "despicable"."""
+    for ending, instead in (("ily", "y"), ("bly", "ble"), ("ly", "")):
+        if adverb.endswith(ending):
+            return adverb.removesuffix(ending) + instead
+    return adverb
+
+
 def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
     """
     Decide whether a claim rule applies to ``doc.text[start:end]``.
@@ -71,7 +79,14 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
         # "He treated me unfairly" says little without its adverb
         if word.i < verb.i or by_narrator(verb):
             return _KEEP
-        manner = f"in a manner described as {word.lower_.removesuffix('ly')}"
+        manner = f"in a manner described as {adjective_of(word.lower_)}"
+        return Fit(edits=[Edit(start, end, manner)])
+
+    if word is not verb and word.i > verb.i:
+        # "My card was used fraudulently": without the adverb this accuses nobody
+        if by_narrator(verb):
+            return _KEEP
+        manner = f"in a manner alleged to be {adjective_of(word.lower_)}"
         return Fit(edits=[Edit(start, end, manner)])
 
     if verb.dep_ in {"acomp", "oprd"} and hedges and passive_agent(verb) is None:
@@ -81,7 +96,13 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
         # "I was raped" accuses nobody. "Allegedly" would only cast doubt on it.
         return _KEEP if hedges and passive_agent(verb) is None else _APPLY
 
-    return _KEEP if by_narrator(verb) else _APPLY
+    if by_narrator(verb):
+        return _KEEP
+    before = verb.nbor(-1) if verb.i else None
+    if hedges and word is verb and before in verb.children and before.lower_.endswith("ly"):
+        # "allegedly willfully breaching", not "willfully allegedly breaching"
+        return Fit(edits=[Edit(before.idx, before.idx, "allegedly ")])
+    return _APPLY
 
 
 def fit_offence(
@@ -139,7 +160,7 @@ def fit_offence(
 
     if not hedges:
         return _APPLY
-    at = min([start, *(c.idx for c in noun.children if c.dep_ == "amod" and c.idx < start)])
+    at = min([start, *(c.idx for c in noun.children if c.dep_ in {"amod", "compound"} and c.idx < start)])
     return Fit(edits=[Edit(at, at, "alleged ")])  # "alleged moral corruption"
 
 

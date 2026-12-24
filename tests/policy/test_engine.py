@@ -27,7 +27,7 @@ class TestPolicyEngineMatching:
         """Verify phrase matching works."""
         engine = PolicyEngine("base")
 
-        text = "He tried to escape."
+        text = "He tried to hurt me."
         matches = engine.find_matches(text)
 
         # "tried to" should be matched

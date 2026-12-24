@@ -79,6 +79,7 @@ _HEDGES = {
     "almost", "nearly", "practically", "virtually", "hardly", "barely", "scarcely",
 }
 _NEGATORS = {"not", "n't", "n’t", "never", "nobody", "none", "neither", "nor"}
+_NEVER_NOUNS = {"time", "point", "occasion", "circumstance", "way", "means", "stage"}
 _NEGATIVE_PREPOSITIONS = {"without"}
 _UNREALIZED_PREPOSITIONS = {"instead", "from"}
 _REPORTING_VERBS = {
@@ -178,7 +179,10 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
 
     # "I did not hit or push him": a bare second verb shares the first one's
     # auxiliaries, and therefore its negation and modality.
-    if verb.dep_ == "conj" and verb.tag_ == "VB" and not any(c.dep_ == "aux" for c in children):
+    # So does the second participle of "it should have been pulled and tagged".
+    if verb.dep_ == "conj" and verb.tag_ in {"VB", "VBN"} and verb.head.tag_ == verb.tag_ and not any(
+        c.dep_ in {"aux", "auxpass", "nsubj", "nsubjpass"} for c in children
+    ):
         shared = _assess_own_clause(verb.head)
         if not shared.is_asserted:
             return shared
@@ -200,10 +204,27 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
             c.lemma_.lower() in {"dream", "nightmare", "imagination"} for c in child.children
         ):
             return FactualityResult(Factuality.HYPOTHETICAL, child.text)
+        if word == "ever" and child.dep_ == "advmod":
+            return FactualityResult(Factuality.DENIED if _has_no_time(verb) else Factuality.UNCERTAIN, word)
+        if child.dep_ in {"prep", "npadvmod"} and _is_never(child):
+            return FactualityResult(Factuality.DENIED, child.text)
         if word == "according":
             return FactualityResult(Factuality.REPORTED, "according to")
 
     return _ASSERTED
+
+
+def _is_never(phrase: Token) -> bool:
+    """"at no time", "on no occasion", "in no way", "by no means"."""
+    return any(
+        noun.lemma_.lower() in _NEVER_NOUNS and any(c.lower_ == "no" for c in noun.children)
+        for noun in (phrase, *phrase.children)
+    )
+
+
+def _has_no_time(verb: Token) -> bool:
+    """"At no time was I ever told", wherever the parser hangs the phrase."""
+    return any(_is_never(token) for token in verb.sent if token.dep_ in {"prep", "npadvmod"} and token.i < verb.i)
 
 
 def _is_negative_phrase(noun: Token) -> bool:
@@ -216,9 +237,16 @@ def _is_negative_phrase(noun: Token) -> bool:
 def _assess_embedding(verb: Token) -> FactualityResult:
     """Walk up the parse and check every clause that contains the verb."""
     current = verb
-    while current.head.i != current.i:
-        head = current.head
+    while True:
         dep = current.dep_
+        # "They said they would not; that I had been given another offer"
+        if dep in {"ROOT", "conj", "parataxis", "dep"} and any(
+            c.dep_ == "mark" and c.lower_ == "that" for c in current.children
+        ):
+            return FactualityResult(Factuality.REPORTED, "that")
+        if current.head.i == current.i:
+            return _ASSERTED
+        head = current.head
 
         # "He threatened to kill me and stole my wallet": a finite verb cannot be
         # joined to an infinitive, so it belongs to the clause above ("threatened").
@@ -248,8 +276,6 @@ def _assess_embedding(verb: Token) -> FactualityResult:
             if attributed or (not outer.is_asserted and dep != "conj"):
                 return outer
         current = head
-
-    return _ASSERTED
 
 
 def _assess_complement(clause: Token, governor: Token) -> FactualityResult:

@@ -17,6 +17,7 @@ Per LLM policy:
 from __future__ import annotations
 
 import os
+import re
 
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
@@ -178,7 +179,13 @@ def _render_template(ctx: TransformContext) -> TransformContext:
         total_transforms += len(decisions)
 
         # Store per-segment neutral text for traceability
-        cleaned_rendered = _clean_text(rendered, continues=_continues(ctx, index))
+        cleaned_rendered = _clean_text(
+            rendered, continues=_continues(ctx, index), changed=bool(transform_details)
+        )
+        if cleaned_rendered[:1].islower() and (
+            segment.text[:1].isupper() or _starts_sentence(ctx, index)
+        ):
+            cleaned_rendered = cleaned_rendered[0].upper() + cleaned_rendered[1:]
         if cleaned_rendered != segment.text:
             segment.neutral_text = cleaned_rendered
 
@@ -253,17 +260,36 @@ def _continues(ctx: TransformContext, index: int) -> bool:
     if segment.text.rstrip().rstrip("\"'”’").endswith((".", "!", "?")):
         return False
     source = ctx.normalized_text or ctx.raw_text
-    if "\n" in source[segment.end_char:following.start_char]:
-        return False
-    return following.text.lstrip()[:1].islower()
+    return "\n" not in source[segment.end_char:following.start_char]
 
 
-def _clean_text(text: str, *, continues: bool = False) -> str:
+_ABBREVIATIONS = ("rep.", "dept.", "acct.", "approx.", "etc.", "vs.", "inc.", "corp.", "co.", "st.",
+                  "ave.", "mr.", "mrs.", "ms.", "dr.", "no.", "e.g.", "i.e.", "ext.", "...", "..")
+
+
+def _starts_sentence(ctx: TransformContext, index: int) -> bool:
+    """False after "the rep.", after a quote ('"Stop!" he said') and without a period before it."""
+    if index == 0:
+        return True
+    before = ctx.segments[index - 1].text.rstrip().lower()
+    return before.endswith((".", "!", "?")) and before.split()[-1] not in _ABBREVIATIONS
+
+
+def _is_finished(text: str) -> bool:
+    return not text or text.rstrip("\"'”’)").endswith((".", "!", "?"))
+
+
+def _clean_text(text: str, *, continues: bool = False, changed: bool = True) -> str:
     """
     Clean up artifacts from transformations.
 
     V5: Enhanced grammar fixes for common neutralization artifacts.
+    A sentence that no rule changed stays as written, except for a missing period.
     """
+    if not changed:
+        result = text.strip()
+        return result if continues or _is_finished(result) else result + "."
+
     result, quotes = mask_verbatim(text)
 
     # Remove double spaces
@@ -272,7 +298,7 @@ def _clean_text(text: str, *, continues: bool = False) -> str:
 
     # Remove orphaned punctuation
     result = result.replace(" .", ".").replace(" ,", ",")
-    result = result.replace("..", ".").replace(",,", ",")
+    result = re.sub(r"(?<!\.)\.\.(?!\.)", ".", result).replace(",,", ",")  # not "..."
 
     # V5: Fix sentence start artifacts
     result = result.replace("He  ", "He ").replace("She  ", "She ")
@@ -296,7 +322,7 @@ def _clean_text(text: str, *, continues: bool = False) -> str:
     result = unmask_verbatim(result, quotes).strip()
 
     # Ensure proper sentence ending (which may sit inside a closing quote)
-    if result and not continues and not result.rstrip("\"'”’").endswith((".", "!", "?")):
+    if not continues and not _is_finished(result):
         result += "."
 
     return result

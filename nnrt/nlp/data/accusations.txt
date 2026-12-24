@@ -688,7 +688,6 @@ defamer
 defiler
 defrauder
 degenerate
-delinquent
 desperado
 despoiler
 despot

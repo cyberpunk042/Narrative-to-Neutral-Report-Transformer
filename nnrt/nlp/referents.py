@@ -88,7 +88,9 @@ PERSON_NOUNS = _POLICE_NOUNS | _MALE_NOUNS | _FEMALE_NOUNS | {
     "inspector", "technician", "trainer", "coach", "instructor", "cleaner", "cook", "chef",
     "electrician", "plumber", "builder", "mechanic", "judge", "reporter", "journalist",
     "caretaker", "janitor", "nanny", "babysitter", "carer", "intruder", "spectator", "bartender", "bouncer", "caller", "attendant", "surgeon",
+    "pilot", "copilot", "captain", "representative", "rep", "operator",
 }
+_RANKS = {"captain", "lieutenant", "chief", "pilot", "copilot"}
 _INDEFINITE = {"someone", "somebody", "one", "another"}
 _NOT_NAMES = {"reporter", "individual (unidentified)"}
 _TITLES = _POLICE_NOUNS | _FEMALE_TITLES | _MALE_TITLES | {"dr", "doctor", "nurse", "captain",
@@ -211,7 +213,8 @@ class ReferentTracker:
         known = {w for n in self._names for w in re.findall(r"[\w'’-]+", n)}
         words = [w for w in words if w in known]
         if not words:
-            return ""  # A street, a company
+            # "Captain agreed": somebody, though not by name. A street or a company is nobody.
+            return None if token.lemma_.lower() in PERSON_NOUNS | _RANKS else ""
         return self.full_name(" ".join(words))
 
     def _clause_subject(self, pronoun: Token) -> str | None:

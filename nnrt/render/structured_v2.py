@@ -12,7 +12,12 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from nnrt.ir.enums import EntityRole
-from nnrt.render.verbatim import DENIALS_HEADER, ORIGINAL_WORDING_HEADER, TO_CHECK_HEADER
+from nnrt.render.verbatim import (
+    DENIALS_HEADER,
+    NARRATIVE_NOTE,
+    ORIGINAL_WORDING_HEADER,
+    TO_CHECK_HEADER,
+)
 
 if TYPE_CHECKING:
     from nnrt.selection.models import SelectionResult
@@ -264,7 +269,7 @@ def format_structured_output_v2(
         lines.append("")
         lines.append("RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)")
         lines.append("─" * 70)
-        lines.append("⚠️ This is machine-generated neutralization. Review for accuracy.")
+        lines.append(NARRATIVE_NOTE)
         lines.append("")
         lines.append(rendered_text)
         lines.append("")
