@@ -171,7 +171,7 @@ Names inside quotes are replaced too. Dates, places and organizations stay. **De
 
 ### AI review (optional)
 
-After the rules have generated the report, an AI model can finish the wording. It is **off unless asked for**. When it is on, **the model's version replaces the rules' report**, followed by notes on what it rewrote; the rules' version stays in the trace. If the model drops content or fails, the rules' report is shown unchanged. Claude and ChatGPT receive the generated report over the internet; turn on the clean report (above) to keep the names it finds out of it.
+After the rules have generated the report, an AI model can finish the wording. It is **off unless asked for**. When it is on, **the model's version replaces the rules' report**, followed by notes on what it rewrote; the rules' version stays in the trace. Code compares the two versions first: if the model drops or changes a denial, a number, a quotation or who did what, or adds facts, its version is thrown away and the report says why. If the model fails, the rules' report is shown unchanged. This check is good, not perfect ([section 5.20](docs/STATE_OF_NTNRT.md)); compare an AI-finished report with the original. Claude and ChatGPT receive the generated report over the internet; turn on the clean report (above) to keep the names it finds out of it.
 
 | Where | How |
 |---|---|

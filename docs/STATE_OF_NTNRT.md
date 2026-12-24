@@ -623,6 +623,42 @@ Orders are now events ("I ordered him to leave"). Of 210 real reports read earli
 
 **Limits.** One city, scanned paper, one judge, and few complaints in the strict sense: most texts are statements taken by police or reports written by police.
 
+### 5.20 When an AI model finishes the report
+
+With the optional AI review on, the model's version *replaces* the rules' report. The check in between looked only for missing words, and ignored "not" and "did". So a model could turn "I did not hit Officer Smith" into "did hit", or add "Reporter had a knife", and the report showed it.
+
+`ntnrt/validation/completion_guard.py` now compares the two versions sentence by sentence. The model's version is thrown away, and the report says why, if it:
+
+- drops or flips a denial, or makes something uncertain certain
+- changes who did what to whom, or states somebody else's claim as fact
+- changes a number or a quotation
+- adds words that are neither in the rules' report nor on a short list of reporting words (`NEUTRAL_WORDS`)
+
+The model is told these rules too. Its notes are dropped if they misquote the report or suggest something new.
+
+**Measured (2026-12-24)** by changing reports with a script, not with a real model. The final measurement used 60 real reports that were not used while writing the check:
+
+| Harmful change | Reports | Rejected before | Rejected now |
+|---|---|---|---|
+| Fact added | 60 | 0 | 60 |
+| Act added | 60 | 0 | 60 |
+| Number changed | 60 | 4 | 60 |
+| One denial flipped | 51 | 0 | 49 |
+| "I" changed to "they" | 18 | 0 | 17 |
+| Uncertain or attempted made certain | 4 | 0 | 4 |
+| Somebody's claim stated as fact | 3 | 0 | 1 |
+| Roles swapped | 3 | 0 | 3 |
+
+| Harmless change | Reports | Wrongly rejected |
+|---|---|---|
+| Layout dropped | 60 | 0 |
+| "Reporter states that" put before sentences | 60 | 10 |
+| "I" written as "Reporter" | 60 | 4 |
+
+Some of those 14 are sentences the script itself broke. After this measurement one rule was loosened: "Reporter denies that **he** hit anyone" is accepted.
+
+**Limits.** It depends on the same small parser, so it is a guard and not a proof. Somebody else's claim can still slip through as fact. It has not been run with a real model: a model that rewords freely will be rejected more often than the 21 of 26 accepted in [`ai_review_eval.md`](eval/ai_review_eval.md), which was measured with the old check.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -717,7 +753,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1794 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1875 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

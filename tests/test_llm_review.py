@@ -250,6 +250,42 @@ def test_gate_makes_the_completion_the_production_report(engine, monkeypatch):
     assert plain.rendered_text != reviewed.rendered_text
 
 
+def test_gate_says_why_it_rejected_a_version(engine, monkeypatch):
+    plain = engine.transform(TransformRequest(text=STORY), "default").rendered_text
+    flipped = plain.replace("did not hit", "did hit")
+    assert flipped != plain
+    _fake_review(monkeypatch, ReviewResult(
+        enabled=True, provider="claude", verdict="ok", proposed_completion=flipped,
+        findings=[ReviewFinding(issue="x", suggestion="y")],
+    ))
+    reviewed = engine.transform(TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default")
+    assert reviewed.rendered_text == plain
+    [message] = [d.message for d in reviewed.diagnostics if d.code == "AI_FINISH_REJECTED"]
+    assert "denial changed or missing" in message
+    assert not any(d.code in {"AI_FINISH_APPLIED", "AI_FINISH_NO_CHANGE"} for d in reviewed.diagnostics)
+
+
+def test_notes_with_new_facts_are_dropped():
+    draft = "Officer Greg Hanson grabbed Reporter's arm."
+    good = ReviewFinding(issue="wording", suggestion="attribute it", quote="grabbed Reporter's arm")
+    result = ReviewResult(
+        enabled=True, provider="claude", verdict="ok",
+        proposed_completion="Reporter states that Officer Greg Hanson grabbed Reporter's arm.",
+        findings=[
+            good,
+            ReviewFinding(issue="wording", suggestion="Reporter had a knife", quote=""),
+            ReviewFinding(issue="wording", suggestion="attribute it", quote="punched Reporter"),
+        ],
+    )
+    assert apply_completion(result, draft) == result.proposed_completion
+    assert result.findings == [good]
+
+
+def test_the_model_is_told_which_words_it_may_add():
+    assert "{neutral}" not in mod.SYSTEM_PROMPT
+    assert "characterize" in mod.SYSTEM_PROMPT
+
+
 def test_gate_falls_back_to_the_draft_when_no_completion(engine, monkeypatch):
     _fake_review(monkeypatch, ReviewResult(enabled=True, provider="claude", verdict="ok", proposed_completion=""))
     plain = engine.transform(TransformRequest(text=STORY), "default")
