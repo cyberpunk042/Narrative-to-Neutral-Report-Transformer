@@ -29,6 +29,7 @@ from ntnrt.validation.llm_review import (
 GOOD_REPLY = json.dumps(
     {
         "verdict": "concerns",
+        "completed_report": "Reporter states that the officer took hold of their arm.",
         "findings": [
             {
                 "issue": "Sentence reads as a judgment stated as fact.",
@@ -45,6 +46,13 @@ def test_parse_valid_json_reply():
     assert result.verdict == "concerns"
     assert len(result.findings) == 1
     assert result.findings[0].quote == "The officer intimidated me."
+    assert result.proposed_completion == "Reporter states that the officer took hold of their arm."
+
+
+def test_parse_reply_without_completion():
+    reply = json.dumps({"verdict": "ok", "findings": []})
+    result = parse_review(reply)
+    assert result.proposed_completion == ""
 
 
 def test_parse_tolerates_code_fences():
@@ -69,6 +77,18 @@ def test_certainty_claims_are_discarded():
     assert "certify" in result.findings[0].suggestion or "discarded" in result.findings[0].suggestion
 
 
+def test_decoration_is_stripped_from_completion():
+    reply = json.dumps({
+        "verdict": "ok",
+        "completed_report": "══════════\nNEUTRALIZED REPORT\n══════════\n\n\nOfficer 1 took hold of Reporter's arm.",
+        "findings": [],
+    })
+    result = parse_review(reply)
+    assert "═" not in result.proposed_completion
+    assert "NEUTRALIZED REPORT" in result.proposed_completion
+    assert "Officer 1 took hold of Reporter's arm." in result.proposed_completion
+
+
 def test_findings_are_capped():
     reply = json.dumps(
         {"verdict": "issues", "findings": [{"issue": f"i{n}", "suggestion": "s"} for n in range(30)]}
@@ -86,7 +106,22 @@ def test_format_marks_suggestions_as_not_applied():
     )
     text = format_findings(result)
     assert "suggestions only" in text
-    assert "not applied" in text.lower() or "NOT applied" in text
+    assert "NOT applied" in text
+
+
+def test_format_includes_proposed_completion():
+    result = ReviewResult(
+        enabled=True,
+        provider="ollama",
+        model="qwen2.5:14b",
+        verdict="concerns",
+        proposed_completion="Reporter states that Officer 1 took hold of their arm.",
+        findings=[ReviewFinding(issue="judgment wording", suggestion="attribute it")],
+    )
+    text = format_findings(result)
+    assert "PROPOSED COMPLETED REPORT" in text
+    assert "Reporter states that Officer 1 took hold of their arm." in text
+    assert "remains the authority" in text
 
 
 # ============================================================================
@@ -166,6 +201,7 @@ def test_gate_appends_suggestions_without_touching_the_report(engine, monkeypatc
         provider="claude",
         model="test",
         verdict="concerns",
+        proposed_completion="Reporter states that Officer 1 took hold of Reporter's arm.",
         findings=[ReviewFinding(issue="judgment wording", suggestion="attribute it", quote="grabbed")],
     )
     _fake_review(monkeypatch, findings_result)
@@ -175,10 +211,12 @@ def test_gate_appends_suggestions_without_touching_the_report(engine, monkeypatc
         TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default"
     )
 
-    # The deterministic report body is unchanged; suggestions are appended after it
+    # The deterministic report body is unchanged; the review block is appended after it
     body = (plain.rendered_text or "").strip()
     assert (reviewed.rendered_text or "").startswith(body)
-    assert "AI REVIEW SUGGESTIONS" in reviewed.rendered_text
+    assert "AI REVIEW" in reviewed.rendered_text
+    assert "PROPOSED COMPLETED REPORT" in reviewed.rendered_text
+    assert "Reporter states that Officer 1 took hold of Reporter's arm." in reviewed.rendered_text
     assert "judgment wording" in reviewed.rendered_text
     assert "NOT applied" in reviewed.rendered_text
     codes = [d.code for d in reviewed.diagnostics]

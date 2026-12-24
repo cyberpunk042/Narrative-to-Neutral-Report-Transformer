@@ -83,8 +83,9 @@ def llm_review(ctx: TransformContext) -> TransformContext:
         message=(
             f"AI review ({result.provider}"
             + (f", {result.model}" if result.model else "")
-            + f") verdict: {result.verdict}; {len(result.findings)} suggestion(s). "
-            "Suggestions are not applied automatically."
+            + f") verdict: {result.verdict}; {len(result.findings)} rewrite(s)"
+            + ("; proposed completion included" if result.proposed_completion else "")
+            + ". Nothing is applied automatically."
         ),
         source=PASS_NAME,
     )
@@ -94,5 +95,6 @@ def llm_review(ctx: TransformContext) -> TransformContext:
         model=result.model,
         verdict=result.verdict,
         findings=len(result.findings),
+        has_completion=bool(result.proposed_completion),
     )
     return ctx
