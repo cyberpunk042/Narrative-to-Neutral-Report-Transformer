@@ -1529,6 +1529,8 @@ function clearHistory() {
     if (!confirm('Clear all transformation history?')) return;
     history = [];
     localStorage.removeItem('ntnrt_history');
+    // The server keeps the saved narratives; empty the list there too.
+    fetch(`${API_BASE}/history`, { method: 'DELETE' }).catch(() => {});
     renderHistory();
 }
 

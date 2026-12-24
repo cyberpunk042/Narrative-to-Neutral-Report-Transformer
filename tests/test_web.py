@@ -1,5 +1,6 @@
 """Web UI: it loads, and saved narratives stay private to it."""
 
+import json
 import re
 from typing import get_args
 
@@ -39,6 +40,42 @@ def test_history_cannot_write_outside_its_directory(client, tmp_path, item_id):
 def test_history_round_trip(client):
     assert client.post("/api/history", json={"id": "ab12cd34", "input": "x"}).status_code == 200
     assert client.get("/api/history/ab12cd34").json["input"] == "x"
+
+
+def test_clearing_history_empties_the_server_too(client, tmp_path):
+    """The page's 'Clear' must not leave narratives on disk while the list looks empty."""
+    client.post("/api/history", json={"id": "aa11bb22", "input": "secret narrative"})
+    client.post("/api/history", json={"id": "cc33dd44", "input": "another secret"})
+    assert len(list(tmp_path.rglob("*.json"))) == 2
+    answer = client.delete("/api/history")
+    assert answer.status_code == 200
+    assert answer.json["deleted"] == 2
+    assert not list(tmp_path.rglob("*.json"))
+    assert client.get("/api/history").json == []
+
+
+def test_one_history_item_can_be_deleted(client, tmp_path):
+    client.post("/api/history", json={"id": "aa11bb22", "input": "x"})
+    client.post("/api/history", json={"id": "cc33dd44", "input": "y"})
+    assert client.delete("/api/history/aa11bb22").json["deleted"] is True
+    assert client.get("/api/history/aa11bb22").status_code == 404
+    assert client.get("/api/history/cc33dd44").status_code == 200
+    assert client.delete("/api/history/no-such-id").status_code == 404
+
+
+def test_a_clean_report_leaves_no_identifier_in_what_history_saves(client, tmp_path):
+    """What the API returns for a clean report is what gets saved; it must be clean."""
+    import re
+    story = ("Officer Greg Hanson, badge number 48213, stopped me on Mill Road. "
+             "Hanson grabbed my arm. My friend Jamal Price filmed it. I did not hit Officer Hanson.")
+    identifiers = re.compile(r"greg|hanson|jamal|\bprice\b|48213", re.IGNORECASE)
+    body = client.post("/api/transform", json={"text": story, "clean_report": True}).get_json()
+    saved = json.dumps(body)
+    assert not identifiers.findall(saved), identifiers.findall(saved)
+    assert "Officer 1" in saved
+    client.post("/api/history", json=body)
+    on_disk = "".join(f.read_text() for f in tmp_path.rglob("*.json"))
+    assert not identifiers.findall(on_disk)
 
 
 def test_no_cross_origin_access(client):

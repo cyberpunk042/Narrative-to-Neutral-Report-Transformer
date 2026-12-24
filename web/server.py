@@ -557,16 +557,34 @@ def save_history():
     return jsonify({'saved': True})
 
 
-@app.route('/api/history/<item_id>', methods=['GET'])
+@app.route('/api/history/<item_id>', methods=['GET', 'DELETE'])
 def get_history_item(item_id):
-    """Get a specific history item."""
+    """Get a specific history item, or delete it."""
     filepath = _history_path(item_id)
-    
+
     if filepath is None or not filepath.exists():
         return jsonify({'error': 'Not found'}), 404
-    
+
+    if request.method == 'DELETE':
+        filepath.unlink()
+        return jsonify({'deleted': True})
+
     with open(filepath, encoding='utf-8') as f:
         return jsonify(json.load(f))
+
+
+@app.route('/api/history', methods=['DELETE'])
+def clear_history():
+    """Delete every saved history item. The page's 'Clear' button must not
+    leave narratives on disk while the list looks empty."""
+    removed = 0
+    for file in HISTORY_DIR.glob('*.json'):
+        try:
+            file.unlink()
+            removed += 1
+        except OSError:
+            pass
+    return jsonify({'deleted': removed})
 
 
 @app.route('/api/examples', methods=['GET'])
