@@ -16,6 +16,7 @@ import re
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
+from ntnrt.core.patterns import search
 from ntnrt.ir.enums import SegmentContext, StatementType
 
 PASS_NAME = "p22_classify_statements"
@@ -179,6 +180,6 @@ def classify_statements(ctx: TransformContext) -> TransformContext:
 def _matches_any(text: str, patterns: list[str]) -> bool:
     """Check if text matches any of the regex patterns."""
     for pattern in patterns:
-        if re.search(pattern, text, re.IGNORECASE):
+        if search(pattern, text, re.IGNORECASE):
             return True
     return False

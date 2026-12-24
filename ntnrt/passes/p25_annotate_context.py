@@ -24,6 +24,7 @@ from uuid import uuid4
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
+from ntnrt.core.patterns import search
 from ntnrt.ir.enums import SegmentContext, UncertaintyType
 from ntnrt.ir.schema_v0_1 import UncertaintyMarker
 from ntnrt.policy.engine import get_policy_engine
@@ -535,7 +536,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
 def _matches_any(text: str, patterns: list[str]) -> bool:
     """Check if text matches any of the regex patterns."""
     for pattern in patterns:
-        if re.search(pattern, text, re.IGNORECASE):
+        if search(pattern, text, re.IGNORECASE):
             return True
     return False
 
