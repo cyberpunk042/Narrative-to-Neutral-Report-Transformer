@@ -366,46 +366,78 @@ def _clean_completion(text: str) -> str:
 
 
 def format_findings(result: ReviewResult) -> str:
-    """Human-readable review section, always marked as suggestions."""
-    if not result.enabled or result.verdict == "skipped":
+    """Human-readable rewrite list. The completion itself is the report,
+    so it is never appended as a second draft — see apply_completion."""
+    if not result.enabled or result.verdict in ("skipped", "error"):
+        return ""
+    if not result.findings:
         return ""
     lines = [
         "",
-        "=" * 70,
-        f"AI REVIEW ({result.provider}"
+        f"AI finishing notes ({result.provider}"
         + (f" · {result.model}" if result.model else "")
-        + ") — suggestions only, NOT applied",
-        "=" * 70,
+        + f", verdict: {result.verdict}):",
     ]
-    if result.verdict == "error":
-        lines.append(f"Review could not complete: {result.error}")
-        lines.append("The report above is the deterministic output, unchanged.")
-        return "\n".join(lines)
-
-    if result.proposed_completion:
-        lines.append("")
-        lines.append("─" * 70)
-        lines.append("PROPOSED COMPLETED REPORT (model finish of the draft above)")
-        lines.append("─" * 70)
-        lines.append(result.proposed_completion)
-        lines.append("─" * 70)
-        lines.append("This completion was produced by a model from the draft only.")
-        lines.append("The deterministic report above remains the authority.")
-
-    if result.findings:
-        lines.append("")
-        lines.append(f"Rewrites the reviewer made (verdict: {result.verdict}):")
-        for i, finding in enumerate(result.findings, 1):
-            lines.append(f"\n{i}. Issue: {finding.issue}")
-            if finding.quote:
-                lines.append(f"   On: “{finding.quote}”")
-            lines.append(f"   Suggestion: {finding.suggestion}")
-            if finding.note:
-                lines.append(f"   Note: {finding.note}")
-    elif not result.proposed_completion:
-        lines.append(f"Reviewer verdict: {result.verdict}. No wording concerns raised.")
-
-    lines.append("")
-    lines.append("Nothing above was applied automatically. The deterministic")
-    lines.append("pipeline remains the authority.")
+    for i, finding in enumerate(result.findings, 1):
+        lines.append(f"\n{i}. Issue: {finding.issue}")
+        if finding.quote:
+            lines.append(f"   On: “{finding.quote}”")
+        lines.append(f"   Suggestion: {finding.suggestion}")
+        if finding.note:
+            lines.append(f"   Note: {finding.note}")
     return "\n".join(lines)
+
+
+_FACT_TOKEN = re.compile(r"[A-Za-z0-9]+")
+_STOPWORDS = {
+    "the", "and", "was", "were", "is", "are", "this", "that", "with", "from",
+    "report", "reports", "reporter", "neutralized", "account", "summary",
+    "observed", "events", "strict", "camera", "friendly", "fully",
+    "normalized", "actor", "entity", "class", "action", "object", "no",
+    "pronouns", "quotes", "fragments", "denials", "stated", "own", "words",
+    "not", "verified", "about", "narrative", "excerpts", "unnormalized",
+    "did", "does", "happen", "happened", "says", "said", "him", "her", "them",
+    "what", "who", "when", "where", "why", "how", "will", "would", "could",
+    "should", "has", "have", "had", "been", "being", "wasn", "didn", "does",
+    "listed", "by", "rejection", "reason", "reconstructed", "timeline", "in",
+    "order", "tells", "them", "day", "heading", "holds", "until", "names",
+    "another", "days", "machine", "generated", "neutralization", "review",
+    "for", "accuracy", "raw", "auto", "incident", "participants", "reference",
+    "data", "location", "officer", "identification", "badge", "unknown",
+    "these", "couldnt", "be", "as", "of", "to", "it", "its", "on", "at", "an",
+}
+
+
+def _content_preserved(draft: str, completion: str) -> bool:
+    """Every meaningful word of the draft must survive in the completion.
+
+    The rules forbid the model from dropping content; this enforces it in
+    code. Decorative section headers may be reworded or dropped, so only
+    non-stopword tokens are checked. A completion that loses facts fails.
+    """
+    draft_tokens = {
+        t.lower() for t in _FACT_TOKEN.findall(draft)
+        if len(t) > 2 and t.lower() not in _STOPWORDS
+    }
+    if not draft_tokens:
+        return True
+    completion_tokens = {t.lower() for t in _FACT_TOKEN.findall(completion)}
+    missing = draft_tokens - completion_tokens
+    # Allow a small loss margin (a token or two lost to rephrasing)
+    return len(missing) <= max(1, len(draft_tokens) // 20)
+
+
+def apply_completion(result: ReviewResult, draft: str) -> str:
+    """The production report: the model's completion when it is usable,
+    otherwise the rules' draft unchanged. Never raises."""
+    if not result.proposed_completion:
+        return draft
+    completion = result.proposed_completion
+    # A completion that merely repeats the draft adds nothing; keep the draft.
+    if completion.strip() == draft.strip():
+        return draft
+    # Safety net: the completion must keep the draft's content (policy:
+    # never drop facts). Enforced in code, not by trust.
+    if not _content_preserved(draft, completion):
+        return draft
+    return completion

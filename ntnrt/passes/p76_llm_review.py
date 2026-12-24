@@ -1,17 +1,21 @@
 """
-Pass 76 — LLM Review Gate (optional AI validation, before the report is shown)
+Pass 76 — LLM Finishing Gate (AI completes what the rules could not)
 
-Runs AFTER rendering/packaging, on the generated report only. The model
-validates wording and may propose a neutral completion; it never decides.
-Findings are appended as a clearly-marked suggestions block and are never
-merged into rendered_text automatically.
+Runs AFTER rendering/packaging, on the generated draft. The model finishes
+the neutralization the automated rules left incomplete or failed at, and
+its completion BECOMES the report shown to the user — the production
+version, not a second draft.
+
+Provenance is kept: the rules' draft is preserved in the trace and a
+diagnostic names the model that finished the report. If the review fails
+or returns nothing usable, the rules-only draft is shown unchanged.
 
 Off unless asked for:
 - request metadata: TransformRequest(metadata={"ai_review": True|provider})
 - CLI: --ai-review / --ai-review-provider / --ai-review-model
 - env: NTNRT_AI_REVIEW_AUTO=1, NTNRT_LLM_REVIEW_PROVIDER
 
-Never raises: any provider failure becomes a diagnostic, report untouched.
+Never raises: any provider failure falls back to the draft untouched.
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from ntnrt.core.logging import get_pass_logger
 from ntnrt.validation.llm_review import (
     ProviderName,
     ReviewResult,
+    apply_completion,
     format_findings,
     review_report,
 )
@@ -30,7 +35,7 @@ log = get_pass_logger(PASS_NAME)
 
 
 def llm_review(ctx: TransformContext) -> TransformContext:
-    """Validate the generated report with an optional AI reviewer."""
+    """Finish the neutralization with an optional AI reviewer."""
     metadata = ctx.request.metadata or {}
     requested = metadata.get("ai_review")
     if not requested:
@@ -44,57 +49,71 @@ def llm_review(ctx: TransformContext) -> TransformContext:
         ctx.add_diagnostic(
             level="info",
             code="AI_REVIEW_SKIPPED",
-            message="No rendered report to review",
+            message="No rendered report to finish",
             source=PASS_NAME,
         )
         return ctx
 
-    result: ReviewResult = review_report(ctx.rendered_text, provider=provider_arg, model=model)
+    draft = ctx.rendered_text
+    result: ReviewResult = review_report(draft, provider=provider_arg, model=model)
 
     ctx.add_trace(
         pass_name=PASS_NAME,
-        action="llm_review",
-        before=f"provider={result.provider}",
-        after=f"verdict={result.verdict}, findings={len(result.findings)}",
+        action="llm_finish",
+        before=f"provider={result.provider}, draft_chars={len(draft)}",
+        after=f"verdict={result.verdict}, completion_chars={len(result.proposed_completion)}",
     )
 
     if not result.enabled or result.verdict == "skipped":
         return ctx
 
     if result.verdict == "error":
+        # Fallback: the rules' draft is the report, unchanged
         ctx.add_diagnostic(
             level="warning",
-            code="AI_REVIEW_ERROR",
-            message=f"AI review ({result.provider}) could not complete: {result.error}. "
-            "The deterministic report is unchanged.",
+            code="AI_FINISH_ERROR",
+            message=(
+                f"AI finishing ({result.provider}) could not complete: {result.error}. "
+                "The rules-only report is shown unchanged."
+            ),
             source=PASS_NAME,
         )
-        log.warning("review_error", provider=result.provider, error=result.error)
+        log.warning("finish_error", provider=result.provider, error=result.error)
         return ctx
 
-    suggestions = format_findings(result)
-    if suggestions:
-        # Suggestions are appended to the output, never merged into the report
-        ctx.rendered_text = f"{ctx.rendered_text}\n{suggestions}"
+    finished = apply_completion(result, draft)
+    changed = finished != draft
+    ctx.rendered_text = finished
 
+    # Provenance: what finished the report, and where the draft went
+    finisher = f"{result.provider}" + (f" ({result.model})" if result.model else "")
     ctx.add_diagnostic(
         level="info",
-        code="AI_REVIEW_COMPLETE",
+        code="AI_FINISH_APPLIED" if changed else "AI_FINISH_NO_CHANGE",
         message=(
-            f"AI review ({result.provider}"
-            + (f", {result.model}" if result.model else "")
-            + f") verdict: {result.verdict}; {len(result.findings)} rewrite(s)"
-            + ("; proposed completion included" if result.proposed_completion else "")
-            + ". Nothing is applied automatically."
+            f"Report finished by {finisher}; verdict: {result.verdict}; "
+            f"{len(result.findings)} rewrite(s) noted."
+            + ("" if changed else " Completion matched the draft; draft kept.")
         ),
         source=PASS_NAME,
     )
+    if changed:
+        ctx.add_trace(
+            pass_name=PASS_NAME,
+            action="draft_replaced",
+            before=f"draft:\n{draft}",
+            after=f"finished by {finisher}",
+        )
+        notes = format_findings(result)
+        if notes:
+            ctx.rendered_text = f"{finished}\n{notes}"
+
     log.info(
-        "review_complete",
+        "finish_complete",
         provider=result.provider,
         model=result.model,
         verdict=result.verdict,
         findings=len(result.findings),
-        has_completion=bool(result.proposed_completion),
+        applied=changed,
     )
     return ctx

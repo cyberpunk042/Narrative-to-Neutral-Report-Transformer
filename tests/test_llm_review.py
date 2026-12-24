@@ -17,6 +17,7 @@ from ntnrt.validation import llm_review as mod
 from ntnrt.validation.llm_review import (
     ReviewFinding,
     ReviewResult,
+    apply_completion,
     format_findings,
     parse_review,
     review_report,
@@ -105,23 +106,15 @@ def test_format_marks_suggestions_as_not_applied():
         findings=[ReviewFinding(issue="x", suggestion="y")],
     )
     text = format_findings(result)
-    assert "suggestions only" in text
-    assert "NOT applied" in text
+    assert "AI finishing notes" in text
 
 
-def test_format_includes_proposed_completion():
+def test_apply_completion_returns_the_completion():
     result = ReviewResult(
-        enabled=True,
-        provider="ollama",
-        model="qwen2.5:14b",
-        verdict="concerns",
+        enabled=True, provider="ollama", model="qwen2.5:14b", verdict="concerns",
         proposed_completion="Reporter states that Officer 1 took hold of their arm.",
-        findings=[ReviewFinding(issue="judgment wording", suggestion="attribute it")],
     )
-    text = format_findings(result)
-    assert "PROPOSED COMPLETED REPORT" in text
-    assert "Reporter states that Officer 1 took hold of their arm." in text
-    assert "remains the authority" in text
+    assert apply_completion(result, "Officer 1 grabbed their arm.") == result.proposed_completion
 
 
 # ============================================================================
@@ -195,13 +188,22 @@ def test_gate_is_off_unless_asked(engine, monkeypatch):
     assert "AI REVIEW" not in (result.rendered_text or "")
 
 
-def test_gate_appends_suggestions_without_touching_the_report(engine, monkeypatch):
+def test_gate_makes_the_completion_the_production_report(engine, monkeypatch):
+    # A realistic completion: long enough to pass the content-dropping guard,
+    # but clearly different from the rules' draft.
+    # Keeps every draft fact (grabbed, hit, Mill Road) — the guard enforces it
+    finished_text = (
+        "NEUTRALIZED REPORT\n\n"
+        "Reporter states that Officer Greg Hanson grabbed Reporter's arm "
+        "on Mill Road. Reporter denies that he hit anyone. "
+        "This account was finished by an AI reviewer from the rules' draft."
+    )
     findings_result = ReviewResult(
         enabled=True,
         provider="claude",
         model="test",
         verdict="concerns",
-        proposed_completion="Reporter states that Officer 1 took hold of Reporter's arm.",
+        proposed_completion=finished_text,
         findings=[ReviewFinding(issue="judgment wording", suggestion="attribute it", quote="grabbed")],
     )
     _fake_review(monkeypatch, findings_result)
@@ -211,16 +213,53 @@ def test_gate_appends_suggestions_without_touching_the_report(engine, monkeypatc
         TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default"
     )
 
-    # The deterministic report body is unchanged; the review block is appended after it
-    body = (plain.rendered_text or "").strip()
-    assert (reviewed.rendered_text or "").startswith(body)
-    assert "AI REVIEW" in reviewed.rendered_text
-    assert "PROPOSED COMPLETED REPORT" in reviewed.rendered_text
-    assert "Reporter states that Officer 1 took hold of Reporter's arm." in reviewed.rendered_text
-    assert "judgment wording" in reviewed.rendered_text
-    assert "NOT applied" in reviewed.rendered_text
-    codes = [d.code for d in reviewed.diagnostics]
-    assert "AI_REVIEW_COMPLETE" in codes
+    # The shown report IS the finished one (plus the finishing notes) —
+    # no second draft appended
+    assert reviewed.rendered_text is not None
+    assert reviewed.rendered_text.startswith(finished_text)
+    assert "AI finishing notes" in reviewed.rendered_text
+    # Provenance: the draft is preserved in the trace, the finisher is named
+    assert any(t.action == "draft_replaced" for t in reviewed.trace)
+    assert any(d.code == "AI_FINISH_APPLIED" for d in reviewed.diagnostics)
+    assert "finished by" in next(d.message for d in reviewed.diagnostics if d.code == "AI_FINISH_APPLIED")
+    # The un-reviewed run still shows the rules-only draft
+    assert plain.rendered_text != reviewed.rendered_text
+
+
+def test_gate_falls_back_to_the_draft_when_no_completion(engine, monkeypatch):
+    _fake_review(monkeypatch, ReviewResult(enabled=True, provider="claude", verdict="ok", proposed_completion=""))
+    plain = engine.transform(TransformRequest(text=STORY), "default")
+    reviewed = engine.transform(
+        TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default"
+    )
+    assert reviewed.rendered_text == plain.rendered_text
+    assert any(d.code == "AI_FINISH_NO_CHANGE" for d in reviewed.diagnostics)
+
+
+def test_completion_that_drops_content_is_rejected():
+    draft = "Officer Greg Hanson grabbed the Reporter's arm badge 48213 on Mill Road at noon."
+    result = ReviewResult(
+        enabled=True, provider="claude", verdict="ok",
+        proposed_completion="Officer Greg Hanson did something.",  # facts lost
+    )
+    assert apply_completion(result, draft) == draft
+
+
+def test_completion_that_keeps_content_is_accepted():
+    draft = "Officer Greg Hanson grabbed the Reporter's arm badge 48213 on Mill Road at noon."
+    result = ReviewResult(
+        enabled=True, provider="claude", verdict="ok",
+        proposed_completion=(
+            "Reporter states that Officer Greg Hanson took hold of the Reporter's arm, "
+            "badge 48213, on Mill Road at noon."
+        ),
+    )
+    assert apply_completion(result, draft) == result.proposed_completion
+
+
+def test_identical_completion_keeps_the_draft():
+    result = ReviewResult(enabled=True, provider="claude", verdict="ok", proposed_completion="same text")
+    assert apply_completion(result, "same text") == "same text"
 
 
 def test_gate_survives_a_provider_failure(engine, monkeypatch):
@@ -232,7 +271,7 @@ def test_gate_survives_a_provider_failure(engine, monkeypatch):
         TransformRequest(text=STORY, metadata={"ai_review": "openai"}), "default"
     )
     assert result.status.value in ("success", "partial")
-    assert any(d.code == "AI_REVIEW_ERROR" for d in result.diagnostics)
+    assert any(d.code == "AI_FINISH_ERROR" for d in result.diagnostics)
     # The report itself is still there and clean
     assert result.rendered_text
     assert "AI REVIEW" not in result.rendered_text
