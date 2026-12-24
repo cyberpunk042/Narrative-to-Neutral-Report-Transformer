@@ -4,6 +4,14 @@ The pipelines: which passes make a report, and in what order.
 - ``default``: the full report
 - ``structured_only``: the same analysis, for the "official document" view
 - ``raw``: basic neutralization only
+
+Every pipeline belongs to a **version**. Versions live side by side: a request
+names one (``Options.pipeline_version``), and the run record says which made
+the report. Today every pipeline is version 1 — the design in
+``docs/future/MultiOutputMode.md``: V1 stays until its coverage feels strong;
+a version 2 appears only when a fundamental flaw justifies rerouting parts of
+the pipeline to it. A version is never added by a ordinary rules change: those
+move the rules fingerprint, not the version.
 """
 
 from __future__ import annotations
@@ -48,6 +56,10 @@ from ntnrt.policy.engine import DEFAULT_PROFILE
 from ntnrt.policy.loader import clear_cache
 
 PROFILES = ("standard", "law_enforcement", "housing", "base")
+
+# The pipeline versions that exist. One today, by design.
+PIPELINE_VERSIONS = ("1",)
+CURRENT_PIPELINE_VERSION = "1"
 
 DEFAULT_PASSES: list[PassFn] = [
     normalize,
@@ -140,6 +152,25 @@ PIPELINES: dict[str, Pipeline] = {
     "raw": Pipeline("raw", "Raw NTNRT Pipeline (v1 Simple)", RAW_PASSES),
     "structured_only": Pipeline("structured_only", "Structured Pipeline (v2 Full)", STRUCTURED_PASSES),
 }
+
+# Which version every registered pipeline belongs to. When a version 2 exists,
+# it registers its own pipelines under ids like "default@2" and this mapping
+# grows; nothing here guesses.
+PIPELINE_VERSION_OF: dict[str, str] = {name: CURRENT_PIPELINE_VERSION for name in PIPELINES}
+
+
+def pipeline_for(version: str, name: str) -> Pipeline:
+    """
+    The pipeline ``name`` as it exists in version ``version``.
+
+    Raises:
+        KeyError: No such version, or that version has no pipeline by that name.
+    """
+    if version not in PIPELINE_VERSIONS:
+        raise KeyError(f"Unknown pipeline version {version!r}. Choose one of: {', '.join(PIPELINE_VERSIONS)}")
+    if PIPELINE_VERSION_OF.get(name) != version:
+        raise KeyError(f"Pipeline {name!r} does not exist in version {version!r}")
+    return PIPELINES[name]
 
 
 def _setup(engine: Engine, pipeline_id: str, profile: str) -> None:

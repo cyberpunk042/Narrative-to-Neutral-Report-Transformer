@@ -93,6 +93,7 @@ def make_record(
             "result_format": FORMAT_VERSION,
             "spacy": version("spacy"),
             "language_model": f"{model['lang']}_{model['name']} {model['version']}",
+            "pipeline": options.pipeline_version,
         },
         code=code_fingerprint(),
         rules={"profile": adapter.name, "fingerprint": adapter.fingerprint},

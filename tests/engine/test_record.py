@@ -70,8 +70,9 @@ def test_ids_are_unique_in_a_report(engine):
 def test_it_names_what_made_the_report(engine):
     record = engine.run(TEXT, Options(profile="standard", selection="full")).record
     assert set(record.versions) == {
-        "engine", "ntnrt", "rules", "result_format", "spacy", "language_model",
+        "engine", "ntnrt", "rules", "result_format", "spacy", "language_model", "pipeline",
     }
+    assert record.versions["pipeline"] == "1"
     assert record.versions["language_model"].startswith("en_core_web_sm ")
     assert record.options["selection"] == "full" and record.options["clean_report"] is False
     assert record.steps == [step.__name__ for step in PIPELINES["default"].passes]
