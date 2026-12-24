@@ -210,15 +210,15 @@ Two sets of real narratives: the 310 of [2.2](#22-accusations-that-pass-in-silen
 | Entries under PLEASE CHECK, the other 327 | 102 | 127 (25 new) |
 | New entries that accuse nobody, by my reading | | about 7 of 54 (**1 in 8**) |
 | Reports whose narrative or another section changed, of 522 | | **0**. Only PLEASE CHECK differs |
-| Time per report, against the time before the Engine | +1.6% | **about 8% less** |
+| Time per report, against the time before the Engine | +1.6% | **6 to 8% less** (two runs) |
 
-- **The 8% is not the result.** I had read these passages before, so on new text it will be higher. Only step 4 can tell whether the goal of 15% is met.
+- **The 8% of accusations is not the result.** I had read these passages before, so on new text it will be higher. Only step 4 can tell whether the goal of 15% is met.
 - **The new entries were counted, not all entries.** The older rules add their own useless ones (about 8 of 40, counted earlier). Step 4 counts all.
 - **Opinions** ("I feel this is unfair") are listed as *Reporter's opinion*.
 - **Misspellings** ("corrrupt", "dishonnest") are listed only if the language model's own word list does not have the word. Words with fewer than six letters are left out: they have too many neighbours.
 - **A word that comes back** is printed once, with the count and the first sentence. The JSON keeps every use.
 - **Why it got faster:** the long word lists now run only if the text contains the first word of an entry. The result is the same on all 637 narratives. The older rules gain from it too.
-- **"Dissipated" left the list.** In the narratives it was always smoke, fuel or noise.
+- **"Dissipated" left the list.** Both times it turned up, it was a smell or a noise.
 - **Still silent,** among the 16: words in no list ("berated", "unclean hands"), broken words ("fo rced"), "unauthorized charges", and what somebody else said or asked for ("an apology for harassing me").
 
 ## 7. Ethical considerations
