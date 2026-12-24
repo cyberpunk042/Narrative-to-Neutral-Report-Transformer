@@ -31,6 +31,9 @@ _EVENTS = {
 }
 _HEARD = {"conversation", "threat", "insult", "shouting", "yelling", "screaming"}
 _ALL_OF_IT = {"everything", "all", "it all"}
+# "She observed it through the window": a bare "it" after a direct-perception verb is the event.
+# "hear" is left out: "heard it" is often hearsay ("heard about it").
+_DIRECT_PERCEPTION = {"see", "watch", "observe", "witness", "film", "record", "videotape"}
 _NOT_IN_PERSON = {
     "news", "tv", "television", "video", "camera", "footage", "online", "internet", "facebook", "youtube",
 }
@@ -114,9 +117,16 @@ def _witnesses_at(token: Token) -> list[Token]:
 
 
 def _called_witness(noun: Token) -> list[Token]:
-    """ "Dana was a witness", "My witnesses are Tara and Leo"."""
+    """ "Dana was a witness", "My witnesses are Tara and Leo", "The witness [Marcus Johnson] said ..."."""
     verb = noun.head
-    if verb.lemma_ != "be" or not assess_factuality(verb).is_asserted:
+    if not assess_factuality(verb).is_asserted:
+        return []
+    if verb.lemma_ != "be":
+        # "The witness [Marcus Johnson] said he saw everything": the witness noun is the
+        # subject of a speech verb, and the name stands in apposition to it.
+        if noun.dep_ == "nsubj" and verb.lemma_ in _SAYS:
+            who = _named_in_apposition(noun)
+            return _people(who) if who is not None else []
         return []
     if noun.dep_ == "attr":
         who = subject(verb)
@@ -125,6 +135,21 @@ def _called_witness(noun: Token) -> list[Token]:
     else:
         return []
     return _people(who) if who is not None else []
+
+
+def _named_in_apposition(noun: Token) -> Token | None:
+    """The person named right after "witness": "witness [Marcus Johnson]", "witness — Tara Singh"."""
+    for child in noun.children:
+        if child.dep_ != "appos":
+            continue
+        # The head of the name is the token the apposition governs ("Johnson" in "[Marcus Johnson]")
+        head = next((c for c in child.children if c.dep_ == "pobj" and c.pos_ == "PROPN"), None)
+        if head is not None:
+            return head
+        for token in child.subtree:
+            if token.pos_ == "PROPN" and token.dep_ != "compound":
+                return token
+    return None
 
 
 def _people(first: Token) -> list[Token]:
@@ -187,7 +212,7 @@ def _is_event(noun: Token, verb: Token) -> bool:
     if word in _EVENTS or noun.lower_ in _ALL_OF_IT:
         return True
     if word == "it":
-        return act == "witness" or any(c.lower_ == "all" for c in (*noun.children, *verb.children))
+        return act in _DIRECT_PERCEPTION or any(c.lower_ == "all" for c in (*noun.children, *verb.children))
     if word == "thing":
         return any(c.lower_ in {"whole", "entire"} for c in noun.children)
     if act == "hear":

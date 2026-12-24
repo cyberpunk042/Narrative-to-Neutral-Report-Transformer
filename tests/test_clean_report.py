@@ -60,7 +60,9 @@ def test_who_did_what_stays_clear(engine):
     report = engine.transform(TransformRequest(text=STORY, clean_report=True)).rendered_text
     assert "Officer 1 grabbed Reporter's arm." in report
     assert "I did not hit Officer 1." in report
-    assert "Person 2 (Reporter's friend)" in report
+    # Jamal Price filmed it: he is now marked as a witness (the "filmed it" fix),
+    # so the party line carries the witness note too.
+    assert "Person 2 (Reporter's friend" in report
     assert "June 12th, 2025" in report and "Mill Road" in report
 
 
