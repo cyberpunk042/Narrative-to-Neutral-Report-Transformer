@@ -28,7 +28,7 @@ rules:
     match:
       type: regex
       patterns:
-        - "^(?i)(but|and|when|which|although|while|because|since|that|where|if|though|unless)\\b"
+        - "^(but|and|when|which|although|while|because|since|that|where|if|though|unless)\\b"
     action: disqualify
     classification:
       field: is_camera_friendly
@@ -43,7 +43,7 @@ rules:
     match:
       type: regex
       patterns:
-        - "^(?i)(twisted|grabbed|pushed|slammed|found|tried|stepped|saw|also|put|cut|screamed|yelled|shouted|told|called|ran|walked|went|came|left|arrived|started|began|stopped|continued|happened|witnessed|watched|heard|felt|noticed|realized|screeching|immediately)\\b"
+        - "^(twisted|grabbed|pushed|slammed|found|tried|stepped|saw|also|put|cut|screamed|yelled|shouted|told|called|ran|walked|went|came|left|arrived|started|began|stopped|continued|happened|witnessed|watched|heard|felt|noticed|realized|screeching|immediately)\\b"
     action: disqualify
     classification:
       field: is_camera_friendly

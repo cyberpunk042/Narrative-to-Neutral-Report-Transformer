@@ -11,7 +11,9 @@ RULESETS = Path(ntnrt.policy.__file__).parent / "rulesets"
 
 # Found by this test in the "law_enforcement" profile. They have never matched; repairing
 # them changes which events are kept, so that needs its own review.
-KNOWN_BROKEN = {"cf_conjunction_start", "cf_verb_start"}
+# 2026-12-24: both repaired (the inline (?i) flag was the break; the engine already
+# compiles case-insensitively). The golden reports were compared before/after: identical.
+KNOWN_BROKEN: set[str] = set()
 
 
 def _broken_rules() -> dict[str, str]:
