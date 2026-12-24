@@ -6,6 +6,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from factualreport.ai import improve
+from factualreport.analysis import (
+    EngineRefusal,
+    make_comparison,
+    make_questions,
+)
 from factualreport.checks import MAX_CHARACTERS, refusal, warn_if_unclear, why_not
 from factualreport.options import MODES, Options
 from factualreport.record import code_fingerprint, make_record
@@ -14,6 +19,8 @@ from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine as Transformer
 from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.pipelines import PIPELINES
+from ntnrt.v6.comparison import ComparisonResult
+from ntnrt.v6.questions import QuestionSet
 
 
 class Engine:
@@ -89,3 +96,31 @@ class Engine:
             record=make_record(result, options, source, writing_models),
             metadata=dict(metadata or {}),
         )
+
+    def questions(self, report: Report) -> QuestionSet:
+        """
+        The follow-up questions of one report: timeline gaps, vague statements,
+        actions without a known actor, injury and witness details.
+
+        The questions hold nothing the report does not already hold. They are
+        questions for a person to ask, not answers, and they decide nothing.
+        """
+        return make_questions(report.result)
+
+    def compare(
+        self,
+        sources: list[tuple[str, Report]],
+    ) -> tuple[ComparisonResult | None, EngineRefusal | None]:
+        """
+        Compare accounts of one incident, each under a caller-given label.
+
+        Returns ``(comparison, None)`` on success, ``(None, refusal)`` when the
+        request is refused: fewer than two sources, duplicate labels, or a
+        source whose own report was refused.
+
+        The comparison restates what the accounts say, side by side. It is not
+        a verdict: it says nothing about which account is true, ranks no one,
+        and verifies nothing. See docs/analysis/multi_narrative_comparison.md.
+        """
+        comparison, refused = make_comparison([(label, report.result) for label, report in sources])
+        return comparison, refused

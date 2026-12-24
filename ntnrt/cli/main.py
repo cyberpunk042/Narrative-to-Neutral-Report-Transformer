@@ -140,6 +140,61 @@ def main() -> int:
         help="Comma-separated log channels to show (pipeline,transform,extract,policy,render,system). Default: all",
     )
 
+    # Questions command: follow-up questions for one narrative
+    questions_parser = subparsers.add_parser(
+        "questions",
+        help="Follow-up investigation questions for one narrative",
+    )
+    questions_parser.add_argument(
+        "input",
+        type=str,
+        help="Input text or path to file (use - for stdin)",
+    )
+    questions_parser.add_argument(
+        "--profile",
+        type=str,
+        default=DEFAULT_PROFILE,
+        choices=PROFILES,
+        help="Policy profile to use (default: law_enforcement)",
+    )
+    questions_parser.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Output format (default: text)",
+    )
+
+    # Compare command: side-by-side comparison of several accounts
+    compare_parser = subparsers.add_parser(
+        "compare",
+        help="Compare several accounts of one incident (side by side, no verdict)",
+    )
+    compare_parser.add_argument(
+        "inputs",
+        type=str,
+        nargs="+",
+        help="Account files or texts, in order. Use --labels to name each one",
+    )
+    compare_parser.add_argument(
+        "--labels",
+        type=str,
+        default=None,
+        help="Comma-separated labels, one per input (default: source-1, source-2, ...)",
+    )
+    compare_parser.add_argument(
+        "--profile",
+        type=str,
+        default=DEFAULT_PROFILE,
+        choices=PROFILES,
+        help="Policy profile to use (default: law_enforcement)",
+    )
+    compare_parser.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Output format (default: text)",
+    )
+
     args = parser.parse_args()
 
     if args.command is None:
@@ -148,6 +203,10 @@ def main() -> int:
 
     if args.command == "transform":
         return run_transform(args)
+    if args.command == "questions":
+        return run_questions(args)
+    if args.command == "compare":
+        return run_compare(args)
 
     return 0
 
@@ -334,6 +393,103 @@ def format_raw_output(result: TransformResult, original_text: str) -> str:
     lines.append("      not HOW it would be rewritten.")
 
     return "\n".join(lines)
+
+
+def _read_input(value: str) -> str:
+    """Text from stdin ('-'), a file path, or the literal text itself."""
+    if value == "-":
+        return sys.stdin.read()
+    if len(value) < 256 and Path(value).exists():
+        return Path(value).read_text(encoding="utf-8")
+    return value
+
+
+def _quiet_logging() -> None:
+    """Same quiet-by-default logging as transform."""
+    from ntnrt.core.logging import configure_logging
+
+    configure_logging(
+        level=os.environ.get("NTNRT_LOG_LEVEL", "silent"),
+        force=True,
+    )
+
+
+def run_questions(args: argparse.Namespace) -> int:
+    """Follow-up questions for one narrative."""
+    _quiet_logging()
+    text = _read_input(args.input)
+    try:
+        engine = Engine()
+    except RuntimeError as missing:  # The language model
+        print(f"ntnrt: {missing}", file=sys.stderr)
+        return 1
+    report = engine.run(text, Options(profile=args.profile))
+    if report.status not in ("success", "partial"):
+        for diag in report.diagnostics:
+            print(f"[{diag.level.value}] {diag.code}: {diag.message}", file=sys.stderr)
+        return 1
+    questions = engine.questions(report)
+    if args.format == "json":
+        print(questions.model_dump_json(indent=2))
+        return 0
+    if questions.total_count == 0:
+        print("No follow-up questions: nothing in this report needs clarifying.")
+        return 0
+    icons = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "⚪"}
+    print(f"INVESTIGATION QUESTIONS ({questions.total_count})")
+    print("Questions for a person to ask. They decide nothing and verify nothing.")
+    print()
+    for question in questions.questions:
+        priority = question.priority.value if hasattr(question.priority, "value") else str(question.priority)
+        category = question.category.value if hasattr(question.category, "value") else str(question.category)
+        icon = icons.get(priority, "○")
+        print(f"  {icon} [{priority.upper()}] {category.replace('_', ' ').title()}")
+        print(f"     {question.text}")
+        if question.related_text:
+            excerpt = question.related_text[:80] + ("..." if len(question.related_text) > 80 else "")
+            print(f"     Context: \"{excerpt}\"")
+        if question.rationale:
+            print(f"     Why: {question.rationale}")
+        print()
+    print(f"Summary: {questions.total_count} total"
+          + (f", {questions.critical_count} critical" if questions.critical_count else "")
+          + (f", {questions.high_count} high" if questions.high_count else ""))
+    return 0
+
+
+def run_compare(args: argparse.Namespace) -> int:
+    """Side-by-side comparison of several accounts of one incident."""
+    _quiet_logging()
+    texts = [_read_input(value) for value in args.inputs]
+    if args.labels:
+        labels = [label.strip() for label in args.labels.split(",")]
+        if len(labels) != len(texts):
+            print(f"ntnrt: --labels has {len(labels)} labels for {len(texts)} inputs.", file=sys.stderr)
+            return 2
+    else:
+        labels = [f"source-{i + 1}" for i in range(len(texts))]
+    try:
+        engine = Engine()
+    except RuntimeError as missing:  # The language model
+        print(f"ntnrt: {missing}", file=sys.stderr)
+        return 1
+    reports = [engine.run(text, Options(profile=args.profile)) for text in texts]
+    sources = list(zip(labels, reports))
+    comparison, refused = engine.compare(sources)
+    if refused is not None:
+        print(f"ntnrt: [{refused.code}] {refused.message}", file=sys.stderr)
+        return 2
+    assert comparison is not None  # narrowed above
+    if args.format == "json":
+        print(comparison.model_dump_json(indent=2))
+        return 0
+    from ntnrt.v6.comparison import format_comparison_report
+
+    print(format_comparison_report(comparison))
+    print()
+    print("NOTE: This is a reading aid, not a verdict. Nothing here says which")
+    print("account is true, ranks anyone, or has verified anything.")
+    return 0
 
 
 if __name__ == "__main__":
