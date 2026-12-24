@@ -3,11 +3,11 @@
 - Narratives: 26 (data/narratives/narratives.yaml)
 - Reviewer: gpu-oracle via http://127.0.0.1:8083/v1
 - Completion applied: 2/26
-- Mean content preservation (applied): 0.837
+- Mean content preservation (applied): 0.875
 - Judgment/certainty language: 33 before -> 33 after
 - Content-preservation failures (<0.90): 2
 - Fact-fidelity problems: 0
-- Mean pipeline latency: 8.24s
+- Mean pipeline latency: 7.77s
 
 ## Per narrative
 
@@ -19,7 +19,7 @@
 | medical_complaint | 638 | no | 1.000 | 0->0 |
 | second_language | 417 | no | 1.000 | 4->4 |
 | arrest_two_officers | 596 | no | 1.000 | 2->2 |
-| witness_statement | 543 | no | 1.000 | 0->0 |
+| witness_statement | 543 | yes | 0.894 | 0->0 |
 | landlord | 473 | no | 1.000 | 2->2 |
 | school_incident | 472 | no | 1.000 | 3->3 |
 | online_harassment | 453 | no | 1.000 | 2->2 |
@@ -36,11 +36,11 @@
 | market | 563 | yes | 0.857 | 0->0 |
 | nursing_home | 430 | no | 1.000 | 0->0 |
 | taxi | 384 | no | 1.000 | 1->1 |
-| police_traffic_stop_escalation | 521 | yes | 0.817 | 0->0 |
+| police_traffic_stop_escalation | 521 | no | 1.000 | 0->0 |
 | workplace_termination | 550 | no | 1.000 | 0->0 |
 | housing_habitability | 517 | no | 1.000 | 0->0 |
 
 ## Preservation failures
 
+- witness_statement: ratio 0.894, missing e.g. ['below', 'follow', 'investigator', 'like', 'name', 'neutral', 'other', 'people', 'wording']
 - market: ratio 0.857, missing e.g. ['below', 'during', 'found', 'like', 'marks', 'meant', 'neutral', 'quotation', 'search', 'settle']
-- police_traffic_stop_escalation: ratio 0.817, missing e.g. ['below', 'during', 'found', 'here', 'injuries', 'leaves', 'like', 'marks', 'meant', 'missing']
