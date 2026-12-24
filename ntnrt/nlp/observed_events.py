@@ -16,6 +16,7 @@ Left out on purpose:
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from ntnrt.nlp.accusing_words import is_accusing
@@ -34,7 +35,7 @@ from ntnrt.nlp.voice import passive_agent, passive_auxiliaries, subject
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from spacy.tokens import Token
+    from spacy.tokens import Doc, Token
 
 # Verbs that already pass judgment. See rulesets/_categories/accusations.yaml.
 ACCUSATION_VERBS = {
@@ -210,7 +211,7 @@ def _hides_wrongdoing(verb: Token) -> bool:
 
 def observed_events(
     text: str, names: list[str], past_tense: Callable[[str], str], unclear: list[str] | None = None,
-    told: list[Token] | None = None,
+    told: list[Token] | None = None, hedges: dict[tuple[str, int], str] | None = None,
 ) -> list[str]:
     """
     Every event the narrator asserts, as "actor did something.", in the order told.
@@ -218,11 +219,13 @@ def observed_events(
     Args:
         unclear: Receives the events in which a pronoun could mean several people
         told: Receives the verb of every event in either list
+        hedges: Words to mark as the narrator's claim: see `ntnrt.render.neutral.hedged_words`
     """
     text = _YEAR_WITHOUT_COMMA.sub(r"\1,", text)
     doc = get_nlp()(_READ_AS_VERB.sub(r"\1-\2", text))
     # "XXXX" stands for anybody
     referents = ReferentTracker([n for n in names if not re.search(r"X{2,}", n)])
+    referents.hedges = _find_hedged(doc, hedges or {})
     events: list[str] = []
     previous = None
     sentences = list(doc.sents)
@@ -256,6 +259,20 @@ def observed_events(
     if unclear is not None:
         unclear[:] = dict.fromkeys(e for e in unclear if ('"' in e or e.startswith(_NO_PERSON)) and e not in events)
     return list(dict.fromkeys(events))
+
+
+def _find_hedged(doc: Doc, hedges: dict[tuple[str, int], str]) -> dict[int, str]:
+    """The same hedges by token."""
+    used: Counter[str] = Counter()
+    found = {}
+    for match in re.finditer(r"[\w'’-]+", doc.text) if hedges else ():
+        word = match[0].lower()
+        hedge = hedges.get((word, used[word]))
+        span = doc.char_span(*match.span(), alignment_mode="expand") if hedge else None
+        if hedge and span is not None:
+            found[span.start] = hedge
+        used[word] += 1
+    return found
 
 
 def is_told(excerpt: str, told: list[Token]) -> bool:
@@ -363,6 +380,10 @@ def _is_told_event(verb: Token) -> bool:
         return False  # "proceeded to tell me"
     if aims and not complete and (lemma not in _WITH_ACTION or lemma == "stop") and not seen:
         return False
+    if not _is_reporter(verb) and lemma in _WITH_ACTION - {"refuse"} and any(
+        c.dep_ == "xcomp" and (c.lemma_.lower() in ACCUSATION_VERBS or _is_accusing_verb(c)) for c in verb.rights
+    ):
+        return False  # "started harassing me"
     if any(c.dep_ == "dobj" and c.lemma_.lower() in _JUDGED_RESULTS for c in verb.children):
         return False
     # "called me a liar"
@@ -864,6 +885,11 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
         elif words and (words[-1].endswith("-") or _is_joined(token)):  # "$250", "and/or"
             words[-1] += token.text
         else:
+            hedge = referents.hedges.get(token.i)
+            if hedge:
+                if words and words[-1].lower() == "a":
+                    words[-1] += "n"
+                words.append(hedge)
             words.append(token.text)
     if words and words[-1] in {"and", "or"}:
         words.pop()

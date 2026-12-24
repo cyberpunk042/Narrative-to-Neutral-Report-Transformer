@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | **Draft, waiting for the project owner's approval.** Nothing is built. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Progress** | Step 1 of 4 is done: [result](#step-1-whose-words-result). Stopped for the project owner |
 | **Asked for** | "Write quality milestone" (project owner, 2026-12-24) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT, the language part (1 of 3). The Engine only gets what follows from it |
@@ -180,6 +181,23 @@ Each step is its own pull request and leaves `main` working. **After each step I
 **Stop point: after step 1.** It repairs the largest fault. If the milestone ended there, the report would no longer contradict itself.
 
 Steps 1 and 3 change the printed report on purpose, so the saved golden reports change. Each change is read before it is accepted. Steps 1 and 2 may add optional fields to the result format; it would then become 1.3.
+
+### Step 1, whose words: result
+
+| | Before | Now |
+|---|---|---|
+| Accusations that the narrative marks, printed bare in another section | 69 of 117 | **0** |
+| Of all 198 passages, printed bare outside the narrative | 110 | 33: words that the narrative does not mark either. That is step 2 |
+| Accusing words under OBSERVED EVENTS, though the narrative marks them | 5 passages | **0** |
+| Narrative text, in 522 reports | | Unchanged |
+| Time per report | | No measurable change |
+
+- **The count needed two corrections by hand.** The search still named two passages. In one, "allegedly" stands right before the word. In the other, the narrative itself does not mark the word, because the source broke the sentence ("to scam m e").
+- **Timeline.** Neutral wording. In the JSON, `sentence` holds the original where the wording changed (format **1.3**).
+- **Exact words** stand in quotation marks. They are now really exact: the last clean-up of the page used to edit them, for example "received a cancel" to "received an cancel".
+- **"Started harassing me"** is no longer an observed event: the act itself is the accusation. 2 of the 210 real reports lose such a line (3 lines); the sentences stay in the timeline and among the exact words.
+- **Not repaired:** that same clean-up still makes small slips in the timeline ("an utility bill"). It did so before this step.
+- **The recorded AI answers** in `data/eval/tape.json` belong to the old wording of the reports. They must be recorded again with the real model; a test says so.
 
 ## 7. Ethical considerations
 

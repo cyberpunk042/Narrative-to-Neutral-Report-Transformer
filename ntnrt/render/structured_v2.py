@@ -14,12 +14,18 @@ from typing import TYPE_CHECKING, Any
 from ntnrt.ir.enums import EntityRole
 from ntnrt.ir.schema_v0_1 import ReportSection
 from ntnrt.nlp.observed_events import is_told
+from ntnrt.render.neutral import in_neutral_words, quoted, with_hedges
 from ntnrt.render.page import Page
 from ntnrt.render.verbatim import (
+    ADMINISTRATIVE_HEADER,
     DENIALS_HEADER,
+    EXCERPTS_HEADER,
     NARRATIVE_NOTE,
     ORIGINAL_WORDING_HEADER,
+    RESERVATIONS_HEADER,
+    SOURCE_DERIVED_HEADER,
     TO_CHECK_HEADER,
+    UNRESOLVED_HEADER,
 )
 
 if TYPE_CHECKING:
@@ -151,6 +157,9 @@ def format_structured_output_v2(
     lines.append("                        NEUTRALIZED REPORT")
     lines.append("═" * 70)
     lines.append("")
+    if any("alleged" in t.replacement_text for s in segments or [] for t in getattr(s, "transforms", [])):
+        lines.append(ALLEGEDLY_NOTE)
+        lines.append("")
 
     # =========================================================================
     # SECTION 1: PARTIES
@@ -193,7 +202,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 4: FOLLOW-UP ACTIONS
     # =========================================================================
-    _render_follow_up_events(lines, sel, event_lookup)
+    _render_follow_up_events(lines, sel, event_lookup, segments)
 
     # =========================================================================
     # V7 / Stage 3: SECTION 5: ITEMS DISCOVERED
@@ -263,7 +272,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 21: RECONSTRUCTED TIMELINE
     # =========================================================================
-    _render_timeline(lines, sel, timeline_lookup, event_lookup)
+    _render_timeline(lines, sel, timeline_lookup, event_lookup, segments)
 
     # =========================================================================
     # SECTION 22: INVESTIGATION QUESTIONS
@@ -608,7 +617,9 @@ def _is_shown_denial(event: Any, denied_segments: set[str]) -> bool:
     )
 
 
-def _render_follow_up_events(lines: Page, sel: "SelectionResult", event_lookup: dict[str, Any]) -> None:
+def _render_follow_up_events(
+    lines: Page, sel: "SelectionResult", event_lookup: dict[str, Any], segments: list[Any] | None = None
+) -> None:
     """Render FOLLOW-UP ACTIONS section.
 
     V7 FIX: Uses original description with pronoun replacement for complete sentences.
@@ -650,6 +661,8 @@ def _render_follow_up_events(lines: Page, sel: "SelectionResult", event_lookup: 
             text = re.sub(r'\bdeliberately\b', '', text, flags=re.IGNORECASE)
             text = re.sub(r'\s+', ' ', text).strip()
 
+            text = with_hedges(text, [s for s in segments or [] if s.id in event.source_spans])
+
             # Ensure ends with period
             if text and not text.endswith('.'):
                 text += '.'
@@ -664,14 +677,14 @@ def _render_source_derived(lines: Page, sel: "SelectionResult", event_lookup: di
     if not sel.source_derived_events:
         return
 
-    lines.section("source_derived", "SOURCE-DERIVED INFORMATION")
-    lines.append("ℹ️ The following statements are derived from research, comparisons, or conclusions:")
+    lines.section("source_derived", SOURCE_DERIVED_HEADER)
+    lines.append("ℹ️ The following statements are derived from research, comparisons, or conclusions, in Reporter's own words:")
     lines.append("")
 
     for event_id in sel.source_derived_events:
         event = event_lookup.get(event_id)
         if event:
-            lines.item(event.description, certainty=event.certainty)
+            lines.item(event.description, f"  • {quoted(event.description)}", certainty=event.certainty)
 
     lines.append("")
 
@@ -697,8 +710,8 @@ def _render_narrative_excerpts(
     if not excerpts:
         return
 
-    lines.section("excerpts", "NARRATIVE EXCERPTS (UNNORMALIZED)")
-    lines.append("⚠️ These excerpts couldn't be normalized. Listed by rejection reason:")
+    lines.section("excerpts", EXCERPTS_HEADER)
+    lines.append("ℹ️ These excerpts couldn't be normalized. In Reporter's own words, by rejection reason:")
     lines.append("")
 
     # Group by reason
@@ -719,7 +732,7 @@ def _render_narrative_excerpts(
     for reason, texts in by_reason.items():
         label = REASON_LABELS.get(reason, reason.replace('_', ' ').title())
         lines.append(f"  [{label}]")
-        lines.extend(f"    - {_shorten(text)}" for text in texts[:5])
+        lines.extend(f"    - {quoted(_shorten(text))}" for text in texts[:5])
         for text in texts:
             lines.note(text, note=label)
 
@@ -961,7 +974,7 @@ def _render_reservations(
     if not any(groups.values()):
         return texts
 
-    lines.section("reservations", "SAID WITH A RESERVATION")
+    lines.section("reservations", RESERVATIONS_HEADER)
     lines.append("ℹ️ Reporter does not simply state that these happened. The headings say how Reporter puts it,")
     lines.append("   not how likely it is.")
     lines.append("")
@@ -975,7 +988,7 @@ def _render_reservations(
                 cue = None
             sentence = " ".join((event.source_sentence or "").split())
             lines.item(
-                text, f"    • {_shorten(text)}" + (f' ("{cue}")' if cue else ""),
+                text, f"    • {quoted(_shorten(text))}" + (f' ("{cue}")' if cue else ""),
                 certainty=name, note=cue, sentence=sentence if sentence.rstrip(".") != text.rstrip(".") else None,
             )
         lines.append("")
@@ -1021,8 +1034,8 @@ def _render_actor_unresolved_events(
     if not failed_events:
         return
 
-    lines.section("unresolved_events", "EVENTS (ACTOR UNRESOLVED)")
-    lines.append("  ⚠️ These events could not be validated for neutral rendering:")
+    lines.section("unresolved_events", UNRESOLVED_HEADER)
+    lines.append("  ⚠️ These events could not be validated for neutral rendering. In Reporter's own words:")
     lines.append("")
 
     for index, (event, reason) in enumerate(failed_events):
@@ -1047,7 +1060,7 @@ def _render_actor_unresolved_events(
         lines.note(desc, note=issue)
         if index >= 10:  # The page shows ten
             continue
-        lines.append(f"  ❌ {_shorten(desc)}")
+        lines.append(f"  ❌ {quoted(_shorten(desc))}")
         lines.append(f"      Issues: {issue}")
         lines.append("")
 
@@ -1061,7 +1074,8 @@ def _render_timeline(
     lines: Page,
     sel: "SelectionResult",
     timeline_lookup: dict[str, Any],
-    event_lookup: dict[str, Any]
+    event_lookup: dict[str, Any],
+    segments: list[Any] | None = None,
 ) -> None:
     """Render RECONSTRUCTED TIMELINE section."""
     if not sel.timeline_entries:
@@ -1070,9 +1084,12 @@ def _render_timeline(
     lines.append("─" * 70)
     lines.append("")
     lines.section("timeline", "RECONSTRUCTED TIMELINE")
+    lines.append("ℹ️ In neutral wording, like the narrative below.")
     lines.append("In the order the Reporter tells them. A day heading holds until the "
                  "Reporter names another day.")
     lines.append("")
+
+    by_id = {segment.id: segment for segment in segments or []}
 
     # Group by day
     entries_by_day = defaultdict(list)
@@ -1105,6 +1122,9 @@ def _render_timeline(
                 # Skip entries with heavy attribution (not useful in timeline)
                 continue
 
+            source = next((by_id[span] for span in event.source_spans if span in by_id and desc in by_id[span].text), None) if event else None
+            neutral = in_neutral_words(desc, source) if source else desc
+
             time_info = ""
             relative = entry.relative_time or ""
             if relative.lower() in {"then", "while", "during", "meanwhile"}:
@@ -1114,8 +1134,9 @@ def _render_timeline(
                 time_info = f"[{', '.join(when)}] "
 
             lines.item(
-                desc, f"  │  {time_info}{_shorten(desc)}",
+                neutral, f"  │  {time_info}{_shorten(neutral)}",
                 group=f"day_{day_offset}", when=", ".join(when) or None,
+                sentence=" ".join(source.text.split()) if source and neutral != desc else None,
             )
 
         lines.append("  │")
@@ -1393,15 +1414,15 @@ def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup:
     if not sel.admin_actions:
         return
 
-    lines.section("administrative_actions", "ADMINISTRATIVE ACTIONS")
-    lines.append("  ℹ️ Administrative or procedural actions taken:")
+    lines.section("administrative_actions", ADMINISTRATIVE_HEADER)
+    lines.append("  ℹ️ Administrative or procedural actions, in Reporter's own words:")
     lines.append("")
 
     for stmt_id in sel.admin_actions:
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.item(text)
+            lines.item(text, f"  • {quoted(text)}")
 
     lines.append("")
 
@@ -1411,6 +1432,11 @@ def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup:
 # =============================================================================
 
 _SHORT = 80
+
+# "Allegedly" can sound like doubt, above all about somebody who was hurt
+ALLEGEDLY_NOTE = (
+    'ℹ️ "Allegedly" means: the Reporter says so. It expresses neither doubt nor confirmation.'
+)
 
 
 def _shorten(text: str, limit: int = _SHORT) -> str:

@@ -1,0 +1,340 @@
+{
+  "format_version": "1.3",
+  "status": "success",
+  "text": "══════════════════════════════════════════════════════════════════════\n                        NEUTRALIZED REPORT\n══════════════════════════════════════════════════════════════════════\n\nℹ️ \"Allegedly\" means: the Reporter says so. It expresses neither doubt nor confirmation.\n\nPARTIES\n──────────────────────────────────────────────────────────────────────\n  INCIDENT PARTICIPANTS:\n    • Reporter\n    • Smith (Officer)\n    • Dana Cole\n\nREFERENCE DATA\n──────────────────────────────────────────────────────────────────────\n  DATES AND TIMES (as stated by Reporter):\n    Date: May 3, 2024\n\n  OFFICER IDENTIFICATION:\n    • Smith\n\n══════════════════════════════════════════════════════════════════════\n                         ACCOUNT SUMMARY\n══════════════════════════════════════════════════════════════════════\n\nOBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)\n──────────────────────────────────────────────────────────────────────\nℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.\n\n  • The bank closed Reporter's account.\n  • Reporter received an allegedly harassing letter from the bank.\n  • Dana Cole pushed Reporter.\n  • Reporter called the police.\n\nSAID WITH A RESERVATION\n──────────────────────────────────────────────────────────────────────\nℹ️ Reporter does not simply state that these happened. The headings say how Reporter puts it,\n   not how likely it is.\n\n  REPORTER'S BELIEF:\n    • \"they committed fraud\" (\"think\")\n\nNARRATIVE EXCERPTS (UNNORMALIZED)\n──────────────────────────────────────────────────────────────────────\nℹ️ These excerpts couldn't be normalized. In Reporter's own words, by rejection reason:\n\n  [Accusation:Lie]\n    - \"On May 3, 2024 Officer Smith lied to me about the ticket\"\n  [Accusation:Harass]\n    - \"He harassed my sister\"\n\nSOURCE-DERIVED INFORMATION\n──────────────────────────────────────────────────────────────────────\nℹ️ The following statements are derived from research, comparisons, or conclusions, in Reporter's own words:\n\n  • \"Later I found out that he is a liar\"\n\nEVENTS (ACTOR UNRESOLVED)\n──────────────────────────────────────────────────────────────────────\n  ⚠️ These events could not be validated for neutral rendering. In Reporter's own words:\n\n  ❌ \"On May 3, 2024 Officer Smith lied to me about the ticket\"\n      Issues: accusation:lie\n\n  ❌ \"He harassed my sister\"\n      Issues: accusation:harass\n\n──────────────────────────────────────────────────────────────────────\n\nRECONSTRUCTED TIMELINE\n──────────────────────────────────────────────────────────────────────\nℹ️ In neutral wording, like the narrative below.\nIn the order the Reporter tells them. A day heading holds until the Reporter names another day.\n\n  ┌─── INCIDENT DAY (Day 0) ───\n  │\n  │ [May 3, 2024] On May 3, 2024 Officer Smith allegedly lied to me about the ticket\n  │ He allegedly harassed my sister\n  │ The bank closed my account\n  │ I received an allegedly harassing letter from the bank\n  │ Dana Cole started allegedly harassing me at work\n  │ Dana Cole pushed me\n  │ I think they committed fraud and I called the police\n  │ Later I found out that he is described as a liar\n  │\n  └─────────────────────────────\n\n  📊 Timeline: 8 events\n\n──────────────────────────────────────────────────────────────────────\n\nINVESTIGATION QUESTIONS\n──────────────────────────────────────────────────────────────────────\nAuto-generated questions for investigator follow-up:\n\n  🟡 [MEDIUM] Vague Description\n     What makes you uncertain?\n     Context: \"I think they committed fraud\"\n\n  📊 Question Summary: 1 total\n\nORIGINAL WORDING (Reporter's own words)\n──────────────────────────────────────────────────────────────────────\nℹ️ The narrative below uses other words here, or leaves the word out.\n\n  • \"illegally\" → (left out)\n      Reporter's sentence: The bank illegally closed my account.\n\n──────────────────────────────────────────────────────────────────────\n\nRAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)\n──────────────────────────────────────────────────────────────────────\n⚠️ This is machine-generated neutralization. Review for accuracy.\n\nOn May 3, 2024 Officer Smith allegedly lied to me about the ticket. He allegedly harassed my sister. The bank closed my account. I received an allegedly harassing letter from the bank. Dana Cole started allegedly harassing me at work. Dana Cole pushed me. I think they committed fraud and I called the police. Later I found out that he is described as a liar.\n\n══════════════════════════════════════════════════════════════════════",
+  "sections": [
+    {
+      "id": "parties",
+      "title": "PARTIES",
+      "items": [
+        {
+          "text": "Reporter",
+          "group": "incident_participants"
+        },
+        {
+          "text": "Smith",
+          "group": "incident_participants",
+          "note": "Officer"
+        },
+        {
+          "text": "Dana Cole",
+          "group": "incident_participants"
+        }
+      ]
+    },
+    {
+      "id": "reference_data",
+      "title": "REFERENCE DATA",
+      "items": [
+        {
+          "text": "May 3, 2024",
+          "group": "date"
+        },
+        {
+          "text": "Smith",
+          "group": "officer"
+        }
+      ]
+    },
+    {
+      "id": "observed_events",
+      "title": "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)",
+      "items": [
+        {
+          "text": "The bank closed Reporter's account."
+        },
+        {
+          "text": "Reporter received an allegedly harassing letter from the bank."
+        },
+        {
+          "text": "Dana Cole pushed Reporter."
+        },
+        {
+          "text": "Reporter called the police."
+        }
+      ]
+    },
+    {
+      "id": "reservations",
+      "title": "SAID WITH A RESERVATION",
+      "items": [
+        {
+          "text": "they committed fraud",
+          "note": "think",
+          "sentence": "I think they committed fraud and I called the police.",
+          "certainty": "believed"
+        }
+      ]
+    },
+    {
+      "id": "excerpts",
+      "title": "NARRATIVE EXCERPTS (UNNORMALIZED)",
+      "items": [
+        {
+          "text": "On May 3, 2024 Officer Smith lied to me about the ticket",
+          "note": "Accusation:Lie"
+        },
+        {
+          "text": "He harassed my sister",
+          "note": "Accusation:Harass"
+        }
+      ]
+    },
+    {
+      "id": "source_derived",
+      "title": "SOURCE-DERIVED INFORMATION",
+      "items": [
+        {
+          "text": "Later I found out that he is a liar"
+        }
+      ]
+    },
+    {
+      "id": "unresolved_events",
+      "title": "EVENTS (ACTOR UNRESOLVED)",
+      "items": [
+        {
+          "text": "On May 3, 2024 Officer Smith lied to me about the ticket",
+          "note": "accusation:lie"
+        },
+        {
+          "text": "He harassed my sister",
+          "note": "accusation:harass"
+        }
+      ]
+    },
+    {
+      "id": "timeline",
+      "title": "RECONSTRUCTED TIMELINE",
+      "items": [
+        {
+          "text": "On May 3, 2024 Officer Smith allegedly lied to me about the ticket",
+          "group": "day_0",
+          "when": "May 3, 2024",
+          "sentence": "On May 3, 2024 Officer Smith lied to me about the ticket."
+        },
+        {
+          "text": "He allegedly harassed my sister",
+          "group": "day_0",
+          "sentence": "He harassed my sister."
+        },
+        {
+          "text": "The bank closed my account",
+          "group": "day_0",
+          "sentence": "The bank illegally closed my account."
+        },
+        {
+          "text": "I received an allegedly harassing letter from the bank",
+          "group": "day_0",
+          "sentence": "I received a harassing letter from the bank."
+        },
+        {
+          "text": "Dana Cole started allegedly harassing me at work",
+          "group": "day_0",
+          "sentence": "Dana Cole started harassing me at work."
+        },
+        {
+          "text": "Dana Cole pushed me",
+          "group": "day_0"
+        },
+        {
+          "text": "I think they committed fraud and I called the police",
+          "group": "day_0"
+        },
+        {
+          "text": "Later I found out that he is described as a liar",
+          "group": "day_0",
+          "sentence": "Later I found out that he is a liar."
+        }
+      ]
+    },
+    {
+      "id": "questions",
+      "title": "INVESTIGATION QUESTIONS",
+      "items": []
+    },
+    {
+      "id": "original_wording",
+      "title": "ORIGINAL WORDING (Reporter's own words)",
+      "items": [
+        {
+          "text": "illegally",
+          "sentence": "The bank illegally closed my account."
+        }
+      ]
+    },
+    {
+      "id": "narrative",
+      "title": "RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)",
+      "items": [
+        {
+          "text": "On May 3, 2024 Officer Smith allegedly lied to me about the ticket. He allegedly harassed my sister. The bank closed my account. I received an allegedly harassing letter from the bank. Dana Cole started allegedly harassing me at work. Dana Cole pushed me. I think they committed fraud and I called the police. Later I found out that he is described as a liar."
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "warning",
+      "code": "LEGAL_CONCLUSION_DETECTED",
+      "message": "Segment contains legal conclusion language: The bank illegally closed my account...."
+    },
+    {
+      "level": "info",
+      "code": "ACTOR_UNRESOLVED",
+      "message": "1 statements have unresolved actors (pronouns without clear antecedent)"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_PRESERVE",
+      "message": "Preserve date expressions: 'May 3, 2024'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect citation/ticket language: 'ticket'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Mark an accusation as alleged: 'lied'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Mark an accusation as alleged: 'harassed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REMOVE",
+      "message": "Take a legal or moral judgment off the act it describes: 'illegally'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REMOVE",
+      "message": "Take a legal or moral judgment off the act it describes: 'illegally'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Mark an accusation as alleged: 'harassing'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Mark an accusation as alleged: 'harassing'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'pushed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect pushing/shoving actions: 'pushed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect pushing/shoving actions: 'pushed me'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Mark an accusation as alleged: 'committed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Attribute an offence to the narrator: 'fraud'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Attribute an offence to the narrator: 'fraud'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_DISQUALIFY",
+      "message": "Disqualify source-derived research content: 'I found out'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Attribute a label put on a person: 'liar'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Attribute a label put on a person: 'liar'"
+    }
+  ],
+  "record": {
+    "request_id": "db55e0ff-1863-4722-9f39-5bdc5c23ecf5",
+    "made_at": "2026-12-24T19:11:51.208526+00:00",
+    "versions": {
+      "engine": "0.4.0",
+      "ntnrt": "0.4.0",
+      "rules": "2.0",
+      "result_format": "1.3",
+      "spacy": "3.8.21",
+      "language_model": "en_core_web_sm 3.8.0"
+    },
+    "code": "sha256:36691aac606fdf158547bc774d232d007a0556cab6c4b44eeda2a642180c0183",
+    "rules": {
+      "profile": "law_enforcement",
+      "fingerprint": "sha256:b4a7d8e49464d67e1109e01953e0d4be697a00f7072c536b8d26309ead377ab4"
+    },
+    "options": {
+      "profile": "law_enforcement",
+      "mode": "report",
+      "selection": "strict",
+      "clean_report": false,
+      "rephrase": null,
+      "ai_review": "off",
+      "ai_review_model": null
+    },
+    "input": "sha256:cc11f30c45aa73d6338bed855bc708339069dd0f6722dc16df3617087857bab6",
+    "steps": [
+      "normalize",
+      "segment",
+      "tag_spans",
+      "annotate_context",
+      "classify_statements",
+      "decompose",
+      "tag_epistemic",
+      "attribute_statements",
+      "classify_atomic",
+      "link_provenance",
+      "extract_identifiers",
+      "extract_entities",
+      "extract_events",
+      "classify_events",
+      "resolve_quotes",
+      "extract_items",
+      "build_ir",
+      "resolve_coreference",
+      "resolve_actors",
+      "build_enhanced_timeline",
+      "group_statements",
+      "classify_evidence",
+      "evaluate_policy",
+      "find_witnesses",
+      "select",
+      "augment_ir",
+      "render",
+      "render_structured",
+      "safety_scrub",
+      "cleanup_punctuation",
+      "package"
+    ],
+    "writing_models": []
+  },
+  "metadata": {}
+}

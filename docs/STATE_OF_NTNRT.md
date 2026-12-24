@@ -190,7 +190,7 @@ An accusation joins an act to a judgment. NTNRT keeps the act and marks the judg
 - **Nouns count too.** "It was a cover-up" becomes *It was described as a cover-up*, and "The harassment got worse" becomes *The alleged harassment got worse*. It used to become *It was a disputed process*, which hid the claim. "The murder trial", "accused of theft" and "I reported the theft" stay: a charge or a report is already attributed.
 - **The narrator's own conclusions are claims.** "I found out he lied" and "which proves they lied" are marked. "She said he lied" is not: that is her claim.
 - **The final scrub reads the sentence as well.** It used to turn "It was not harassment" into *It was not -- reporter characterizes conduct as harassment --*.
-- **An accusation is never an observed event.**
+- **An accusation is never an observed event.** That includes "started harassing me". A judgment inside an event is marked: "received an **allegedly** harassing letter".
 
 - **Two sources of words.** The hand-written rules come first, because they know a neutral word for the act. Behind them stands a list of about 1,160 words (`ntnrt/nlp/data/accusations.txt`), taken from the dictionary WordNet: narrower words of "deceive", "crime", "wrongdoer", "dishonest" and similar, words defined with them, and words derived from them. Words that are often harmless ("force", "runner", "arrest") were taken out by hand. Whether a listed word accuses anyone is still decided by the sentence.
 - **A denial of a label stays.** "I am not a bully" used to become *I am not an individual*, and "Did he bully her?" *Did he individual her?*
@@ -669,7 +669,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 ### 6.2 Accusations that still pass through
 
-- **Outside the narrative it is worse.** The timeline and some other sections print the reporter's sentence as written, so an accusation that the narrative marks can stand there unmarked: 69 of 117 in real complaints. The [quality milestone](milestones/quality_milestone.md) proposes the repair.
+- **Repaired: outside the narrative it was worse.** The timeline and some other sections printed the reporter's sentence as written, so 69 of 117 accusations that the narrative marks stood there unmarked. Now the timeline uses the neutral wording, and exact words stand in quotation marks ([quality milestone](milestones/quality_milestone.md)). What the narrative does not mark is still unmarked in the timeline too.
 - **In real bank complaints, about 1 in 4** accusations is stated as fact and not listed either (5.13). Usual reasons:
   - words broken by the source ("fo rced me", "malicious wa y") or misspelled in a new way ("corrrupt", "faulse")
   - run-on sentences that the small language model misreads

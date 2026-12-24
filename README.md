@@ -116,7 +116,7 @@ ntnrt transform path/to/narrative.txt
 echo "..." | ntnrt transform -
 ```
 
-Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.2.json):
+Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.3.json):
 
 ```bash
 ntnrt transform "..." --format result

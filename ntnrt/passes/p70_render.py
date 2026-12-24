@@ -18,7 +18,7 @@ from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.passes.other_language import put_back
 from ntnrt.policy.engine import RuleMatch, get_policy_engine
 from ntnrt.policy.models import RuleAction
-from ntnrt.render.verbatim import mask_verbatim, unmask_verbatim
+from ntnrt.render.neutral import clean_text
 
 PASS_NAME = "p70_render"
 log = get_pass_logger(PASS_NAME)
@@ -113,7 +113,7 @@ def _render_template(ctx: TransformContext) -> TransformContext:
         total_transforms += len(decisions)
 
         # Store per-segment neutral text for traceability
-        cleaned_rendered = _clean_text(
+        cleaned_rendered = clean_text(
             rendered, continues=_continues(ctx, index), changed=bool(transform_details)
         )
         if cleaned_rendered[:1].islower() and (
@@ -199,57 +199,3 @@ def _starts_sentence(ctx: TransformContext, index: int) -> bool:
         return True
     before = ctx.segments[index - 1].text.rstrip().lower()
     return before.endswith((".", "!", "?")) and before.split()[-1] not in _ABBREVIATIONS
-
-
-def _is_finished(text: str) -> bool:
-    return not text or text.rstrip("\"'”’)").endswith((".", "!", "?"))
-
-
-def _clean_text(text: str, *, continues: bool = False, changed: bool = True) -> str:
-    """
-    Clean up artifacts from transformations.
-
-    V5: Enhanced grammar fixes for common neutralization artifacts.
-    A sentence that no rule changed stays as written, except for a missing period.
-    """
-    if not changed:
-        result = text.strip()
-        return result if continues or _is_finished(result) else result + "."
-
-    result, quotes = mask_verbatim(text)
-
-    # Remove double spaces
-    while "  " in result:
-        result = result.replace("  ", " ")
-
-    # Remove orphaned punctuation
-    result = result.replace(" .", ".").replace(" ,", ",")
-    result = re.sub(r"(?<!\.)\.\.(?!\.)", ".", result).replace(",,", ",")  # not "..."
-
-    # V5: Fix sentence start artifacts
-    result = result.replace("He  ", "He ").replace("She  ", "She ")
-    result = result.replace("They  ", "They ").replace("I  ", "I ")
-
-    # V5: Fix common pronoun/article issues
-    result = result.replace(" a a ", " a ")
-    result = result.replace(" an an ", " an ")
-    result = result.replace(" the the ", " the ")
-
-    # V5: Fix dangling connectors
-    result = result.replace(", and,", " and")
-    result = result.replace(", but,", " but")
-    result = result.replace(", or,", " or")
-
-    # V5: Fix leading punctuation on sentences
-    while result.startswith(", ") or result.startswith(". "):
-        result = result[2:]
-
-    # Trim
-    result = unmask_verbatim(result, quotes).strip()
-
-    # Ensure proper sentence ending (which may sit inside a closing quote)
-    if not continues and not _is_finished(result):
-        result += "."
-
-    return result
-
