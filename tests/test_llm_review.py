@@ -7,6 +7,8 @@ and the --ai-review CLI flags).
 """
 
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
@@ -168,7 +170,39 @@ def test_auto_falls_back_to_off_without_anything(monkeypatch):
     assert mod._auto_provider() == "off"
 
 
+@pytest.fixture
+def local_server(monkeypatch):
+    """An OpenAI-compatible server: it knows /v1/models, not Ollama's own /api/tags."""
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200 if self.path == "/v1/models" else 404)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.parametrize("suffix", ["", "/", "/v1", "/v1/"])
+def test_auto_prefers_a_running_local_server(monkeypatch, local_server, suffix):
+    monkeypatch.setenv("NTNRT_OLLAMA_HOST", local_server + suffix)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    assert mod._auto_provider() == "ollama"
+
+
+def test_provider_can_be_set_in_the_environment(monkeypatch):
+    monkeypatch.setenv("NTNRT_LLM_REVIEW_PROVIDER", "openai")
+    assert mod.resolve_provider() == "openai"
+
+
 def test_auto_picks_claude_when_key_present(monkeypatch):
+    monkeypatch.setattr(mod, "_ollama_reachable", lambda host=None: False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     assert mod._auto_provider() == "claude"
 

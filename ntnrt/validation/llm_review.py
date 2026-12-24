@@ -12,7 +12,7 @@ Providers (chosen with NTNRT_LLM_REVIEW_PROVIDER or ``--ai-review``):
 - ``claude``   Anthropic Messages API (``--ai-review-model`` or NTNRT_CLAUDE_MODEL)
 - ``openai``   OpenAI Chat Completions API (``--ai-review-model`` or NTNRT_OPENAI_MODEL)
 - ``ollama``   a local OpenAI-compatible endpoint (NTNRT_OLLAMA_HOST; default: the already-loaded local server)
-- ``auto``     claude if ANTHROPIC_API_KEY, else openai if OPENAI_API_KEY, else ollama if reachable, else off
+- ``auto``     ollama if reachable, else claude if ANTHROPIC_API_KEY, else openai if OPENAI_API_KEY, else off
 
 Credentials come from the environment only (ANTHROPIC_API_KEY / OPENAI_API_KEY /
 NTNRT_AI_REVIEW_API_KEY). They are never stored in the result, the trace or the logs.
@@ -155,7 +155,7 @@ def resolve_provider(name: str | None = None) -> ProviderName:
     """Pick the provider to use. Default: off, or 'auto' when NTNRT_AI_REVIEW_AUTO=1."""
     if name:
         return name  # type: ignore[return-value]
-    if os.environ.get("NTNRT_AI_REVIEW_PROVIDER"):
+    if os.environ.get("NTNRT_LLM_REVIEW_PROVIDER"):
         return os.environ["NTNRT_LLM_REVIEW_PROVIDER"]  # type: ignore[return-value]
     if os.environ.get("NTNRT_AI_REVIEW_AUTO") == "1":
         return "auto"
@@ -163,12 +163,13 @@ def resolve_provider(name: str | None = None) -> ProviderName:
 
 
 def _auto_provider() -> ProviderName:
+    """The local server first: with it, the report does not leave the machine."""
+    if _ollama_reachable():
+        return "ollama"
     if os.environ.get("ANTHROPIC_API_KEY"):
         return "claude"
     if os.environ.get("OPENAI_API_KEY"):
         return "openai"
-    if _ollama_reachable():
-        return "ollama"
     return OFF
 
 
@@ -176,10 +177,16 @@ def _api_key(explicit: str | None = None) -> str:
     return explicit or os.environ.get("NTNRT_AI_REVIEW_API_KEY", "")
 
 
+def _local_base_url(host: str | None = None) -> str:
+    base = (host or os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)).rstrip("/")
+    # Ollama and most local servers expose the OpenAI-compatible API under /v1
+    return base if base.endswith(("/v1", "/chat/completions")) else base + "/v1"
+
+
 def _ollama_reachable(host: str | None = None) -> bool:
-    base = host or os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)
+    """Does a local server answer? ``/v1/models`` exists on Ollama and on OpenAI-compatible servers."""
     try:
-        req = urllib.request.Request(base.rstrip("/") + "/api/tags", method="GET")
+        req = urllib.request.Request(_local_base_url(host) + "/models", method="GET")
         with urllib.request.urlopen(req, timeout=3) as resp:
             return bool(resp.status == 200)
     except Exception:
@@ -336,11 +343,7 @@ def review_report(report: str, provider: ProviderName | None = None, model: str 
             return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], key)
     elif resolved == "ollama":
         active_model = model or os.environ.get("NTNRT_OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL)
-        host = os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)
-
-        base = host.rstrip("/")
-        if not base.endswith("/v1") and not base.endswith("/chat/completions"):
-            base += "/v1"  # Ollama and most local servers expose the API under /v1
+        base = _local_base_url()
 
         def call() -> str:  # noqa: F811
             return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], "", base_url=base, local_review=True)
