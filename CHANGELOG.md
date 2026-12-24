@@ -7,7 +7,7 @@ Two numbers matter:
 - **The version** below, of the whole package. Under 1.0 anything may change, because the reports are pre-alpha.
 - **The result format** (`format_version` in the JSON). Within 1.x, saved results stay readable: see [`factualreport/result.py`](factualreport/result.py).
 
-## [0.4.0] - unreleased
+## [0.4.0] - 2026-12-24
 
 The first release. **Pre-alpha: a person must compare every report with the original narrative.** In our tests about 1 act in 3 is missing from the events, and about 1 accusation in 4 passes as fact.
 

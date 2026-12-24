@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | **Steps 1 and 2 done, step 3 built.** Left: publish the release, which needs the project owner's go-ahead |
+| **Status** | **Complete** (2026-12-24). Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Progress** | **All three steps done.** Version 0.4.0 is [published](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/tag/v0.4.0) as a pre-release |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Follows** | [Milestone 1, the boundary](engine_milestone.md), complete |
@@ -174,7 +174,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 |---|---|---|
 | **1. Input checks** ✔ | [5.1](#51-input-checks), [5.2](#52-which-language-check) | Every row of 2.1 gives the result of 5.1. No English text refused: 210 real complaints, 26 invented narratives, 500 public texts. All English reports unchanged |
 | **2. Certainty** ✔ | [5.3](#53-certainty) | The three missed shapes are no longer facts. No item is lost: each of the 1,100 is found again. No reservation is printed twice. All *other* sections unchanged, except for intended corrections, listed one by one |
-| **3. Release 0.4.0** | [5.4](#54-release) | In a new, empty environment on Linux and Windows, one command installs it and the README example works. GitHub checks this on every release |
+| **3. Release 0.4.0** ✔ | [5.4](#54-release) | In a new, empty environment on Linux and Windows, one command installs it and the README example works. GitHub checks this on every release |
 
 **Stop point after step 1.** It fixes the worst fault and is useful alone.
 
@@ -254,7 +254,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 
 ### Step 3, as built
 
-(2026-12-24. Built and tested; version 0.4.0 is **not published yet**.)
+(2026-12-24. [Published](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/tag/v0.4.0) as a pre-release.)
 
 | Part | Now |
 |---|---|
@@ -267,7 +267,9 @@ Each step is one pull request, leaves everything working, and can be the last on
 | Check | Result |
 |---|---|
 | Wheel in a new, empty Linux environment | Installs with one command; README example and command line work |
-| Same on Windows | GitHub runs it on the pull request |
+| Same on Windows | Works, checked by GitHub |
+| Installed from the public address in the README, after publishing | Works (Linux) |
+| Processor time per report | 1.8% slower than before the milestone |
 | Reports compared with step 2 | 522 of 522 identical |
 
 **Found on the way**
@@ -308,8 +310,8 @@ Each step is one pull request, leaves everything working, and can be the last on
 - [x] A program can read from each item how the narrator put it, without internal codes
 - [x] The three missed shapes no longer give a plain fact
 - [x] Format 1.2 is published, and saved results of 1.0 and 1.1 still load
-- [ ] One command installs a released version on Linux and Windows, model included
-- [ ] No more than 5% slower than before the milestone
+- [x] One command installs a released version on Linux and Windows, model included
+- [x] No more than 5% slower than before the milestone
 
 ## 10. Reasons to abandon it
 
