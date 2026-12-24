@@ -293,6 +293,15 @@ class OriginalWording(BaseModel):
     rule_id: str | None = Field(None, description="Policy rule ID")
 
 
+class WordingToCheck(BaseModel):
+    """Words left as written that may state a judgment as fact."""
+
+    text: str = Field(..., description="Reporter's words")
+    kind: str = Field(..., description="Accusation, motive or secret agreement")
+    sentence: str = Field(..., description="Reporter's whole sentence, verbatim")
+    segment_id: str = Field(..., description="Source segment ID")
+
+
 class DiffTransform(BaseModel):
     """A single text transformation for diff visualization."""
 
@@ -438,6 +447,11 @@ class StructuredOutput(BaseModel):
     original_wording: list[OriginalWording] = Field(
         default_factory=list,
         description="Words the narrative replaces or leaves out, as the reporter wrote them",
+    )
+
+    wording_to_check: list[WordingToCheck] = Field(
+        default_factory=list,
+        description="Words left as written that a person should check",
     )
 
     # Diff visualization data (NEW)
@@ -899,6 +913,11 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             for seg in result.segments
             for t in seg.transforms
             if t.keep_original
+        ],
+        wording_to_check=[
+            WordingToCheck(text=d.text, kind=d.kind, sentence=seg.text, segment_id=seg.id)
+            for seg in result.segments
+            for d in seg.doubts
         ],
         reporter_interpretations=reporter_interpretations,
         reporter_legal_characterizations=reporter_legal_characterizations,

@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from nnrt.ir.enums import PolicyAction
 from nnrt.ir.schema_v0_1 import PolicyDecision
+from nnrt.nlp.accusing_words import find_accusing_words
 from nnrt.nlp.modifiers import Fit
 from nnrt.nlp.quotes import find_quotes
 from nnrt.policy.loader import get_ruleset
@@ -153,6 +154,15 @@ class PolicyEngine:
                         ))
                 except re.error:
                     pass  # Invalid regex, skip
+
+            elif rule.match.type == MatchType.ACCUSING:
+                for start, end in find_accusing_words(text, pattern):
+                    matches.append(RuleMatch(
+                        rule=rule,
+                        matched_text=text[start:end],
+                        start=start,
+                        end=end,
+                    ))
 
             elif rule.match.type == MatchType.QUOTED:
                 for start, end in find_quotes(text):

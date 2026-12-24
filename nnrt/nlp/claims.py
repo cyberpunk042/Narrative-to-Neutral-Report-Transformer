@@ -18,20 +18,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nnrt.nlp.assertions import by_narrator, is_claimed
 from nnrt.nlp.factuality import Factuality, assess_factuality, is_quoted
 from nnrt.nlp.modifiers import NEEDS_MANNER, Edit, Fit
-from nnrt.nlp.voice import passive_agent, passive_auxiliaries, subject
+from nnrt.nlp.voice import passive_agent, passive_auxiliaries
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from spacy.tokens import Doc, Token
 
-_FIRST_PERSON = {"i", "we"}
 _DETERMINERS = {"det", "poss"}
 _DEFINITE = {"the", "this", "that", "these", "those"}
 # "I reported the theft", "a victim of assault": attributed already, or no accusation
-_ATTRIBUTES_OFFENCE = {
+ATTRIBUTES_OFFENCE = {
     "accuse", "charge", "convict", "report", "investigate", "allege", "suspect", "arrest",
     "deny", "acquit", "sue", "prosecute", "plead", "indict", "commit", "accusation",
     "allegation", "complaint", "investigation", "conviction", "count", "claim", "victim",
@@ -39,12 +39,9 @@ _ATTRIBUTES_OFFENCE = {
 }
 # "The fraud scheme" is an accusation, "the fraud department" is not.
 _EVENT_NOUNS = {"incident", "scheme", "scandal", "plot", "operation", "episode", "campaign"}
-_ATTRIBUTED_ALREADY = {"alleged", "attempted", "suspected", "reported", "apparent", "so-called"}
+_ATTRIBUTED_ALREADY = {"alleged", "allegedly", "attempted", "suspected", "reported", "apparent", "so-called"}
 # Another rule marks these: "an allegedly unlawful assault"
 _JUDGED = {"illegal", "unlawful", "false", "wrongful"}
-_FINDINGS = {"know", "find", "discover", "learn", "realize", "realise"}
-_PROOFS = {"prove", "show", "mean", "demonstrate", "confirm", "indicate", "appear", "seem"}
-_EVIDENT = {"obvious", "clear", "evident", "apparent"}
 _ADMISSIONS = {"admit", "confess", "regret", "tell", "plan", "do", "make", "give", "file"}
 _APPLY = Fit(apply_rule=True)
 _KEEP = Fit()
@@ -67,54 +64,24 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
         return _APPLY if hedges else _KEEP
 
     verb = word.head if word.pos_ == "ADV" else word
-    if verb.pos_ != "VERB" or verb.dep_ == "csubj" or not _is_claimed(verb):
+    if verb.pos_ != "VERB" or verb.dep_ == "csubj" or not is_claimed(verb):
         return _KEEP
 
     if word is not verb and verb.lemma_ in NEEDS_MANNER:
         # "He treated me unfairly" says little without its adverb
-        if word.i < verb.i or _by_narrator(verb):
+        if word.i < verb.i or by_narrator(verb):
             return _KEEP
         manner = f"in a manner described as {word.lower_.removesuffix('ly')}"
         return Fit(edits=[Edit(start, end, manner)])
 
-    if verb.dep_ in {"acomp", "oprd"} and hedges:
+    if verb.dep_ in {"acomp", "oprd"} and hedges and passive_agent(verb) is None:
         return _KEEP  # "I felt harassed"
 
-    if passive_auxiliaries(verb):
+    if passive_auxiliaries(verb) or passive_agent(verb) is not None:
         # "I was raped" accuses nobody. "Allegedly" would only cast doubt on it.
         return _KEEP if hedges and passive_agent(verb) is None else _APPLY
 
-    return _KEEP if _by_narrator(verb) else _APPLY
-
-
-def _is_claimed(verb: Token) -> bool:
-    """
-    Asserted outright, or inside a claim of the narrator's own.
-
-    "I know he lied", "which proves they lied" and "it is obvious they lied" say
-    that he lied. "She said he lied" is her claim, not the narrator's.
-    """
-    factuality = assess_factuality(verb).value
-    if factuality is not Factuality.REPORTED:
-        return factuality is Factuality.ASSERTED
-    if any(c.dep_ == "neg" or c.lower_ in {"if", "whether"} for c in verb.children):
-        return False
-
-    clause = verb
-    while clause.dep_ != "ccomp" and clause.head.i != clause.i:
-        clause = clause.head
-    governor = clause.head
-    if governor.lemma_ in _FINDINGS and not _by_narrator(governor):
-        return False
-    if governor.lemma_ in _EVIDENT:
-        governor = governor.head  # "It is obvious": the clause hangs on "obvious"
-    elif any(c.dep_ == "acomp" and c.lemma_ in _EVIDENT for c in governor.children):
-        pass  # The same, hung on "is"
-    elif governor.lemma_ not in _FINDINGS | _PROOFS:
-        return False
-    if governor.dep_ == "relcl":
-        return True  # "..., which proves they lied" comments on the whole sentence
-    return governor.i != verb.i and _is_claimed(governor)
+    return _KEEP if by_narrator(verb) else _APPLY
 
 
 def fit_offence(
@@ -140,7 +107,7 @@ def fit_offence(
     if (noun.pos_ in {"VERB", "AUX"} and noun.tag_ != "VBG") or is_quoted(noun):
         return _KEEP
     first = noun
-    if noun.dep_ in {"compound", "nmod", "amod"}:
+    if noun.dep_ in {"compound", "nmod", "amod"} and noun.head.i >= span.end:
         if noun.head.lemma_ not in _EVENT_NOUNS:
             return _KEEP  # "the murder trial"
         first = noun.head
@@ -159,9 +126,9 @@ def fit_offence(
         if any(s <= first.idx < e for s, e in others):
             return _KEEP
 
-    if first.dep_ == "attr" and first.head.lemma_ == "be":
+    if first.dep_ in {"attr", "acomp"} and first.head.lemma_ == "be":
         be = first.head
-        if _by_narrator(be) or not _is_claimed(be):
+        if by_narrator(be) or not is_claimed(be):
             return _KEEP
         there_is = any(c.dep_ == "expl" for c in be.children)
         if first is noun and not there_is:
@@ -186,7 +153,7 @@ def _is_accusation(noun: Token, *, bare: bool) -> bool:
     governor = noun
     while governor.head.i != governor.i:
         governor = governor.head
-        if not is_subject and governor.lemma_.lower() in _ATTRIBUTES_OFFENCE:
+        if not is_subject and governor.lemma_.lower() in ATTRIBUTES_OFFENCE:
             return False
         if any(c.dep_ == "det" and c.lower_ == "no" for c in governor.children):
             return False  # "There was no evidence of fraud"
@@ -194,20 +161,11 @@ def _is_accusation(noun: Token, *, bare: bool) -> bool:
             break
     if governor.pos_ not in {"VERB", "AUX"}:
         return True
-    if governor.lemma_ in _ADMISSIONS and _by_narrator(governor):
+    if governor.lemma_ in _ADMISSIONS and by_narrator(governor):
         return False
-    if _is_claimed(governor):
+    if is_claimed(governor):
         return True
     # "The theft was never solved", "to hide their crimes": still says that there was one
     presupposed = any(c.lower_ in _DEFINITE or c.dep_ == "poss" for c in noun.children)
     factuality = assess_factuality(governor).value
     return presupposed and factuality in {Factuality.DENIED, Factuality.UNREALIZED}
-
-
-def _by_narrator(verb: Token) -> bool:
-    actor = subject(verb)
-    if actor is None and verb.dep_ in {"pcomp", "pobj", "advcl", "xcomp"}:
-        # "I apologized for lying": whoever apologized also lied
-        governor = verb.head if verb.dep_ in {"advcl", "xcomp"} else verb.head.head
-        actor = subject(governor)
-    return actor is not None and actor.lower_ in _FIRST_PERSON

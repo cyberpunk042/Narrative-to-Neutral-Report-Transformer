@@ -12,7 +12,7 @@
 
 category: accusations
 description: "State the act, and mark the accusation as an accusation"
-priority_range: [86, 89]
+priority_range: [60, 89]
 
 rules:
   - id: accuse_judged_act
@@ -82,65 +82,7 @@ rules:
       type: keyword
       patterns:
         - "lied"
-        - "robbed"
-        - "raped"
-        - "molested"
-        - "abused"
-        - "harassed"
-        - "kidnapped"
-        - "abducted"
-        - "blackmailed"
-        - "extorted"
-        - "defrauded"
-        - "bribed"
-        - "falsified"
-        - "fabricated"
         - "doctored"
-        - "bullied"
-        - "scammed"
-        - "swindled"
-        - "conned"
-        - "embezzled"
-        - "vandalized"
-        - "trespassed"
-        - "slandered"
-        - "defamed"
-        - "discriminated"
-        - "retaliated"
-        - "conspired"
-        - "colluded"
-        - "coerced"
-        - "perjured"
-        - "robbing"
-        - "raping"
-        - "molesting"
-        - "abusing"
-        - "harassing"
-        - "kidnapping"
-        - "blackmailing"
-        - "extorting"
-        - "defrauding"
-        - "bribing"
-        - "falsifying"
-        - "fabricating"
-        - "stalking"
-        - "bullying"
-        - "scamming"
-        - "swindling"
-        - "embezzling"
-        - "vandalizing"
-        - "trespassing"
-        - "slandering"
-        - "defaming"
-        - "discriminating"
-        - "retaliating"
-        - "conspiring"
-        - "colluding"
-        - "coercing"
-        - "exploiting"
-        - "intimidating"
-        - "exploited"
-        - "intimidated"
     action: reframe
     reframe_template: "allegedly {original}"
     claim: true
@@ -245,7 +187,63 @@ rules:
       patterns:
         - "\\b(racial|sexual)\\s+(profiling|harassment|discrimination|assault|abuse)\\b"
         - "\\b(obstruction of justice|witness intimidation|intimidation of (a|the) witness)\\b"
-        - "\\b(cover-?ups?|murders?|thefts?|robbery|fraud|forgery|perjury|extortion|blackmail|bribery|assaults?|abuse(?! of power)|harassment|retaliation|discrimination|scams?|conspiracy|kidnapping|lies?|crimes?)\\b"
+        - "\\b(cover-?ups?|murders?|thefts?|robbery|fraud|forgery|perjury|extortion|blackmail|bribery|assaults?|abuse(?! of power)|harassment|retaliation|discrimination|scams?|conspiracy|lies?|crimes?)\\b"
     action: reframe
     reframe_template: "alleged {original}"
     offence: true
+
+  # The word lists in nnrt/nlp/data/accusations.txt. The rules above go first:
+  # they know a neutral word for the act.
+  - id: accuse_listed_verb
+    category: accusations
+    priority: 60
+    description: "Mark an accusation as alleged"
+    match:
+      type: accusing
+      patterns: ["verb"]
+    action: reframe
+    reframe_template: "allegedly {original}"
+    claim: true
+
+  - id: accuse_listed_act
+    category: accusations
+    priority: 60
+    description: "Attribute an offence to the narrator"
+    match:
+      type: accusing
+      patterns: ["act"]
+    action: reframe
+    reframe_template: "alleged {original}"
+    offence: true
+
+  - id: accuse_listed_person
+    category: accusations
+    priority: 60
+    description: "Attribute a label put on a person"
+    match:
+      type: accusing
+      patterns: ["person"]
+    action: reframe
+    reframe_template: "person described as a {original}"
+    keep_original: true
+
+  - id: accuse_listed_quality
+    category: accusations
+    priority: 60
+    description: "Attribute a trait"
+    match:
+      type: accusing
+      patterns: ["quality"]
+    action: reframe
+    reframe_template: "described as {original}"
+
+  - id: accuse_listed_manner
+    category: accusations
+    priority: 60
+    description: "Take a legal or moral judgment off the act it describes"
+    match:
+      type: accusing
+      patterns: ["manner"]
+    action: remove
+    claim: true
+    keep_original: true

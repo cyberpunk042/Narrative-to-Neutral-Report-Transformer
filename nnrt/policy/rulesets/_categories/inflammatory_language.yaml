@@ -43,7 +43,7 @@ rules:
     description: "Reframe 'corrupt' characterization"
     match:
       type: keyword
-      patterns: ["corrupt", "corrupted", "corruption"]
+      patterns: ["corrupt", "corrupted"]
     action: reframe
     reframe_template: "described as {original}"
 

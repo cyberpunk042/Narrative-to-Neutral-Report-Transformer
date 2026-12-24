@@ -2,6 +2,7 @@
 
 import re
 
+from nnrt.nlp.accusing_words import without_person_labels
 from nnrt.nlp.observed_events import observed_events
 
 # =============================================================================
@@ -218,9 +219,6 @@ def get_strict_event_sentences(
     combined = [
         re.sub(r'\bcop(s?)\b', r'officer\1', s, flags=re.IGNORECASE) for s in combined
     ]
-    combined = [
-        re.sub(r'\b(?:thief|murderer|rapist|liar)(s?)\b', r'individual\1', s, flags=re.IGNORECASE)
-        for s in combined
-    ]
+    combined = [without_person_labels(s) for s in combined]
 
     return combined

@@ -67,7 +67,7 @@ def test_replaced_words_are_listed(engine, text, neutral, listed):
         ("I was raped by Officer Smith.", "I was allegedly raped by Officer Smith."),
         ("It was a story fabricated to hurt me.", "It was a story allegedly fabricated to hurt me."),
         ("He is a liar.", "He is described as a liar."),
-        ("It was an illegal search.", "It was an allegedly unlawful search."),
+        ("It was an illegal search.", "It was a search described as illegal."),
         ("It was a false arrest.", "It was an allegedly false arrest."),
         ("He treated me unfairly.", "He treated me in a manner described as unfair."),
     ],

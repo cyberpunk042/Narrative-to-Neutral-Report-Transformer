@@ -41,6 +41,7 @@ class MatchType(StrEnum):
     - PHRASE: Exact phrase matching
     - REGEX: Regular expression matching
     - QUOTED: Content within quotes
+    - ACCUSING: Words that accuse somebody, by kind (see nnrt.nlp.accusing_words)
     - SPAN_LABEL: Match span labels
 
     Semantic matching (uses Entity/Event graph):
@@ -53,6 +54,7 @@ class MatchType(StrEnum):
     PHRASE = "phrase"
     REGEX = "regex"
     QUOTED = "quoted"
+    ACCUSING = "accusing"
     SPAN_LABEL = "span_label"
 
     # Semantic matching (NEW)

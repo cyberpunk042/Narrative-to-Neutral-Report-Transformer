@@ -21,6 +21,7 @@ import os
 from nnrt.core.context import TransformContext
 from nnrt.core.logging import get_pass_logger
 from nnrt.nlp.claims import fit_claim, fit_offence
+from nnrt.nlp.doubtful import find_doubts
 from nnrt.nlp.modifiers import Fit, fit_modifiers
 from nnrt.nlp.spacy_loader import get_nlp
 from nnrt.policy.engine import RuleMatch, get_policy_engine
@@ -157,7 +158,7 @@ def _render_template(ctx: TransformContext) -> TransformContext:
     - neutral_text and applied_rules stored on each segment for traceability
     - transforms[] records individual changes for diff visualization
     """
-    from nnrt.ir.schema_v0_1 import SegmentTransform
+    from nnrt.ir.schema_v0_1 import SegmentDoubt, SegmentTransform
 
     engine = get_policy_engine()
 
@@ -196,6 +197,14 @@ def _render_template(ctx: TransformContext) -> TransformContext:
                 policy_rule_id=td.rule_id,
                 keep_original=td.keep_original,
             ))
+
+        edited = [(td.start_offset, td.end_offset) for td in transform_details]
+        segment.doubts = [
+            SegmentDoubt(
+                text=segment.text[d.start:d.end], kind=d.kind, start_offset=d.start, end_offset=d.end
+            )
+            for d in find_doubts(segment.text, edited)
+        ]
 
         # Record decisions for each affected span (for downstream traceability)
         segment_spans = [s for s in ctx.spans if s.segment_id == segment.id]
