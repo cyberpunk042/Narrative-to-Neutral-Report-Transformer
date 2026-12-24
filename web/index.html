@@ -51,6 +51,24 @@
                             <option value="raw">Raw (Debug)</option>
                         </select>
                     </div>
+                    <div class="mode-selector" title="Which events the report shows. Strict: only camera-friendly events with high confidence (the default). Full: everything classified. Timeline: ordered by time. Events: events only. Recompose: rebuilt from the classified atoms.">
+                        <label class="select-label" for="selectionSelect">Selection</label>
+                        <select id="selectionSelect">
+                            <option value="strict">Strict</option>
+                            <option value="full">Full</option>
+                            <option value="timeline">Timeline</option>
+                            <option value="events">Events</option>
+                            <option value="recompose">Recompose</option>
+                        </select>
+                    </div>
+                    <div class="mode-selector" title="Which rules made the report. Law enforcement is the default. Standard and base are plainer rule sets.">
+                        <label class="select-label" for="profileSelect">Rules</label>
+                        <select id="profileSelect">
+                            <option value="law_enforcement">Law enforcement</option>
+                            <option value="standard">Standard</option>
+                            <option value="base">Base</option>
+                        </select>
+                    </div>
                     <div class="mode-selector" title="Replace names, badge numbers and other identifiers, for example &quot;Officer 1&quot;. Automatic: it can miss some.">
                         <label class="select-label" for="cleanReportSelect">Strip names</label>
                         <select id="cleanReportSelect">

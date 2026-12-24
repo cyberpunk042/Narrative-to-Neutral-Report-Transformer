@@ -39,13 +39,16 @@ HISTORY_DIR.mkdir(exist_ok=True)
 engine = Engine()
 
 
-def make_report(text, mode, clean_report, use_llm, ai_review_provider, request_id=None):
+def make_report(text, mode, clean_report, use_llm, ai_review_provider,
+               request_id=None, selection=None, profile=None):
     """Make a report with the choices from the page. Prose is the page's name for the full report."""
     return engine.run(text, Options(
         mode=mode if mode in ('structured', 'raw') else 'report',
         clean_report=clean_report,
         rephrase=bool(use_llm),
         ai_review=ai_review_provider or 'off',
+        **({'selection': selection} if selection else {}),
+        **({'profile': profile} if profile else {}),
     ), request_id=request_id)
 
 
@@ -78,12 +81,19 @@ def transform():
     no_prose = data.get('no_prose', False)  # Fast mode - skip prose rendering
     ai_review = bool(data.get('ai_review', False))
     ai_review_provider = data.get('ai_review_provider') or 'auto'
-    
+    selection = data.get('selection')  # None: the Engine's default (strict)
+    profile = data.get('profile')      # None: the Engine's default (law enforcement)
+
     if not isinstance(text, str) or not text.strip():
         return jsonify({'error': 'No text provided'}), 400
-    
+
     try:
-        report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider)
+        try:
+            report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider,
+                                 selection=selection, profile=profile)
+        except ValueError as e:
+            # An unknown choice is the caller's error, not a server fault
+            return jsonify({'error': str(e)}), 400
         if report.status == 'refused':
             return jsonify({'error': report.diagnostics[0].message}), 400
         # A clean report's source does not have the original text
@@ -308,6 +318,8 @@ def transform_stream():
     ai_review = bool(data.get('ai_review', False))
     ai_review_provider = data.get('ai_review_provider') or 'auto'
     log_level = data.get('log_level', 'info')  # info, verbose, debug
+    selection = data.get('selection')  # None: the Engine's default (strict)
+    profile = data.get('profile')      # None: the Engine's default (law enforcement)
     
     if not isinstance(text, str) or not text.strip():
         return jsonify({'error': 'No text provided'}), 400
@@ -360,7 +372,13 @@ def transform_stream():
                     'timestamp': datetime.now().isoformat()
                 })
                 
-                report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider, request_id=request_id)
+                try:
+                    report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider,
+                                         request_id=request_id, selection=selection, profile=profile)
+                except ValueError as e:
+                    # An unknown choice is the caller's error, not a server fault
+                    result_holder['error'] = str(e)
+                    return  # `finally` below ends the stream
                 if report.status == 'refused':
                     result_holder['error'] = report.diagnostics[0].message
                     return  # `finally` below ends the stream

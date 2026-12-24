@@ -186,3 +186,44 @@ def test_the_page_has_a_record_panel(client):
     page = client.get("/").get_data(as_text=True)
     assert 'id="recordPanel"' in page
     assert 'id="recordGrid"' in page
+
+
+def test_selection_and_rules_lists_match_the_engine(client):
+    """A4: the page offers exactly what the Engine accepts."""
+    from factualreport import SELECTIONS
+    from ntnrt.pipelines import PROFILES
+
+    page = client.get("/").get_data(as_text=True)
+    assert _options(page, "selectionSelect")[0] == "strict"
+    assert set(_options(page, "selectionSelect")) == set(SELECTIONS)
+    assert set(_options(page, "profileSelect")) == set(PROFILES)
+
+
+def test_the_api_honours_selection_and_profile(client):
+    text = "Officer Greg Hanson grabbed my arm. He said I pushed him. I did not hit him."
+    base = client.post("/api/transform", json={"text": text}).get_json()
+    full = client.post("/api/transform", json={"text": text, "selection": "full"}).get_json()
+    assert base["record"]["options"]["selection"] == "strict"
+    assert full["record"]["options"]["selection"] == "full"
+
+    std = client.post("/api/transform", json={"text": text, "profile": "standard"}).get_json()
+    assert std["record"]["rules"]["profile"] == "standard"
+    assert std["record"]["rules"]["fingerprint"] != base["record"]["rules"]["fingerprint"]
+
+
+@pytest.mark.parametrize("body", [
+    {"selection": "nonsense"},
+    {"profile": "housing"},
+])
+def test_an_unknown_choice_is_a_400_not_a_silent_default(client, body):
+    answer = client.post("/api/transform", json={"text": "The clerk took my wallet.", **body})
+    assert answer.status_code == 400
+    assert "Unknown" in answer.get_json()["error"]
+
+
+def test_the_stream_reports_an_unknown_choice(client):
+    stream = client.post(
+        "/api/transform-stream", json={"text": "The clerk took my wallet.", "selection": "nonsense"}
+    ).get_data(as_text=True)
+    assert '"type": "error"' in stream
+    assert "Unknown selection" in stream

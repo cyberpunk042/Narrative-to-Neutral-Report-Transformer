@@ -12,6 +12,8 @@ let logs = [];
 let llmChoice = 'off';     // off | auto | claude | openai | ollama (finish the report) | rephrase
 let showLogs = false;
 let showMetadata = false;
+let selectionMode = 'strict';
+let profileChoice = 'law_enforcement';
 let outputMode = 'prose';  // prose, structured, raw
 let cleanReport = false;   // replace names and other identifiers
 let fastMode = false;      // no_prose mode
@@ -48,6 +50,8 @@ document.addEventListener('DOMContentLoaded', () => {
         logsToggle: document.getElementById('logsToggle'),
         modeSelect: document.getElementById('modeSelect'),
         cleanReportSelect: document.getElementById('cleanReportSelect'),
+        selectionSelect: document.getElementById('selectionSelect'),
+        profileSelect: document.getElementById('profileSelect'),
         fastModeToggle: document.getElementById('fastModeToggle'),
         statusIndicator: document.getElementById('statusIndicator'),
         statusText: document.getElementById('statusText'),
@@ -118,6 +122,18 @@ document.addEventListener('DOMContentLoaded', () => {
         cleanReport = e.target.value === 'on';
         savePrefs();
         addLog(cleanReport ? 'Strip names: names and identifiers are replaced' : 'Strip names: off');
+    });
+
+    elements.selectionSelect?.addEventListener('change', (e) => {
+        selectionMode = e.target.value;
+        savePrefs();
+        addLog(`Selection: ${selectionMode}`);
+    });
+
+    elements.profileSelect?.addEventListener('change', (e) => {
+        profileChoice = e.target.value;
+        savePrefs();
+        addLog(`Rules: ${profileChoice}`);
     });
 
     // Fast mode (no prose)
@@ -829,6 +845,8 @@ async function transformDirect(text) {
             mode: outputMode,
             clean_report: cleanReport,
             no_prose: fastMode,
+            selection: selectionMode,
+            profile: profileChoice,
         }),
     });
 
@@ -850,7 +868,9 @@ async function transformWithStreaming(text) {
             mode: outputMode,
             clean_report: cleanReport,
             no_prose: fastMode,
-            log_level: logLevel
+            log_level: logLevel,
+            selection: selectionMode,
+            profile: profileChoice
         });
 
         // Use fetch for SSE (EventSource doesn't support POST)
@@ -1523,6 +1543,16 @@ function loadPrefs() {
             cleanReport = true;
             elements.cleanReportSelect.value = 'on';
         }
+        if (p.selectionMode && elements.selectionSelect
+                && [...elements.selectionSelect.options].some(o => o.value === p.selectionMode)) {
+            selectionMode = p.selectionMode;
+            elements.selectionSelect.value = selectionMode;
+        }
+        if (p.profileChoice && elements.profileSelect
+                && [...elements.profileSelect.options].some(o => o.value === p.profileChoice)) {
+            profileChoice = p.profileChoice;
+            elements.profileSelect.value = profileChoice;
+        }
         if (p.fastMode && elements.fastModeToggle) {
             fastMode = true;
             elements.fastModeToggle.checked = true;
@@ -1531,7 +1561,7 @@ function loadPrefs() {
 }
 
 function savePrefs() {
-    localStorage.setItem('ntnrt_prefs', JSON.stringify({ llmChoice, showLogs, showMetadata, outputMode, fastMode, cleanReport }));
+    localStorage.setItem('ntnrt_prefs', JSON.stringify({ llmChoice, showLogs, showMetadata, outputMode, fastMode, cleanReport, selectionMode, profileChoice }));
 }
 
 // =============================================================================
