@@ -11,7 +11,7 @@ Providers (chosen with NTNRT_LLM_REVIEW_PROVIDER or ``--ai-review``):
 - ``off``      (default) no call is made; the pipeline is unchanged
 - ``claude``   Anthropic Messages API (``--ai-review-model`` or NTNRT_CLAUDE_MODEL)
 - ``openai``   OpenAI Chat Completions API (``--ai-review-model`` or NTNRT_OPENAI_MODEL)
-- ``ollama``   a local OpenAI-compatible endpoint (NTNRT_OLLAMA_HOST, default http://localhost:11434)
+- ``ollama``   a local OpenAI-compatible endpoint (NTNRT_OLLAMA_HOST; default: the already-loaded local server)
 - ``auto``     claude if ANTHROPIC_API_KEY, else openai if OPENAI_API_KEY, else ollama if reachable, else off
 
 Credentials come from the environment only (ANTHROPIC_API_KEY / OPENAI_API_KEY /
@@ -36,8 +36,12 @@ OFF: ProviderName = "off"
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-5"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
-DEFAULT_OLLAMA_MODEL = "qwen2.5:14b"
-DEFAULT_OLLAMA_HOST = "http://localhost:11434"
+DEFAULT_OLLAMA_MODEL = "gpu-oracle"
+# The local reviewer defaults to the already-loaded OpenAI-compatible
+# endpoint (sovereign llama-server on the RTX 5090). Point
+# NTNRT_OLLAMA_HOST at Ollama (http://localhost:11434) or any other
+# local server to use a different one.
+DEFAULT_OLLAMA_HOST = "http://127.0.0.1:8083/v1"
 
 # How much of the report the reviewer sees; a whole report is rarely needed
 # for a wording check, and the limit keeps cost bounded.
@@ -313,7 +317,7 @@ def review_report(report: str, provider: ProviderName | None = None, model: str 
         host = os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)
 
         base = host.rstrip("/")
-        if not base.endswith("/v1"):
+        if not base.endswith("/v1") and not base.endswith("/chat/completions"):
             base += "/v1"  # Ollama and most local servers expose the API under /v1
 
         def call() -> str:  # noqa: F811
