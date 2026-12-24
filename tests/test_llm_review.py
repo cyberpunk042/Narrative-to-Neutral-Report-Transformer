@@ -269,6 +269,18 @@ def test_completion_that_drops_content_is_rejected():
     assert apply_completion(result, draft) == draft
 
 
+def test_header_boilerplate_may_be_dropped():
+    from ntnrt.validation.llm_review import _content_preserved
+    draft = (
+        "═" * 40 + "\n"
+        "NARRATIVE EXCERPTS (UNNORMALIZED)\n"
+        "⚠️ These excerpts couldn't be normalized. Listed by rejection reason:\n"
+        "  - Officer Greg Hanson grabbed Reporter's arm on Mill Road.\n"
+    )
+    completion = "Officer Greg Hanson grabbed Reporter's arm on Mill Road."
+    assert _content_preserved(draft, completion)
+
+
 def test_completion_that_keeps_content_is_accepted():
     draft = "Officer Greg Hanson grabbed the Reporter's arm badge 48213 on Mill Road at noon."
     result = ReviewResult(

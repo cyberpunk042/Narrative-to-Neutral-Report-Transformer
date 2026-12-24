@@ -11,7 +11,7 @@ without --ai-review (ollama + qwen2.5:14b on the 4090), then measures:
    invented, dropped, or altered.
 4. Stability — no crashes, no hangs, sane latencies.
 
-Writes a report to /tmp/ai_review_eval.md. Requires the ollama reviewer.
+Writes a report to docs/eval/ai_review_eval.md. Requires the local reviewer.
 """
 
 from __future__ import annotations
@@ -171,7 +171,7 @@ def main() -> int:
         out += ["", "## Fact-fidelity problems", ""]
         for sid, problem in fidelity_problems:
             out.append(f"- {sid}: {problem}")
-    REPO / "docs/eval/ai_review_eval.md".write_text("\n".join(out), encoding="utf-8")
+    (REPO / "docs/eval/ai_review_eval.md").write_text("\n".join(out), encoding="utf-8")
     print("\nwrote docs/eval/ai_review_eval.md")
     return 0
 
