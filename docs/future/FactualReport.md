@@ -92,7 +92,7 @@ The Engine exists to be embedded, reused, and integrated.
 
 It is intentionally boring — and therefore viable.
 
-The first milestone is described in [`engine_milestone.md`](../milestones/engine_milestone.md).
+The first milestone is described in [`engine_milestone.md`](../milestones/engine_milestone.md), and a draft of the second in [`engine_milestone_2.md`](../milestones/engine_milestone_2.md).
 
 ---
 
