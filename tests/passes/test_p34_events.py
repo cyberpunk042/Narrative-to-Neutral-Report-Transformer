@@ -214,3 +214,25 @@ class TestInterfaceSwapping:
         # Default spaCy extractor should find events
         assert len(ctx.events) > 0
 
+
+
+class TestSubsumedFragmentRemoval:
+    """V10: compound sentences must not yield redundant sub-clause fragments."""
+
+    def test_purpose_fragments_are_dropped(self):
+        """'...told me to sign a warning' must not also emit 'to sign a warning'."""
+        ctx = _make_context(
+            "Karen Doyle threw a folder on the desk and told me to sign a warning."
+        )
+        extract_events(ctx)
+        descriptions = [e.description for e in ctx.events]
+        # The fuller event survives; the purpose sub-clause fragment is dropped
+        assert any("threw a folder" in d and "sign a warning" in d for d in descriptions)
+        assert not any(d.strip().lower() == "to sign a warning" for d in descriptions)
+
+    def test_reported_subordinate_clause_is_kept(self):
+        """Fact integrity: a reported accusation inside a fuller event survives."""
+        ctx = _make_context("Officer Smith grabbed me and shouted that I was resisting.")
+        extract_events(ctx)
+        by_desc = {e.description: e.factuality for e in ctx.events}
+        assert by_desc.get("that I was resisting") == "reported"

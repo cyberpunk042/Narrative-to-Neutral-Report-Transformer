@@ -87,6 +87,15 @@ def extract_events(ctx: TransformContext) -> TransformContext:
                 _link_event_to_statement(event, result, ctx, segment)
                 events.append(event)
 
+    # V10: Drop fragment events that are already covered by a fuller event.
+    # The extractor makes one event per main-clause verb, so a sentence like
+    # "Karen Doyle threw a folder and told me to sign a warning" yields the
+    # whole event plus the sub-clauses "told me to sign a warning" and
+    # "to sign a warning". Those fragments are redundant noise in the
+    # excerpt/quarantine sections: an event whose text appears verbatim inside
+    # another event's description adds nothing and only garbles the report.
+    events = _drop_subsumed_fragments(events)
+
     ctx.events = events
 
     # Count by type
@@ -107,6 +116,52 @@ def extract_events(ctx: TransformContext) -> TransformContext:
     )
 
     return ctx
+
+
+def _drop_subsumed_fragments(events: list[Event]) -> list[Event]:
+    """Drop events whose text is already contained in a fuller event.
+
+    The extractor emits one event per main-clause verb, so compound sentences
+    produce a whole event plus redundant sub-clause fragments ("...and told me
+    to sign a warning" -> "told me to sign a warning", "to sign a warning").
+    A fragment that appears verbatim inside another event's description adds no
+    information and only garbles the excerpt/quarantine sections, so it is
+    removed. The fullest event is kept; only strict sub-spans are dropped, so
+    two distinct events that merely share a word are both preserved.
+
+    Fact integrity is preserved: only fragments that carry no independent
+    commitment are dropped. An event whose factuality is reported / denied /
+    uncertain / hypothetical / question / quoted carries meaning of its own (an
+    accusation attributed to someone, a denial, a belief) and must survive in
+    the IR even when its words also appear inside a fuller event (see
+    tests/test_fact_integrity.py). The drop targets are the two factuality
+    values that are pure sub-clause noise: asserted (the same words are already
+    reported by the fuller event) and unrealized (purpose/attempt fragments like
+    "to sign a warning", "to get rid of me").
+    """
+    def norm(text: str) -> str:
+        return re.sub(r"\s+", " ", text.strip().lower().rstrip(".!?,;:"))
+
+    _DROP_FACTUALITY = {"asserted", "unrealized"}
+
+    kept: list[Event] = []
+    # Descriptions of the events we are keeping, normalised, longest first
+    kept_texts: list[str] = []
+    for event in sorted(events, key=lambda e: len(e.description), reverse=True):
+        description = norm(event.description)
+        if not description:
+            continue
+        # Is this event's text a substring of an already-kept (fuller) event?
+        subsumed = any(description in fuller for fuller in kept_texts)
+        if subsumed and event.factuality in _DROP_FACTUALITY:
+            # Pure redundancy: the same words are already reported, or the
+            # fragment is a purpose/attempt sub-clause of a fuller event.
+            continue
+        kept.append(event)
+        kept_texts.append(description)
+    # Restore the original order
+    kept_ids = {id(e) for e in kept}
+    return [e for e in events if id(e) in kept_ids]
 
 
 # Titles and roles describe many people; "officer" alone must not pick one of them.
