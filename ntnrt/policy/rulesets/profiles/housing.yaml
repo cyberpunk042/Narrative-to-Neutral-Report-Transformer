@@ -1,0 +1,33 @@
+# Housing Profile
+# Standard profile plus housing domain-specific rules
+
+profile:
+  id: housing
+  name: "Housing Narrative Transformation"
+  description: "Standard profile plus tenant/landlord complaint specific rules"
+  version: "1.0"
+
+# Core rules and general categories
+extends: standard
+
+includes:
+  # V7 / Stage 1: Classification rules (for p35_classify_events)
+  - _classification/camera_friendly.yaml
+  - _classification/neutralization.yaml
+
+  # V7 / Stage 4: Context detection rules
+  - _context/timeline_context.yaml
+
+  # V7 / Stage 4: Extraction rules
+  - _extraction/entity_roles.yaml
+
+  # V7 / Stage 4: Statement grouping rules
+  - _grouping/statement_groups.yaml
+
+  # Domain-specific
+  - domains/housing.yaml
+
+settings:
+  min_confidence: 0.7
+  always_diagnose: true
+  allow_override: true

@@ -213,7 +213,7 @@ def test_the_api_honours_selection_and_profile(client):
 
 @pytest.mark.parametrize("body", [
     {"selection": "nonsense"},
-    {"profile": "housing"},
+    {"profile": "no_such_profile"},
 ])
 def test_an_unknown_choice_is_a_400_not_a_silent_default(client, body):
     answer = client.post("/api/transform", json={"text": "The clerk took my wallet.", **body})
