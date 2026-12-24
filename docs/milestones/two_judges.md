@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Result** | **Goal missed: 40% neither marked nor listed, the goal was 15%.** [Details](#result) |
 | **Status** | Fixed on 2026-12-24, before anybody read the sample. [Changed once](#the-one-change-the-second-judge-is-an-ai), the same day, before the second judge read it and before any score |
 | **Belongs to** | [Quality milestone](quality_milestone.md), step 4 |
 | **Second judge** | A different AI model of the same maker, in a fresh session that knows nothing of NTNRT. First planned: the project owner |
@@ -49,6 +50,53 @@ Both judges use the same one: [`instruction.html`](../../data/judging/instructio
 | Agreement | By sentence, as a percentage and as Cohen's kappa, with all four counts. By passage, the share that the other judge marked too |
 
 A passage counts as marked or listed if NTNRT did so with at least one of its words. All shares come with a 95% range (Wilson).
+
+## Result
+
+One run, on 2026-12-24, after both files were committed. 240 complaints. "Neither" means that the reader of the report gets no sign that this is an accusation.
+
+| Passages marked by | Total | Marked | Listed | **Neither** | 95% range |
+|---|---|---|---|---|---|
+| **Second judge (main figure)** | 264 | 108 | 51 | **105 (40%)** | 34 to 46% |
+| First judge | 203 | 88 | 47 | 68 (33%) | 27 to 40% |
+| Both judges | 195 | 85 | 45 | 65 (33%) | 27 to 40% |
+| Either judge | 271 | 110 | 54 | 107 (39%) | 34 to 45% |
+
+| Figure | Result | Goal |
+|---|---|---|
+| Useless entries under PLEASE CHECK | 44 of 103 (43%, range 34 to 52%) | 33%: **missed** |
+| Agreement by sentence | 97%, kappa 0.83 (both yes 177, both no 2,006, only second 58, only first 5) | none set |
+| Passages of the first judge that the second marked too | 196 of 203 (97%) | |
+| Passages of the second judge that the first marked too | 195 of 264 (74%) | |
+
+**The goal is missed whoever judges.** Even the lowest end of the kindest range is 27%.
+
+### Looked at afterwards
+
+These figures were not planned. They explain the result and do not replace it.
+
+**Did the milestone help?** The version from before it, on the same marks:
+
+| Neither marked nor listed | Before | Now |
+|---|---|---|
+| Second judge | 117 (44%) | 105 (40%) |
+| Both judges | 76 (39%) | 65 (33%) |
+| Text that had been read before (step 2) | 19% | 8% |
+
+It helped a little. **On text already read the misses fell by more than half, on new text by a tenth.** The fixes had learned the sentences they were made from.
+
+**What was missed,** of the 65 passages both judges marked, by the first judge's reading:
+
+- **About half are ordinary accusing words** in a form or a place the rules do not expect: "harassed", "forced", "bullying", "lying", "unauthorized", "fictitious", "scheme", "cheated".
+- **The other half are phrases** with no accusing word in them, such as "set me up to fail", "swept it under the rug" or "not licensed". No word list will ever hold them all.
+
+**The second judge marked more than the instruction asked for,** for example what an unknown thief did, or plain bad conduct. This raises its figure. The 33% for passages that both judges marked does not have this problem.
+
+**Useless entries** are often words like "rude", "want" and "know", and offences by unknown people.
+
+### What follows
+
+Adding the missed words would again only repair sentences that have been read. This sample is used up too: it can no longer measure anything new. The next attempt needs another method and another new sample.
 
 ## Limits, known in advance
 

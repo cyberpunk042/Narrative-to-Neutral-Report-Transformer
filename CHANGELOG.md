@@ -14,7 +14,7 @@ Two numbers matter:
 - **No section repeats an accusation as the report's own.** The timeline uses the neutral wording, and the reporter's exact words stand in quotation marks. Programs that compare the text of timeline items will see other words.
 - **"Allegedly" is explained** at the top of every report that uses it.
 - "Started harassing me" is no longer an observed event, and "a harassing letter" is listed as "an allegedly harassing letter".
-- **PLEASE CHECK misses fewer accusing words.** It now also lists those said in passing ("I filed evidence of fraud with the police"), opinions ("I feel this is unfair", as *Reporter's opinion*) and misspelled ones. A repeated word is printed once, with a count; the data has every use.
+- **PLEASE CHECK misses fewer accusing words.** It now also lists those said in passing ("I filed evidence of fraud with the police"), opinions ("I feel this is unfair", as *Reporter's opinion*) and misspelled ones. A repeated word is printed once, with a count; the data has every use. **On new text this helps little:** about 4 accusations in 10 still get no warning (before: 44%, now: 40%; [measured by two AI judges](docs/milestones/two_judges.md)).
 - **One list instead of two.** SENTENCES WITHOUT A LISTED EVENT replaces NARRATIVE EXCERPTS and EVENTS (ACTOR UNRESOLVED), which held the same sentences. It prints each one in full, with a plain reason instead of a code. In the data both sections stay; the `note` of `excerpts` is now the plain reason, and the `title` of both is new.
 - **Faster:** a report takes 6 to 8% less time than before the Engine.
 - **Result format 1.3:** a timeline item has `sentence`, the original, if its wording was changed.

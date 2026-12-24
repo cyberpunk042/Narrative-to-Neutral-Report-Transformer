@@ -83,7 +83,7 @@ Sequenced delivery targets. The current focus is Milestone 3.
 | [`milestones/engine_milestone.md`](milestones/engine_milestone.md) | FactualReport Engine, the layer around NTNRT: scope, design, plan, decisions (complete) |
 | [`milestones/engine_milestone_2.md`](milestones/engine_milestone_2.md) | FactualReport Engine 2, honest limits (complete) |
 | [`milestones/quality_milestone.md`](milestones/quality_milestone.md) | Report quality, accusations first (active) |
-| [`milestones/two_judges.md`](milestones/two_judges.md) | How the quality milestone is measured: sample, instruction, scoring (fixed in advance) |
+| [`milestones/two_judges.md`](milestones/two_judges.md) | How the quality milestone is measured: sample, instruction, scoring (fixed in advance), and the result |
 | [`milestones/v5_blocking_issues.md`](milestones/v5_blocking_issues.md) | V5 blocking issues — historical |
 | [`milestones/v6_verification_platform.md`](milestones/v6_verification_platform.md) | V6 verification platform plan |
 
