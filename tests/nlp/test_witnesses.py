@@ -92,6 +92,13 @@ CASES = [
     ("The teacher saw my son at the park.", []),
     ("Hana Sato refused to watch the fight.", []),
     ("A nurse told me that Lucas Meyer heard the insults.", []),
+    # The two misses the police stories showed (STATE_OF_NTNRT 5.19): a bare "it" after a
+    # direct-perception verb, and a name in brackets after "witness".
+    ("Rosa Diaz did observe it through the window.", ['Rosa Diaz']),
+    ("Rosa Diaz saw it.", ['Rosa Diaz']),
+    ("Rosa Diaz heard it.", []),  # hearsay: "heard about it" is not perceiving the event
+    ("The witness [Marcus Johnson] said he saw everything.", ['Marcus Johnson']),
+    ("The witness — Tara Singh — stated he saw everything.", ['Tara Singh']),
 ]
 
 

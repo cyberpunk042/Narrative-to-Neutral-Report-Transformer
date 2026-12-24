@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from factualreport.adapters import Adapter, load_adapter
-from ntnrt.pipelines import PROFILES
+from ntnrt.pipelines import PIPELINE_VERSIONS, PROFILES
 from ntnrt.policy.engine import DEFAULT_PROFILE
 
 # Mode -> the NTNRT pipeline that makes it
@@ -29,6 +29,10 @@ class Options:
         ai_review: Let a model finish the wording. All but ``off`` and ``ollama``
             can send the report over the internet.
         ai_review_model: Model name, if not the provider's default.
+        pipeline_version: Which version of the pipelines makes the report.
+            Today there is only "1". A version is not a package version: it
+            names a whole set of pipelines that live side by side. See
+            docs/future/MultiOutputMode.md.
     """
 
     profile: str | Adapter = DEFAULT_PROFILE
@@ -38,6 +42,7 @@ class Options:
     rephrase: bool | None = None
     ai_review: str = "off"
     ai_review_model: str | None = None
+    pipeline_version: str = "1"
 
     def __post_init__(self) -> None:
         for name, allowed in (
@@ -45,6 +50,7 @@ class Options:
             ("mode", tuple(MODES)),
             ("selection", SELECTIONS),
             ("ai_review", AI_REVIEW),
+            ("pipeline_version", PIPELINE_VERSIONS),
         ):
             value = getattr(self, name)
             if value not in allowed and not (name == "profile" and isinstance(value, Adapter)):

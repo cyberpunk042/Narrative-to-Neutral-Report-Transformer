@@ -18,7 +18,7 @@ from factualreport.report import Report
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine as Transformer
 from ntnrt.nlp.spacy_loader import get_nlp
-from ntnrt.pipelines import PIPELINES
+from ntnrt.pipelines import PIPELINES, pipeline_for
 from ntnrt.v6.comparison import ComparisonResult
 from ntnrt.v6.questions import QuestionSet
 
@@ -76,6 +76,14 @@ class Engine:
         if reason := why_not(text, self.max_characters):
             result = refusal(*reason)
         else:
+            # The pipeline the request's version owns. A version that does not
+            # exist, or one that has no pipeline for this mode, is an error the
+            # caller hears about — never a silent fall back to another version.
+            try:
+                pipeline = pipeline_for(options.pipeline_version, MODES[options.mode])
+            except KeyError as missing:
+                raise ValueError(str(missing).strip("'\"")) from missing
+            self._transformer.register_pipeline(pipeline)
             result = self._transformer.transform(
                 TransformRequest(
                     text=text,
@@ -84,7 +92,7 @@ class Engine:
                     clean_report=options.clean_report,
                     profile=options.adapter.rules,
                 ),
-                MODES[options.mode],
+                pipeline.id,
             )
             warn_if_unclear(text, result)
         writing_models = improve(result, options)
