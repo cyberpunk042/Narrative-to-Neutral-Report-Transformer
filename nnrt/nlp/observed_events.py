@@ -167,13 +167,15 @@ def _hides_wrongdoing(verb: Token) -> bool:
 
 
 def observed_events(
-    text: str, names: list[str], past_tense: Callable[[str], str], unclear: list[str] | None = None
+    text: str, names: list[str], past_tense: Callable[[str], str], unclear: list[str] | None = None,
+    told: list[Token] | None = None,
 ) -> list[str]:
     """
     Every event the narrator asserts, as "actor did something.", in the order told.
 
     Args:
         unclear: Receives the events in which a pronoun could mean several people
+        told: Receives the verb of every event in either list
     """
     doc = get_nlp()(_YEAR_WITHOUT_COMMA.sub(r"\1,", text))
     # "XXXX" stands for anybody
@@ -189,12 +191,17 @@ def observed_events(
                 continue
             try:
                 events.append(_state(token, referents, past_tense))
+                if told is not None:
+                    told.append(token)
             except UnclearError:
                 if unclear is None:
                     continue
                 referents.verbatim = True
                 try:
-                    unclear.append(_state(token, referents, past_tense))
+                    sentence = _state(token, referents, past_tense)
+                    unclear.append(sentence)
+                    if told is not None and '"' in sentence:
+                        told.append(token)
                 except UnclearError:
                     pass
                 finally:
@@ -202,6 +209,29 @@ def observed_events(
     if unclear is not None:
         unclear[:] = dict.fromkeys(e for e in unclear if '"' in e and e not in events)
     return list(dict.fromkeys(events))
+
+
+def is_told(excerpt: str, told: list[Token]) -> bool:
+    """
+    True if everything the excerpt says took place is among the listed events.
+
+    "To call the branch" is, when "tried to call the branch" was listed.
+    """
+    excerpt = excerpt.strip(" .,;")
+    if not told or not excerpt:
+        return False
+    doc = told[0].doc
+    listed = {t.i for t in told}
+    found = [m.start() for m in re.finditer(re.escape(excerpt), doc.text)]
+    for start in found:
+        span = doc.char_span(start, start + len(excerpt), alignment_mode="expand")
+        past = [t for t in span if t.pos_ == "VERB" and _is_past(t)]
+        if past:
+            if any(t.i not in listed for t in past):
+                return False
+        elif not any(t.dep_ == "xcomp" and t.head.i in listed for t in span):
+            return False
+    return bool(found)
 
 
 # -- which clauses count -----------------------------------------------------

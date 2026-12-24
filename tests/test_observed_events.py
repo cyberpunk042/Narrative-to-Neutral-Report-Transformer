@@ -2,7 +2,7 @@
 
 import pytest
 
-from nnrt.nlp.observed_events import observed_events
+from nnrt.nlp.observed_events import is_told, observed_events
 from nnrt.render.event_generator import conjugate_past_tense
 
 NAMES = ["Smith", "Marcus Johnson", "Karen Doyle", "Laura Shaw", "Webb", "Pike", "Jones"]
@@ -182,3 +182,19 @@ def test_what_was_damaged_is_not_the_narrator():
 def test_off_guard_is_not_a_guard():
     text = "He caught me off guard and I gave him my card number."
     assert not any("the guard" in e for e in [*events(text), *unclear(text)])
+
+
+@pytest.mark.parametrize(("excerpt", "expected"), [
+    ("The bank closed my account", True),
+    ("They changed the locks", True),
+    ("to call the branch", True),
+    ("The bank closed my account and lied to me", False),
+    ("They violated the law", False),
+    ("Words from another story", False),
+])
+def test_an_excerpt_is_told_only_if_all_of_it_is_listed(excerpt, expected):
+    text = ("The bank closed my account and lied to me. They changed the locks. "
+            "They violated the law. I tried to call the branch.")
+    told: list = []
+    observed_events(text, NAMES, conjugate_past_tense, [], told)
+    assert is_told(excerpt, told) is expected

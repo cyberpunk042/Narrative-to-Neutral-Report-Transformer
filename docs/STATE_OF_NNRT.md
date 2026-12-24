@@ -455,6 +455,8 @@ Section 5.12 did not count missing events. This round is about them, and about n
 
 **A section for unclear people.** Guessing who "they" are would put an act on the wrong person. Leaving the line out hides the act. So the report has a new section, **EVENTS WITH AN UNCLEAR PERSON**, in which the narrator's own word stands in quotation marks: *"They" changed the locks.* Police writing guides ask for the same care: [every pronoun must point to one identifiable person](https://www.dcjs.virginia.gov/sites/dcjs.virginia.gov/files/training-events/5330/writing_primer_2019.pdf). OBSERVED EVENTS itself still contains no unresolved person.
 
+**One statement per event.** The report used to list an event and then repeat the same clause under NARRATIVE EXCERPTS and EVENTS (ACTOR UNRESOLVED) as one that "couldn't be normalized". An excerpt is now left out if everything it says took place is already listed. The "Event Validation: 1/4 passed" line is gone; it counted an older check, not the list above it.
+
 **Method.** The code was committed. Then 60 new narratives were drawn at random (45 bank complaints, 15 aviation reports) and read, and 245 acts were written down before NNRT ran on them. Old and new code were scored on that list.
 
 **Result on the new sample, which played no part in the fixes:**
@@ -589,7 +591,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1554 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1561 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner
