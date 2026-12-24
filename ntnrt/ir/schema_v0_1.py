@@ -261,6 +261,13 @@ class Event(BaseModel):
     source_statement: str | None = Field(
         None, description="Statement ID this event was extracted from (None when unknown)"
     )
+    source_sentence: str | None = Field(
+        None,
+        description="The narrator's full sentence the event was extracted from. "
+        "A reported event's description is often a complement fragment ('that I "
+        "had shouted at her'); the sentence carries the speaker ('Karen later "
+        "told HR that...').",
+    )
     confidence: float = Field(..., ge=0.0, le=1.0, description="Extraction confidence")
 
     # Relationships (IDs link to Entity objects)

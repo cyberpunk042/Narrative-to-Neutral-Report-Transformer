@@ -204,6 +204,10 @@ def _link_event_to_statement(
                 break
     if best is not None:
         event.source_statement = best[1]
+    # V10: keep the narrator's full sentence — a reported event's description
+    # is often a complement fragment, and the sentence carries the speaker.
+    if getattr(result, "source_sentence", None):
+        event.source_sentence = result.source_sentence
 
 
 def _build_entity_lookup(entities: list[Entity]) -> dict[str, Entity]:
