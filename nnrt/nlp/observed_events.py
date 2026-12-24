@@ -8,7 +8,9 @@ without a guess is left out. The narrative always has the full wording.
 Left out on purpose:
 - what did not happen or is not asserted ("almost hit", "he said she hit him")
 - speech (the quotes section), thoughts and feelings, accusations
-- an actor or object nobody could name ("he" with two men in the story)
+- an actor or object nobody could name ("he" with two men in the story). These are
+  collected separately, with the narrator's own word in quotation marks: '"They"
+  closed Reporter's account.'
 """
 
 from __future__ import annotations
@@ -53,7 +55,7 @@ _PHYSICAL_COVERED = {
 _STATES = {
     "be", "have", "become", "seem", "appear", "remain", "stay", "live", "work", "belong", "own",
     "cost", "mean", "matter", "deserve", "need", "contain", "include", "exist", "last", "weigh",
-    "happen", "occur", "use", "suffer", "survive", "do", "manage", "keep", "bleed",
+    "happen", "occur", "suffer", "survive", "do", "manage", "keep", "bleed",
 }
 _THOUGHTS = {
     "think", "feel", "know", "believe", "want", "like", "love", "hate", "fear", "wish", "hope",
@@ -80,8 +82,10 @@ _INCOMPLETE_ALONE = {
     "hurt", "refuse", "walk", "speak", "turn", "set", "show", "search", "treat", "charge",
     "twist", "pick", "drop", "open", "close", "touch", "hang", "wait", "meet", "end", "file",
     "log", "advance", "opt", "dispute", "attend", "incur", "owe", "check", "pay",
-    "direct", "slip", "recommend", "receive", "provide", "request", "submit",
+    "use", "direct", "slip", "recommend", "receive", "provide", "request", "submit",
 }
+_SAYS_NOTHING_ALONE = {"date", "identify", "report", "list", "note", "provide", "make", "mark", "base", "require"}
+_NEEDS_MORE = {"send", "refer", "place", "give", "put", "hand", "refuse", "provide", "sell", "show", "offer"}
 # "Reporter got a letter on", "The cleaners slipped on a few": something is missing
 _DANGLING = {"as", "of", "at", "for", "on", "with", "than", "to", "from", "and", "or", "the", "a",
              "other", "having", "dated", "few", "only", "being"}
@@ -96,8 +100,28 @@ _THINGS = {
     "bike", "bicycle", "scooter", "ambulance", "helicopter", "drone", "dog", "cat", "horse",
     "door", "window", "gate", "glass", "bottle", "phone", "camera", "ticket", "letter",
     "package", "parcel", "light", "alarm", "siren", "ladder", "shelf", "chair", "table",
+    "aircraft", "airplane", "plane", "jet",
     "branch", "tree", "bag", "box", "knife", "gun", "taser", "bullet", "stone", "rock", "ball",
 }
+# They act through people: "The bank closed my account"
+_ORGANISATIONS = {
+    "company", "bank", "agency", "bureau", "lender", "servicer", "merchant", "seller", "store", "shop",
+    "court", "department", "firm", "insurer", "union", "office", "hospital", "clinic", "school",
+    "university", "college", "dealership", "dealer", "creditor", "collector", "processor", "underwriter",
+    "landlord", "contractor", "team", "staff", "airline", "employer", "provider", "business", "crew", "institution",
+}
+# They do nothing themselves, but what was done to them is on record: "My loan was sold"
+_RECORDS = {
+    "account", "loan", "mortgage", "payment", "check", "cheque", "card", "claim", "charge", "fee",
+    "money", "fund", "refund", "application", "request", "complaint", "dispute", "form",
+    "document", "documentation", "paperwork", "file", "order", "item", "product", "house", "home",
+    "apartment", "property", "deposit", "bankruptcy", "debt", "bill", "policy", "transaction",
+    "transfer", "purchase", "contract", "appointment", "deferment", "forbearance", "lien", "autopay",
+    "engine", "part", "bolt", "panel", "lock", "key", "computer", "laptop", "wallet", "purse",
+    "trade", "amount", "inquiry", "statement", "notice",
+}
+# "The letter I received": what the relative clause was done to
+_HANDLED = _THINGS | _RECORDS | {"email", "e-mail", "message", "voicemail", "call", "text", "copy", "photo", "video", "receipt", "offer"}
 _JUDGMENTS = {
     "drunk", "drunken", "crazy", "psychotic", "brutal", "violent", "aggressive", "angry",
     "furious", "rude", "corrupt", "evil", "vicious", "cruel", "nasty", "horrible", "stupid",
@@ -114,8 +138,10 @@ _NOT_A_PLACE = {
 }
 _JUDGED_MANNER = {"force", "reason", "purpose", "anger", "rage", "violence", "cruelty", "malice",
                   "hatred", "justification", "consent", "aggression", "contempt", "pain", "panic"}
+_JUDGED_RESULTS = {"advantage", "havoc", "chaos", "damage", "harm", "distress", "stress", "hardship"}
 _FIRST_PERSON = {"i": "Reporter", "me": "Reporter", "my": "Reporter's", "mine": "Reporter's"}
-_POSSESSIVES = {"his", "her", "their", "its"}
+_POSSESSIVES = {"his", "her", "their", "its", "our"}
+_UNCLEAR = {"he", "she", "they", "we", "him", "her", "them", "us", "it"}
 _PERCEIVED_BY = {"see", "watch", "notice", "observe", "witness", "film", "record", "hear"}
 
 
@@ -140,8 +166,15 @@ def _hides_wrongdoing(verb: Token) -> bool:
                and c.lower_ not in {"me", "him", "her", "us", "them"} for c in covered)
 
 
-def observed_events(text: str, names: list[str], past_tense: Callable[[str], str]) -> list[str]:
-    """Every event the narrator asserts, as "actor did something.", in the order told."""
+def observed_events(
+    text: str, names: list[str], past_tense: Callable[[str], str], unclear: list[str] | None = None
+) -> list[str]:
+    """
+    Every event the narrator asserts, as "actor did something.", in the order told.
+
+    Args:
+        unclear: Receives the events in which a pronoun could mean several people
+    """
     doc = get_nlp()(_YEAR_WITHOUT_COMMA.sub(r"\1,", text))
     # "XXXX" stands for anybody
     referents = ReferentTracker([n for n in names if not re.search(r"X{2,}", n)])
@@ -157,7 +190,17 @@ def observed_events(text: str, names: list[str], past_tense: Callable[[str], str
             try:
                 events.append(_state(token, referents, past_tense))
             except UnclearError:
-                continue
+                if unclear is None:
+                    continue
+                referents.verbatim = True
+                try:
+                    unclear.append(_state(token, referents, past_tense))
+                except UnclearError:
+                    pass
+                finally:
+                    referents.verbatim = False
+    if unclear is not None:
+        unclear[:] = dict.fromkeys(e for e in unclear if '"' in e and e not in events)
     return list(dict.fromkeys(events))
 
 
@@ -171,7 +214,7 @@ def _is_told_event(verb: Token) -> bool:
     lemma = verb.lemma_.lower()
     # "seen by a doctor", "admitted to hospital"
     treated = lemma in {"see", "admit"} and passive_auxiliaries(verb)
-    if lemma in _NOT_OBSERVED and not treated:
+    if lemma in _NOT_OBSERVED and not treated and not _is_own_attempt(verb):
         return False
     # The narrator's own admissions stay: "I lied to the officer"
     if (lemma in ACCUSATION_VERBS or _is_accusing_verb(verb) or _hides_wrongdoing(verb)) and (passive_auxiliaries(verb) or not _is_reporter(verb)):
@@ -186,12 +229,26 @@ def _is_told_event(verb: Token) -> bool:
     aims = [c for c in verb.rights if c.dep_ == "xcomp"
             and any(a.tag_ == "TO" for a in c.children)]
     complete = direct_object(verb) is not None and lemma not in _MADE_SOMEONE_ACT
-    if aims and not complete and (lemma not in _WITH_ACTION or lemma == "stop"):
+    if aims and not complete and (lemma not in _WITH_ACTION or lemma == "stop") and not _is_own_attempt(verb):
+        return False
+    if any(c.dep_ == "dobj" and c.lemma_.lower() in _JUDGED_RESULTS for c in verb.children):
         return False
     # "called me a liar"
     if any(c.dep_ == "oprd" and c.pos_ != "PROPN" and not is_called_person(c) for c in verb.children):
         return False
     return assess_factuality(verb).is_asserted
+
+
+def _is_own_attempt(verb: Token) -> bool:
+    """"I tried to log in". What others tried is a guess at their aim."""
+    if verb.lemma_.lower() not in {"try", "attempt"} or not _is_reporter(verb):
+        return False
+    aim = next((c for c in verb.rights if c.dep_ == "xcomp"), None)
+    return (
+        aim is not None and aim.lemma_.lower() not in _NOT_OBSERVED
+        and any(c.dep_ in {"dobj", "prep", "prt"} for c in aim.rights)
+        and not any(c.dep_ in {"ccomp", "advcl"} for c in aim.children)
+    )
 
 
 def _is_reporter(verb: Token) -> bool:
@@ -238,10 +295,11 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
     passive = passive_auxiliaries(verb)
     agent = passive_agent(verb)
 
-    if who is None or _object_is_elsewhere(verb) or _is_misread(verb):
+    before = _object_before(verb)
+    if who is None or _is_misread(verb) or (before is None and _object_is_elsewhere(verb)):
         raise UnclearError
     if agent is not None and (
-        _is_person(agent) or agent.lemma_.lower() in _THINGS and any(True for _ in agent.lefts)
+        _is_person(agent) or agent.lemma_.lower() in _ORGANISATIONS or agent.lemma_.lower() in _THINGS and any(True for _ in agent.lefts)
     ):
         # "I was hit by Smith": Smith hit Reporter
         actor, done_to = _actor(agent, referents), _person_or_thing(who, referents)
@@ -251,10 +309,22 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         if verb.dep_ == "conj" and who.lower_ in {"which", "that"}:
             raise UnclearError  # "I drove to a branch which was far away and completed the form"
         actor = _actor(who, referents)
-        words = [_verb_phrase(verb, passive, past_tense, actor)]
+        several = who.tag_ in {"NNS", "NNPS"} or actor in {'"they"', '"we"'}
+        words = [_verb_phrase(verb, passive, past_tense, actor, several=several)]
         rest = _rest(verb, referents, skip=set())
-        if not rest and not passive and verb.lemma_.lower() in _INCOMPLETE_ALONE:
+        if before is not None:
+            if who.lower_ == "it" or _head_is_generic(before):
+                raise UnclearError
+            thing = _words(core_tokens(before), referents)
+            if before.sent.start in {t.i for t in core_tokens(before)}:
+                thing[0] = thing[0].lower() if thing[0] in {"The", "A", "An", "This", "That"} else thing[0]
+            to_whom = any(c.dep_ == "dative" and c.pos_ == "PRON" for c in verb.children)
+            first = 1 if to_whom or rest[:1] and rest[0] in _PLACE_ADVERBS and len(rest) == 1 else 0
+            rest = [*rest[:first], *thing, *rest[first:]]
+        if not rest and verb.lemma_.lower() in (_SAYS_NOTHING_ALONE if passive else _INCOMPLETE_ALONE):
             raise UnclearError
+    if verb.lemma_.lower() in _NEEDS_MORE and len(rest) == 1 and rest[0].strip('"') in {"Reporter", "him", "her", "them", "us"}:
+        raise UnclearError  # "They sent me": sent what?
     if verb.lemma_.lower() == "rip" and "off" in rest:
         raise UnclearError  # "I was ripped off" is a judgment
     if any(w in {"it", "itself"} for w in rest):
@@ -266,14 +336,17 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
     sentence = " ".join([actor, *words, *rest])
     if actor != "Reporter" and re.search(rf"\b{re.escape(actor.lower())}\b", " ".join([*words[1:], *rest]).lower()):
         raise UnclearError  # "The passenger spoke to the passenger": one of them is somebody else
-    return sentence[0].upper() + sentence[1:].rstrip(".") + "."
+    if {'"they"', '"them"'} <= set(sentence.split()):
+        raise UnclearError  # Two unknown groups
+    start = 2 if sentence[0] == '"' else 1
+    return sentence[:start].upper() + sentence[start:].rstrip(".") + "."
 
 
 def _verb_phrase(
-    verb: Token, passive: list[Token], past_tense: Callable[[str], str], actor: str
+    verb: Token, passive: list[Token], past_tense: Callable[[str], str], actor: str, *, several: bool
 ) -> str:
     if passive:
-        plural = " and " in actor or any(a.lower_ == "were" for a in passive)
+        plural = several or " and " in actor or any(a.lower_ == "were" for a in passive)
         was = "were" if plural and actor != "Reporter" else "was"
         being = "being " if any(a.lower_ == "being" for a in passive) else ""
         return f"{was} {being}{verb.lower_}"
@@ -281,6 +354,8 @@ def _verb_phrase(
         # "I was leaving" is not "I left"
         helper = next((a.lower_ for a in _auxiliaries(verb) if a.lower_ in {"was", "were"}),
                       "had been")
+        if helper == "were" and actor == "Reporter":
+            helper = "was"  # "My partner and I were ..."
         return f"{helper} {verb.lower_}"
     return _past(verb, past_tense)
 
@@ -343,6 +418,39 @@ def _changes_time(verb: Token) -> bool:
     return clause.dep_ in {"advcl", "relcl", "ccomp"} and not is_past and clause.tag_ != "VBG"
 
 
+def _object_before(verb: Token) -> Token | None:
+    """The letter in "the letter I received" and "the letter that they sent me"."""
+    if verb.dep_ != "relcl" or passive_auxiliaries(verb) or not _object_is_elsewhere(verb):
+        return None
+    noun = verb.head
+    moved = [c for c in verb.children if c.dep_ == "dobj"]
+    if _starts_a_clause(verb):
+        return None
+    stranded = any(c.dep_ == "prep" and not any(True for _ in c.children) for c in verb.children)
+    if stranded or any(c.i > verb.i for c in moved) or any(c.dep_ in {"xcomp", "ccomp"} for c in verb.children):
+        return None  # "the bank I dealt with", "the payment they told me to make"
+    return noun if noun.pos_ == "NOUN" and noun.lemma_.lower() in _HANDLED else None
+
+
+def _starts_a_clause(verb: Token) -> bool:
+    """
+    "When I opened the door he pushed past me", read like "the door he pushed".
+
+    A side clause has ended, no "that" follows it, and the verb has its own complement.
+    """
+    if verb.dep_ != "relcl" or any(c.lower_ in {"that", "which", "who"} for c in verb.children):
+        return False
+    before = verb.head
+    while before.pos_ not in {"VERB", "AUX"} and before.head.i != before.i:
+        before = before.head
+    timed = any(c.lower_ in {"when", "while", "after", "as", "before", "once"} and c.i < before.i for c in before.children)
+    return timed and any(c.dep_ in {"prep", "prt"} for c in verb.rights)
+
+
+def _head_is_generic(noun: Token) -> bool:
+    return any(c.lower_ in {"any", "no", "every", "each", "all", "last", "first", "only", "other"} for c in noun.children)
+
+
 def _object_is_elsewhere(verb: Token) -> bool:
     """
     "A loan I had taken out", "which I deposited": what it was done to comes before.
@@ -354,6 +462,8 @@ def _object_is_elsewhere(verb: Token) -> bool:
     clause = verb
     while clause.dep_ == "conj":
         clause = clause.head
+    if _starts_a_clause(clause):
+        return False
     if clause.dep_ != "relcl" or direct_object(verb) is not None or passive_auxiliaries(verb):
         return False
     who = subject(verb)
@@ -396,7 +506,8 @@ def _actor(noun: Token, referents: ReferentTracker) -> str:
         raise UnclearError
     if noun.tag_ == "CD":
         raise UnclearError
-    if noun.pos_ == "NOUN" and noun.lemma_.lower() not in PERSON_NOUNS | _THINGS:
+    done_to = noun.dep_ == "nsubjpass" and noun.lemma_.lower() in _RECORDS
+    if noun.pos_ == "NOUN" and not done_to and noun.lemma_.lower() not in PERSON_NOUNS | _THINGS | _ORGANISATIONS:
         raise UnclearError  # "The incident left me shaken" is not something seen
     return _person_or_thing(noun, referents)
 
@@ -407,7 +518,7 @@ def _person_or_thing(noun: Token, referents: ReferentTracker) -> str:
     if noun.pos_ == "PROPN" or noun_phrase(noun)[:1].isupper() and noun.pos_ == "NOUN":
         name = _RELATION_BEFORE_NAME.sub("", noun_phrase(noun).split(" (")[0])
         shared = bool(set(name.split()) & {"my", "his", "her", "their", "our"})  # "Dr. Lee and her nurse"
-        if not shared and name.split()[0].lower() not in {"the", "a", "an", "my", "his", "her", "another", "our"}:
+        if not shared and name.split()[0].lower() not in {"i", "the", "a", "an", "my", "his", "her", "another", "our"}:
             return (referents.full_name(name) or name) if " " not in name else name
     return " ".join(_words(core_tokens(noun), referents))
 
@@ -424,6 +535,8 @@ def _pronoun(token: Token, referents: ReferentTracker) -> str:
     else:
         person = None  # it, we, us, this, myself, everything
     if person is None:
+        if referents.verbatim and word in _UNCLEAR and not (word == "it" and token.dep_ in {"nsubj", "nsubjpass"}):
+            return f'"{word}"'
         raise UnclearError
     return person
 
@@ -468,6 +581,12 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
                 words.append("the")  # Whose is not certain
             else:
                 raise UnclearError
+        elif token.lower_ == "i":
+            words.append("Reporter")  # "my husband and I"
+        elif token.lower_ in {"they", "he", "she", "we"}:
+            raise UnclearError  # "they credit agency": a slip for "the"
+        elif words and token.lower_ == "the" == words[-1].lower():
+            continue
         elif token.pos_ == "PRON" and token.tag_ in {"PRP", "DT", "WP", "WDT"}:
             words.append(_pronoun(token, referents))
         elif token.i in left_out:
@@ -511,7 +630,7 @@ def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
                 placed = True
         elif child.dep_ == "advmod" and word in _PLACE_ADVERBS:
             parts.append(_words(core_tokens(child), referents))
-        elif child.dep_ == "xcomp" and verb.lemma_.lower() in _WITH_ACTION:
+        elif child.dep_ == "xcomp" and (verb.lemma_.lower() in _WITH_ACTION or _is_own_attempt(verb)):
             parts.append(_words(core_tokens(child), referents))
         elif word == "with" and any(c.lower_ in _POSSESSIVES for p in child.children
                                     for c in p.children):

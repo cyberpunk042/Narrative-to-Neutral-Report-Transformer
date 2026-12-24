@@ -88,7 +88,7 @@ PERSON_NOUNS = _POLICE_NOUNS | _MALE_NOUNS | _FEMALE_NOUNS | {
     "inspector", "technician", "trainer", "coach", "instructor", "cleaner", "cook", "chef",
     "electrician", "plumber", "builder", "mechanic", "judge", "reporter", "journalist",
     "caretaker", "janitor", "nanny", "babysitter", "carer", "intruder", "spectator", "bartender", "bouncer", "caller", "attendant", "surgeon",
-    "pilot", "copilot", "captain", "representative", "rep", "operator",
+    "pilot", "copilot", "captain", "representative", "rep", "operator", "associate", "specialist", "adviser", "advisor",
 }
 _RANKS = {"captain", "lieutenant", "chief", "pilot", "copilot"}
 _INDEFINITE = {"someone", "somebody", "one", "another"}
@@ -128,6 +128,7 @@ class ReferentTracker:
         self._gender: dict[str, str] = {}
         self._ambiguous: set[str] = set()      # "the man" when there are two of them
         self._read: Doc | None = None
+        self.verbatim = False                  # Give the narrator's word if nobody fits
 
     def full_name(self, name: str) -> str | None:
         """The one known person this name can mean: "Paul" is Paul Whitaker."""
@@ -279,6 +280,8 @@ class ReferentTracker:
     def _group_in(self, span: Span) -> str | None:
         group = None
         for token in span:
+            if token.dep_ == "compound" or token.head.lower_ == "as":
+                continue  # "a police report", "posing as the police"
             if token.tag_ in {"NNS", "NNPS"} or token.lower_ in {"police", "people"}:
                 lemma = token.lemma_.lower()
                 if lemma in _POLICE_NOUNS or lemma.rstrip("s") in _POLICE_NOUNS:

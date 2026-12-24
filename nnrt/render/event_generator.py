@@ -205,20 +205,27 @@ def conjugate_past_tense(verb: str) -> str:
 def get_strict_event_sentences(
     segments: list,
     entities: list | None = None,
+    unclear: list[str] | None = None,
 ) -> list[str]:
-    """The sentences of the OBSERVED EVENTS section, in the order they were told."""
+    """
+    The sentences of the OBSERVED EVENTS section, in the order they were told.
+
+    Args:
+        unclear: Receives the events whose actor or object the narrative leaves open
+    """
     if not segments:
         return []
 
     full_text = ' '.join(s.text for s in segments if getattr(s, 'text', None))
     names = [e.label for e in entities or [] if getattr(e, 'label', None)]
-    combined = observed_events(full_text, names, conjugate_past_tense)
+    combined = observed_events(full_text, names, conjugate_past_tense, unclear)
 
     # These sentences are built from the original text, so the policy rule that turns
     # "cop" into "officer" in the narrative has not seen them. Nor have those for labels.
-    combined = [
-        re.sub(r'\bcop(s?)\b', r'officer\1', s, flags=re.IGNORECASE) for s in combined
-    ]
-    combined = [without_person_labels(s) for s in combined]
+    if unclear is not None:
+        unclear[:] = [_neutral_labels(s) for s in unclear]
+    return [_neutral_labels(s) for s in combined]
 
-    return combined
+
+def _neutral_labels(sentence: str) -> str:
+    return without_person_labels(re.sub(r'\bcop(s?)\b', r'officer\1', sentence, flags=re.IGNORECASE))

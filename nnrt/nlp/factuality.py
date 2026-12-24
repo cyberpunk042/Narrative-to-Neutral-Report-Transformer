@@ -97,6 +97,11 @@ _NARRATOR_COMMITS = {
     "promise", "know", "yell", "shout", "scream", "reply", "answer",
 }
 _OPINION = {"think", "believe", "suppose", "guess", "imagine", "feel"}
+_SAYS_OR_THINKS = _NARRATOR_COMMITS | _OPINION | _REPORTING_VERBS | {
+    "claim", "allege", "write", "add", "argue", "warn", "suggest", "admit", "confirm", "agree", "note",
+    "testify", "recall", "remember", "hear", "read", "learn", "assume", "hope", "wish", "seem", "appear",
+    "assert", "inform", "advise", "complain", "whisper", "ask", "indicate", "mention", "announce",
+}
 _CERTAIN = {"sure", "certain", "positive"}
 _FIRST_PERSON = {"i", "we"}
 
@@ -217,6 +222,10 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
             return FactualityResult(Factuality.HYPOTHETICAL, word)
         if child.dep_ == "neg" or (child.dep_ in {"advmod", "preconj"} and word in _NEGATORS):
             return FactualityResult(Factuality.DENIED, word)
+        if word == "longer" and child.dep_ == "advmod" and any(c.lower_ == "no" for c in child.children):
+            return FactualityResult(Factuality.DENIED, "no longer")
+        if child.dep_ == "mark" and (word == "like" or word in {"if", "though"} and child.i and child.nbor(-1).lower_ == "as"):
+            return FactualityResult(Factuality.UNCERTAIN, word)  # "It looks like the account was opened"
         if child.dep_ in {"nsubj", "nsubjpass", "dobj"} and _is_negative_phrase(child):
             return FactualityResult(Factuality.DENIED, child.text)
         if child.dep_ in {"advmod", "amod"} and word in _HEDGES:
@@ -292,6 +301,8 @@ def _assess_embedding(verb: Token) -> FactualityResult:
         ):
             return FactualityResult(Factuality.REPORTED, head.text)
 
+        if _is_run_on(current):
+            return _ASSERTED
         if dep in {"ccomp", "xcomp", "csubj", "csubjpass"}:
             result = _assess_complement(current, head)
             if not result.is_asserted:
@@ -314,6 +325,24 @@ def _assess_embedding(verb: Token) -> FactualityResult:
             if attributed or (not outer.is_asserted and dep != "conj"):
                 return outer
         current = head
+
+
+def _is_run_on(clause: Token) -> bool:
+    """
+    "I went to the branch, it was closed": two sentences, not something "it" said.
+
+    "He hit me, she said" has the same shape, but its second verb says or thinks.
+    """
+    governor = clause.head
+    if clause.dep_ != "ccomp" or clause.i > governor.i or governor.lemma_.lower() in _SAYS_OR_THINKS:
+        return False
+    if any(c.dep_ == "mark" for c in clause.children) or not any(
+        c.dep_ in {"nsubj", "nsubjpass"} for c in clause.children
+    ):
+        return False
+    who = next((c for c in governor.children if c.dep_ in {"nsubj", "nsubjpass"}), None)
+    between = clause.doc[clause.i + 1 : who.i] if who is not None and who.i > clause.i else ()
+    return any(t.text in {",", ";", "-", "--", "–", "—"} for t in between)
 
 
 def _assess_complement(clause: Token, governor: Token) -> FactualityResult:
@@ -361,6 +390,10 @@ def _quote_ranges(doc: Doc) -> list[tuple[int, int]]:
     ranges: list[tuple[int, int]] = []
     start: int | None = None
     for token in doc:
+        if token.text == "''" and start is not None:
+            ranges.append((start, token.i))  # Written " like this ''
+            start = None
+            continue
         if not any(mark in token.text for mark in '"“”'):
             continue
         if start is None:

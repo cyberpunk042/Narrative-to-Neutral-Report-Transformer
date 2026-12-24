@@ -105,3 +105,59 @@ def test_calling_a_doctor_does_not_depend_on_who_called(name):
     events = observed_events(text, [name], lambda verb: verb)
     assert f"{name} called a doctor." in events
     assert not any("liar" in event for event in events)
+
+
+def unclear(text: str) -> list[str]:
+    found: list[str] = []
+    observed_events(text, NAMES, conjugate_past_tense, found)
+    return found
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("The bank closed my account.", ["The bank closed Reporter's account."]),
+    ("My account was closed by the bank.", ["The bank closed Reporter's account."]),
+    ("My loans were sold.", ["Reporter's loans were sold."]),
+    ("My loans have been sold.", ["Reporter's loans were sold."]),
+    ("I tried to log in to my account.", ["Reporter tried to log in to Reporter's account."]),
+    ("My husband and I refinanced our home.", ["Reporter's husband and Reporter refinanced the home."]),
+    ("The letter I received was wrong.", ["Reporter received the letter."]),
+    ("I have a debt that I already paid.", ["Reporter paid a debt."]),
+    ("I went to the branch, it was closed.", ["Reporter went to the branch."]),
+    ("There was a banner from \" MyScore '' at the site. I closed the account.",
+     ["Reporter closed the account."]),
+])
+def test_organisations_records_and_attempts(text, expected):
+    assert events(text) == expected
+    assert unclear(text) == []
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("They changed the locks.", ['"They" changed the locks.']),
+    ("We purchased a car.", ['"We" purchased a car.']),
+    ("I sent them a letter.", ['Reporter sent "them" a letter.']),
+    ("When I opened the door he pushed past me.", ['"He" pushed past Reporter.']),
+    ("I filed a police report. They closed my account.", ['"They" closed Reporter\'s account.']),
+    ("A man posed as the police. They closed my account.", ['"They" closed Reporter\'s account.']),
+])
+def test_an_unclear_person_is_quoted_and_kept_apart(text, expected):
+    assert unclear(text) == expected
+    assert not any('"' in event for event in events(text))
+
+
+@pytest.mark.parametrize("text", [
+    "They never changed the locks.",
+    "He told me they changed the locks.",
+    "They sent me.",
+    "It ended.",
+    "My business was no longer bringing in money.",
+    "It looks like the account was opened.",
+    "He hit me, she said.",
+    "My account was closed, she claimed.",
+    "The company took advantage of me.",
+    "I tried to explain what happened.",
+    "He tried to hit me.",
+    "I never opened any letter I received.",
+])
+def test_nothing_is_stated(text):
+    assert events(text) == []
+    assert unclear(text) == []

@@ -8,6 +8,8 @@
 #   events         every act in the story that a camera would show. Speech is not
 #                  among them; it belongs to the quotes section
 #   missing        those of "events" that NNRT does not find yet, with the reason
+#   unclear        lines under EVENTS WITH AN UNCLEAR PERSON, word for word. Taken from the
+#                  report, then checked one by one against the story
 #   denials        what the narrator says did not happen; must be listed
 #   parties        everyone named, with what the story says they are, nothing more
 #   dates          the points in time it names ("six years" is not one)
@@ -28,6 +30,8 @@
     - "(Karen )?Doyle threw a folder.*"
     - "(Luis )?Ortega (stood|was standing) in the hallway"
     - "Reporter was suspended.*"
+  unclear:
+    - "Reporter refused to sign \"it\"."
   denials: ["I did not raise my voice.", "I never shouted at her."]
   parties: ["Karen Doyle (Reporter's supervisor)", "Luis Ortega (Reporter's coworker)"]
   dates: ["March 3rd, 2025", "January"]
@@ -121,6 +125,8 @@
   missing:
     - "(Mr\\. )?Novak opened (it|the bag|Reporter's bag).*"  # "it" is not resolved
     - "Reporter cried.*"  # "I cry" could be a habit
+  unclear:
+    - "Novak opened \"it\" in front of everybody."
   denials: ["He did not find money.", "I did not get my last salary."]
   parties: ["Novak", "Ana Silva (Reporter's friend)"]
   dates: ["2019", "5 May"]
@@ -136,6 +142,7 @@
     - "(Officer )?(Greg )?Hanson (stopped Reporter|grabbed|pushed Reporter|put handcuffs|took Reporter|wrote).*"
     - "Reporter (accidentally )?hit (Officer )?(Maria )?Lopez.*"
     - "Reporter was (taken|released).*"
+    - "Reporter tried to pull Reporter's arm away"
   events:
     - "(Officer )?(Maria )?Lopez and (Officer )?(Greg )?Hanson stopped Reporter"
     - "(Officer )?(Greg )?Hanson grabbed Reporter's wrist"
@@ -290,6 +297,9 @@
     - "Jamal( Price)? was released.*"
   missing:
     - "Jamal( Price)? fell"  # "he" could be the officer
+  unclear:
+    - "\"We\" were standing on elm street."
+    - "\"He\" fell."
   denials: ["I didn't throw anything.", "they never gave him his phone back."]
   parties: ["Jamal Price (Reporter's friend)", "Officer Trent"]
   dates: []
@@ -344,6 +354,9 @@
     - "(A|The) (drunk )?passenger kicked the door"  # same sentence
     - "(A|The) (drunk )?passenger grabbed the steering wheel"  # "he" depends on that sentence
     - "(Tim )?Boyle pulled the (drunk )?passenger away.*"  # "him" depends on it too
+  unclear:
+    - "\"He\" grabbed the steering wheel."
+    - "Tim Boyle pulled \"him\" away from Reporter."
   denials: ["I did not touch him."]
   parties: ["Tim Boyle", "Grant (Officer)", "Helen Voss (Reporter's manager)"]
   dates: ["June 1st, 2025"]
@@ -358,6 +371,7 @@
     - "Reporter (opened the door|told|went to the clinic).*"
     - "(Robert )?Hale (pushed past|went into|threw a glass|drove away).*"
     - "Robert drove away"
+    - "The son was crying"
     - "(Lucy )?Grey came over"
     - "(Nurse )?Adams cleaned the cut"
   events:
@@ -375,6 +389,10 @@
     - "Robert( Hale)? went into the kitchen"  # same
     - "Robert( Hale)? threw a glass.*"  # same
     - "(The|A) glass cut Reporter's hand"  # "it" is not resolved
+  unclear:
+    - "\"He\" pushed past Reporter."
+    - "\"He\" went into the kitchen."
+    - "\"He\" threw a glass at the wall."
   denials: ["I never hit Robert.", "He did not come until 9 PM."]
   parties: ["Robert Hale (Reporter's ex-husband)", "Lucy Grey (Reporter's neighbour)", "Nurse Adams"]
   dates: ["Friday"]
@@ -446,6 +464,12 @@
     - "(Holm's|The) son pushed Reporter against the wall"  # same
     - "Reporter slapped (Greta )?Holm back"  # "her" could be the neighbour
     - "(Mrs\\. )?(Greta )?Holm returned Reporter's keys.*"  # same
+  unclear:
+    - "\"He\" carried Reporter's chairs into the street."
+    - "A neighbour filmed \"him\"."
+    - "\"He\" pushed Reporter against the wall."
+    - "Reporter slapped \"her\" back."
+    - "\"She\" returned Reporter's keys to Reporter."
   denials: []
   parties: ["Greta Holm (Reporter's landlady)"]
   dates: ["May 2nd, 2025", "May 5th"]
@@ -462,6 +486,7 @@
     - "The driver pulled the boys apart"
     - "Ethan Cole bit the driver"
     - "A girl was crying"
+    - "(Reporter's|The) bus stopped on Hill Road.*"
     - "Reporter held (the|the girl's) hand"
     - "The driver opened the door"
     - "The driver pushed Ethan( Cole)? off the bus"
@@ -476,6 +501,11 @@
     - "A man in a truck stopped"  # "stopped" alone is read as unfinished
     - "The man helped Ethan Cole"  # "him" could be the driver
     - "The man drove off"  # "he" could be the driver
+  unclear:
+    - "The driver pulled \"them\"."
+    - "\"He\" fell on the road."
+    - "A man in a truck helped \"him\"."
+    - "\"He\" drove off."
   denials: []
   parties: ["Ethan Cole"]
   dates: []
@@ -505,6 +535,10 @@
     - "The officers handcuffed Reporter"  # "they" needs a group mentioned before
     - "The officers searched Reporter's bag"  # same
     - "Sergeant Blake apologised to Reporter"  # "he" could be Sam Doyle
+  unclear:
+    - "\"They\" handcuffed Reporter."
+    - "\"They\" searched Reporter's bag."
+    - "\"He\" apologised to Reporter."
   denials: []
   parties: ["Ruth Adler (Officer)", "Sam Doyle", "Sergeant Blake"]
   dates: []
@@ -542,6 +576,11 @@
     - "The guards pushed Reporter's brother away"
     - "A customer recorded everything"
     - "The police came"
+  unclear:
+    - "Paula Finch took \"it\"."
+    - "Paula Finch put \"it\" in the bag."
+    - "Reporter kicked \"him\"."
+    - "\"They\" pushed Reporter's brother away."
   denials: []
   parties: ["Paula Finch", "Joel Stone"]
   dates: ["October 11th, 2025"]
@@ -568,6 +607,11 @@
     - "The doctor examined Reporter's father"
     - "The doctor cleaned the wound"
     - "The staff moved Reporter's father to another room"
+  unclear:
+    - "Reporter lifted \"him\" into the bed."
+    - "\"He\" examined Reporter's father."
+    - "\"He\" cleaned the wound."
+    - "\"They\" moved Reporter's father to another room."
   denials: []
   parties: ["Dawn Pratt", "Neil Ash"]
   dates: ["Tuesday"]
@@ -594,6 +638,8 @@
   missing:
     - "The window cracked"
     - "The woman walked Reporter home"
+  unclear:
+    - "\"She\" walked Reporter home."
   denials: []
   parties: []
   dates: ["June"]

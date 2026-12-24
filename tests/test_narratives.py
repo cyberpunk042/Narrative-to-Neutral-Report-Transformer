@@ -62,6 +62,12 @@ def test_every_visible_act_is_observed(reports, case):
     assert missing == case.get("missing", []), events
 
 
+@for_each()
+def test_events_with_an_unclear_person(reports, case):
+    """Each line was checked against the story. "He" stays "He": the report does not guess."""
+    assert section(reports[case["id"]], "EVENTS WITH AN UNCLEAR PERSON") == case.get("unclear", [])
+
+
 @for_each("denials")
 def test_denials_are_listed(reports, case):
     listed = section(reports[case["id"]], "DENIALS")

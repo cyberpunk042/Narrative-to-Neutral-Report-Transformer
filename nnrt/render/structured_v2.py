@@ -438,9 +438,11 @@ def _render_observed_events(
     # =========================================================================
     from nnrt.render.event_generator import get_strict_event_sentences
 
+    unclear: list[str] = []
     strict_sentences = get_strict_event_sentences(
         segments=segments or [],
         entities=entities,
+        unclear=unclear,
     )
 
     if strict_sentences:
@@ -454,6 +456,14 @@ def _render_observed_events(
         lines.append("  (No event could be stated as actor + action + object; see the excerpts below.)")
 
     lines.append("")
+
+    if unclear:
+        lines.append("EVENTS WITH AN UNCLEAR PERSON")
+        lines.append("─" * 70)
+        lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who is meant.")
+        lines.append("")
+        lines += [f"  • {sentence}" for sentence in unclear]
+        lines.append("")
 
 def _render_original_wording(lines: list[str], segments: list[Any] | None) -> None:
     """Pair each neutral word in the narrative with the word Reporter used."""
