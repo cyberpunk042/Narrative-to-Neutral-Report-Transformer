@@ -13,6 +13,7 @@ This pass:
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from uuid import uuid4
@@ -75,6 +76,18 @@ BARE_TITLES = {
     "dr", "dr.", "doctor", "nurse", "emt", "paramedic",
     "attorney", "lawyer", "counselor",
     "mr", "mr.", "mrs", "mrs.", "ms", "ms.", "miss",
+    "sgt", "sgt.", "lt", "lt.", "capt", "capt.", "det", "det.", "cpl", "cpl.", "ofc", "ofc.", "po",
+}
+
+_RANKS = {
+    "po": "officer", "p.o.": "officer", "ofc": "officer", "det": "detective", "sgt": "sergeant",
+    "lt": "lieutenant", "capt": "captain", "cpl": "corporal", "insp": "inspector",
+}
+
+# "Disorderly Conduct", "Criminal Mischief": what somebody was charged with
+CHARGES = {
+    "conduct", "harassment", "assault", "battery", "larceny", "theft", "burglary", "robbery",
+    "mischief", "trespass", "trespassing", "possession", "obstruction", "menacing", "endangerment",
 }
 
 STREET_WORDS = {
@@ -94,6 +107,7 @@ BARE_ROLES = {
 BARE_DESCRIPTORS = {
     "male", "female", "white", "black", "hispanic", "asian",
     "tall", "short", "young", "old", "elderly",
+    "bipolar", "schizophrenic", "autistic", "diabetic", "epileptic",
 }
 
 # Medical role patterns - to classify as MEDICAL_PROVIDER
@@ -134,6 +148,13 @@ def _is_valid_entity(label: str) -> tuple[bool, str]:
     if label.isdigit() or label_lower.replace(" ", "").isdigit():
         return (False, "invalid")  # "4821" is not a person name
 
+    # "RMP1234": a vehicle or a form
+    if len(words) == 1 and any(c.isdigit() for c in label):
+        return (False, "invalid")
+
+    if len(words) > 1 and words[-1] in CHARGES:
+        return (False, "invalid")
+
     # "Mill Road", "3rd Avenue"
     if len(words) > 1 and words[-1].rstrip(".") in STREET_WORDS:
         return (False, "invalid")
@@ -170,13 +191,27 @@ def _is_valid_entity(label: str) -> tuple[bool, str]:
 
 
 
+def _spelled_out(label: str) -> str:
+    """"sergeant cole" for "Sgt. Cole", so that one person is listed once."""
+    rank, _, name = label.lower().partition(" ")
+    full = _RANKS.get(rank) or _RANKS.get(rank.rstrip("."))
+    return f"{full} {name}" if full and name else label.lower()
+
+
+def _is_patrol_unit(label: str | None, source_text: str) -> bool:
+    """"Sector George" is a patrol car, unless the narrative also names a George."""
+    name = re.escape((label or "").strip(" .,"))
+    mentions = len(re.findall(rf"\b{name}\b", source_text)) if name else 0
+    return mentions > 0 and mentions == len(re.findall(rf"\b[Ss]ector {name}\b", source_text))
+
+
 def _classify_role(label: str, current_role: EntityRole) -> EntityRole:
     """
     V4: Classify entity role based on title/context in the label.
 
     Upgrades generic AUTHORITY/WITNESS to specific roles where possible.
     """
-    label_lower = label.lower()
+    label_lower = _spelled_out(label)
     first_word = label_lower.split()[0] if label_lower.split() else ""
 
     # Medical providers
@@ -344,6 +379,7 @@ def extract_entities(ctx: TransformContext) -> TransformContext:
 
     # V4: Refine roles based on context in source text
     source_text = " ".join(seg.text for seg in ctx.segments)
+    entities = [e for e in entities if not _is_patrol_unit(e.label, source_text)]
     entities = _refine_entity_roles(entities, source_text)
 
     # V6: Link badge numbers to officers
@@ -461,7 +497,7 @@ def _deduplicate_entities(entities: list[Entity]) -> list[Entity]:
         return False
 
     # Track seen labels for exact duplicate removal
-    seen_labels = set()
+    seen_labels: dict[str, Entity] = {}
     result = []
     fragment_count = 0
     duplicate_count = 0
@@ -470,7 +506,7 @@ def _deduplicate_entities(entities: list[Entity]) -> list[Entity]:
         # Always keep Reporter
         if ent.role == EntityRole.REPORTER:
             result.append(ent)
-            seen_labels.add(ent.label.lower() if ent.label else "reporter")
+            seen_labels[ent.label.lower() if ent.label else "reporter"] = ent
             continue
 
         # Check for fragment
@@ -490,8 +526,10 @@ def _deduplicate_entities(entities: list[Entity]) -> list[Entity]:
             continue
 
         # Check for exact duplicate
-        label_key = ent.label.lower() if ent.label else ""
+        label_key = _spelled_out(ent.label) if ent.label else ""
         if label_key in seen_labels:
+            first = seen_labels[label_key]
+            first.mentions += [m for m in ent.mentions if m not in first.mentions]
             duplicate_count += 1
             log.debug(
                 "removed_duplicate_entity",
@@ -499,7 +537,7 @@ def _deduplicate_entities(entities: list[Entity]) -> list[Entity]:
             )
             continue
 
-        seen_labels.add(label_key)
+        seen_labels[label_key] = ent
         result.append(ent)
 
     if fragment_count or duplicate_count:

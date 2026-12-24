@@ -73,8 +73,10 @@ rules:
     priority: 89
     description: "Reframe 'enjoying' attribution"
     match:
-      type: keyword
-      patterns: ["enjoying"]
+      type: regex
+      # "Enjoying her lunch" says nothing about anybody's intent
+      patterns:
+        - "\\benjoying\\b(?!\\s+(?:(?:his|her|their|my|our|a|an|the)\\s+)?(?:\\w+\\s+)?(?:meals?|lunch|dinner|breakfast|supper|food|snack|coffee|tea|drinks?|break|day|evening|weekend|holidays?|vacation|party|weather)\\b)"
     action: reframe
     reframe_template: "described as appearing to enjoy"
 

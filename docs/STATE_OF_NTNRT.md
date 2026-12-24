@@ -28,7 +28,7 @@ It was also breaking its most important promise. It could turn a **denial** into
 |---|---|
 | Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
 | Can it state something the narrator did not say? | **Yes.** On real narratives, between 1 and 6 of every 100 event lines were wrong (5.12, 5.14, 5.15). It depends on a statistical parser. |
-| Does it find every event? | **No.** On real narratives it misses about 1 act in 3 (5.15). |
+| Does it find every event? | **No.** On real narratives it misses about 1 act in 3 (5.15), in police stories too (5.19). |
 | Is the output fully neutral? | **No.** In real bank complaints, about 1 accusation in 4 passes through as fact without a warning (5.13). |
 | Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
 
@@ -148,11 +148,11 @@ Some rules describe a physical act in milder words. The project owner's decision
 ```text
 ORIGINAL WORDING (Reporter's own words)
   • "slammed" → "pushed"
-  • "threw" → "moved"
       Reporter's sentence: Officer Smith slammed me against the car and threw me to the ground.
 ```
 
-- A rule opts in with `keep_original: true`. Today: "slammed", "threw" / "thrown" (a person), "attacked" / "assaulted", "assaulting", and the accusations in 5.7.
+- A rule opts in with `keep_original: true`. Today: "slammed", "attacked" / "assaulted", "assaulting", and the accusations in 5.7.
+- "Threw" is not softened. The project owner's decision (2026-12-24): "Keep threw". It names an act somebody can see; "moved" hid the force.
 - This section and the denials are shielded from the passes that rewrite the finished report (`ntnrt/render/verbatim.py`).
 - In the JSON, `original_wording` lists the word, its replacement, the whole sentence and the rule.
 - "slammed" → "pushed" had never run: rules that only *label* text were blocking rules that change it.
@@ -585,6 +585,44 @@ Someone is listed as "witness, according to Reporter" if the narrator calls them
 
 In 683 real and invented narratives, one person was wrongly marked and one wrongly described ("the passengers" for one of them). Both are fixed; the others were read and are right. Real witnesses are rare there: the complaints are about banks and flights.
 
+### 5.19 Police stories
+
+**Source.** First-person accounts in the [records of police complaints in Mount Vernon, New York](https://huggingface.co/datasets/MatthewAIExplorer/mount-vernon-police-complaints): complaints, sworn statements and officers' own reports. They name real people in painful situations and the page states no licence. So they were read on one machine only. No name and no sentence from them is in this repository; the tests use invented sentences.
+
+**Method.** The texts were cut from their forms and scanning errors were corrected. The acts, accusations and witnesses were written down and locked before NTNRT read each sample. The counts below were corrected by reading every line, because automatic matching errs both ways.
+
+| | First sample | Fresh sample |
+|---|---|---|
+| Texts | 19 (14 by civilians, 5 by officers) | 9 (3 by civilians, 6 by officers) |
+| Acts written down | 206 | 75 |
+| Listed with the right person, first run | 109 | 46 |
+| Listed, person unclear | 29 | 0 |
+| **Missing** | **68 (33%)** | **29 (39%)** |
+| Wrong event lines, first run | 5 of 188 | 2 of 61 |
+
+The fresh sample was read after the first round of fixes. **On it, those fixes found one act more than the version before them (46 instead of 45).** Rules help the sentences they were written for and little else, as 5.15 found.
+
+**Accusations**, first sample: of 21, 12 were marked in the narrative, 2 were listed under PLEASE CHECK and 7 were neither. "Unprofessionalism" is now listed too. The fresh sample had too few to count.
+
+**Witnesses.** Nobody in the first sample was one. In the fresh sample there were 2, and **both were missed**: "witness" followed by a name in brackets, and "she did observe it through the window".
+
+**What was wrong, and is fixed:**
+
+| The story says (invented) | The report said |
+|---|---|
+| "I heard about a crash in which he rear ended a parked van" | *"He" reared.* In one real report, the officer who wrote it was said to have done it |
+| "I got a call from Det. Clarke" | *Reporter got a call from Det.* |
+| "Mr. Hale stepped off the curb and fell face first into the truck" | *Mr. Hale faced into the truck.* |
+| "Sergeant Cole responded to the scene" | nothing: "responded" was taken for speech |
+| "a strained hamstring" | *an alleged strained hamstring*: "to hamstring" was in the list of accusations |
+| "The sergeant was enjoying her lunch" | *described as appearing to enjoy her lunch* |
+| "charged with Disorderly Conduct", "Sector George", "RMP1234", "Bipolar" | four participants |
+| "Mr. Hale was there. I searched the prisoner and he pushed me" | *Hale pushed Reporter.* "Prisoner" was not known as a person. Now the line says *"He" pushed Reporter.* |
+
+Orders are now events ("I ordered him to leave"). Of 210 real reports read earlier, 206 came out the same. In the other four, false or cut lines were corrected and two orders were added; one line without a readable name was lost.
+
+**Limits.** One city, scanned paper, one judge, and few complaints in the strict sense: most texts are statements taken by police or reports written by police.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -624,6 +662,8 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
 - Some witnesses are not marked (5.18): "my sister saw it", because "it" may be a letter, and people another person mentions ("she said two children saw him").
+- Two people with the same surname can be merged: "Officer Lane" and "Sergeant Lane" (5.19).
+- In a scan or a hasty text, one missing comma can still give a wrong line (5.19).
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
 
 ### 6.4 The stress suite is a floor, not proof
@@ -639,14 +679,14 @@ The suite now checks only the observed events and the neutralized narrative.
 
 ### 6.5 Engineering
 
-- `mypy ntnrt/` reports 405 errors, and CI does not run it.
+- `mypy ntnrt/` reports 412 errors, and CI does not run it.
 - `web/server.py` kills whatever process already uses port 5050 when it starts (Linux and macOS).
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 
 ### 6.6 Not tested
 
 - `--llm` with a real model.
-- Real police, workplace or housing complaints. The real narratives in 5.12 are about banks and aviation.
+- Real workplace or housing complaints. Police stories come from one city (5.19).
 - Judging by anyone other than the author of the fixes.
 - Languages other than English.
 
@@ -666,9 +706,9 @@ The suite now checks only the observed events and the neutralized narrative.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
-2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about police, work or housing.
+2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about work or housing.
 3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little, and a larger model costs too much (5.16).
-4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
+4. **Work down the `mypy` errors.**
 
 ## 9. Reproduce every number here
 
@@ -681,7 +721,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1699 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1740 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

@@ -109,7 +109,8 @@ VERB_TYPE_MAP = {
 
 
 _TITLED_NAME = re.compile(
-    r"\b(?:Officer|Deputy|Sergeant|Detective|Lieutenant|Captain|Constable|Trooper)\s+"
+    r"\b(?:Officer|Deputy|Sergeant|Detective|Lieutenant|Captain|Constable|Trooper"
+    r"|PO(?! Box)|(?:Sgt|Lt|Det|Capt|Cpl|Ofc|Insp)\.?)\s+"
     r"([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)\b"
 )
 

@@ -232,4 +232,5 @@ def get_strict_event_sentences(
 
 
 def _neutral_labels(sentence: str) -> str:
+    sentence = re.sub(r'\bcop(?=\s+(?:cars?|cruisers?|vehicles?|vans?|station)\b)', 'police', sentence, flags=re.IGNORECASE)
     return without_person_labels(re.sub(r'\bcop(s?)\b', r'officer\1', sentence, flags=re.IGNORECASE))

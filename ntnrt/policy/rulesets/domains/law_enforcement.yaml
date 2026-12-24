@@ -7,6 +7,16 @@ priority_range: [55, 75]
 
 rules:
   # Officer terminology
+  - id: le_cop_car
+    category: law_enforcement
+    priority: 61
+    description: "Replace 'cop car' with 'police car'"
+    match:
+      type: regex
+      patterns: ["\\bcop(?=\\s+(cars?|cruisers?|vehicles?|vans?|station)\\b)"]
+    action: replace
+    replacement: "police"
+
   - id: le_cop_singular
     category: law_enforcement
     priority: 60

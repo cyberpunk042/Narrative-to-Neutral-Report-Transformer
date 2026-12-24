@@ -81,7 +81,7 @@ _INCOMPLETE_ALONE = {
     "kick", "punch", "hold", "carry", "write", "report", "block", "borrow", "drive", "cut",
     "hurt", "refuse", "walk", "speak", "turn", "set", "show", "search", "treat", "charge",
     "twist", "pick", "drop", "open", "close", "touch", "hang", "wait", "meet", "end", "file",
-    "log", "advance", "opt", "dispute", "attend", "incur", "owe", "check", "pay",
+    "log", "advance", "opt", "dispute", "attend", "incur", "owe", "check", "pay", "proceed",
     "use", "help", "reference", "direct", "slip", "recommend", "receive", "provide", "request", "submit",
 }
 _SAYS_NOTHING_ALONE = {"date", "identify", "report", "list", "note", "provide", "make", "mark", "base", "require", "bring", "place"}
@@ -92,6 +92,16 @@ _DANGLING = {"as", "of", "at", "for", "on", "with", "than", "to", "from", "and",
 _APPROXIMATE = {"almost", "nearly", "about", "approximately", "around", "roughly", "over", "under"}
 # These take the action they introduce with them: "started recording"
 _WITH_ACTION = {"start", "begin", "continue", "stop", "refuse", "proceed", "finish", "help"}
+
+# "I ordered him to leave": the order is an act; what he then did is not told
+_ORDERS = {"order", "command", "direct"}
+# Where someone "responded to": a call that was answered in person, not in words
+_SCENES = {
+    "scene", "location", "address", "area", "intersection", "block", "street", "corner", "house",
+    "home", "apartment", "residence", "building", "lobby", "floor", "cell", "station", "hospital",
+    "school", "store", "park", "lot", "hallway", "yard", "emergency", "accident", "crash",
+    "collision", "headquarters", "avenue", "road", "precinct", "alarm", "fight", "disturbance", "fire", "shooting", "robbery", "burglary",
+}
 
 _MADE_SOMEONE_ACT = {"force", "get", "allow", "require", "enable", "encourage", "push", "press"}
 
@@ -177,6 +187,11 @@ _PERCEIVED_BY = {"see", "watch", "notice", "observe", "witness", "film", "record
 _YEAR_WITHOUT_COMMA = re.compile(r"(\d(?:st|nd|rd|th)?, (?:19|20)\d\d)(?= [A-Za-z])")
 
 
+# "Fell face first", "he rear ended a van": without a hyphen the parser takes "face"
+# for a verb and "he" for somebody who reared
+_READ_AS_VERB = re.compile(r"\b(face|head|rear)[ ](first|ended|ending)\b")
+
+
 # "my roommate Kevin Marsh" is Kevin Marsh
 _RELATION_BEFORE_NAME = re.compile(r"^(?:[Mm]y|[Hh]is|[Hh]er|[Tt]heir|[Oo]ur) (?:[a-z-]+ )+(?=[A-Z])")
 
@@ -204,7 +219,8 @@ def observed_events(
         unclear: Receives the events in which a pronoun could mean several people
         told: Receives the verb of every event in either list
     """
-    doc = get_nlp()(_YEAR_WITHOUT_COMMA.sub(r"\1,", text))
+    text = _YEAR_WITHOUT_COMMA.sub(r"\1,", text)
+    doc = get_nlp()(_READ_AS_VERB.sub(r"\1-\2", text))
     # "XXXX" stands for anybody
     referents = ReferentTracker([n for n in names if not re.search(r"X{2,}", n)])
     events: list[str] = []
@@ -317,14 +333,17 @@ def _is_told_event(verb: Token) -> bool:
         return False
     # "seen by a doctor", "admitted to hospital"
     treated = lemma in {"see", "admit"} and passive_auxiliaries(verb)
-    if lemma in _NOT_OBSERVED and not treated and not _is_own_attempt(verb):
+    seen = treated or _is_own_attempt(verb) or _went_to_scene(verb) or _let_go(verb) or _ordered(verb) is not None
+    if lemma in _NOT_OBSERVED and not seen:
         return False
     # The narrator's own admissions stay: "I lied to the officer"
     if (lemma in ACCUSATION_VERBS or _is_accusing_verb(verb) or _hides_wrongdoing(verb)) and (passive_auxiliaries(verb) or not _is_reporter(verb)):
         return False
     if not _is_past(verb) or is_job_title_misparse(verb):
         return False
-    if any(c.dep_ in {"ccomp", "acomp"} and not is_quoted(c) and not _object_is_complete(verb, c) for c in verb.rights):
+    if not _let_go(verb) and any(
+        c.dep_ in {"ccomp", "acomp"} and not is_quoted(c) and not _object_is_complete(verb, c) for c in verb.rights
+    ):
         return False  # "found that ...", "got angry"
     # "called 911 to report it" still says "called 911"; "forced me to sit" does not
     # say "forced me". "Went to help" is what for, not what happened, and "stopped to
@@ -336,7 +355,9 @@ def _is_told_event(verb: Token) -> bool:
         # "I moved to the front to look", "I called to ask"
         complete = complete or lemma == "call" or any(
             c.dep_ == "prep" and _is_place(c, alone=False) and c.i < aims[0].i for c in verb.rights if aims)
-    if aims and not complete and (lemma not in _WITH_ACTION or lemma == "stop") and not _is_own_attempt(verb):
+    if lemma in {"start", "begin", "continue", "proceed"} and any(c.lemma_.lower() in _NOT_OBSERVED - _STATES - {"try", "attempt"} for c in aims):
+        return False  # "proceeded to tell me"
+    if aims and not complete and (lemma not in _WITH_ACTION or lemma == "stop") and not seen:
         return False
     if any(c.dep_ == "dobj" and c.lemma_.lower() in _JUDGED_RESULTS for c in verb.children):
         return False
@@ -357,6 +378,34 @@ def _is_own_attempt(verb: Token) -> bool:
         and any(c.dep_ in {"dobj", "prep", "prt"} for c in aim.rights)
         and not any(c.dep_ in {"ccomp", "advcl"} for c in aim.children)
     )
+
+
+def _went_to_scene(verb: Token) -> bool:
+    """"Other officers responded to the scene": they went there."""
+    who = subject(verb)
+    if verb.lemma_.lower() != "respond" or who is not None and who.lower_ == "who":
+        return False  # "He asked who was responding to the scene"
+    return any(
+        noun.dep_ == "pobj" and (noun.lemma_.lower() in _SCENES or noun.ent_type_ == "FAC")
+        for prep in verb.rights if prep.lower_ == "to" for noun in prep.children
+    )
+
+
+def _let_go(verb: Token) -> bool:
+    """"She let go of the rope"."""
+    if verb.lemma_.lower() != "let" or verb.i + 2 >= verb.sent.end:
+        return False
+    return verb.nbor().lower_ == "go" and verb.nbor().head == verb and verb.nbor(2).lower_ == "of"
+
+
+def _ordered(verb: Token) -> Token | None:
+    """What somebody was ordered to do: "leave" in "I ordered him to leave"."""
+    if verb.lemma_.lower() not in _ORDERS or passive_auxiliaries(verb):
+        return None
+    whom = direct_object(verb)
+    if whom is None or whom.lower_ == "it" or not (whom.pos_ == "PRON" or _is_person(whom)):
+        return None  # "I ordered a card to replace it"
+    return next((c for c in verb.rights if c.dep_ == "xcomp" and any(a.tag_ == "TO" for a in c.children)), None)
 
 
 def _is_reporter(verb: Token) -> bool:
@@ -395,7 +444,9 @@ def _is_past(verb: Token) -> bool:
         did = next(a for a in _auxiliaries(verb) if a.lower_ == "did")
         return who is not None and who.i < did.i
     if verb.tag_ == "VB":
-        # "I saw a man punch a cyclist"
+        # "I saw a man punch a cyclist", "... reach into his coat and pull out a knife"
+        if verb.dep_ == "conj" and not helpers and not any(c.dep_ in {"nsubj", "nsubjpass"} for c in verb.children):
+            return verb.head.tag_ == "VB" and _is_past(verb.head)
         seen = verb.head
         return (verb.dep_ == "ccomp" and not helpers and seen.lemma_.lower() in _PERCEIVED_BY
                 and _is_past(seen) and _is_reporter(seen))
@@ -436,6 +487,8 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         if verb.dep_ == "conj" and who.lower_ in {"which", "that"}:
             raise UnclearError  # "I drove to a branch which was far away and completed the form"
         actor = name_actor(who, referents)
+        # "I saw them leave": "They" left
+        actor = {'"him"': '"he"', '"her"': '"she"', '"them"': '"they"', '"us"': '"we"'}.get(actor, actor)
         several = who.tag_ in {"NNS", "NNPS"} or actor in {'"they"', '"we"'}
         words = [_verb_phrase(verb, passive, past_tense, actor, several=several)]
         rest = _rest(verb, referents, skip=set())
@@ -452,8 +505,14 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
             first = 1 if to_whom or rest[:1] and rest[0] in _PLACE_ADVERBS and len(rest) == 1 else 0
             rest = [*rest[:first], *thing, *rest[first:]]
         alone = _SAYS_NOTHING_ALONE if passive else _INCOMPLETE_ALONE - {"call", "write"}
+        if who.pos_ in {"NOUN", "PROPN"} and _is_person(who):
+            alone = alone - {"come"}  # "More officers came"
         if not rest and verb.lemma_.lower() in alone:
             raise UnclearError
+    if who.lower_ in {"bitch", "bastard", "asshole", "motherfucker"} and not any(True for _ in who.lefts):
+        raise UnclearError  # An insult shouted at somebody, not who did it
+    if any(noun is not None and _is_run_together(noun) for noun in (who, direct_object(verb))):
+        raise UnclearError
     if verb.lemma_ == "call" and direct_object(verb) is None and any(c.lower_ == "for" for c in verb.rights):
         raise UnclearError  # "I called for the checklist" is not a phone call
     given = [c for c in verb.rights if c.dep_ in {"dobj", "dative"}]
@@ -535,6 +594,8 @@ def _is_misread(verb: Token) -> bool:
 
     if is_robbed(verb):
         return True
+    if verb.lemma_ == "proceed" and passive_auxiliaries(verb):
+        return True  # "I saw she was gone and proceeded to run"
     if verb.tag_ == "VBD" and passive_agent(verb) is not None and not passive_auxiliaries(verb):
         return True  # "a long-term and valued one, by the bank"
     if _changes_time(verb) or _lost_its_subject(verb):
@@ -569,6 +630,8 @@ def _changes_time(verb: Token) -> bool:
     """
     if verb.dep_ != "conj" or any(c.dep_ in {"nsubj", "nsubjpass"} for c in verb.children):
         return False
+    if verb.tag_ == "VB":
+        return False  # "I saw him stop and turn around": both were seen
     clause = verb.head
     while clause.dep_ == "conj":
         clause = clause.head
@@ -632,6 +695,14 @@ def _object_is_elsewhere(verb: Token) -> bool:
     return not has_when and who is not None and who.lower_ not in {"who", "that", "which"} and (
         clause.head.lemma_.lower() not in {"time", "day", "night", "morning", "year", "month", "week", "way", "reason", "moment"}
     )
+
+
+def _is_run_together(noun: Token) -> bool:
+    """"As I held the bandage Officer Lane wrapped it": "the bandage Officer Lane" is nobody."""
+    if noun.pos_ != "PROPN" or noun.i + 1 >= len(noun.doc) or noun.nbor().tag_ not in {"VBD", "VBN"}:
+        return False
+    return any(c.dep_ == "compound" and c.tag_ == "NN" and c.lower_ == c.text
+               and c.lower_ not in PERSON_NOUNS for c in noun.subtree)
 
 
 def _is_person(noun: Token) -> bool:
@@ -825,6 +896,10 @@ def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
             # "refused to help and left": he did leave
             left = {t.i for c in child.subtree if c.dep_ == "conj" and c.tag_ == "VBD" for t in c.subtree}
             parts.append(_words([t for t in core_tokens(child) if t.i not in left], referents))
+        elif child == _ordered(verb):
+            parts.append(_words(core_tokens(child), referents))
+        elif child.dep_ in {"ccomp", "advcl", "xcomp"} and _let_go(verb) and child.lower_ == "go":
+            parts.append(_words(core_tokens(child), referents))
         elif word == "with" and any(c.lower_ in _POSSESSIVES for p in child.children
                                     for c in p.children):
             placed = True  # "with their hands on their weapons": a posture, not a place
@@ -835,7 +910,9 @@ def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
             except UnclearError:
                 if done_to is None:
                     raise
-    return [w for part in parts for w in part]
+    rest = [w for part in parts for w in part]
+    # "rang the bell to let ...": what follows was not kept
+    return rest[:-2] if rest[-2:] == ["to", "let"] else rest
 
 
 def _about(noun: Token) -> list[str]:
