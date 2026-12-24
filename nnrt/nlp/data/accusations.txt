@@ -1,0 +1,1608 @@
+# Words that accuse somebody, by kind. Derived from WordNet 3.0 (narrower words of
+# "deceive", "crime", "wrongdoer", "dishonest" and others, where that is the main meaning,
+# or defined with such a word, or derived from one), without words that often mean
+# something harmless. The "check" kinds are weaker: those are listed for a person to judge.
+#
+#
+# WordNet Release 3.0
+#
+# This software and database is being provided to you, the LICENSEE, by
+# Princeton University under the following license.  By obtaining, using
+# and/or copying this software and database, you agree that you have
+# read, understood, and will comply with these terms and conditions.:
+#
+# Permission to use, copy, modify and distribute this software and
+# database and its documentation for any purpose and without fee or
+# royalty is hereby granted, provided that you agree to comply with
+# the following copyright notice and statements, including the disclaimer,
+# and that the same appear on ALL copies of the software, database and
+# documentation, including modifications that you make for internal
+# use or for distribution.
+#
+# WordNet 3.0 Copyright 2006 by Princeton University.  All rights reserved.
+#
+# THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+# UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+# IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+# UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+# ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE
+# OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT
+# INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR
+# OTHER RIGHTS.
+#
+# The name of Princeton University or Princeton may not be used in
+# advertising or publicity pertaining to distribution of the software
+# and/or database.  Title to copyright in this software, database and
+# any associated documentation shall at all times remain with
+# Princeton University and LICENSEE agrees to preserve same.
+
+[verb]
+abduct
+abet
+abuse
+aggrieve
+asperse
+assassinate
+avenge
+badger
+badmouth
+bamboozle
+bastardise
+bastardize
+befool
+beguile
+beleaguer
+besmirch
+betray
+bilk
+black market
+blackmail
+breach
+bribe
+bullshit
+bully
+bunco
+burglarise
+burglarize
+burgle
+buy off
+cabal
+calumniate
+carjack
+carnalise
+cheat
+cheat on
+chevvy
+chevy
+chicane
+chisel
+chivvy
+chivy
+chouse
+coconspire
+coerce
+collogue
+collude
+complot
+con
+connive
+conspire
+contravene
+corrupt
+counterfeit
+countermine
+cozen
+criminate
+debase
+debauch
+deceive
+defalcate
+defame
+defraud
+delude
+demoralise
+demoralize
+deprave
+desecrate
+despoil
+diddle
+discriminate
+dishonor
+dishonour
+dissemble
+dissimulate
+distort
+doctor up
+domineer
+double cross
+drag through the mud
+dragoon
+dupe
+embezzle
+ensnare
+entrap
+equivocate
+exploit
+extort
+fabricate
+fake
+falsify
+fib
+filch
+finagle
+fleece
+flim-flam
+fob
+fob off
+foist off
+fool
+fudge
+garble
+gazump
+gerrymander
+glom
+goldbrick
+grease one's palms
+hamstring
+harass
+hassle
+heist
+highjack
+hijack
+hoax
+hoodwink
+hornswoggle
+humbug
+ill-treat
+ill-use
+incriminate
+infract
+infringe
+intimidate
+kidnap
+lead astray
+libel
+loot
+machinate
+malign
+maltreat
+malversate
+manipulate
+maraud
+misappropriate
+misdirect
+misinform
+mislead
+misrepresent
+mistreat
+molest
+mug
+mulct
+nobble
+oppress
+overexploit
+palm off
+pass off
+peculate
+perjure
+persecute
+pervert
+pester
+pilfer
+pillage
+pimp
+pirate
+plagiarise
+plagiarize
+play a trick on
+play false
+play tricks
+plot
+plunder
+poach
+prevaricate
+profane
+pull a fast one on
+pull strings
+pull the wool over someone's eyes
+pull wires
+purloin
+put one across
+put one over
+racketeer
+railroad
+ransack
+rape
+retaliate
+rig
+rip off
+rob
+sabotage
+scam
+scheme
+sell out
+shanghai
+shoplift
+short-change
+sin
+slander
+smuggle
+snarf
+stalk
+steal
+stick up
+strong-arm
+suborn
+swindle
+tamper
+taunt
+tergiversate
+terrorise
+terrorize
+thieve
+torment
+traduce
+transgress
+trespass
+trick
+two-time
+undermine
+usurp
+vandalise
+vandalize
+victimise
+victimize
+violate
+vitiate
+wangle
+whipsaw
+wrong
+
+[act]
+abduction
+abuse
+actus reus
+adultery
+aggravated assault
+alienation of affection
+armed robbery
+arson
+aspersion
+assault and battery
+atrociousness
+atrocity
+badgering
+bait and switch
+barbarism
+barbarity
+barbarousness
+bearing false witness
+bedevilment
+betrayal
+biopiracy
+bitchiness
+blackmail
+blaxploitation
+breach of the peace
+breach of trust
+breach of trust with fraudulent intent
+breaking and entering
+bribery
+brutality
+buccaneering
+bunco
+bunco game
+bunko
+bunko game
+burglary
+calumniation
+calumny
+canard
+capital offense
+carjacking
+charlatanism
+cheap shot
+cheating
+chicanery
+child abuse
+child neglect
+child pornography
+civil wrong
+cock-and-bull story
+coercion
+collateral fraud
+collusion
+commercial bribery
+con game
+confidence game
+confidence trick
+conspiracy
+conspiracy of silence
+constructive fraud
+continuing trespass
+contract killing
+copyright infringement
+corruption
+cozenage
+criminal maintenance
+criminal offence
+criminal offense
+crocodile tears
+cruelness
+cruelty
+cybercrime
+dacoity
+dakoity
+date rape
+debauchery
+deceit
+deceitfulness
+deception
+deceptiveness
+defalcation
+defamation
+depravation
+depravity
+desecration
+despicability
+devilment
+devilry
+deviltry
+dirty pool
+dirty trick
+discrimination
+disgracefulness
+dishonesty
+disorderly behavior
+dissimulation
+domestic violence
+double cross
+double-crossing
+double-dealing
+drug traffic
+drug trafficking
+dupery
+duplicity
+election fraud
+embezzlement
+entrapment
+equivocation
+evildoing
+evilness
+exploitation
+extortion
+extrinsic fraud
+fabrication
+fakery
+falanga
+false pretence
+false pretense
+falsehood
+falsification
+falsity
+fast one
+felony
+fib
+fibbing
+flimflam
+foul play
+four flush
+frame-up
+fraud
+fraud in fact
+fraud in law
+fraud in the factum
+fraud in the inducement
+fraudulence
+fraudulent scheme
+genital torture
+gerrymander
+grand larceny
+grand theft
+gunrunning
+hanky panky
+harassment
+hatchet job
+heinousness
+heist
+high treason
+highjack
+highjacking
+hijack
+hijacking
+hoax
+hocus-pocus
+hooliganism
+hypocrisy
+identity theft
+ill turn
+ill-treatment
+ill-usage
+illegality
+immorality
+imposture
+indecent exposure
+inequity
+infringement
+infringement of copyright
+inhuman treatment
+inhumaneness
+injustice
+inside job
+intimidation
+intrinsic fraud
+invasion of privacy
+jiggery-pokery
+jobbery
+judicial torture
+kia quen
+kiddie porn
+kiddy porn
+kidnapping
+kittee
+knavery
+larceny
+law-breaking
+legal fraud
+legal injury
+lese majesty
+libel
+low blow
+lying
+lying under oath
+mail fraud
+malevolency
+malfeasance
+malicious mischief
+malpractice
+maltreatment
+malversation
+manipulation
+mayhem
+mendacity
+misappropriation
+misbehavior
+misbehaviour
+mischief-making
+misconduct
+misdeed
+misdemeanor
+misdemeanour
+misfeasance
+misgovernment
+misrepresentation
+misrule
+mistreatment
+molestation
+money laundering
+monkey business
+mugging
+name calling
+nefariousness
+nonfeasance
+oppression
+paltering
+patent infringement
+peccadillo
+peculation
+perfidiousness
+perfidy
+perjury
+perpetration
+persecution
+petit larceny
+petty larceny
+pilferage
+pillaging
+piracy
+plagiarisation
+plagiarism
+plagiarization
+plunderage
+plundering
+positive fraud
+pretence
+pretense
+pretext
+prevarication
+profanation
+racial discrimination
+racialism
+racism
+racket
+racketeering
+rape
+raw deal
+regulatory offence
+regulatory offense
+reprisal
+retaliation
+retaliatory eviction
+revenge
+rip-off
+robbery
+roguery
+ruffianism
+ruse
+sabotage
+sacrilege
+savageness
+scam
+scandalmongering
+scandalousness
+sedition
+sex crime
+sex offense
+sexism
+sexploitation
+sexual abuse
+sexual assault
+sexual harassment
+sexual immorality
+shell game
+shoplifting
+sinning
+skulduggery
+skullduggery
+slander
+smuggling
+sneakiness
+snow job
+sodomy
+spitefulness
+statutory offence
+statutory offense
+statutory rape
+stealing
+stickup
+strapado
+strappado
+subornation
+subornation of perjury
+subterfuge
+swindle
+tampering
+taradiddle
+tarradiddle
+tax evasion
+tergiversation
+terrorization
+theft
+thievery
+thieving
+thimblerig
+thuggery
+torturing
+transgression
+treachery
+treason
+trespass
+trespass de bonis asportatis
+trespass on the case
+trespass quare clausum fregit
+trespass viet armis
+trickery
+turpitude
+unfairness
+unjustness
+unscrupulousness
+untruth
+untruthfulness
+usurpation
+vandalism
+venality
+vendetta
+vengeance
+vice crime
+viciousness
+victimisation
+vileness
+villainousness
+villainy
+voyeurism
+war crime
+wickedness
+witch-hunt
+wrongful conduct
+wrongful death
+wrongfulness
+
+[person]
+abductor
+abetter
+abettor
+abuser
+accessary
+accessory after the fact
+accessory before the fact
+accessory during the fact
+accomplice
+adulterer
+adulteress
+agent provocateur
+aggressor
+arms-runner
+arsonist
+assassin
+assassinator
+autocrat
+bad egg
+bad person
+badgerer
+bandit
+bank robber
+barrater
+barrator
+beguiler
+bigot
+black marketeer
+black sheep
+blackguard
+blackmailer
+bludgeoner
+bluffer
+body snatcher
+bootlegger
+briber
+brigand
+buccaneer
+bully
+bullyboy
+burglar
+card shark
+card sharp
+card sharper
+cardsharp
+cardsharper
+cat burglar
+cattle thief
+charlatan
+chauvinist
+cheater
+child molester
+chiseler
+chiseller
+claim jumper
+coconspirator
+collaborationist
+con artist
+con man
+confidence man
+conspirator
+contrabandist
+counterfeiter
+cracksman
+crimper
+crook
+culprit
+cutpurse
+cutthroat
+cyber-terrorist
+dacoit
+dakoit
+debauchee
+debaucher
+deceiver
+defalcator
+defamer
+defiler
+defrauder
+degenerate
+delinquent
+desperado
+despoiler
+despot
+deviant
+deviate
+dirt ball
+dissembler
+dissimulator
+double-crosser
+double-dealer
+drug baron
+drug lord
+drug peddler
+drug trafficker
+embezzler
+evildoer
+exploiter
+extortioner
+extortionist
+fabricator
+faker
+false witness
+falsifier
+felon
+fibber
+fiend
+fifth columnist
+finagler
+firebug
+footpad
+fornicator
+fornicatress
+fortune hunter
+four-flusher
+fratricide
+freebooter
+fugitive from justice
+gadfly
+gangster
+gangster's moll
+ghoul
+goon
+graverobber
+grifter
+gun for hire
+gun moll
+gunrunner
+habitual criminal
+harasser
+hatchet man
+hellcat
+henchman
+highbinder
+highjacker
+highwayman
+hijacker
+hit man
+hitman
+hoaxer
+holdup man
+hoodlum
+hooligan
+housebreaker
+hypocrite
+impersonator
+imposter
+impostor
+infanticide
+influence peddler
+jerk-off
+juvenile delinquent
+kidnaper
+kidnapper
+kleptomaniac
+knave
+larcener
+larcenist
+law offender
+lawbreaker
+lech
+lecher
+letch
+liar
+libeler
+libertine
+literary pirate
+loan shark
+looter
+machinator
+malefactor
+malfeasant
+maligner
+maltreater
+manslayer
+marauder
+masher
+mass murderer
+matricide
+meanie
+miscreant
+misleader
+mobster
+molester
+moon curser
+moon-curser
+moonshiner
+mountebank
+mugger
+murderer
+murderess
+nympho
+nymphomaniac
+ogre
+oppressor
+outlaw
+paederast
+paedophile
+pandar
+pander
+panderer
+parricide
+partner in crime
+patricide
+peculator
+pederast
+pedophile
+perjurer
+persecutor
+pervert
+pesterer
+pettifogger
+philanderer
+phoney
+phony
+pickpocket
+pilferer
+pillager
+pimp
+piranha
+pirate
+plagiariser
+plagiarist
+plagiarizer
+plug-ugly
+plunderer
+poacher
+predator
+prevaricator
+procuress
+profligate
+provocateur
+prowler
+pseud
+pseudo
+quisling
+racialist
+racist
+racketeer
+rakehell
+raper
+rapist
+rapscallion
+rascal
+ravisher
+reprobate
+retaliator
+ringleader
+road agent
+robber
+rogue
+roue
+roughneck
+rowdy
+ruffian
+ruiner
+rumrunner
+rustler
+saboteur
+sadist
+sadomasochist
+safebreaker
+safecracker
+sandbagger
+satyr
+scalawag
+scallywag
+scammer
+scandalmonger
+scapegrace
+scofflaw
+scoundrel
+scourger
+sea robber
+sea rover
+seducer
+seductress
+serial killer
+serial murderer
+sex offender
+shanghaier
+sharper
+she-devil
+shill
+shoplifter
+sinner
+skirt chaser
+slanderer
+slave dealer
+slave driver
+slave trader
+slaver
+slayer
+slyboots
+smuggler
+snake in the grass
+snatcher
+sneak
+sneak thief
+snitcher
+stalker
+stealer
+stickup man
+strong-armer
+suborner
+swindler
+tantaliser
+tantalizer
+thief
+thug
+tormenter
+tormentor
+torturer
+traducer
+traitor
+traitress
+transgressor
+treasonist
+trespasser
+turncoat
+two-timer
+tyrant
+unkind person
+usurer
+usurper
+vandal
+varlet
+victimiser
+victimizer
+villain
+villainess
+violator
+wangler
+wanker
+war criminal
+weasel
+welcher
+welsher
+wharf rat
+wheeler dealer
+white slaver
+whited sepulcher
+whited sepulchre
+whore
+witch-hunter
+woman chaser
+womaniser
+womanizer
+wrongdoer
+yakuza
+yardie
+yob
+yobbo
+yobo
+
+[quality]
+abusive
+arrogant
+atrocious
+avaricious
+barbarous
+below the belt
+biased
+bitchy
+blackguardly
+blamable
+blameable
+blameful
+blameworthy
+bloodguilty
+bogus
+bribable
+cattish
+catty
+censurable
+coercive
+collusive
+conceited
+condemnable
+conniving
+conspiratorial
+contemptuous
+corrupt
+corruptible
+corruptive
+crafty
+cruel
+culpable
+debasing
+debauched
+decadent
+deceitful
+deceptive
+defamatory
+degenerate
+delusory
+demonic
+depraved
+despicable
+despiteful
+devilish
+devious
+diabolic
+diabolical
+discriminative
+discriminatory
+disgraceful
+dishonest
+dishonorable
+dishonourable
+disingenuous
+dissimulative
+dissipated
+dissolute
+domineering
+double-dealing
+double-tongued
+duplicitous
+evil
+evil-minded
+exploitative
+exploitatory
+exploitive
+felonious
+fiendish
+flagitious
+fly-by-night
+fraudulent
+guileful
+haughty
+heinous
+high-handed
+hypocritical
+ill-gotten
+illegal
+illegitimate
+immoral
+imperious
+indecorous
+inhumane
+iniquitous
+insolent
+invidious
+knavish
+lawless
+lecherous
+lewd
+libertine
+licentious
+light-fingered
+maleficent
+malevolent
+malicious
+malign
+manipulative
+mendacious
+mephistophelean
+mephistophelian
+misleading
+nefarious
+opportunistic
+overbearing
+perfidious
+perversive
+phoney
+phony
+piratical
+reprehensible
+reprobate
+retaliatory
+revengeful
+sacrilegious
+satanic
+scandalous
+scoundrelly
+seditious
+sham
+shifty
+sinful
+sinister
+sly
+sneaky
+snobbish
+specious
+spiteful
+spurious
+supercilious
+thieving
+thievish
+traitorous
+treacherous
+treasonous
+trumped-up
+two-faced
+tyrannical
+tyrannous
+under-the-counter
+under-the-table
+underhanded
+unethical
+unfair
+unjust
+unlawful
+unprincipled
+unscrupulous
+unsporting
+unsportsmanlike
+venal
+vengeful
+vile
+villainous
+vindictive
+vixenish
+wicked
+wily
+wrongful
+
+[check-verb]
+abase
+affright
+amerce
+anger
+ballyrag
+becloud
+befog
+boss around
+browbeat
+bullyrag
+camouflage
+chagrin
+cloak
+conceal
+consternate
+cover up
+crucify
+dehumanise
+dehumanize
+demean
+derail
+disguise
+disobey
+enrage
+exasperate
+fright
+frighten
+gibbet
+haze over
+hector
+hide
+horrify
+humiliate
+hush up
+infuriate
+irk
+masquerade
+obnubilate
+offend
+overawe
+penalise
+penalize
+punish
+push around
+put to death
+scare
+scourge
+sleek over
+string up
+sweep under the rug
+tar-and-feather
+terrify
+whitewash
+
+[check-act]
+act of terrorism
+assassination
+befooling
+belittling
+billingsgate
+biological terrorism
+bioterrorism
+blackwash
+blasphemy
+character assassination
+chemical terrorism
+comparative negligence
+concurrent negligence
+contributory negligence
+contumely
+criminal negligence
+culpable negligence
+cyber-terrorism
+cyberwar
+denigration
+dereliction
+derision
+derogation
+detraction
+discourtesy
+disloyalty
+disparagement
+disrespect
+domestic terrorism
+eco-warfare
+ecological terrorism
+ecological warfare
+ecoterrorism
+epithet
+ethnic slur
+goldbricking
+goofing off
+impertinence
+impudence
+insult
+international terrorism
+invective
+jeer
+jeering
+laxness
+malignment
+malingering
+mockery
+narcoterrorism
+neglect of duty
+neglectfulness
+negligence
+nonperformance
+nuclear terrorism
+petty criticism
+put-down
+remissness
+revilement
+ridicule
+scoff
+scoffing
+scurrility
+shirking
+skulking
+slacking
+smear word
+sour grapes
+state-sponsored terrorism
+stultification
+subversiveness
+terrorism
+terrorist act
+terrorist attack
+theoterrorism
+traducement
+traitorousness
+vilification
+vituperation
+willful neglect
+
+[check-person]
+aggravator
+alienator
+anathema
+arriviste
+asshole
+authoritarian
+backbiter
+backscratcher
+bastard
+bellyacher
+bete noire
+blighter
+blowhard
+boaster
+boor
+bottom feeder
+braggart
+bragger
+bravo
+brute
+bum
+carper
+carpetbagger
+churl
+common scold
+complainer
+crabby person
+creep
+crosspatch
+cunt
+cuss
+cynic
+demoniac
+depreciator
+detractor
+dickhead
+dirty dog
+disagreeable person
+disagreeable woman
+disciplinarian
+disparager
+dog in the manger
+egocentric
+egoist
+egomaniac
+egotist
+electrocutioner
+eradicator
+executioner
+exterminator
+faultfinder
+felo-de-se
+flogger
+flouter
+frump
+garroter
+garrotter
+gasbag
+git
+grandstander
+grouch
+grumbler
+grump
+gunslinger
+hangman
+harpy
+harridan
+hatemonger
+headsman
+hired gun
+hothead
+jeerer
+killer
+know-all
+know-it-all
+kvetch
+line-shooter
+lion-hunter
+liquidator
+litter lout
+litterbug
+litterer
+lowlife
+martinet
+megalomaniac
+miles gloriosus
+misanthrope
+misanthropist
+misogynist
+moaner
+mocker
+monopoliser
+monopolist
+monopolizer
+mother fucker
+motherfucker
+muckraker
+mudslinger
+nag
+nagger
+narcissist
+narcist
+niggler
+nitpicker
+nouveau-riche
+nudnick
+nudnik
+offender
+old bag
+opportunist
+pain in the neck
+parvenu
+pawer
+perpetrator
+pharisee
+platitudinarian
+poisoner
+popinjay
+poser
+poseur
+poseuse
+prick
+prig
+prima donna
+prude
+public executioner
+puke
+regicide
+ribald
+ripper
+roaster
+rotter
+scold
+scolder
+scorner
+scum bag
+self-seeker
+selfish person
+show-off
+shrew
+slob
+sloven
+slovenly person
+slovenly woman
+slut
+smart aleck
+sneerer
+sniveller
+snob
+snoot
+snot
+so-and-so
+social climber
+son of a bitch
+spree killer
+squawker
+stickler
+stinker
+stinkpot
+stuffed shirt
+swellhead
+termagant
+terminator
+throttler
+tike
+timeserver
+triggerman
+trollop
+unpleasant person
+unpleasant woman
+upstart
+vaunter
+vilifier
+virago
+vixen
+vulgarian
+weirdie
+weirdo
+weirdy
+weisenheimer
+whiner
+windbag
+wire-puller
+wise guy
+wiseacre
+wisenheimer
+woman hater
+yenta
+
+[check-quality]
+adulterous
+at fault
+bad-mannered
+brute
+callous
+careless
+contumelious
+cursory
+delinquent
+derisive
+devil-may-care
+disdainful
+disloyal
+disrespectful
+do-nothing
+extramarital
+fake
+feckless
+flip
+forged
+gibelike
+guilt-ridden
+guilty
+happy-go-lucky
+harum-scarum
+hurtful
+ill-mannered
+illicit
+impolite
+improper
+impudent
+inconsiderate
+indecent
+indurate
+insulting
+irregular
+irresponsible
+jeering
+lax
+mocking
+neglectful
+negligent
+perfunctory
+red-handed
+remiss
+rude
+savage
+scornful
+slapdash
+slaphappy
+slipshod
+snotty-nosed
+soulless
+taunting
+thick-skinned
+thoughtless
+trigger-happy
+unbecoming
+uncomely
+unconsidered
+undeferential
+undutiful
+unkind
+unkindly
+unmannered
+unmannerly
+unpatriotic
+unseemly
+untoward
+unworkmanlike
+
+[manner]
+abusively
+arrogantly
+atrociously
+avariciously
+barbarously
+conceitedly
+contemptuously
+corruptly
+craftily
+criminally
+cruelly
+culpably
+deceitfully
+deceptively
+despicably
+despitefully
+devilishly
+deviously
+diabolically
+disgracefully
+dishonestly
+dishonorably
+dishonourably
+disingenuously
+dissolutely
+domineeringly
+evilly
+fiendishly
+fraudulently
+haughtily
+heinously
+high-handedly
+hypocritically
+illegally
+illegitimately
+immorally
+imperiously
+indecorously
+inhumanely
+iniquitously
+insolently
+invidiously
+knavishly
+lawlessly
+lewdly
+licentiously
+malevolently
+maliciously
+malignly
+manipulatively
+mendaciously
+misleadingly
+nefariously
+overbearingly
+perfidiously
+piratically
+reprehensibly
+revengefully
+sacrilegiously
+scandalously
+shiftily
+sneakily
+snobbishly
+speciously
+spitefully
+spuriously
+superciliously
+thievishly
+traitorously
+treacherously
+underhandedly
+unethically
+unfairly
+unjustly
+unlawfully
+unscrupulously
+unsportingly
+venally
+vengefully
+vindictively
+wickedly
+wrongfully

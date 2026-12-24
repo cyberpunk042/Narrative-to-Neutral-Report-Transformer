@@ -5,6 +5,7 @@ import pytest
 from nnrt.cli.main import setup_default_pipeline
 from nnrt.core.context import TransformRequest
 from nnrt.core.engine import Engine
+from nnrt.output.structured import build_structured_output
 
 pytestmark = pytest.mark.integration
 
@@ -67,7 +68,7 @@ def test_replaced_words_are_listed(engine, text, neutral, listed):
         ("I was raped by Officer Smith.", "I was allegedly raped by Officer Smith."),
         ("It was a story fabricated to hurt me.", "It was a story allegedly fabricated to hurt me."),
         ("He is a liar.", "He is described as a liar."),
-        ("It was an illegal search.", "It was an allegedly unlawful search."),
+        ("It was an illegal search.", "It was a search described as illegal."),
         ("It was a false arrest.", "It was an allegedly false arrest."),
         ("He treated me unfairly.", "He treated me in a manner described as unfair."),
     ],
@@ -205,3 +206,99 @@ def test_more_accusations_are_not_observed(engine, text):
 def test_a_grave_word_is_listed_when_it_is_replaced(engine):
     result = report(engine, "The police brutality incident happened in May.")
     assert '"police brutality" → "police use of force"' in result
+
+
+@pytest.mark.parametrize(
+    ("text", "neutral"),
+    [
+        ("He betrayed me.", "He allegedly betrayed me."),
+        ("I was misled by the manager.", "I was allegedly misled by the manager."),
+        ("He pulled the wool over my eyes.", "He allegedly pulled the wool over my eyes."),
+        ("It was sabotage.", "It was described as sabotage."),
+        ("The bullying started in May.", "The alleged bullying started in May."),
+        ("They were tyrants.", "They were described as tyrants."),
+        ("Two swindlers came to my door.", "Two individuals came to my door."),
+        ("The con men left in a van.", "The individuals left in a van."),
+        ("The manager was vindictive.", "The manager was described as vindictive."),
+        ("What he did was criminal.", "What he did was described as criminal."),
+        ("An unethical doctor sold my records.", "A doctor described as unethical sold my records."),
+        ("He is a very cruel man.", "He is a man described as very cruel."),
+        ("He treated us cruelly.", "He treated us in a manner described as cruel."),
+        ("The constant harassment made me ill.", "The alleged constant harassment made me ill."),
+    ],
+)
+def test_words_from_the_list_are_attributed(engine, text, neutral):
+    assert narrative(report(engine, text)) == neutral
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I would never betray him.",
+        "Did he betray me?",
+        "If he deceived me, I want to know.",
+        "My sister told me he swindled her.",
+        "He is not a tyrant.",
+        "I am not a bully.",
+        "He called me a bully.",
+        "Did he bully her?",
+        "It was not kidnapping.",
+        "He said I was criminal.",
+        "He accused me of corruption.",
+        "The corruption allegations were dropped.",
+        "He was suspicious of me.",
+    ],
+)
+def test_words_from_the_list_stay_and_are_not_listed(engine, text):
+    result = report(engine, text)
+    assert narrative(result) == text
+    assert "PLEASE CHECK" not in result
+
+
+@pytest.mark.parametrize(
+    ("text", "words", "kind"),
+    [
+        ("The clerk concealed my papers.", "concealed", "accusation or judgment"),
+        ("He is a killer.", "killer", "accusation or judgment"),
+        ("He drove a stolen car.", "stolen", "accusation or judgment"),
+        ("I was humiliated by the manager.", "humiliated", "accusation or judgment"),
+        ("It was the most despicable thing anyone has done to me.", "despicable", "accusation or judgment"),
+        ("She did it to punish me.", "to punish me", "motive or state of mind"),
+        ("He knew I was innocent.", "knew", "motive or state of mind"),
+        ("They were in on it together.", "in on it", "secret agreement"),
+    ],
+)
+def test_doubtful_words_are_listed_as_written(engine, text, words, kind):
+    result = report(engine, text)
+    assert narrative(result) == text
+    assert f'  • "{words}" ({kind})\n      Reporter\'s sentence: {text}' in result
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I knew he was home.",
+        "I was humiliated.",
+        "I felt betrayed.",
+        "I am not a killer.",
+        "He said I was negligent.",
+        "He was arrested for embezzlement.",
+        "The guard held my arms behind my back.",
+        "He leaned in to tell me something.",
+        "The constant harassment made me ill.",
+    ],
+)
+def test_no_doubt_about_harmless_or_attributed_words(engine, text):
+    assert "PLEASE CHECK" not in report(engine, text)
+
+
+def test_wording_to_check_is_in_the_json(engine):
+    text = "The clerk concealed my papers."
+    result = engine.transform(TransformRequest(text=text), "default")
+    [entry] = build_structured_output(result, text).wording_to_check
+    assert (entry.text, entry.kind, entry.sentence) == ("concealed", "accusation or judgment", text)
+
+
+def test_judgments_are_not_observed(engine):
+    text = "My landlord, Victor Crane, betrayed me. A very cruel and deceitful man pushed me. The con men left in a van."
+    assert observed(report(engine, text)) == ["A man pushed Reporter.", "The individuals left in a van."]

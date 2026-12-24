@@ -191,9 +191,45 @@ An accusation joins an act to a judgment. NNRT keeps the act and marks the judgm
 - **The final scrub reads the sentence as well.** It used to turn "It was not harassment" into *It was not -- reporter characterizes conduct as harassment --*.
 - **An accusation is never an observed event.**
 
-**Measured** on 30 accusations and 18 harmless sentences written after the rules, scored before any fix: 28 of 30 accusations were attributed (before: 10, plus 2 garbled), and 3 of the 18 harmless sentences were changed by mistake (before: 1). Those 3 are now fixed and tested; the 2 missed accusations are not. The set was written by the same author as the rules, so expect lower numbers on real text.
+- **Two sources of words.** The hand-written rules come first, because they know a neutral word for the act. Behind them stands a list of about 1,160 words (`nnrt/nlp/data/accusations.txt`), taken from the dictionary WordNet: narrower words of "deceive", "crime", "wrongdoer", "dishonest" and similar, words defined with them, and words derived from them. Words that are often harmless ("force", "runner", "arrest") were taken out by hand. Whether a listed word accuses anyone is still decided by the sentence.
+- **A denial of a label stays.** "I am not a bully" used to become *I am not an individual*, and "Did he bully her?" *Did he individual her?*
 
-**Still open:** the rules are a word list, so an accusation in other words passes through ("They were in on it together", "He betrayed me", "a stolen car"). "He threatened me" and "He strangled her" stay as written on purpose: they describe what was done.
+**Measured, and the earlier figure corrected.** This document used to say that 28 of 30 accusations were attributed. The author of the rules had written those 30. Measured on words from an outside source, it was **about 1 in 4**.
+
+The new test takes its accusing words from [FrameNet](https://framenet.icsi.berkeley.edu/) 1.7 (Berkeley, CC BY 3.0) and puts them in plain sentences ("The clerk ... my papers last week."). The words were split at random. One half was used while working. The other half was scored once, after the code was committed:
+
+| Locked half | Before | Now |
+|---|---|---|
+| Accusations marked as the narrator's claim | 52 of 225 (23%) | **174 of 225 (77%)** |
+| Marked, or listed under PLEASE CHECK | 52 of 225 (23%) | 192 of 225 (85%) |
+| Denials, admissions, questions and other people's words left as written | 187 of 191 | 188 of 191 |
+| Everyday sentences (from FrameNet) that were reworded | 4 of 250 | 6 of 250 |
+
+| By kind | Before | Now |
+|---|---|---|
+| Verbs ("He ... me") | 21 of 54 | 47 of 54 |
+| Labels on a person | 8 of 36 | 34 of 36 |
+| Acts ("It was ...") | 10 of 48 | 40 of 48 |
+| Phrases | 4 of 18 | 12 of 18 |
+| Qualities ("The manager was ...") | 9 of 69 | 41 of 69 |
+
+- The working half went from 50 to 186 of 227 (82%).
+- After scoring, the 3 changed harmless sentences ("I am not a bully") were fixed, so the locked half now keeps 191 of 191. The 77% did not move.
+- **Limits of this test.** The sentences are short and built from templates. The author saw FrameNet's word lists while building the test, and saw which working-half words failed before choosing the dictionary's word families. Real narratives will be harder.
+
+**PLEASE CHECK.** Some judgments hang on a weaker word, or on no single word at all. NNRT leaves those as written and lists them above the narrative, with the narrator's whole sentence (`nnrt/nlp/doubtful.py`; in the JSON, `wording_to_check`):
+
+| Narrative | Listed as |
+|---|---|
+| "The clerk **concealed** my papers." | accusation or judgment |
+| "He drove a **stolen** car." | accusation or judgment |
+| "She did it **to punish me**." | motive or state of mind |
+| "He **knew** I was innocent." | motive or state of mind |
+| "They were **in on it** together." | secret agreement |
+
+A further 390 weaker words feed this list. It is a help, not a guarantee: of the 225 locked accusations, 33 were neither marked nor listed. In everyday text it also names some harmless words (12 of 250 sentences).
+
+"He threatened me" and "He strangled her" stay as written on purpose: they describe what was done.
 
 ### 5.8 Passive voice
 
@@ -304,7 +340,8 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 ### 6.2 Accusations that still pass through
 
-- **Words not on the list.** `accusations.yaml` covers common ones. "They were in on it together" and "He betrayed me" are unchanged (5.7).
+- **About 1 in 4 accusations in the test** are not marked, and about 1 in 7 are not listed under PLEASE CHECK either (5.7). Examples: "He obstructed justice", "He antagonized me", "He flouted the rules".
+- **A word with two meanings.** "He manipulated the lever" becomes *He allegedly manipulated the lever*.
 - **Passive without an accused person** ("I was raped", "I was harassed") stays as written on purpose (5.7).
 - **Unusual grammar.** If the parse does not show that the narrator asserts it, the word stays.
 

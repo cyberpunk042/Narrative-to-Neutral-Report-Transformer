@@ -12,7 +12,7 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from nnrt.ir.enums import EntityRole
-from nnrt.render.verbatim import DENIALS_HEADER, ORIGINAL_WORDING_HEADER
+from nnrt.render.verbatim import DENIALS_HEADER, ORIGINAL_WORDING_HEADER, TO_CHECK_HEADER
 
 if TYPE_CHECKING:
     from nnrt.selection.models import SelectionResult
@@ -254,6 +254,7 @@ def format_structured_output_v2(
     # SECTION 22.5: ORIGINAL WORDING
     # =========================================================================
     _render_original_wording(lines, segments)
+    _render_to_check(lines, segments)
 
     # =========================================================================
     # SECTION 23: RAW NARRATIVE
@@ -469,6 +470,25 @@ def _render_original_wording(lines: list[str], segments: list[Any] | None) -> No
         lines.append(ORIGINAL_WORDING_HEADER)
         lines.append("─" * 70)
         lines.append("ℹ️ The narrative below uses other words here, or leaves the word out.")
+        lines.append("")
+        lines.extend(body)
+
+
+def _render_to_check(lines: list[str], segments: list[Any] | None) -> None:
+    """List judgments the narrative leaves in Reporter's words, for a person to decide."""
+    body = []
+    for segment in segments or []:
+        doubts = getattr(segment, 'doubts', [])
+        if not doubts:
+            continue
+        body.extend(f'  • "{doubt.text}" ({doubt.kind})' for doubt in doubts)
+        body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
+        body.append("")
+
+    if body:
+        lines.append(TO_CHECK_HEADER)
+        lines.append("─" * 70)
+        lines.append("ℹ️ The narrative below leaves these words as written. Others may be missing here.")
         lines.append("")
         lines.extend(body)
 

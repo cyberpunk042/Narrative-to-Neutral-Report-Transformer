@@ -80,7 +80,7 @@ def test_every_rule_that_understates_force_keeps_the_original():
         ("I wanted to hurt him.", "I wanted to hurt him."),  # the narrator's own admission
         ("He suddenly and violently grabbed me.", "He grabbed me."),
         ("He's not a criminal.", "He's not a criminal."),
-        ("He is a criminal.", "He is an alleged criminal."),
+        ("He is a criminal.", "He is described as a criminal."),
     ],
 )
 def test_rewritten_sentences_stay_whole(engine, text, neutral):

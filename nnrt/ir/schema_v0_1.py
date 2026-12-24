@@ -55,6 +55,15 @@ class SegmentTransform(BaseModel):
     )
 
 
+class SegmentDoubt(BaseModel):
+    """A wording left as written that may state a judgment as fact."""
+
+    text: str = Field(..., description="The narrator's words")
+    kind: str = Field(..., description="What to check: accusation, motive or secret agreement")
+    start_offset: int = Field(..., description="Start position within segment.text")
+    end_offset: int = Field(..., description="End position within segment.text")
+
+
 class Segment(BaseModel):
     """A contiguous chunk of input text."""
 
@@ -106,6 +115,9 @@ class Segment(BaseModel):
     )
 
     # NEW: Transform tracking for diff visualization
+    doubts: list[SegmentDoubt] = Field(
+        default_factory=list, description="Wordings left as written that a person should check"
+    )
     transforms: list[SegmentTransform] = Field(
         default_factory=list,
         description="Individual transformations applied to this segment"

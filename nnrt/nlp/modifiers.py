@@ -21,6 +21,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from nnrt.nlp.accusing_words import is_accusing
+from nnrt.nlp.assertions import is_claimed
 from nnrt.nlp.factuality import is_quoted
 
 if TYPE_CHECKING:
@@ -30,13 +32,12 @@ _ADJECTIVES = {
     "corrupt", "corrupted", "psychotic", "psycho", "insane", "crazy", "brutal", "vicious",
     "ruthless", "suspicious", "aggressive", "threatening", "intimidating", "hostile",
     "erratic", "reckless", "careless", "violent", "sadistic", "racist", "sexist", "homophobic",
-    "dishonest", "abusive",
+    "dishonest", "abusive", "criminal",
 }
 _PERSON_NOUNS = {
     "maniac", "monster", "sadist", "fascist", "liar", "thief", "thieve", "murderer", "rapist",
-    "abuser", "crook", "scammer", "stalker", "predator", "pedophile", "bigot",
+    "abuser", "crook", "scammer", "stalker", "predator", "pedophile", "bigot", "criminal",
 }
-_ABSTRACT_NOUNS = {"corruption"}
 _MANNER = {
     "brutally": "brutal", "viciously": "vicious", "ruthlessly": "ruthless",
     "savagely": "savage", "mercilessly": "merciless",
@@ -106,21 +107,20 @@ def fit_modifiers(doc: Doc, spans: Sequence[tuple[int, int, bool]]) -> list[Fit]
             # A quote is verbatim, and without its modifier a denial denies more:
             # "I did not deliberately hit him" is not "I did not hit him".
             fits.append(_KEEP)
-        elif re.search(r"\s", doc.text[start:end]):
-            fits.append(_fit_phrase(token))
-        elif token.lower_ in _ADJECTIVES or (removes and token.pos_ == "ADJ"):
+        elif re.search(r"\s", doc.text[start:end]) and not is_accusing(doc.text[start:end], "quality"):
+            is_label = is_accusing(doc.text[start:end], "person")  # "con man"
+            fits.append(_fit_person_noun(token, start) if is_label else _fit_phrase(token))
+        elif (token.lower_ in _ADJECTIVES and not _is_noun_criminal(token)) or is_accusing(token.lower_, "quality") or (removes and token.pos_ == "ADJ"):
             fits.append(_fit_adjective(token, matched, removes, moved))
-        elif token.lower_.rstrip("s") in _PERSON_NOUNS:
-            fits.append(_fit_person_noun(token))
-        elif token.lower_ in _ABSTRACT_NOUNS:
-            fits.append(Fit(edits=[Edit(start, end, f"alleged {token.text}")]))
+        elif _is_person_label(token):
+            fits.append(_fit_person_noun(token, token.idx))
         else:
             fits.append(_fit_other(token))
 
     # "a hostile, aggressive tone" -> "a tone described as hostile and aggressive"
     for noun_index, adjectives in moved.items():
         adjectives.sort(key=lambda a: a.i)
-        words = " and ".join(a.text for a in adjectives)
+        words = " and ".join(_with_degree(a) for a in adjectives)
         noun = doc[noun_index]
         noun_end = noun.idx + len(noun.text)
         first = next(i for i, t in enumerate(tokens) if t is not None and t.i == adjectives[0].i)
@@ -182,6 +182,9 @@ def _fit_adjective(
 
     noun = first.head if first.dep_ in _ATTRIBUTIVE else _noun_after(token)
     if noun is not None:
+        degree = [c for c in token.children if c.dep_ == "advmod" and c.i < token.i]
+        if any(c.tag_ in {"RBS", "RBR"} or c.lower_ in {"too", "as", "so"} for c in degree):
+            return _KEEP  # "the most cruel thing anyone has done"
         if not removes:
             moved.setdefault(noun.i, []).append(token)
         return Fit(edits=[_deletion(token)])
@@ -189,6 +192,10 @@ def _fit_adjective(
     if first.dep_ in _PREDICATIVE and first.head.lemma_ == "be":
         if _about_narrator(first.head):
             return _KEEP  # The narrator's own admission is not a description by others
+        if token.lower_ == "suspicious" and any(c.lower_ in {"of", "about"} for c in token.children):
+            return _KEEP  # "He was suspicious of me": what he felt, not what he was
+        if not is_claimed(first.head):
+            return _KEEP  # "He said I was corrupt", "Was he corrupt?"
         if any(t.i in matched for t in chain[1:]):
             return _KEEP  # Covered by the "described as" put before the first adjective
         return Fit(edits=[_attribution(token)])
@@ -210,7 +217,17 @@ def _noun_after(token: Token) -> Token | None:
     return None
 
 
-def _fit_person_noun(token: Token) -> Fit:
+def _is_noun_criminal(token: Token) -> bool:
+    """"He is a criminal", as opposed to "What he did was criminal"."""
+    return token.lower_ == "criminal" and token.pos_ == "NOUN"
+
+
+def _is_person_label(token: Token) -> bool:
+    return token.lower_.rstrip("s") in _PERSON_NOUNS or is_accusing(token.lower_, "person")
+
+
+def _fit_person_noun(token: Token, label_start: int) -> Fit:
+    """``label_start`` is where the label begins: "con" in "con man"."""
     if _ALREADY_ATTRIBUTED.search(token.doc.text[: token.idx]):
         return _KEEP
     if token.dep_ in _ATTRIBUTIVE:
@@ -218,14 +235,16 @@ def _fit_person_noun(token: Token) -> Fit:
     if token.dep_ == "appos":  # "Officer Smith, a known abuser, came"
         return Fit(edits=[_attribution(token)])
     if token.dep_ == "attr" and token.head.lemma_ == "be":
-        return _KEEP if _about_narrator(token.head) else Fit(edits=[_attribution(token)])
+        if _about_narrator(token.head) or not is_claimed(token.head):
+            return _KEEP
+        return Fit(edits=[_attribution(token)])
     if token.dep_ == "conj":
         # "He is a liar and a thief": one description, attributed once
         first = token
         while first.dep_ == "conj" and first.head.pos_ in {"NOUN", "PROPN", "ADJ"}:
             first = first.head
         if first.dep_ in _PREDICATIVE and first.head.lemma_ == "be":
-            attributed = first.lower_.rstrip("s") in _PERSON_NOUNS or first.lower_ in _ADJECTIVES
+            attributed = _is_person_label(first) or first.lower_ in _ADJECTIVES
             if attributed or _about_narrator(first.head):
                 return _KEEP
             return Fit(edits=[_attribution(token)])
@@ -236,8 +255,8 @@ def _fit_person_noun(token: Token) -> Fit:
         return Fit(edits=[Edit(start, token.idx + len(token.text), "")])
     if token.dep_ == "oprd" or token.head.lower_ in {"like", "as"}:
         return _KEEP
-    neutral = "individuals" if token.lower_.endswith("s") else "individual"
-    return Fit(edits=[Edit(token.idx, token.idx + len(token.text), neutral)])
+    neutral = "individuals" if token.lower_.endswith("s") or token.tag_ == "NNS" else "individual"
+    return Fit(edits=[Edit(label_start, token.idx + len(token.text), neutral)])
 
 
 def _fit_phrase(token: Token) -> Fit:
@@ -270,8 +289,23 @@ def _attribution(token: Token) -> Edit:
     return Edit(start, start, "described as ")
 
 
+def _with_degree(adjective: Token) -> str:
+    """"very cruel" in "a very cruel man"."""
+    degree = [c.text for c in adjective.children if c.dep_ == "advmod" and c.i < adjective.i]
+    return " ".join([*degree, adjective.text])
+
+
 def _deletion(token: Token) -> Edit:
-    """Delete an attributive word with the comma or 'and' that joined it to the next."""
+    """
+    Delete an attributive word with its degree ("very") and the comma or 'and' that
+    joined it to the next. "An unethical doctor" becomes "A doctor".
+    """
     end = token.idx + len(token.text)
     following = re.match(r"(?:\s*,\s*|\s+)(?:and\s+)?", token.doc.text[end:])
-    return Edit(token.idx, end + (following.end() if following else 0), "")
+    end += following.end() if following else 0
+    first = next((c for c in token.children if c.dep_ == "advmod" and c.i < token.i), token)
+    start = first.idx
+    article = token.doc[first.i - 1] if first.i else None
+    if article is not None and article.lower_ == "an" and token.doc.text[end : end + 1].lower() not in set("aeiou"):
+        return Edit(article.idx, end, f"{article.text[0]} ")
+    return Edit(start, end, "")

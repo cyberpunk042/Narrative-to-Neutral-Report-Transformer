@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from nnrt.nlp.accusing_words import is_accusing
 from nnrt.nlp.factuality import assess_factuality, is_quoted
 from nnrt.nlp.phrases import (
     core_tokens,
@@ -155,6 +156,10 @@ def observed_events(text: str, names: list[str], past_tense: Callable[[str], str
 
 # -- which clauses count -----------------------------------------------------
 
+def _is_accusing_verb(verb: Token) -> bool:
+    return is_accusing(verb.lower_, "verb") or is_accusing(verb.lower_, "check-verb")
+
+
 def _is_told_event(verb: Token) -> bool:
     lemma = verb.lemma_.lower()
     # "seen by a doctor", "admitted to hospital"
@@ -162,7 +167,7 @@ def _is_told_event(verb: Token) -> bool:
     if lemma in _NOT_OBSERVED and not treated:
         return False
     # The narrator's own admissions stay: "I lied to the officer"
-    if (lemma in ACCUSATION_VERBS or _hides_wrongdoing(verb)) and (passive_auxiliaries(verb) or not _is_reporter(verb)):
+    if (lemma in ACCUSATION_VERBS or _is_accusing_verb(verb) or _hides_wrongdoing(verb)) and (passive_auxiliaries(verb) or not _is_reporter(verb)):
         return False
     if not _is_past(verb) or is_job_title_misparse(verb):
         return False
@@ -324,9 +329,18 @@ def _pronoun(token: Token, referents: ReferentTracker) -> str:
     return person
 
 
+def _is_judgment(word: str) -> bool:
+    return word in _JUDGMENTS or is_accusing(word, "quality") or is_accusing(word, "check-quality")
+
+
 def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
     """The tokens as written, with "me" and "him" replaced and judgments left out."""
     words: list[str] = []
+    left_out = {t.i for t in tokens if t.pos_ == "ADJ" and _is_judgment(t.lower_)}
+    left_out |= {t.i for t in tokens if t.dep_ == "compound" and is_accusing(t.lower_, "person")}
+    # "a very cruel and deceitful man" -> "a man"
+    left_out |= {t.i for t in tokens if t.dep_ == "advmod" and t.head.i in left_out}
+    left_out |= {t.i for t in tokens if t.i - 1 in left_out and (t.dep_ == "cc" or t.text == ",")}
     for token in sorted(tokens, key=lambda t: t.i):
         if is_quoted(token) or any(mark in token.text for mark in '"“”'):
             raise UnclearError
@@ -340,7 +354,7 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
                 raise UnclearError
         elif token.pos_ == "PRON" and token.tag_ in {"PRP", "DT", "WP", "WDT"}:
             words.append(_pronoun(token, referents))
-        elif token.pos_ == "ADJ" and word in _JUDGMENTS:
+        elif token.i in left_out:
             if words and words[-1].lower() == "an":
                 words[-1] = "a"
         elif token.is_punct or token.text in {"'s", "’s"}:
