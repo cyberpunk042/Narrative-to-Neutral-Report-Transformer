@@ -31,7 +31,7 @@ def narrative(report: str) -> str:
 @pytest.mark.parametrize(
     ("text", "neutral", "original", "replacement"),
     [
-        ("They slammed me against the wall.", "They pushed me against the wall.", "slammed", "pushed"),
+        ("They assaulted me.", "They made physical contact with me.", "assaulted", "made physical contact with"),
         ("He attacked me.", "He made physical contact with me.", "attacked", "made physical contact with"),
     ],
 )
@@ -47,17 +47,18 @@ def test_milder_word_is_paired_with_the_original(engine, text, neutral, original
 
 
 def test_the_sentence_is_verbatim_even_with_words_the_scrub_removes(engine):
-    text = "The brutal cops slammed me against the car like a maniac."
+    text = "The brutal cops attacked me by the car like a maniac."
     report = run(engine, text).rendered_text
     assert f"Reporter's sentence: {text}" in report
     assert "brutal" not in narrative(report)
 
 
 @pytest.mark.parametrize("text", [
+    "They slammed me against the wall.", "I was slammed to the ground.",
     "He threw me to the ground.", "I was thrown to the ground.", "They were thrown against the wall.",
     "He threw a punch.", "I threw up.", "He threw me a look.",
 ])
-def test_threw_stays_as_written(engine, text):
+def test_slammed_and_threw_stay_as_written(engine, text):
     result = run(engine, text)
     assert narrative(result.rendered_text) == text
     assert ORIGINAL_WORDING_HEADER not in result.rendered_text
@@ -69,7 +70,7 @@ def test_every_rule_that_understates_force_keeps_the_original():
         r for r in get_policy_engine("law_enforcement").ruleset.rules
         if r.action is RuleAction.REPLACE and r.replacement in softer
     ]
-    assert len(rules) >= 3
+    assert len(rules) >= 2
     assert [r.id for r in rules if not r.keep_original] == []
 
 

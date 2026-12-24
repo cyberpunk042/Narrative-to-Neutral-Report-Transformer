@@ -160,11 +160,6 @@ transformations:
     replace: "speaking loudly"
     priority: 77
   
-  - id: base_slammed
-    match: ["slammed"]
-    replace: "pushed"
-    priority: 78
-  
   - id: base_threatened
     match: ["threatened"]
     replace: "-- made statements described as threatening --"

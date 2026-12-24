@@ -69,21 +69,9 @@ rules:
     action: replace
     replacement: "spoke loudly"
 
-  # Fix slammed - don't include 'against' in replacement
-  - id: verb_slammed
-    category: loaded_verbs
-    priority: 78
-    description: "Replace 'slammed' with neutral"
-    match:
-      type: keyword
-      patterns: ["slammed"]
-    action: replace
-    replacement: "pushed"
-    keep_original: true
-    claim: true
-
-  # No rule for "threw me": being thrown is an act somebody can see, and "moved me"
-  # makes it sound mild. The project owner's decision (2026-12-24): "Keep threw".
+  # No rule for "slammed" or "threw me": these are acts somebody can see, and "pushed"
+  # and "moved" make them sound mild. The project owner's decisions (2026-12-24):
+  # "Keep threw", "yes fix the slammed".
 
   - id: verb_laughed_face
     category: loaded_verbs
