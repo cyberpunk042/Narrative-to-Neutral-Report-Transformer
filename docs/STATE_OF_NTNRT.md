@@ -190,7 +190,7 @@ An accusation joins an act to a judgment. NTNRT keeps the act and marks the judg
 - **Nouns count too.** "It was a cover-up" becomes *It was described as a cover-up*, and "The harassment got worse" becomes *The alleged harassment got worse*. It used to become *It was a disputed process*, which hid the claim. "The murder trial", "accused of theft" and "I reported the theft" stay: a charge or a report is already attributed.
 - **The narrator's own conclusions are claims.** "I found out he lied" and "which proves they lied" are marked. "She said he lied" is not: that is her claim.
 - **The final scrub reads the sentence as well.** It used to turn "It was not harassment" into *It was not -- reporter characterizes conduct as harassment --*.
-- **An accusation is never an observed event.**
+- **An accusation is never an observed event.** That includes "started harassing me". A judgment inside an event is marked: "received an **allegedly** harassing letter".
 
 - **Two sources of words.** The hand-written rules come first, because they know a neutral word for the act. Behind them stands a list of about 1,160 words (`ntnrt/nlp/data/accusations.txt`), taken from the dictionary WordNet: narrower words of "deceive", "crime", "wrongdoer", "dishonest" and similar, words defined with them, and words derived from them. Words that are often harmless ("force", "runner", "arrest") were taken out by hand. Whether a listed word accuses anyone is still decided by the sentence.
 - **A denial of a label stays.** "I am not a bully" used to become *I am not an individual*, and "Did he bully her?" *Did he individual her?*
@@ -227,6 +227,8 @@ The new test takes its accusing words from [FrameNet](https://framenet.icsi.berk
 | "She did it **to punish me**." | motive or state of mind |
 | "He **knew** I was innocent." | motive or state of mind |
 | "They were **in on it** together." | secret agreement |
+
+**The last look.** Every strong word that is still neither marked nor listed is listed too: "I sent them evidence of **fraud**", "not entitled to act as an **unlawful** collector". Not listed: the fraud department, an identity theft report, denials, the narrator's own admissions, questions, rules and other people's words. "I feel this is **unfair**" is listed as *Reporter's opinion*. A misspelled word ("dishonnest") is listed if it is no English word. On passages read before, 16 of 198 accusations are now neither marked nor listed; it was 37. On new text it is not measured yet ([step 2](milestones/quality_milestone.md#step-2-no-silence-result)).
 
 A further 390 weaker words feed this list. It is a help, not a guarantee: of the 225 locked accusations, 33 were neither marked nor listed. In everyday text it also names some harmless words (12 of 250 sentences).
 
@@ -669,6 +671,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 ### 6.2 Accusations that still pass through
 
+- **Repaired: outside the narrative it was worse.** The timeline and some other sections printed the reporter's sentence as written, so 69 of 117 accusations that the narrative marks stood there unmarked. Now the timeline uses the neutral wording, and exact words stand in quotation marks ([quality milestone](milestones/quality_milestone.md)). What the narrative does not mark is still unmarked in the timeline too.
 - **In real bank complaints, about 1 in 4** accusations is stated as fact and not listed either (5.13). Usual reasons:
   - words broken by the source ("fo rced me", "malicious wa y") or misspelled in a new way ("corrrupt", "faulse")
   - run-on sentences that the small language model misreads

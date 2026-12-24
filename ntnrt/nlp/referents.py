@@ -132,6 +132,7 @@ class ReferentTracker:
         self._ambiguous: set[str] = set()      # "the man" when there are two of them
         self._read: Doc | None = None
         self.verbatim = False                  # Give the narrator's word if nobody fits
+        self.hedges: dict[int, str] = {}       # Words the narrative marks: "alleged" before token 12
 
     def full_name(self, name: str) -> str | None:
         """The one known person this name can mean: "Paul" is Paul Whitaker."""

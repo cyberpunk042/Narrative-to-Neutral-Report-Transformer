@@ -5,6 +5,7 @@ from typing import Any
 
 from ntnrt.nlp.accusing_words import without_person_labels
 from ntnrt.nlp.observed_events import observed_events
+from ntnrt.render.neutral import hedged_words
 
 # =============================================================================
 # Verb Conjugation
@@ -222,7 +223,7 @@ def get_strict_event_sentences(
 
     full_text = ' '.join(s.text for s in segments if getattr(s, 'text', None))
     names = [e.label for e in entities or [] if getattr(e, 'label', None)]
-    combined = observed_events(full_text, names, conjugate_past_tense, unclear, told)
+    combined = observed_events(full_text, names, conjugate_past_tense, unclear, told, hedged_words(segments))
 
     # These sentences are built from the original text, so the policy rule that turns
     # "cop" into "officer" in the narrative has not seen them. Nor have those for labels.

@@ -7,6 +7,21 @@ Two numbers matter:
 - **The version** below, of the whole package. Under 1.0 anything may change, because the reports are pre-alpha.
 - **The result format** (`format_version` in the JSON). Within 1.x, saved results stay readable: see [`factualreport/result.py`](factualreport/result.py).
 
+## [Unreleased]
+
+### Changed
+
+- **No section repeats an accusation as the report's own.** The timeline uses the neutral wording, and the reporter's exact words stand in quotation marks. Programs that compare the text of timeline items will see other words.
+- **"Allegedly" is explained** at the top of every report that uses it.
+- "Started harassing me" is no longer an observed event, and "a harassing letter" is listed as "an allegedly harassing letter".
+- **PLEASE CHECK misses fewer accusing words.** It now also lists those said in passing ("evidence of fraud"), opinions ("I feel this is unfair", as *Reporter's opinion*) and misspelled ones. A repeated word is printed once, with a count; the data has every use.
+- **Faster:** a report takes 6 to 8% less time than before the Engine.
+- **Result format 1.3:** a timeline item has `sentence`, the original, if its wording was changed.
+
+### Fixed
+
+- The last clean-up of the page no longer edits the reporter's exact words.
+
 ## [0.4.0] - 2026-12-24
 
 The first release. **Pre-alpha: a person must compare every report with the original narrative.** In our tests about 1 act in 3 is missing from the events, and about 1 accusation in 4 passes as fact.
