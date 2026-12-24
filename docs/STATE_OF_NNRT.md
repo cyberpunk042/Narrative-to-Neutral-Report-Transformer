@@ -536,6 +536,33 @@ One wrong line in each sample is new. In the seventh it came from this round's o
 - Running NNRT on 547 narratives already read found a crash that the tests had not: a bracket taken for the subject. It is fixed and has a test.
 - Accusations did not get worse: the passages of 5.7 and 5.13 give the same result as before.
 
+### 5.16 Less work for the same report
+
+**Decided (2026-12-24):** NNRT stays on the small language model. The project owner's words: "the goal is not to consume the earth, on the contrary, OPTIMIZE".
+
+**The larger models that were tried.** 50 new narratives were drawn and 218 acts written down before any model ran on them.
+
+| | Small (in use) | Large | Transformer |
+|---|---|---|---|
+| Download | 12 MB | 382 MB | 436 MB, plus PyTorch |
+| Acts missing | 75 | 68 | 61 |
+| Accusations missed, of 35 | 10 | 8 | 8 |
+| Seconds per report, one core | 0.3 to 0.8 | 0.2 to 0.9 | 4 to 21 |
+| Memory | 0.7 GB | 1.3 GB | 3 GB |
+
+The transformer finds more, at more than ten times the work. The counts are the automatic ones. They were not corrected by reading, as those in 5.15 were, because the test was stopped. The times were taken before the savings below.
+
+**What was wasted.** Two things were done again and again:
+
+- **Parsing.** About 7 parses in 10 repeated a text already parsed for the same report. [`spacy_loader.py`](../nnrt/nlp/spacy_loader.py) now keeps each parse until the report is done, then drops it, so no narrative stays in memory.
+- **Search patterns.** Python remembers 512 of them and NNRT has more, so it kept rebuilding the same ones. [`patterns.py`](../nnrt/core/patterns.py) builds each one once.
+
+| | Before | Now |
+|---|---|---|
+| Processor time for 40 real reports | 22.0 s | **7.5 s** |
+
+All 40 reports came out exactly the same.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -620,7 +647,7 @@ In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about police, work or housing.
-3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little; a larger language model is the next thing to test.
+3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little, and a larger model costs too much (5.16).
 4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
@@ -634,7 +661,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1609 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1612 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

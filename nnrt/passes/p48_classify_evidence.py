@@ -43,6 +43,7 @@ from collections import defaultdict
 import structlog
 
 from nnrt.core.context import TransformContext
+from nnrt.core.patterns import search
 from nnrt.ir.enums import EvidenceType
 from nnrt.ir.schema_v0_1 import Entity, EvidenceClassification
 
@@ -344,7 +345,7 @@ def _classify_statement_evidence(text: str) -> EvidenceType:
 def _matches_any(text: str, patterns: list[str]) -> bool:
     """Check if text matches any of the regex patterns."""
     for pattern in patterns:
-        if re.search(pattern, text, re.IGNORECASE):
+        if search(pattern, text, re.IGNORECASE):
             return True
     return False
 
@@ -365,25 +366,25 @@ def _classify_epistemic_type(text: str) -> tuple[str | None, str | None]:
 
     # Check INTENT_ATTRIBUTION first - very dangerous
     for pattern in INTENT_ATTRIBUTION_PATTERNS:
-        match = re.search(pattern, text_lower, re.IGNORECASE)
+        match = search(pattern, text_lower, re.IGNORECASE)
         if match:
             return ("intent_attribution", match.group())
 
     # Check LEGAL_CHARACTERIZATION - reporter making legal conclusions
     for pattern in LEGAL_CHARACTERIZATION_PATTERNS:
-        match = re.search(pattern, text_lower, re.IGNORECASE)
+        match = search(pattern, text_lower, re.IGNORECASE)
         if match:
             return ("legal_characterization", match.group())
 
     # Check CONSPIRACY_CLAIM - unfalsifiable allegations
     for pattern in CONSPIRACY_CLAIM_PATTERNS:
-        match = re.search(pattern, text_lower, re.IGNORECASE)
+        match = search(pattern, text_lower, re.IGNORECASE)
         if match:
             return ("conspiracy_claim", match.group())
 
     # Check NARRATIVE_GLUE - filler phrases
     for pattern in NARRATIVE_GLUE_PATTERNS:
-        match = re.search(pattern, text_lower, re.IGNORECASE)
+        match = search(pattern, text_lower, re.IGNORECASE)
         if match:
             return ("narrative_glue", match.group())
 
