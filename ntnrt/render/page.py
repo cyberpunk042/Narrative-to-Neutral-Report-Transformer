@@ -1,0 +1,109 @@
+"""
+The report page: every section is written as text and noted as data in one go.
+
+The data is what programs read. Because both come from the same call, a program
+can never be told something else than the person who reads the report.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any
+
+from ntnrt.ir.schema_v0_1 import ReportItem, ReportSection
+from ntnrt.render.verbatim import NARRATIVE_NOTE
+
+RULE = "─" * 70
+
+# Section ids and what they hold. Programs rely on them: see factualreport/result.py
+SECTIONS = {
+    "parties": "People. `group`: incident_participants, professionals or mentioned_contacts; `note`: role",
+    "reference_data": "Dates, times, places, officers and numbers, as stated. `group`: kind",
+    "observed_events": "Acts a camera could have shown, as the narrator tells them. Not verified",
+    "unclear_events": "The same, but the narrative leaves open who or what is meant",
+    "denials": "What the narrator says did not happen, verbatim. `group`: about_reporter or about_others",
+    "reported_claims": "What others told the narrator",
+    "follow_up_events": "What was done afterwards",
+    "items_discovered": "Things the narrator says were found. `group`: kind",
+    "excerpts": "Passages that could not be stated as an event. `note`: why",
+    "source_derived": "Results of research or comparison",
+    "state_acute": "What the narrator felt during the incident",
+    "state_injury": "Injuries the narrator reports",
+    "state_psychological": "Emotional effects the narrator reports",
+    "state_socioeconomic": "Economic effects the narrator reports",
+    "state_general": "Other things the narrator reports about themselves",
+    "legal_allegations": "Legal claims by the narrator, not established facts",
+    "descriptions": "The narrator's characterizations",
+    "inferences": "The narrator's conclusions",
+    "interpretations": "What the narrator thinks others meant or intended",
+    "contested_allegations": "Claims of conspiracy or of a systemic problem",
+    "medical_findings": "Medical statements the narrator cites",
+    "administrative_actions": "Administrative steps",
+    "quotes": "Quotes. `speaker`: as named in the narrative; `note`: the narrator's verb",
+    "quotes_unresolved": "Quotes whose speaker the narrative does not name. `note`: why",
+    "unresolved_events": "Events that could not be validated. `note`: why",
+    "timeline": "Events in the order told. `group`: day_0, day_1 …; `when`: time words, if any",
+    "questions": "Questions for a person to follow up. `group`: topic; `note`: priority",
+    "original_wording": "Words the narrative replaces or leaves out. `replacement`: missing if left out",
+    "please_check": "Words left as written that may state a judgment as fact. `note`: kind",
+    "narrative": "The whole narrative in neutral wording, as one item",
+}
+
+_BULLET = "  • "
+_END = "═"
+
+
+class Page(list[str]):
+    """The lines of a report, and its sections as data."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.sections: list[ReportSection] = []
+
+    def section(self, section_id: str, title: str) -> None:
+        """Start a section."""
+        if section_id not in SECTIONS:
+            raise ValueError(f"Unknown section: {section_id}")
+        self.extend([title, RULE])
+        self.sections.append(ReportSection(id=section_id, title=title))
+
+    def item(self, text: str, line: str | None = None, **fields: Any) -> None:
+        """Write one item of the current section. `line`: how it is printed, if not as a bullet."""
+        self.append(_BULLET + text if line is None else line)
+        self.note(text, **fields)
+
+    def note(self, text: str, **fields: Any) -> None:
+        """Note an item as data only: its lines are written separately, or cut short."""
+        self.sections[-1].items.append(ReportItem(text=text, **fields))
+
+
+def edit_sections(sections: list[ReportSection], edit: Callable[[str], str]) -> None:
+    """
+    Repeat on the data what a later pass does to the text: `edit` is that pass.
+
+    The pass sees the items under their section titles, because some of its rules
+    depend on them. An item it removes from the report is removed here too.
+    """
+    items = [(section, item) for section in sections for item in section.items]
+    texts = _edited(items, edit)
+    if len(texts) != len(items):  # Something was removed: find out what
+        texts = [text for pair in items for text in _edited([pair], edit) or [None]]
+    for (section, item), text in zip(items, texts, strict=True):
+        if text is not None:
+            item.text = text
+        elif section.id != "narrative":
+            section.items.remove(item)
+
+
+def _edited(items: list[tuple[ReportSection, ReportItem]], edit: Callable[[str], str]) -> list[str | None]:
+    lines = []
+    last = None
+    for section, item in items:
+        if section is not last:
+            lines += [_END, section.title]
+            if section.id == "narrative":
+                lines.append(NARRATIVE_NOTE)
+            last = section
+        lines.append(_BULLET + item.text)
+    page = "\n".join([*lines, _END])
+    return [piece.split(f"\n{_END}")[0] for piece in edit(page).split(f"\n{_BULLET}")[1:]]

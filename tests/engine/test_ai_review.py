@@ -12,11 +12,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from ntnrt.cli.main import setup_default_pipeline
-from ntnrt.core.context import TransformRequest
-from ntnrt.core.engine import Engine
-from ntnrt.validation import llm_review as mod
-from ntnrt.validation.llm_review import (
+from factualreport import Engine, Options
+from factualreport.ai import review as mod
+from factualreport.ai.review import (
     ReviewFinding,
     ReviewResult,
     apply_completion,
@@ -219,9 +217,7 @@ def test_unknown_provider_is_reported(monkeypatch):
 
 @pytest.fixture
 def engine():
-    eng = Engine()
-    setup_default_pipeline(eng)
-    return eng
+    return Engine()
 
 
 STORY = "Officer Greg Hanson grabbed my arm on Mill Road. I did not hit him."
@@ -229,9 +225,6 @@ STORY = "Officer Greg Hanson grabbed my arm on Mill Road. I did not hit him."
 
 def _fake_review(monkeypatch, result: ReviewResult):
     monkeypatch.setattr(mod, "review_report", lambda *a, **k: result)
-    import ntnrt.passes.p76_llm_review as gate
-
-    monkeypatch.setattr(gate, "review_report", lambda *a, **k: result)
 
 
 def test_gate_is_off_unless_asked(engine, monkeypatch):
@@ -239,10 +232,7 @@ def test_gate_is_off_unless_asked(engine, monkeypatch):
         raise AssertionError("review must not run when not asked for")
 
     monkeypatch.setattr(mod, "review_report", _boom)
-    import ntnrt.passes.p76_llm_review as gate
-
-    monkeypatch.setattr(gate, "review_report", _boom)
-    result = engine.transform(TransformRequest(text=STORY), "default")
+    result = engine.run(STORY).result
     assert "AI REVIEW" not in (result.rendered_text or "")
 
 
@@ -266,10 +256,8 @@ def test_gate_makes_the_completion_the_production_report(engine, monkeypatch):
     )
     _fake_review(monkeypatch, findings_result)
 
-    plain = engine.transform(TransformRequest(text=STORY), "default")
-    reviewed = engine.transform(
-        TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default"
-    )
+    plain = engine.run(STORY).result
+    reviewed = engine.run(STORY, Options(ai_review="claude")).result
 
     # The shown report IS the finished one (plus the finishing notes) —
     # no second draft appended
@@ -285,14 +273,14 @@ def test_gate_makes_the_completion_the_production_report(engine, monkeypatch):
 
 
 def test_gate_says_why_it_rejected_a_version(engine, monkeypatch):
-    plain = engine.transform(TransformRequest(text=STORY), "default").rendered_text
+    plain = engine.run(STORY).result.rendered_text
     flipped = plain.replace("did not hit", "did hit")
     assert flipped != plain
     _fake_review(monkeypatch, ReviewResult(
         enabled=True, provider="claude", verdict="ok", proposed_completion=flipped,
         findings=[ReviewFinding(issue="x", suggestion="y")],
     ))
-    reviewed = engine.transform(TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default")
+    reviewed = engine.run(STORY, Options(ai_review="claude")).result
     assert reviewed.rendered_text == plain
     [message] = [d.message for d in reviewed.diagnostics if d.code == "AI_FINISH_REJECTED"]
     assert "denial changed or missing" in message
@@ -322,10 +310,8 @@ def test_the_model_is_told_which_words_it_may_add():
 
 def test_gate_falls_back_to_the_draft_when_no_completion(engine, monkeypatch):
     _fake_review(monkeypatch, ReviewResult(enabled=True, provider="claude", verdict="ok", proposed_completion=""))
-    plain = engine.transform(TransformRequest(text=STORY), "default")
-    reviewed = engine.transform(
-        TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default"
-    )
+    plain = engine.run(STORY).result
+    reviewed = engine.run(STORY, Options(ai_review="claude")).result
     assert reviewed.rendered_text == plain.rendered_text
     assert any(d.code == "AI_FINISH_NO_CHANGE" for d in reviewed.diagnostics)
 
@@ -340,7 +326,7 @@ def test_completion_that_drops_content_is_rejected():
 
 
 def test_header_boilerplate_may_be_dropped():
-    from ntnrt.validation.llm_review import _content_preserved
+    from factualreport.ai.guard import _content_preserved
     draft = (
         "═" * 40 + "\n"
         "NARRATIVE EXCERPTS (UNNORMALIZED)\n"
@@ -352,7 +338,7 @@ def test_header_boilerplate_may_be_dropped():
 
 
 def test_explanatory_note_lines_may_be_dropped():
-    from ntnrt.validation.llm_review import _content_preserved
+    from factualreport.ai.guard import _content_preserved
     draft = (
         "ℹ️ Reporter's own word is in quotation marks where the narrative "
         "does not settle who or what is meant.\n"
@@ -384,9 +370,7 @@ def test_gate_survives_a_provider_failure(engine, monkeypatch):
         monkeypatch,
         ReviewResult(enabled=True, provider="openai", verdict="error", error="HTTP 429 from reviewer"),
     )
-    result = engine.transform(
-        TransformRequest(text=STORY, metadata={"ai_review": "openai"}), "default"
-    )
+    result = engine.run(STORY, Options(ai_review="openai")).result
     assert result.status.value in ("success", "partial")
     assert any(d.code == "AI_FINISH_ERROR" for d in result.diagnostics)
     # The report itself is still there and clean
@@ -403,7 +387,7 @@ def test_gate_never_leaks_a_key(monkeypatch):
 
 
 def test_local_reviewer_uses_oracle_and_bounded_non_thinking_request(monkeypatch):
-    from ntnrt.validation import llm_review as mod
+    from factualreport.ai import review as mod
     captured = {}
     def post(url, headers, payload):
         captured.update(url=url, payload=payload)

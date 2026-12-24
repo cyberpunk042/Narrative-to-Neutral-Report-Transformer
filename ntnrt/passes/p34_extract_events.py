@@ -13,9 +13,9 @@ This pass:
 
 import re
 from typing import Any
-from uuid import uuid4
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.ids import new_id
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import EntityRole
 from ntnrt.ir.schema_v0_1 import Entity, Event
@@ -406,7 +406,7 @@ def _result_to_event(
     # V6: Create Event IR object with properly resolved fields
     # actor_label is None if actor was unresolved pronoun -> fails invariant
     return Event(
-        id=f"evt_{uuid4().hex[:8]}",
+        id=new_id("evt"),
         type=result.type,
         description=result.description,  # Keep original verbatim
         source_spans=[segment_id],

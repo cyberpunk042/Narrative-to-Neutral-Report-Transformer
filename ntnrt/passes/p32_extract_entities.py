@@ -16,9 +16,9 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass
-from uuid import uuid4
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.ids import new_id
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import EntityRole, EntityType, IdentifierType, UncertaintyType
 from ntnrt.ir.schema_v0_1 import Entity, Identifier, SemanticSpan, UncertaintyMarker
@@ -335,7 +335,7 @@ def extract_entities(ctx: TransformContext) -> TransformContext:
 
     # Always exists: Reporter
     reporter = Entity(
-        id=f"ent_{uuid4().hex[:8]}",
+        id=new_id("ent"),
         type=EntityType.PERSON,
         role=EntityRole.REPORTER,
         label="Reporter",
@@ -883,7 +883,7 @@ def _seed_from_identifiers(
                 ent = existing
             else:
                 ent = Entity(
-                    id=f"ent_{uuid4().hex[:8]}",
+                    id=new_id("ent"),
                     type=EntityType.PERSON,
                     role=role,
                     label=ident.value,
@@ -982,7 +982,7 @@ def _process_extraction_result(
                 mention_text = result.mentions[0][2] if result.mentions else "pronoun"
 
                 marker = UncertaintyMarker(
-                    id=f"unc_{uuid4().hex[:8]}",
+                    id=new_id("unc"),
                     type=UncertaintyType.AMBIGUOUS_REFERENCE,
                     text=mention_text,
                     description=f"Ambiguous pronoun '{mention_text}' could refer to: {', '.join(lbls)}",
@@ -995,7 +995,7 @@ def _process_extraction_result(
         else:
             # No candidates - create new unidentified entity
             match_entity = Entity(
-                id=f"ent_{uuid4().hex[:8]}",
+                id=new_id("ent"),
                 type=result.type,
                 role=EntityRole.SUBJECT,
                 label="Individual (Unidentified)",
@@ -1022,7 +1022,7 @@ def _process_extraction_result(
         if not match_entity:
             # Create new entity with classified role
             match_entity = Entity(
-                id=f"ent_{uuid4().hex[:8]}",
+                id=new_id("ent"),
                 type=result.type,
                 role=classified_role,
                 label=result.label,
@@ -1040,7 +1040,7 @@ def _process_extraction_result(
         if not match_entity and result.is_new:
             # Create new entity with classified role
             match_entity = Entity(
-                id=f"ent_{uuid4().hex[:8]}",
+                id=new_id("ent"),
                 type=result.type,
                 role=classified_role,
                 label=result.label,

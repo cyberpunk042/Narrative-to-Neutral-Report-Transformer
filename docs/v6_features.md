@@ -251,7 +251,7 @@ ntnrt transform --input narrative.txt --output report.txt --mode structured
 
 ```python
 from ntnrt.core.engine import Engine
-from ntnrt.cli.main import setup_default_pipeline
+from ntnrt.pipelines import setup_default_pipeline
 
 engine = Engine()
 setup_default_pipeline(engine)

@@ -11,13 +11,13 @@ from pathlib import Path
 
 import pytest
 
-from ntnrt.cli.main import setup_default_pipeline, setup_raw_pipeline
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
 from ntnrt.nlp.factuality import assess_factuality
 from ntnrt.nlp.referents import infer_gender
 from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.output.structured import build_structured_output
+from ntnrt.pipelines import setup_default_pipeline, setup_raw_pipeline
 
 pytestmark = pytest.mark.integration
 

@@ -40,13 +40,13 @@ description: Development workflow for NTNRT project
 // turbo
 3. Run type checking:
    ```bash
-   mypy ntnrt/
+   mypy ntnrt/ factualreport/
    ```
 
 // turbo
 4. Run linting:
    ```bash
-   ruff check ntnrt/
+   ruff check ntnrt/ factualreport/ tests/
    ```
 
 // turbo
@@ -80,6 +80,7 @@ ntnrt transform "Your text" --format ir
 ## Project Structure
 
 ```
+factualreport/  # The Engine: one entry point around NTNRT
 ntnrt/
 ├── core/       # Engine, context, contracts
 ├── ir/         # Intermediate Representation

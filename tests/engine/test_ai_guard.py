@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ntnrt.cli.main import setup_default_pipeline
+from factualreport.ai.guard import completion_problems
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
-from ntnrt.validation.completion_guard import completion_problems
+from ntnrt.pipelines import setup_default_pipeline
 
 CHANGED = [
     ("Officer Smith pushed me.", "Reporter states that he pushed Officer Smith."),
@@ -73,7 +73,7 @@ def test_rewording_is_allowed(draft, completion):
 # =============================================================================
 
 _STORIES = yaml.safe_load(
-    (Path(__file__).parents[1] / "data/narratives/narratives.yaml").read_text(encoding="utf-8")
+    (Path(__file__).parents[2] / "data/narratives/narratives.yaml").read_text(encoding="utf-8")
 )
 
 

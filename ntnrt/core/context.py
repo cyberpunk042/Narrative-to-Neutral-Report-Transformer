@@ -27,6 +27,7 @@ from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
+from ntnrt.core.ids import new_id
 from ntnrt.ir.enums import TransformStatus
 from ntnrt.ir.schema_v0_1 import (
     CoreferenceChain,
@@ -37,6 +38,7 @@ from ntnrt.ir.schema_v0_1 import (
     Identifier,
     Mention,
     PolicyDecision,
+    ReportSection,
     Segment,
     SemanticSpan,
     SpeechAct,
@@ -60,6 +62,8 @@ class TransformRequest:
     metadata: dict[str, Any] = field(default_factory=dict)
     # Replace names, badge numbers and other identifiers (see ntnrt.nlp.clean_report)
     clean_report: bool = False
+    # Which rules to use. None: the profile the engine was set up with
+    profile: str | None = None
 
     def __post_init__(self) -> None:
         if self.request_id is None:
@@ -109,6 +113,8 @@ class TransformContext:
     # Trace and diagnostics
     trace: list[TraceEntry] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)
+    steps: list[str] = field(default_factory=list)
+    sections: list[ReportSection] = field(default_factory=list)
 
     # Output
     rendered_text: str | None = None
@@ -153,7 +159,7 @@ class TransformContext:
         """Add a trace entry."""
         self.trace.append(
             TraceEntry(
-                id=str(uuid4()),
+                id=new_id("trace"),
                 timestamp=datetime.now(),
                 pass_name=pass_name,
                 action=action,
@@ -176,7 +182,7 @@ class TransformContext:
 
         self.diagnostics.append(
             Diagnostic(
-                id=str(uuid4()),
+                id=new_id("diag"),
                 level=DiagnosticLevel(level),
                 code=code,
                 message=message,
@@ -215,7 +221,9 @@ class TransformContext:
             policy_decisions=self.policy_decisions,
             trace=self.trace,
             diagnostics=self.diagnostics,
+            steps=self.steps,
             # Output
             rendered_text=self.rendered_text,
+            sections=self.sections,
             status=self.status,
         )

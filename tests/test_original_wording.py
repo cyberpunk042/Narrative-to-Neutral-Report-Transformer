@@ -2,10 +2,10 @@
 
 import pytest
 
-from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
 from ntnrt.output.structured import build_structured_output
+from ntnrt.pipelines import setup_default_pipeline
 from ntnrt.policy.engine import get_policy_engine
 from ntnrt.policy.models import RuleAction
 from ntnrt.render.verbatim import ORIGINAL_WORDING_HEADER, mask_verbatim, unmask_verbatim

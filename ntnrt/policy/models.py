@@ -4,8 +4,11 @@ Policy Models — Data structures for policy rules.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import hashlib
+import json
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
+from functools import cached_property
 from typing import Any
 
 
@@ -203,11 +206,19 @@ class PolicyRuleset:
     rules: list[PolicyRule]
     validation: list[ValidationRule]
 
+    id: str = ""                        # Name of the profile
+
     # V7 / Stage 4: Composition
     extends: str | None = None          # Base ruleset to extend
     includes: list[str] = field(default_factory=list)  # Rulesets to include
     overrides: list[RuleOverride] = field(default_factory=list)  # Rule overrides
     domain: str | None = None           # Domain this ruleset belongs to
+
+    @cached_property
+    def fingerprint(self) -> str:
+        """The same for the same rules, whatever the version number says."""
+        content = json.dumps(asdict(self), sort_keys=True, default=str)
+        return f"sha256:{hashlib.sha256(content.encode()).hexdigest()}"
 
     def get_rules_by_tag(self, tag: str) -> list[PolicyRule]:
         """Get rules filtered by tag."""

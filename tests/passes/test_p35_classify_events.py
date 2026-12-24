@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import pytest
 
-from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
+from ntnrt.pipelines import setup_default_pipeline
 
 pytestmark = pytest.mark.unit
 

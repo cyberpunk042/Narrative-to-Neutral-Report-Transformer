@@ -591,7 +591,7 @@ ntnrt/
 | Mention-Span ID Contract | ✅ Fixed | Uses span IDs, not text |
 | Interface Bypass | ✅ Fixed | p32/p34 use interfaces |
 | Policy Disconnect | 🔴 Pending | Still matches on raw text |
-| Hardcoded Models | 🔴 Pending | render/constrained.py |
+| Hardcoded Models | 🔴 Pending | factualreport/ai/rephrase.py |
 
 ---
 

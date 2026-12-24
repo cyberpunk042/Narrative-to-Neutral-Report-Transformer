@@ -180,8 +180,8 @@ class TestPipelineIntegration:
 
     def test_structured_pipeline_includes_epistemic_tag(self):
         """structured_only_pipeline should include tag_epistemic pass."""
-        from ntnrt.cli.main import setup_structured_only_pipeline
         from ntnrt.core.engine import Engine
+        from ntnrt.pipelines import setup_structured_only_pipeline
 
         engine = Engine()
         setup_structured_only_pipeline(engine)
@@ -197,8 +197,8 @@ class TestPipelineIntegration:
 
     def test_default_pipeline_includes_attribution(self):
         """Default pipeline should include attribute_statements pass."""
-        from ntnrt.cli.main import setup_default_pipeline
         from ntnrt.core.engine import Engine
+        from ntnrt.pipelines import setup_default_pipeline
 
         engine = Engine()
         setup_default_pipeline(engine, profile="law_enforcement")

@@ -38,10 +38,16 @@ class Engine:
 
     def __init__(self) -> None:
         self._pipelines: dict[str, Pipeline] = {}
+        # For requests that name no profile. None: the default one
+        self.profile: str | None = None
 
     def register_pipeline(self, pipeline: Pipeline) -> None:
         """Register a pipeline by ID."""
         self._pipelines[pipeline.id] = pipeline
+
+    def has_pipeline(self, pipeline_id: str) -> bool:
+        """Is a pipeline with this ID registered?"""
+        return pipeline_id in self._pipelines
 
     def transform(
         self,
@@ -58,11 +64,12 @@ class Engine:
         Returns:
             TransformResult with IR, trace, and diagnostics
         """
-        from ntnrt.nlp.spacy_loader import forget_parses
-        try:
+        from ntnrt.core.ids import numbered_ids
+        from ntnrt.nlp.spacy_loader import remember_parses
+
+        request = replace(request, profile=request.profile or self.profile)
+        with remember_parses(), numbered_ids():
             return self._transform(request, pipeline_id)
-        finally:
-            forget_parses()
 
     def _transform(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
         if not request.clean_report:
@@ -115,6 +122,7 @@ class Engine:
                 tlog.pass_start(pass_name)
                 ctx = pass_fn(ctx)
                 tlog.pass_end(pass_name)
+                ctx.steps.append(pass_name)
 
                 # Check for refusal
                 if ctx.status == TransformStatus.REFUSED:
@@ -174,6 +182,11 @@ def transform(text: str, pipeline_id: str | None = None) -> TransformResult:
     Returns:
         TransformResult
     """
+    from ntnrt.pipelines import PIPELINE_SETUPS  # It imports this module
+
     engine = get_engine()
+    wanted = pipeline_id or "default"
+    if not engine.has_pipeline(wanted) and wanted in PIPELINE_SETUPS:
+        PIPELINE_SETUPS[wanted](engine)
     request = TransformRequest(text=text)
     return engine.transform(request, pipeline_id)

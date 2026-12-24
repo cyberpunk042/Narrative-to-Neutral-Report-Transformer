@@ -34,7 +34,7 @@ dependencies = [
     "click>=8.0",
     # structlog is the logging backbone, imported unconditionally in core passes.
     "structlog>=23.0",
-    # PyYAML backs the policy/domain config loaders (ntnrt/policy, ntnrt/domain).
+    # PyYAML backs the policy rules (ntnrt/policy).
     "pyyaml>=6.0",
     # Heavy / optional (local-LLM event extraction) stay in the `nlp` extra:
     # transformers, torch, sentencepiece.
@@ -48,6 +48,7 @@ dev = [
     "mypy>=1.0",
     "types-PyYAML>=6.0",  # mypy stubs for the yaml import (CI type-check gate)
     "flask>=3.0",  # tests/test_web.py
+    "jsonschema>=4.18",  # tests/engine/test_result_format.py
 ]
 nlp = [
     # spaCy is now a core dependency; this extra adds the heavy local-LLM stack.
@@ -68,7 +69,7 @@ all = [
 ntnrt = "ntnrt.cli.main:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["ntnrt"]
+packages = ["ntnrt", "factualreport"]
 
 [tool.ruff]
 line-length = 100
@@ -97,7 +98,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v --cov=ntnrt --cov-report=term-missing"
+addopts = "-v --cov=ntnrt --cov=factualreport --cov-report=term-missing"
 markers = [
     "unit: fast, isolated tests for a single pass or module",
     "integration: multi-pass or full pipeline tests",

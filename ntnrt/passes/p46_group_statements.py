@@ -152,7 +152,7 @@ def group_statements(ctx: TransformContext) -> TransformContext:
     statement_groups_map: dict[str, GroupType] = {}
 
     for stmt in ctx.atomic_statements:
-        group_type = _classify_statement(stmt, ctx.entities)
+        group_type = _classify_statement(stmt, ctx.entities, ctx.request.profile)
         statement_groups_map[stmt.id] = group_type
 
     # =========================================================================
@@ -240,7 +240,9 @@ def group_statements(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _classify_statement(stmt: AtomicStatement, entities: list[Entity]) -> GroupType:
+def _classify_statement(
+    stmt: AtomicStatement, entities: list[Entity], profile: str | None = None
+) -> GroupType:
     """
     Classify a statement into a group type based on content and context.
 
@@ -252,13 +254,15 @@ def _classify_statement(stmt: AtomicStatement, entities: list[Entity]) -> GroupT
 
     # V7 / Stage 4: Use YAML rules for classification
     if USE_YAML_RULES:
-        return _classify_statement_yaml(stmt, entities)
+        return _classify_statement_yaml(stmt, entities, profile)
 
     # Legacy: Use Python patterns
     return _classify_statement_legacy(stmt, entities)
 
 
-def _classify_statement_yaml(stmt: AtomicStatement, entities: list[Entity]) -> GroupType:
+def _classify_statement_yaml(
+    stmt: AtomicStatement, entities: list[Entity], profile: str | None = None
+) -> GroupType:
     """
     V7 / Stage 4: Classify using PolicyEngine YAML rules.
 
@@ -267,7 +271,7 @@ def _classify_statement_yaml(stmt: AtomicStatement, entities: list[Entity]) -> G
     text = stmt.text if hasattr(stmt, 'text') else ""
 
     # Try PolicyEngine classification
-    engine = get_policy_engine()
+    engine = get_policy_engine(profile)
     group_name = engine.apply_group_rules(text)
 
     if group_name:

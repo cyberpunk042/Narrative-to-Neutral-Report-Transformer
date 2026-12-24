@@ -12,9 +12,7 @@ Usage:
     python examples/v6_comparison_example.py
 """
 
-from ntnrt.core.engine import Engine
-from ntnrt.core.context import TransformRequest
-from ntnrt.cli.main import setup_default_pipeline
+from factualreport import Engine
 from ntnrt.v6.comparison import compare_narratives, format_comparison_report
 
 
@@ -53,29 +51,18 @@ def main():
     print("=" * 70)
     print()
     
-    # Initialize engine and pipeline
     engine = Engine()
-    setup_default_pipeline(engine, profile="law_enforcement")
     
     # Process all narratives
     print("Processing narratives...")
     print("  • Complainant statement...")
-    complainant_result = engine.transform(
-        TransformRequest(text=complainant_narrative), 
-        pipeline_id="default"
-    )
+    complainant_result = engine.run(complainant_narrative).result
     
     print("  • Officer report...")
-    officer_result = engine.transform(
-        TransformRequest(text=officer_narrative), 
-        pipeline_id="default"
-    )
+    officer_result = engine.run(officer_narrative).result
     
     print("  • Witness statement...")
-    witness_result = engine.transform(
-        TransformRequest(text=witness_narrative), 
-        pipeline_id="default"
-    )
+    witness_result = engine.run(witness_narrative).result
     
     # Compare all three narratives
     print("\nComparing narratives...")

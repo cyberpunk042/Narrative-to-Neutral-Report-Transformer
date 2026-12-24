@@ -7,12 +7,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ntnrt.cli.main import PIPELINE_SETUPS, main
+from ntnrt.cli.main import main
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
 from ntnrt.nlp import clean_report
 from ntnrt.nlp.clean_report import clean_text
 from ntnrt.output.structured import build_structured_output
+from ntnrt.pipelines import PIPELINE_SETUPS
 
 pytestmark = pytest.mark.integration
 

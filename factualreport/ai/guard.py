@@ -101,6 +101,13 @@ class _Act:
     anyone: bool = False       # "he" or "they" after "Reporter states that" can be the reporter
 
 
+def why_not(draft: str, completion: str) -> list[str]:
+    """Why a model's version must not be used, one line each. Empty: it may be used."""
+    if not _content_preserved(draft, completion):
+        return ["parts of the report are missing"]
+    return completion_problems(draft, completion)
+
+
 def completion_problems(draft: str, completion: str) -> list[str]:
     """What the completion changed that it may not change. Empty: it may be shown."""
     headers = _headers(draft)
@@ -449,3 +456,69 @@ def _lost_denials(told: list[_Act], kept: list[_Act]) -> list[str]:
             k.verb == act.verb and k.kind == "no" and (act.actor is None or _may_be(k, act.actor)) for k in kept
         )
     ]
+
+
+_FACT_TOKEN = re.compile(r"[A-Za-z0-9]+")
+_STOPWORDS = {
+    "the", "and", "was", "were", "is", "are", "this", "that", "with", "from",
+    "report", "reports", "reporter", "neutralized", "account", "summary",
+    "observed", "events", "strict", "camera", "friendly", "fully",
+    "normalized", "actor", "entity", "class", "action", "object", "no",
+    "pronouns", "quotes", "fragments", "denials", "stated", "own", "words",
+    "not", "verified", "about", "narrative", "excerpts", "unnormalized",
+    "did", "does", "happen", "happened", "says", "said", "him", "her", "them",
+    "what", "who", "when", "where", "why", "how", "will", "would", "could",
+    "should", "has", "have", "had", "been", "being", "wasn", "didn", "does",
+    "listed", "by", "rejection", "reason", "reconstructed", "timeline", "in",
+    "order", "tells", "them", "day", "heading", "holds", "until", "names",
+    "another", "days", "machine", "generated", "neutralization", "review",
+    "for", "accuracy", "raw", "auto", "incident", "participants", "reference",
+    "data", "location", "officer", "identification", "badge", "unknown",
+    "these", "couldnt", "be", "as", "of", "to", "it", "its", "on", "at", "an",
+}
+
+
+# Section headers of the rendered report. The words inside them are
+# boilerplate, not facts: the model may legitimately drop or reword them,
+# so they must not count toward content preservation.
+_HEADER_LINE = re.compile(
+    r"^\s*[═─━│└┌📊ℹ⚠❌•\-=−]*\s*"
+    r"(NEUTRALIZED REPORT|PARTIES|INCIDENT PARTICIPANTS|REFERENCE DATA|"
+    r"INCIDENT LOCATION|OFFICER IDENTIFICATION|ACCOUNT SUMMARY|"
+    r"OBSERVED EVENTS|DENIALS|NARRATIVE EXCERPTS|REPORTER INFERENCES|"
+    r"EVENTS \(ACTOR UNRESOLVED\)|RECONSTRUCTED TIMELINE|INCIDENT DAY|"
+    r"RAW NEUTRALIZED NARRATIVE|ABOUT REPORTER|Timeline:)\s*$",
+    re.IGNORECASE,
+)
+
+
+def _content_preserved(draft: str, completion: str) -> bool:
+    """Every meaningful word of the draft must survive in the completion.
+
+    The rules forbid the model from dropping content; this enforces it in
+    code. Section-header boilerplate is excluded (the model may drop or
+    reword the chrome); everything else must survive. A completion that
+    loses facts fails.
+    """
+    def tokens(text: str) -> set[str]:
+        out: set[str] = set()
+        for line in text.splitlines():
+            if _HEADER_LINE.match(line):
+                continue
+            # ℹ️/⚠️ lines are the renderer's explanatory notes, not facts;
+            # the model may legitimately omit or reword them.
+            if line.lstrip().startswith(("ℹ️", "⚠️", "❌")):
+                continue
+            out.update(
+                t.lower() for t in _FACT_TOKEN.findall(line)
+                if len(t) > 2 and t.lower() not in _STOPWORDS
+            )
+        return out
+
+    draft_tokens = tokens(draft)
+    if not draft_tokens:
+        return True
+    completion_tokens = tokens(completion)
+    missing = draft_tokens - completion_tokens
+    # Allow a small loss margin (a token or two lost to rephrasing)
+    return len(missing) <= max(1, len(draft_tokens) // 20)

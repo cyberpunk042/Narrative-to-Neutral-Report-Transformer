@@ -61,3 +61,12 @@ def _skip_when_spacy_model_missing(monkeypatch):
         )
 
     monkeypatch.setattr(spacy, "load", _skip_load)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _remember_parses():
+    """Tests that call a single function parse outside a report, where nothing is remembered."""
+    from ntnrt.nlp.spacy_loader import remember_parses
+
+    with remember_parses():
+        yield

@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.engine import get_engine
+from ntnrt.pipelines import setup_default_pipeline
 
 # Path to hard cases (relative to tests/validation/)
 HARD_CASES_FILE = Path(__file__).parent.parent.parent / "data" / "synthetic" / "hard_cases.yaml"

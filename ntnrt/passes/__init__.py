@@ -23,7 +23,6 @@ from ntnrt.passes.p60_augment_ir import augment_ir
 from ntnrt.passes.p70_render import render
 from ntnrt.passes.p72_safety_scrub import safety_scrub
 from ntnrt.passes.p75_cleanup_punctuation import cleanup_punctuation
-from ntnrt.passes.p76_llm_review import llm_review
 from ntnrt.passes.p80_package import package
 
 __all__ = [
@@ -49,7 +48,6 @@ __all__ = [
     "augment_ir",
     "render",
     "safety_scrub",
-    "llm_review",
     "cleanup_punctuation",
     "package",
 ]

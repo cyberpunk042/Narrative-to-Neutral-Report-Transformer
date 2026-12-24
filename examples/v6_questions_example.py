@@ -11,9 +11,7 @@ Usage:
     python examples/v6_questions_example.py
 """
 
-from ntnrt.core.engine import Engine
-from ntnrt.core.context import TransformRequest
-from ntnrt.cli.main import setup_default_pipeline
+from factualreport import Engine
 from ntnrt.v6.questions import generate_all_questions
 
 
@@ -36,13 +34,11 @@ def main():
     print("=" * 70)
     print()
     
-    # Initialize engine and pipeline
     engine = Engine()
-    setup_default_pipeline(engine, profile="law_enforcement")
     
     # Process the narrative
     print("Processing narrative...")
-    result = engine.transform(TransformRequest(text=narrative), pipeline_id="default")
+    result = engine.run(narrative).result
     
     # Generate questions
     print("Generating investigation questions...")

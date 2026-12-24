@@ -11,8 +11,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
-from uuid import uuid4
 
+from ntnrt.core.ids import new_id
 from ntnrt.core.patterns import compiled
 from ntnrt.ir.enums import PolicyAction
 from ntnrt.ir.schema_v0_1 import Entity, Event, PolicyDecision
@@ -535,7 +535,7 @@ class PolicyEngine:
             action = PolicyAction.REFUSE
 
         return PolicyDecision(
-            id=str(uuid4()),
+            id=new_id("dec"),
             rule_id=match.rule.id,
             action=action,
             reason=match.rule.description,
@@ -902,26 +902,14 @@ class PolicyEngine:
         return self.ruleset.get_rules_by_domain(domain)
 
 
-# Default engine instance and profile configuration
-_engine: PolicyEngine | None = None
-_default_profile: str = "law_enforcement"
+DEFAULT_PROFILE = "law_enforcement"
 
 
-def set_default_profile(profile: str) -> None:
-    """Set the default profile for policy engine creation."""
-    global _default_profile, _engine
-    _default_profile = profile
-    _engine = None  # Reset cached engine to use new profile
-
-
-def get_policy_engine(ruleset: str | None = None) -> PolicyEngine:
-    """Get or create a policy engine.
-
-    Args:
-        ruleset: Profile/ruleset name to use. If None, uses default profile.
+def get_policy_engine(profile: str | None = None) -> PolicyEngine:
     """
-    global _engine
-    profile_to_use = ruleset or _default_profile
-    if _engine is None or _engine._ruleset_name != profile_to_use:
-        _engine = PolicyEngine(profile_to_use)
-    return _engine
+    The rules of one profile. Passes ask with ``ctx.request.profile``.
+
+    There is deliberately no "current profile": it would be shared by all requests.
+    Loaded rules are kept by the loader, so this is cheap.
+    """
+    return PolicyEngine(profile or DEFAULT_PROFILE)

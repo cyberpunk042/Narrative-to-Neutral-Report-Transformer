@@ -10,9 +10,7 @@ from pathlib import Path
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from ntnrt.core.context import TransformRequest
-from ntnrt.core.engine import get_engine
-from ntnrt.cli.main import setup_default_pipeline
+from factualreport import Engine
 
 
 def load_extreme_cases():
@@ -24,8 +22,7 @@ def load_extreme_cases():
 
 def run_case(engine, case):
     """Run a single case and return results."""
-    request = TransformRequest(text=case["input"])
-    result = engine.transform(request)
+    result = engine.run(case["input"]).result
     
     return {
         "id": case["id"],
@@ -61,8 +58,7 @@ def analyze_case(result):
 
 def main():
     # Setup
-    engine = get_engine()
-    setup_default_pipeline(engine)
+    engine = Engine()
     
     # Load cases
     data = load_extreme_cases()
