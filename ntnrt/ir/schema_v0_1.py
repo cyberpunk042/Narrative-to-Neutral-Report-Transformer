@@ -296,6 +296,9 @@ class Event(BaseModel):
     factuality_cue: str | None = Field(
         None, description="Word that decided the factuality (e.g. 'not', 'said', 'if')"
     )
+    certainty: str | None = Field(
+        None, description="How the narrator puts it, if not simply stated. See ntnrt.nlp.factuality.Certainty"
+    )
 
     # =========================================================================
     # V7 / Stage 0: Classification Fields
@@ -913,6 +916,7 @@ class ReportItem(BaseModel):
     when: str | None = None
     replacement: str | None = None
     sentence: str | None = None
+    certainty: str | None = None
 
 
 class ReportSection(BaseModel):

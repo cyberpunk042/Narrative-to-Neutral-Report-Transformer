@@ -11,7 +11,7 @@ import re
 
 from ntnrt.ir.enums import EntityRole, EntityType, EventType
 from ntnrt.ir.schema_v0_1 import Entity
-from ntnrt.nlp.factuality import assess_factuality
+from ntnrt.nlp.factuality import assess_factuality, certainty
 from ntnrt.nlp.interfaces import (
     EntityExtractor,
     EntityExtractResult,
@@ -495,6 +495,7 @@ class SpacyEventExtractor(EventExtractor):
                 source_sentence=source_sentence,
                 factuality=factuality.value.value,
                 factuality_cue=factuality.cue,
+                certainty=certainty(factuality),
             ))
 
         return results

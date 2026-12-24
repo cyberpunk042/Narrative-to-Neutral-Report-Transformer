@@ -63,6 +63,7 @@ class EventExtractResult:
     # Whether the narrator asserts the event (see ntnrt.nlp.factuality)
     factuality: str = "asserted"
     factuality_cue: str | None = None
+    certainty: str | None = None  # How the narrator puts it, if not simply stated
 
 
 class SpanTagger(ABC):

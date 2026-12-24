@@ -20,6 +20,7 @@ from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import EntityRole
 from ntnrt.ir.schema_v0_1 import Entity, Event
 from ntnrt.nlp.backends.spacy_backend import get_event_extractor
+from ntnrt.nlp.factuality import taken_back
 from ntnrt.nlp.interfaces import EventExtractor, EventExtractResult
 from ntnrt.nlp.referents import infer_gender
 
@@ -70,7 +71,7 @@ def extract_events(ctx: TransformContext) -> TransformContext:
     text_to_entity = _build_entity_lookup(ctx.entities)
 
     # Process each segment using the interface
-    for segment in ctx.segments:
+    for segment, following in zip(ctx.segments, [*ctx.segments[1:], None], strict=True):
         # V9: Use resolved_text (with pronouns resolved) if available
         segment_text = segment.resolved_text or segment.text
 
@@ -82,6 +83,10 @@ def extract_events(ctx: TransformContext) -> TransformContext:
             # V10: text before this event's own span — the recency evidence a
             # third-person pronoun needs ("Paul Whitaker ... He fell").
             before = segment_text[: result.source_start]
+            if following and result.factuality == "asserted" and (
+                cue := taken_back(result.actor_mention, following.text)
+            ):
+                result.factuality, result.factuality_cue, result.certainty = "uncertain", cue, "uncertain"
             event = _result_to_event(
                 result,
                 text_to_entity,
@@ -423,6 +428,7 @@ def _result_to_event(
         is_uncertain=result.factuality == "uncertain",
         factuality=result.factuality,
         factuality_cue=result.factuality_cue,
+        certainty=result.certainty,
     )
 
 
