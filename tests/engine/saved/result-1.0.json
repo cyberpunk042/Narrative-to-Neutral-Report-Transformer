@@ -1,0 +1,327 @@
+{
+  "format_version": "1.0",
+  "status": "success",
+  "text": "══════════════════════════════════════════════════════════════════════\n                        NEUTRALIZED REPORT\n══════════════════════════════════════════════════════════════════════\n\nPARTIES\n──────────────────────────────────────────────────────────────────────\n  INCIDENT PARTICIPANTS:\n    • Reporter\n    • Greg Hanson (Officer)\n    • Laura (Reporter's sister)\n\nREFERENCE DATA\n──────────────────────────────────────────────────────────────────────\n  DATES AND TIMES (as stated by Reporter):\n    Date: March 3, 2024\n\n  OFFICER IDENTIFICATION:\n    • Greg Hanson\n\n══════════════════════════════════════════════════════════════════════\n                         ACCOUNT SUMMARY\n══════════════════════════════════════════════════════════════════════\n\nOBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)\n──────────────────────────────────────────────────────────────────────\nℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.\n\n  • Officer Greg Hanson grabbed Reporter's arm.\n\nDENIALS (as stated by Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.\n\n  ABOUT REPORTER:\n    • I did not hit him.\n\nREPORTED CLAIMS (as told to Reporter)\n──────────────────────────────────────────────────────────────────────\nℹ️ What other people told the Reporter, in the Reporter's words. Not verified.\n\n  AS TOLD:\n    • He said I pushed him.\n\nNARRATIVE EXCERPTS (UNNORMALIZED)\n──────────────────────────────────────────────────────────────────────\n⚠️ These excerpts couldn't be normalized. Listed by rejection reason:\n\n  [Not Asserted Reported:Said]\n    - I pushed him\n  [Accusation:Steal]\n    - The clerk stole my wallet\n\nPRESERVED QUOTES (SPEAKER RESOLVED)\n──────────────────────────────────────────────────────────────────────\n  • Hanson said: Get out of the car.\n\nEVENTS (ACTOR UNRESOLVED)\n──────────────────────────────────────────────────────────────────────\n  ⚠️ These events could not be validated for neutral rendering:\n\n  ❌ The clerk stole my wallet\n      Issues: accusation:steal\n\n──────────────────────────────────────────────────────────────────────\n\nRECONSTRUCTED TIMELINE\n──────────────────────────────────────────────────────────────────────\nIn the order the Reporter tells them. A day heading holds until the Reporter names another day.\n\n  ┌─── INCIDENT DAY (Day 0) ───\n  │\n  │ [March 3, 2024] On March 3, 2024 Officer Greg Hanson grabbed my arm\n  │ He said I pushed him\n  │ The clerk stole my wallet\n  │ My sister Laura saw it\n  │ Hanson said \"Get out of the car.\"\n  │\n  └─────────────────────────────\n\n  📊 Timeline: 5 events\n\nORIGINAL WORDING (Reporter's own words)\n──────────────────────────────────────────────────────────────────────\nℹ️ The narrative below uses other words here, or leaves the word out.\n\n  • \"stole\" → \"took\"\n      Reporter's sentence: The clerk stole my wallet.\n\n──────────────────────────────────────────────────────────────────────\n\nRAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)\n──────────────────────────────────────────────────────────────────────\n⚠️ This is machine-generated neutralization. Review for accuracy.\n\nOn March 3, 2024 Officer Greg Hanson grabbed my arm. He said I pushed him. I did not hit him. The clerk took my wallet. My sister Laura saw it. Hanson said \"Get out of the car.\"\n\n══════════════════════════════════════════════════════════════════════",
+  "sections": [
+    {
+      "id": "parties",
+      "title": "PARTIES",
+      "items": [
+        {
+          "text": "Reporter",
+          "group": "incident_participants"
+        },
+        {
+          "text": "Greg Hanson",
+          "group": "incident_participants",
+          "note": "Officer"
+        },
+        {
+          "text": "Laura",
+          "group": "incident_participants",
+          "note": "Reporter's sister"
+        }
+      ]
+    },
+    {
+      "id": "reference_data",
+      "title": "REFERENCE DATA",
+      "items": [
+        {
+          "text": "March 3, 2024",
+          "group": "date"
+        },
+        {
+          "text": "Greg Hanson",
+          "group": "officer"
+        }
+      ]
+    },
+    {
+      "id": "observed_events",
+      "title": "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)",
+      "items": [
+        {
+          "text": "Officer Greg Hanson grabbed Reporter's arm."
+        }
+      ]
+    },
+    {
+      "id": "denials",
+      "title": "DENIALS (as stated by Reporter)",
+      "items": [
+        {
+          "text": "I did not hit him.",
+          "group": "about_reporter"
+        }
+      ]
+    },
+    {
+      "id": "reported_claims",
+      "title": "REPORTED CLAIMS (as told to Reporter)",
+      "items": [
+        {
+          "text": "He said I pushed him."
+        }
+      ]
+    },
+    {
+      "id": "excerpts",
+      "title": "NARRATIVE EXCERPTS (UNNORMALIZED)",
+      "items": [
+        {
+          "text": "I pushed him",
+          "note": "Not Asserted Reported:Said"
+        },
+        {
+          "text": "The clerk stole my wallet",
+          "note": "Accusation:Steal"
+        }
+      ]
+    },
+    {
+      "id": "quotes",
+      "title": "PRESERVED QUOTES (SPEAKER RESOLVED)",
+      "items": [
+        {
+          "text": "Get out of the car.",
+          "note": "said",
+          "speaker": "Hanson"
+        }
+      ]
+    },
+    {
+      "id": "unresolved_events",
+      "title": "EVENTS (ACTOR UNRESOLVED)",
+      "items": [
+        {
+          "text": "The clerk stole my wallet",
+          "note": "accusation:steal"
+        }
+      ]
+    },
+    {
+      "id": "timeline",
+      "title": "RECONSTRUCTED TIMELINE",
+      "items": [
+        {
+          "text": "On March 3, 2024 Officer Greg Hanson grabbed my arm",
+          "group": "day_0",
+          "when": "March 3, 2024"
+        },
+        {
+          "text": "He said I pushed him",
+          "group": "day_0"
+        },
+        {
+          "text": "The clerk stole my wallet",
+          "group": "day_0"
+        },
+        {
+          "text": "My sister Laura saw it",
+          "group": "day_0"
+        },
+        {
+          "text": "Hanson said \"Get out of the car.\"",
+          "group": "day_0"
+        }
+      ]
+    },
+    {
+      "id": "original_wording",
+      "title": "ORIGINAL WORDING (Reporter's own words)",
+      "items": [
+        {
+          "text": "stole",
+          "replacement": "took",
+          "sentence": "The clerk stole my wallet."
+        }
+      ]
+    },
+    {
+      "id": "narrative",
+      "title": "RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)",
+      "items": [
+        {
+          "text": "On March 3, 2024 Officer Greg Hanson grabbed my arm. He said I pushed him. I did not hit him. The clerk took my wallet. My sister Laura saw it. Hanson said \"Get out of the car.\""
+        }
+      ]
+    }
+  ],
+  "diagnostics": [
+    {
+      "level": "info",
+      "code": "INPUT_ALREADY_NEUTRAL",
+      "message": "Input appears to be already neutral. No transformation needed."
+    },
+    {
+      "level": "info",
+      "code": "ACTOR_UNRESOLVED",
+      "message": "1 statements have unresolved actors (pronouns without clear antecedent)"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_PRESERVE",
+      "message": "Preserve date expressions: 'March 3, 2024'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_EXTRACT",
+      "message": "Extract officer role: 'Officer'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect grabbing/seizing actions: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect grabbing/seizing actions: 'grabbed my'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_DETECT",
+      "message": "Detect interpretive adverbs (can be neutralized): 'brutally'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_STRIP",
+      "message": "Strip 'brutally' adverb: 'brutally'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REMOVE",
+      "message": "Remove inflammatory manner adverbs: 'brutally'"
+    },
+    {
+      "level": "info",
+      "code": "PHYSICAL_ACTION_DESCRIBED",
+      "message": "Physical action described - preserving factual content: 'grabbed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'pushed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect pushing/shoving actions: 'pushed'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_GROUP",
+      "message": "Assign to ENCOUNTER group for physical actions: 'hit'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_CONTEXT",
+      "message": "Detect striking/hitting actions: 'hit him'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REPLACE",
+      "message": "Theft is a legal finding; the act is taking: 'stole'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_REFRAME",
+      "message": "Mark an accusation as alleged: 'stole'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_PRESERVE",
+      "message": "Preserve direct quotes verbatim: '\"Get out of the car.\"'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_PRESERVE",
+      "message": "Preserve direct quotes verbatim: '\"Get out of the car.\"'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_DETECT",
+      "message": "Detect events with embedded quotes (action may still be camera-friendly): '\"'"
+    },
+    {
+      "level": "info",
+      "code": "POLICY_DETECT",
+      "message": "Detect events with embedded quotes (action may still be camera-friendly): '\"'"
+    },
+    {
+      "level": "info",
+      "code": "V4_SAFETY_SCRUB",
+      "message": "Applied 1 safety scrubs to rendered output"
+    }
+  ],
+  "record": {
+    "request_id": "3bbf0b82-2b58-4cab-851b-db1b40f7749a",
+    "made_at": "2026-12-24T17:30:00.989647+00:00",
+    "versions": {
+      "engine": "0.1.0",
+      "ntnrt": "0.3.0",
+      "result_format": "1.0",
+      "spacy": "3.8.21",
+      "language_model": "en_core_web_sm 3.8.0"
+    },
+    "code": "sha256:02928074951c94de5d908b3418d355f44ebfbbaeccc8aa5d2e29038e634bf202",
+    "rules": {
+      "profile": "law_enforcement",
+      "fingerprint": "sha256:a5c5cf692e65dac4fbf20c2ced97c66330690ec58983dca9fa759f46faeefc8b"
+    },
+    "options": {
+      "profile": "law_enforcement",
+      "mode": "report",
+      "selection": "strict",
+      "clean_report": false,
+      "rephrase": null,
+      "ai_review": "off",
+      "ai_review_model": null
+    },
+    "input": "sha256:2364ac08c3a5b87c11da989ae52b27212da5ea447beb8df2d6d6f421d27062d2",
+    "steps": [
+      "normalize",
+      "segment",
+      "tag_spans",
+      "annotate_context",
+      "classify_statements",
+      "decompose",
+      "tag_epistemic",
+      "attribute_statements",
+      "classify_atomic",
+      "link_provenance",
+      "extract_identifiers",
+      "extract_entities",
+      "extract_events",
+      "classify_events",
+      "resolve_quotes",
+      "extract_items",
+      "build_ir",
+      "resolve_coreference",
+      "resolve_actors",
+      "build_enhanced_timeline",
+      "group_statements",
+      "classify_evidence",
+      "evaluate_policy",
+      "find_witnesses",
+      "select",
+      "augment_ir",
+      "render",
+      "render_structured",
+      "safety_scrub",
+      "llm_review",
+      "cleanup_punctuation",
+      "package"
+    ],
+    "writing_models": []
+  },
+  "metadata": {
+    "case": "A-17"
+  }
+}

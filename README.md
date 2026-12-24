@@ -36,7 +36,7 @@ NTNRT currently ships:
 - A typed Intermediate Representation (**IR v0.1.0** — see [`docs/IR_SPEC_v0_1.md`](docs/IR_SPEC_v0_1.md)).
 - Three policy profiles (`base`, `standard`, `law_enforcement`).
 - Five selection modes (`strict`, `full`, `timeline`, `events`, `recompose`).
-- Four output formats (`text`, `json`, `ir`, `structured`).
+- Five output formats (`text`, `result`, `json`, `ir`, `structured`).
 - A Flask web UI that exercises the same pipelines.
 
 Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](docs/milestones/road_to_pre_alpha.md).
@@ -112,7 +112,13 @@ ntnrt transform path/to/narrative.txt
 echo "..." | ntnrt transform -
 ```
 
-Get the structured pre-alpha JSON (atomic statements, entities, events, identifiers, diagnostics):
+Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.0.json):
+
+```bash
+ntnrt transform "..." --format result
+```
+
+Get NTNRT's working data (atomic statements, entities, events, identifiers, diagnostics). It can change at any time and is not always neutral:
 
 ```bash
 ntnrt transform "..." --format structured
@@ -135,7 +141,7 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | Flag             | Values                                                                | Default          | Purpose                                                                |
 | ---------------- | --------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------- |
 | `-o, --output`   | path                                                                  | stdout           | Write the rendered output to a file.                                   |
-| `--format`       | `text`, `json`, `ir`, `structured`                                    | `text`           | Output format. `structured` is the pre-alpha JSON envelope.            |
+| `--format`       | `text`, `result`, `json`, `ir`, `structured`                          | `text`           | Output format. `result` is stable; the other JSON formats are internal. |
 | `--pipeline`     | `default`, `raw`, `structured_only`                                   | `default`        | Which registered pipeline to run.                                      |
 | `--profile`      | `base`, `standard`, `law_enforcement`                                 | `law_enforcement`| Policy profile applied at the policy pass.                             |
 | `--mode`         | `strict`, `full`, `timeline`, `events`, `recompose`                   | `strict`         | Atom selection mode for structured output.                             |
@@ -161,6 +167,7 @@ engine = Engine()  # Create one and reuse it
 report = engine.run("Officer Smith grabbed my arm.", Options(clean_report=True))
 print(report.text)
 print(report.record)  # Versions, rules, options and models that made it
+report.to_json()      # The report as data, for other programs
 ```
 
 `factualreport` is the FactualReport Engine, the layer other programs use. It is new, and its result format is not fixed yet: see the [milestone](docs/milestones/engine_milestone.md).

@@ -916,6 +916,26 @@ class WritingModel(BaseModel):
     on_this_computer: bool = Field(..., description="False: the text could leave this computer")
 
 
+class ReportItem(BaseModel):
+    """One item of a report section. What `group` and `note` hold: see ntnrt/render/page.py."""
+
+    text: str
+    group: str | None = None
+    note: str | None = None
+    speaker: str | None = None
+    when: str | None = None
+    replacement: str | None = None
+    sentence: str | None = None
+
+
+class ReportSection(BaseModel):
+    """One section of the report, as data."""
+
+    id: str
+    title: str
+    items: list[ReportItem] = Field(default_factory=list)
+
+
 class TransformResult(BaseModel):
     """The complete output of an NTNRT transformation."""
 
@@ -983,6 +1003,9 @@ class TransformResult(BaseModel):
 
     # Output
     rendered_text: str | None = Field(None, description="Final rendered output")
+    sections: list[ReportSection] = Field(
+        default_factory=list, description="The rules' report as data. A model's rewording is only in rendered_text"
+    )
     cleaned_input: str | None = Field(
         None, description="With clean_report: the narrative as processed, without identifiers"
     )

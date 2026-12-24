@@ -50,6 +50,7 @@ def render_structured(ctx: TransformContext) -> TransformContext:
             segments=ctx.segments,  # V7 FIX: Pass segments for event_generator
             metadata=ctx,  # Pass context as metadata for speech_acts access
             rendered_text=ctx.rendered_text or '',
+            sections=ctx.sections,
         )
 
         ctx.rendered_text = rendered

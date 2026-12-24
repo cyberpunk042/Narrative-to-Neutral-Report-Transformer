@@ -18,9 +18,9 @@ from typing import Any
 
 import ntnrt
 from factualreport.options import Options
+from factualreport.result import FORMAT_VERSION
 from ntnrt.ir.schema_v0_1 import TransformResult, WritingModel
 from ntnrt.nlp.spacy_loader import get_nlp
-from ntnrt.output.structured import SCHEMA_VERSION
 from ntnrt.policy.loader import get_ruleset
 
 ENGINE_VERSION = "0.1.0"
@@ -36,7 +36,7 @@ class Record:
     Attributes:
         request_id: Different for every report.
         made_at: When, in UTC.
-        versions: Engine, NTNRT, result formats and language model.
+        versions: Engine, NTNRT, result format and language model.
         code: Fingerprint of the program files, word lists included. Versions
             change rarely; this changes with every edit.
         rules: The profile and a fingerprint of its rules, as loaded.
@@ -93,8 +93,7 @@ def make_record(result: TransformResult, options: Options, source: str) -> Recor
         versions={
             "engine": ENGINE_VERSION,
             "ntnrt": ntnrt.__version__,
-            "result_format": result.version,
-            "structured_format": SCHEMA_VERSION,
+            "result_format": FORMAT_VERSION,
             "spacy": version("spacy"),
             "language_model": language_model,
         },

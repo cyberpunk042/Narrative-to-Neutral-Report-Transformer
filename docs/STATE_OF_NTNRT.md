@@ -694,6 +694,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
 - A day heading in the timeline applies until the narrator names another day. A remark such as "I never hit Robert" can therefore stand under a later day.
 - A denied act can still appear as a line in the timeline, in the narrator's words.
+- `observed_events` in the working data (`--format structured`) is not the report's OBSERVED EVENTS: it can hold loaded words and hearsay. Use `--format result`.
 - `polarity` in the JSON can say `denial` for someone else's denial ("Officer Smith said I did not cooperate"). Use the `denial` field instead: it is `"reporter"` only for the narrator's own.
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
 - Some witnesses are not marked (5.18): "my sister saw it", because "it" may be a letter, and people another person mentions ("she said two children saw him").
@@ -753,7 +754,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1945 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1965 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

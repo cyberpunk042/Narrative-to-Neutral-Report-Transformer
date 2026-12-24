@@ -24,6 +24,7 @@ from ntnrt.core.logging import get_pass_logger
 from ntnrt.nlp.claims import fit_offence
 from ntnrt.nlp.modifiers import fit_modifiers
 from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.render.page import edit_sections
 from ntnrt.render.verbatim import NARRATIVE_NOTE, mask_verbatim, unmask_verbatim
 
 PASS_NAME = "p72_safety_scrub"
@@ -250,18 +251,14 @@ def _states_no_accusation(text: str, start: int, end: int) -> bool:
     return not fit.apply_rule and not fit.edits
 
 
-def safety_scrub(ctx: TransformContext) -> TransformContext:
+def _scrub(text: str, clean: bool = False) -> tuple[str, int]:
     """
-    Final safety scrub of rendered text.
+    Scrub a page. Returns the page and the number of scrubs.
 
-    Catches and transforms any dangerous content that slipped through
-    the segment-level rendering.
+    Args:
+        clean: Tidy the narrative too, even if nothing on this page was scrubbed
     """
-    if not ctx.rendered_text:
-        return ctx
-
-    original = ctx.rendered_text
-    scrubbed, verbatim_lines = mask_verbatim(original)
+    scrubbed, verbatim_lines = mask_verbatim(text)
     scrub_count = 0
 
     def attribution_aware_sub(pattern: str, replacement: str, text: str, offences: bool = False) -> tuple[str, int]:
@@ -341,19 +338,32 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
     # created issues like "an person" (when "innocent" was removed)
     # A narrative without any scrub has no artifacts, only the narrator's own punctuation
     sections, note, narrative = scrubbed.partition(NARRATIVE_NOTE)
-    if scrub_count > 0 or not note:
+    if clean or scrub_count > 0 or not note:
         scrubbed = _clean_artifacts(scrubbed)
     else:
         scrubbed = _clean_artifacts(sections) + sections[len(sections.rstrip()):] + note + narrative
+    return unmask_verbatim(scrubbed, verbatim_lines), scrub_count
 
-    # Always update the rendered text with the cleaned version
-    ctx.rendered_text = scrubbed = unmask_verbatim(scrubbed, verbatim_lines)
+
+def safety_scrub(ctx: TransformContext) -> TransformContext:
+    """
+    Final safety scrub of rendered text.
+
+    Catches and transforms any dangerous content that slipped through
+    the segment-level rendering.
+    """
+    if not ctx.rendered_text:
+        return ctx
+
+    original = ctx.rendered_text
+    ctx.rendered_text, scrub_count = _scrub(original)
+    edit_sections(ctx.sections, lambda text: _scrub(text, clean=scrub_count > 0)[0])
 
     if scrub_count > 0:
         log.info("safety_scrub_complete",
             scrubs_applied=scrub_count,
             original_len=len(original),
-            scrubbed_len=len(scrubbed))
+            scrubbed_len=len(ctx.rendered_text))
 
         ctx.add_diagnostic(
             level="info",

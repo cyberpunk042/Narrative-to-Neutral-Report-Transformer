@@ -7,6 +7,7 @@ from functools import cached_property
 from typing import Any
 
 from factualreport.record import Record
+from factualreport.result import Result
 from ntnrt.ir.schema_v0_1 import Diagnostic, TransformResult
 from ntnrt.output.structured import StructuredOutput, build_structured_output
 
@@ -45,5 +46,18 @@ class Report:
 
     @cached_property
     def content(self) -> StructuredOutput:
-        """The report as structured data."""
+        """
+        NTNRT's working data, for the web page and for debugging.
+
+        It can change at any time and is not always neutral. Programs should use `to_json`.
+        """
         return build_structured_output(self.result, self.source)
+
+    @cached_property
+    def data(self) -> Result:
+        """The report as data, in the published format. See factualreport/result.py."""
+        return Result.from_report(self)
+
+    def to_json(self, indent: int | None = 2) -> str:
+        """The report as JSON, following factualreport/schema/result-1.0.json."""
+        return self.data.model_dump_json(indent=indent)

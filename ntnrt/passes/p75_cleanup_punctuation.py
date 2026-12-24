@@ -11,32 +11,23 @@ This pass runs AFTER rendering to fix:
 """
 
 import re
+from collections.abc import Iterable
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
-from ntnrt.render.verbatim import mask_verbatim, unmask_verbatim
+from ntnrt.render.page import edit_sections
+from ntnrt.render.verbatim import NARRATIVE_NOTE, mask_verbatim, unmask_verbatim
 
 PASS_NAME = "p75_cleanup_punctuation"
 log = get_pass_logger(PASS_NAME)
 
 
-def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
-    """
-    Clean up punctuation artifacts after rendering.
-
-    This pass is essential because word removals can leave behind
-    awkward punctuation that the simple cleanup in p70_render misses.
-    """
-    if not ctx.rendered_text:
-        return ctx
-
-    original = ctx.rendered_text
-    # Without the first letter, which may have become a capital
-    untouched = [s.text.strip()[1:] for s in ctx.segments if not s.transforms]
-    text, verbatim_lines = mask_verbatim(original, untouched)
+def _tidy(text: str, untouched: Iterable[str]) -> tuple[str, list[str]]:
+    """Fix the punctuation of a page. Returns the page and the kinds of fixes made."""
+    text, verbatim_lines = mask_verbatim(text, untouched)
 
     # Track changes for diagnostics
-    changes_made = []
+    changes_made: list[str] = []
 
     # 1. Fix multiple internal spaces (but preserve leading indentation)
     # Process line-by-line to keep indentation intact
@@ -252,7 +243,24 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
     if text and text[-1] not in ".!?═─⟧":  # not after a section rule
         text += "."
 
-    ctx.rendered_text = unmask_verbatim(text, verbatim_lines)
+    return unmask_verbatim(text, verbatim_lines), changes_made
+
+
+def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
+    """
+    Clean up punctuation artifacts after rendering.
+
+    This pass is essential because word removals can leave behind
+    awkward punctuation that the simple cleanup in p70_render misses.
+    """
+    if not ctx.rendered_text:
+        return ctx
+
+    original = ctx.rendered_text
+    # Without the first letter, which may have become a capital
+    untouched = [s.text.strip()[1:] for s in ctx.segments if not s.transforms]
+    ctx.rendered_text, changes_made = _tidy(original, untouched)
+    edit_sections(ctx.sections, lambda text: _tidy(text, untouched if NARRATIVE_NOTE in text else ())[0])
 
     if changes_made:
         log.info("cleaned",

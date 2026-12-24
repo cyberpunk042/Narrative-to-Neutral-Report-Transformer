@@ -12,7 +12,9 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from ntnrt.ir.enums import EntityRole
+from ntnrt.ir.schema_v0_1 import ReportSection
 from ntnrt.nlp.observed_events import is_told
+from ntnrt.render.page import Page
 from ntnrt.render.verbatim import (
     DENIALS_HEADER,
     NARRATIVE_NOTE,
@@ -97,6 +99,7 @@ def format_structured_output_v2(
     segments: list[Any] | None = None,  # V7: For event_generator
     metadata: Any = None,
     rendered_text: str = "",
+    sections: list[ReportSection] | None = None,
 ) -> str:
     """
     Format a structured report from pre-selected atoms.
@@ -114,12 +117,13 @@ def format_structured_output_v2(
         atomic_statements: Optional list of AtomicStatement objects
         metadata: Optional metadata with speech_acts etc.
         rendered_text: Optional rendered narrative text
+        sections: Receives the sections as data
 
     Returns:
         Formatted plain text report
     """
     sel = selection_result
-    lines = []
+    lines = Page()
 
     # Build lookups
     entity_lookup = {e.id: e for e in entities} if entities else {}
@@ -273,11 +277,10 @@ def format_structured_output_v2(
     if rendered_text:
         lines.append("─" * 70)
         lines.append("")
-        lines.append("RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)")
-        lines.append("─" * 70)
+        lines.section("narrative", "RAW NEUTRALIZED NARRATIVE (AUTO-GENERATED)")
         lines.append(NARRATIVE_NOTE)
         lines.append("")
-        lines.append(rendered_text)
+        lines.item(rendered_text, rendered_text)
         lines.append("")
 
     # =========================================================================
@@ -285,6 +288,8 @@ def format_structured_output_v2(
     # =========================================================================
     lines.append("═" * 70)
 
+    if sections is not None:
+        sections += lines.sections
     return "\n".join(lines)
 
 
@@ -292,39 +297,38 @@ def format_structured_output_v2(
 # SECTION RENDERERS - Pure formatting functions
 # =============================================================================
 
-def _render_parties(lines: list[str], sel: "SelectionResult", entity_lookup: dict[str, Any]) -> None:
+def _render_parties(lines: Page, sel: "SelectionResult", entity_lookup: dict[str, Any]) -> None:
     """Render PARTIES section from pre-selected entity IDs."""
     if not (sel.incident_participants or sel.post_incident_pros or sel.mentioned_contacts):
         return
 
-    lines.append("PARTIES")
-    lines.append("─" * 70)
+    lines.section("parties", "PARTIES")
 
     if sel.incident_participants:
         lines.append("  INCIDENT PARTICIPANTS:")
         for entity_id in sel.incident_participants:
             entity = entity_lookup.get(entity_id)
             if entity:
-                lines.append(_party_line(entity))
+                _party(lines, entity, "incident_participants")
 
     if sel.post_incident_pros:
         lines.append("  PROFESSIONALS (MEDICAL, LEGAL, INVESTIGATIVE):")
         for entity_id in sel.post_incident_pros:
             entity = entity_lookup.get(entity_id)
             if entity:
-                lines.append(_party_line(entity))
+                _party(lines, entity, "professionals")
 
     if sel.mentioned_contacts:
         lines.append("  MENTIONED CONTACTS:")
         for entity_id in sel.mentioned_contacts:
             entity = entity_lookup.get(entity_id)
             if entity:
-                lines.append(_party_line(entity))
+                _party(lines, entity, "mentioned_contacts")
 
     lines.append("")
 
 
-def _render_reference_data(lines: list[str], identifiers: list[Any], entities: list[Any] | None = None) -> None:
+def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[Any] | None = None) -> None:
     """Render REFERENCE DATA section with V1-style sub-structure."""
     if not identifiers:
         return
@@ -341,8 +345,7 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
     if not ident_by_type:
         return
 
-    lines.append("REFERENCE DATA")
-    lines.append("─" * 70)
+    lines.section("reference_data", "REFERENCE DATA")
 
     # INCIDENT DATETIME sub-section
     dates = ident_by_type.get('date', [])
@@ -351,24 +354,24 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
         # Which of several dates is "the incident" is not ours to decide
         lines.append("  DATES AND TIMES (as stated by Reporter):")
         for value in _deduplicate(sorted(dates, key=_date_vagueness)):
-            lines.append(f"    Date: {value}")
+            lines.item(value, f"    Date: {value}", group="date")
         for value in _deduplicate(times):
-            lines.append(f"    Time: {value}")
+            lines.item(value, f"    Time: {value}", group="time")
         lines.append("")
 
     # INCIDENT LOCATION sub-section
     locations = ident_by_type.get('location', [])
     if locations:
-        lines.append(f"  INCIDENT LOCATION: {locations[0]}")
+        lines.item(locations[0], f"  INCIDENT LOCATION: {locations[0]}", group="location")
         if len(locations) > 1:
             lines.append("  SECONDARY LOCATIONS:")
             for loc in locations[1:]:
-                lines.append(f"    • {loc}")
+                lines.item(loc, f"    • {loc}", group="location")
         lines.append("")
 
     # OFFICER IDENTIFICATION sub-section (V7 FIX: Link badges to names)
     officer_titles = ['officer', 'sergeant', 'detective', 'captain', 'lieutenant', 'deputy']
-    officer_lines = []
+    officers: list[tuple[str, str | None]] = []
     linked_badges = set()
 
     # Build officer list from entities (with linked badges)
@@ -380,21 +383,22 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
             if label and (is_officer or any(t in label.lower() for t in officer_titles)):
                 badge = getattr(entity, 'badge_number', None)
                 if badge:
-                    officer_lines.append(f"    • {label} (Badge #{badge})")
+                    officers.append((label, f"Badge #{badge}"))
                     linked_badges.add(str(badge))
                 else:
-                    officer_lines.append(f"    • {label}")
+                    officers.append((label, None))
 
     # Add any unlinked badges from identifiers
     badges = ident_by_type.get('badge_number', [])
     unlinked_badges = [b for b in badges if str(b) not in linked_badges]
 
-    if officer_lines or unlinked_badges:
+    if officers or unlinked_badges:
         lines.append("  OFFICER IDENTIFICATION:")
-        for line in officer_lines:
-            lines.append(line)
+        for label, badge_note in officers:
+            shown = f"    • {label} ({badge_note})" if badge_note else f"    • {label}"
+            lines.item(label, shown, group="officer", note=badge_note)
         for badge in unlinked_badges:
-            lines.append(f"    • Badge #{badge} (officer unknown)")
+            lines.item(str(badge), f"    • Badge #{badge} (officer unknown)", group="badge", note="officer unknown")
         lines.append("")
 
     # Other identifiers (vehicle, employee ID, etc.)
@@ -408,6 +412,8 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
             if values:
                 label = ident_type.replace('_', ' ').title()
                 lines.append(f"    {label}: {', '.join(values)}")
+                for value in values:
+                    lines.note(value, group=ident_type)
         lines.append("")
 
     # If we didn't add any sub-sections, add a blank line
@@ -417,7 +423,7 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
 
 
 def _render_observed_events(
-    lines: list[str],
+    lines: Page,
     sel: "SelectionResult",
     event_lookup: dict[str, Any],
     events: list[Any] | None = None,
@@ -433,8 +439,7 @@ def _render_observed_events(
     if not sel.observed_events and not events:
         return []
 
-    lines.append("OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)")
-    lines.append("─" * 70)
+    lines.section("observed_events", "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)")
 
     # There is no "Context:" line. It joined the first date, the first time and every
     # officer into one encounter, and read "I was shocked" as "feeling frightened".
@@ -459,26 +464,27 @@ def _render_observed_events(
         lines.append("")
 
         for sentence in strict_sentences:
-            lines.append(f"  • {sentence}")
+            lines.item(sentence)
     else:
         lines.append("  (No event could be stated as actor + action + object; see the excerpts below.)")
 
     lines.append("")
 
     if unclear:
-        lines.append("EVENTS WITH AN UNCLEAR PERSON")
-        lines.append("─" * 70)
+        lines.section("unclear_events", "EVENTS WITH AN UNCLEAR PERSON")
         lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who or what is meant.")
         lines.append("")
-        lines += [f"  • {sentence}" for sentence in unclear]
+        for sentence in unclear:
+            lines.item(sentence)
         lines.append("")
 
     return told
 
 
-def _render_original_wording(lines: list[str], segments: list[Any] | None) -> None:
+def _render_original_wording(lines: Page, segments: list[Any] | None) -> None:
     """Pair each neutral word in the narrative with the word Reporter used."""
     body = []
+    items: list[dict[str, Any]] = []
     for segment in segments or []:
         kept = sorted(
             (t for t in getattr(segment, 'transforms', []) if t.keep_original),
@@ -490,38 +496,47 @@ def _render_original_wording(lines: list[str], segments: list[Any] | None) -> No
             now = f'"{change.replacement_text}"' if change.replacement_text else "(left out)"
             was = re.sub(r"^(and|or|&)\s+|\s+(and|or|&)$", "", change.original_text.strip())
             body.append(f'  • "{was}" → {now}')
+            items.append({
+                "text": was, "replacement": change.replacement_text or None, "sentence": " ".join(segment.text.split()),
+            })
         body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
         body.append("")
 
     if body:
-        lines.append(ORIGINAL_WORDING_HEADER)
-        lines.append("─" * 70)
+        lines.section("original_wording", ORIGINAL_WORDING_HEADER)
         lines.append("ℹ️ The narrative below uses other words here, or leaves the word out.")
         lines.append("")
         lines.extend(body)
+        for item in items:
+            lines.note(**item)
 
 
-def _render_to_check(lines: list[str], segments: list[Any] | None) -> None:
+def _render_to_check(lines: Page, segments: list[Any] | None) -> None:
     """List judgments the narrative leaves in Reporter's words, for a person to decide."""
     body: list[str] = []
+    items: list[dict[str, Any]] = []
     for segment in segments or []:
         doubts = getattr(segment, 'doubts', [])
         if not doubts:
             continue
         body.extend(f'  • "{doubt.text}" ({doubt.kind})' for doubt in doubts)
+        items += [
+            {"text": doubt.text, "note": doubt.kind, "sentence": " ".join(segment.text.split())} for doubt in doubts
+        ]
         body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
         body.append("")
 
     if body:
-        lines.append(TO_CHECK_HEADER)
-        lines.append("─" * 70)
+        lines.section("please_check", TO_CHECK_HEADER)
         lines.append("ℹ️ The narrative below leaves these words as written. Others may be missing here.")
         lines.append("")
         lines.extend(body)
+        for item in items:
+            lines.note(**item)
 
 
 def _render_denials(
-    lines: list[str],
+    lines: Page,
     sel: "SelectionResult",
     statement_lookup: dict[str, Any],
     segments: list[Any] | None,
@@ -538,6 +553,7 @@ def _render_denials(
     ]
     shown: set[str] = set()
     body: list[str] = []
+    items: list[dict[str, Any]] = []
 
     for title, statement_ids in groups:
         sentences = []
@@ -550,14 +566,16 @@ def _render_denials(
         if sentences:
             body.append(f"  {title}:")
             body.extend(f"    • {sentence}" for sentence in sentences)
+            items += [{"text": sentence, "group": title.lower().replace(" ", "_")} for sentence in sentences]
             body.append("")
 
     if body:
-        lines.append(DENIALS_HEADER)
-        lines.append("─" * 70)
+        lines.section("denials", DENIALS_HEADER)
         lines.append("ℹ️ What Reporter says did not happen, in Reporter's own words. Not verified.")
         lines.append("")
         lines.extend(body)
+        for item in items:
+            lines.note(**item)
 
     return shown
 
@@ -570,7 +588,7 @@ def _is_shown_denial(event: Any, denied_segments: set[str]) -> bool:
     )
 
 
-def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_lookup: dict[str, Any]) -> None:
+def _render_follow_up_events(lines: Page, sel: "SelectionResult", event_lookup: dict[str, Any]) -> None:
     """Render FOLLOW-UP ACTIONS section.
 
     V7 FIX: Uses original description with pronoun replacement for complete sentences.
@@ -578,8 +596,7 @@ def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_loo
     if not sel.follow_up_events:
         return
 
-    lines.append("OBSERVED EVENTS (FOLLOW-UP ACTIONS)")
-    lines.append("─" * 70)
+    lines.section("follow_up_events", "OBSERVED EVENTS (FOLLOW-UP ACTIONS)")
 
     import re
     for event_id in sel.follow_up_events:
@@ -617,31 +634,30 @@ def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_loo
             if text and not text.endswith('.'):
                 text += '.'
 
-            lines.append(f"  • {text}")
+            lines.item(text)
 
     lines.append("")
 
 
-def _render_source_derived(lines: list[str], sel: "SelectionResult", event_lookup: dict[str, Any]) -> None:
+def _render_source_derived(lines: Page, sel: "SelectionResult", event_lookup: dict[str, Any]) -> None:
     """Render SOURCE-DERIVED INFORMATION section."""
     if not sel.source_derived_events:
         return
 
-    lines.append("SOURCE-DERIVED INFORMATION")
-    lines.append("─" * 70)
+    lines.section("source_derived", "SOURCE-DERIVED INFORMATION")
     lines.append("ℹ️ The following statements are derived from research, comparisons, or conclusions:")
     lines.append("")
 
     for event_id in sel.source_derived_events:
         event = event_lookup.get(event_id)
         if event:
-            lines.append(f"  • {event.description}")
+            lines.item(event.description)
 
     lines.append("")
 
 
 def _render_narrative_excerpts(
-    lines: list[str],
+    lines: Page,
     sel: "SelectionResult",
     event_lookup: dict[str, Any],
     denied_segments: set[str],
@@ -659,8 +675,7 @@ def _render_narrative_excerpts(
     if not excerpts:
         return
 
-    lines.append("NARRATIVE EXCERPTS (UNNORMALIZED)")
-    lines.append("─" * 70)
+    lines.section("excerpts", "NARRATIVE EXCERPTS (UNNORMALIZED)")
     lines.append("⚠️ These excerpts couldn't be normalized. Listed by rejection reason:")
     lines.append("")
 
@@ -682,30 +697,30 @@ def _render_narrative_excerpts(
     for reason, texts in by_reason.items():
         label = REASON_LABELS.get(reason, reason.replace('_', ' ').title())
         lines.append(f"  [{label}]")
-        for text in texts[:5]:
-            lines.append(f"    - {_shorten(text)}")
+        lines.extend(f"    - {_shorten(text)}" for text in texts[:5])
+        for text in texts:
+            lines.note(text, note=label)
 
     lines.append("")
 
 
-def _render_reporter_descriptions(lines: list[str], statements_by_epistemic: dict[str, Any]) -> None:
+def _render_reporter_descriptions(lines: Page, statements_by_epistemic: dict[str, Any]) -> None:
     """Render REPORTER DESCRIPTIONS section."""
     characterizations = statements_by_epistemic.get('characterization', [])
     if not characterizations:
         return
 
-    lines.append("REPORTER DESCRIPTIONS (CHARACTERIZATIONS)")
-    lines.append("─" * 70)
+    lines.section("descriptions", "REPORTER DESCRIPTIONS (CHARACTERIZATIONS)")
     lines.append("⚠️ These are the reporter's subjective characterizations, not camera-friendly facts:")
     lines.append("")
 
     for text in characterizations:
-        lines.append(f"  • {text}")
+        lines.item(text)
 
     lines.append("")
 
 
-def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, entities: list[Any] | None = None) -> None:
+def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities: list[Any] | None = None) -> None:
     """Render PRESERVED QUOTES section.
 
     V7 FIX: Resolves pronouns to named speakers and deduplicates quotes.
@@ -757,8 +772,7 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
                 resolved_quotes.append((speaker, verb, content))
 
     if resolved_quotes:
-        lines.append("PRESERVED QUOTES (SPEAKER RESOLVED)")
-        lines.append("─" * 70)
+        lines.section("quotes", "PRESERVED QUOTES (SPEAKER RESOLVED)")
 
         for speaker, verb, content in resolved_quotes:
             # V7.4: Normalize verbs to past tense
@@ -766,7 +780,7 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
                 verb = 'said'
             elif verb == 'ask':
                 verb = 'asked'
-            lines.append(f"  • {speaker} {verb}: {content}")
+            lines.item(content, f"  • {speaker} {verb}: {content}", speaker=speaker, note=verb)
 
         lines.append("")
 
@@ -782,20 +796,19 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
         unresolved_quotes.append((content, reason))
 
     if unresolved_quotes:
-        lines.append("QUOTES (SPEAKER UNRESOLVED)")
-        lines.append("─" * 70)
+        lines.section("quotes_unresolved", "QUOTES (SPEAKER UNRESOLVED)")
         lines.append("  ⚠️ The narrative does not name who said these:")
         lines.append("")
 
         for content, reason in unresolved_quotes:
-            lines.append(f'  ❌ "{content}"')
+            lines.item(content, f'  ❌ "{content}"', note=reason)
             lines.append(f"      Reason: {reason}")
 
         lines.append("")
 
 
 def _render_reported_claims(
-    lines: list[str],
+    lines: Page,
     events: list[Any],
     denied_segments: set[str],
     told: list[Any],
@@ -828,6 +841,7 @@ def _render_reported_claims(
     shown: list[str] = []
     seen_sentences: set[str] = set()
     body: list[str] = []
+    items: list[dict[str, Any]] = []
     for event in events:
         if _is_shown_denial(event, denied_segments):
             continue
@@ -850,21 +864,23 @@ def _render_reported_claims(
         seen_sentences.add(key)
         shown.append(event.id)
         body.append(f"    • {_shorten(words)}")
+        items.append({"text": words})
 
     if body:
-        lines.append("REPORTED CLAIMS (as told to Reporter)")
-        lines.append("─" * 70)
+        lines.section("reported_claims", "REPORTED CLAIMS (as told to Reporter)")
         lines.append("ℹ️ What other people told the Reporter, in the Reporter's words. Not verified.")
         lines.append("")
         lines.append("  AS TOLD:")
         lines.extend(body)
+        for item in items:
+            lines.note(**item)
         lines.append("")
 
     return set(shown)
 
 
 def _render_actor_unresolved_events(
-    lines: list[str],
+    lines: Page,
     events: list[Any],
     denied_segments: set[str],
     told: list[Any],
@@ -902,13 +918,12 @@ def _render_actor_unresolved_events(
     if not failed_events:
         return
 
-    lines.append("EVENTS (ACTOR UNRESOLVED)")
-    lines.append("─" * 70)
+    lines.section("unresolved_events", "EVENTS (ACTOR UNRESOLVED)")
     lines.append("  ⚠️ These events could not be validated for neutral rendering:")
     lines.append("")
 
-    for event, reason in failed_events[:10]:  # Limit to 10
-        desc = _shorten(getattr(event, 'description', str(event)))
+    for index, (event, reason) in enumerate(failed_events):
+        desc = getattr(event, 'description', str(event))
 
         # Format reason nicely
         if reason.startswith('bare_role:'):
@@ -926,7 +941,10 @@ def _render_actor_unresolved_events(
         else:
             issue = reason
 
-        lines.append(f"  ❌ {desc}")
+        lines.note(desc, note=issue)
+        if index >= 10:  # The page shows ten
+            continue
+        lines.append(f"  ❌ {_shorten(desc)}")
         lines.append(f"      Issues: {issue}")
         lines.append("")
 
@@ -937,7 +955,7 @@ def _render_actor_unresolved_events(
 
 
 def _render_timeline(
-    lines: list[str],
+    lines: Page,
     sel: "SelectionResult",
     timeline_lookup: dict[str, Any],
     event_lookup: dict[str, Any]
@@ -948,8 +966,7 @@ def _render_timeline(
 
     lines.append("─" * 70)
     lines.append("")
-    lines.append("RECONSTRUCTED TIMELINE")
-    lines.append("─" * 70)
+    lines.section("timeline", "RECONSTRUCTED TIMELINE")
     lines.append("In the order the Reporter tells them. A day heading holds until the "
                  "Reporter names another day.")
     lines.append("")
@@ -993,7 +1010,10 @@ def _render_timeline(
             if when:
                 time_info = f"[{', '.join(when)}] "
 
-            lines.append(f"  │  {time_info}{_shorten(desc)}")
+            lines.item(
+                desc, f"  │  {time_info}{_shorten(desc)}",
+                group=f"day_{day_offset}", when=", ".join(when) or None,
+            )
 
         lines.append("  │")
 
@@ -1004,7 +1024,7 @@ def _render_timeline(
 
 
 def _render_investigation_questions(
-    lines: list[str],
+    lines: Page,
     time_gaps: list[Any],
     atomic_statements: list[Any],
     events: list[Any],
@@ -1026,8 +1046,7 @@ def _render_investigation_questions(
         if question_set.total_count > 0:
             lines.append("─" * 70)
             lines.append("")
-            lines.append("INVESTIGATION QUESTIONS")
-            lines.append("─" * 70)
+            lines.section("questions", "INVESTIGATION QUESTIONS")
             lines.append("Auto-generated questions for investigator follow-up:")
             lines.append("")
 
@@ -1078,15 +1097,14 @@ def _render_investigation_questions(
 # V7 / Stage 3: NEW SECTION RENDERERS
 # =============================================================================
 
-def _render_items_discovered(lines: list[str], metadata: Any) -> None:
+def _render_items_discovered(lines: Page, metadata: Any) -> None:
     """V7 / Stage 3: Render ITEMS DISCOVERED section from p38 extraction."""
     # Items are stored in ctx.discovered_items by p38
     discovered_items = getattr(metadata, 'discovered_items', None)
     if not discovered_items:
         return
 
-    lines.append("ITEMS DISCOVERED (as claimed by Reporter)")
-    lines.append("─" * 70)
+    lines.section("items_discovered", "ITEMS DISCOVERED (as claimed by Reporter)")
     lines.append("  ℹ️ Items Reporter states were found during search.")
     lines.append("  Status: Reporter's account only. No seizure/inventory records attached.")
     lines.append("")
@@ -1115,15 +1133,15 @@ def _render_items_discovered(lines: list[str], metadata: Any) -> None:
         for item in items:
             desc = getattr(item, 'description', str(item))
             if cat == 'unspecified_substances':
-                lines.append(f'    • "{desc}" — term is ambiguous')
+                lines.item(desc, f'    • "{desc}" — term is ambiguous', group=cat, note="term is ambiguous")
             else:
-                lines.append(f"    • {desc}")
+                lines.item(desc, f"    • {desc}", group=cat)
         lines.append("")
 
     lines.append("")
 
 
-def _render_self_reported_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
+def _render_self_reported_v2(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render 5 SELF-REPORTED subsections using SelectionResult fields."""
     sections = [
         ('acute_state', 'SELF-REPORTED STATE (ACUTE)', 'During incident'),
@@ -1133,13 +1151,17 @@ def _render_self_reported_v2(lines: list[str], sel: "SelectionResult", statement
         ('general_self_report', 'SELF-REPORTED STATE (GENERAL)', 'General self-report'),
     ]
 
+    SELF_REPORTED = {
+        'acute_state': 'acute', 'injury_state': 'injury', 'psychological_state': 'psychological',
+        'socioeconomic_impact': 'socioeconomic', 'general_self_report': 'general',
+    }
+
     for field_name, title, desc in sections:
         stmt_ids = getattr(sel, field_name, [])
         if not stmt_ids:
             continue
 
-        lines.append(title)
-        lines.append("─" * 70)
+        lines.section(f"state_{SELF_REPORTED[field_name]}", title)
         lines.append(f"  ℹ️ {desc}")
         lines.append("")
 
@@ -1155,18 +1177,17 @@ def _render_self_reported_v2(lines: list[str], sel: "SelectionResult", statement
                 if key in seen:
                     continue
                 seen.add(key)
-                lines.append(f"  • {text}")
+                lines.item(text)
 
         lines.append("")
 
 
-def _render_legal_allegations(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
+def _render_legal_allegations(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render LEGAL ALLEGATIONS section."""
     if not sel.legal_allegations:
         return
 
-    lines.append("LEGAL ALLEGATIONS (Reporter's claims)")
-    lines.append("─" * 70)
+    lines.section("legal_allegations", "LEGAL ALLEGATIONS (Reporter's claims)")
     lines.append("  ⚠️ These are legal claims made by the Reporter, not established facts:")
     lines.append("")
 
@@ -1181,18 +1202,17 @@ def _render_legal_allegations(lines: list[str], sel: "SelectionResult", statemen
             if key in seen:
                 continue
             seen.add(key)
-            lines.append(f"  • {text}")
+            lines.item(text)
 
     lines.append("")
 
 
-def _render_inferences(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
+def _render_inferences(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render REPORTER INFERENCES section."""
     if not sel.inferences:
         return
 
-    lines.append("REPORTER INFERENCES")
-    lines.append("─" * 70)
+    lines.section("inferences", "REPORTER INFERENCES")
     lines.append("  ⚠️ These are conclusions drawn by the Reporter, not direct observations:")
     lines.append("")
 
@@ -1200,18 +1220,17 @@ def _render_inferences(lines: list[str], sel: "SelectionResult", statement_looku
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.append(f"  • {text}")
+            lines.item(text)
 
     lines.append("")
 
 
-def _render_interpretations(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
+def _render_interpretations(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render REPORTER INTERPRETATIONS section."""
     if not sel.interpretations:
         return
 
-    lines.append("REPORTER INTERPRETATIONS")
-    lines.append("─" * 70)
+    lines.section("interpretations", "REPORTER INTERPRETATIONS")
     lines.append("  ⚠️ These are the Reporter's interpretations of others' mental states or intentions:")
     lines.append("")
 
@@ -1219,18 +1238,17 @@ def _render_interpretations(lines: list[str], sel: "SelectionResult", statement_
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.append(f"  • {text}")
+            lines.item(text)
 
     lines.append("")
 
 
-def _render_contested(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
+def _render_contested(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render CONTESTED ALLEGATIONS section."""
     if not sel.contested_allegations:
         return
 
-    lines.append("CONTESTED ALLEGATIONS")
-    lines.append("─" * 70)
+    lines.section("contested_allegations", "CONTESTED ALLEGATIONS")
     lines.append("  ⚠️ These claims involve conspiracy or systemic allegations requiring verification:")
     lines.append("")
 
@@ -1238,18 +1256,17 @@ def _render_contested(lines: list[str], sel: "SelectionResult", statement_lookup
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.append(f"  • {text}")
+            lines.item(text)
 
     lines.append("")
 
 
-def _render_medical_findings_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
+def _render_medical_findings_v2(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render MEDICAL FINDINGS using SelectionResult."""
     if not sel.medical_findings:
         return
 
-    lines.append("MEDICAL FINDINGS (as reported by Reporter)")
-    lines.append("─" * 70)
+    lines.section("medical_findings", "MEDICAL FINDINGS (as reported by Reporter)")
     lines.append("  ℹ️ Medical provider statements cited by Reporter")
     lines.append("  Status: Cited (no medical record attached)")
     lines.append("")
@@ -1263,18 +1280,17 @@ def _render_medical_findings_v2(lines: list[str], sel: "SelectionResult", statem
             clean_text = re.sub(r'-- reporter [^-]+ --', '', text).strip()
             clean_text = re.sub(r'  +', ' ', clean_text)
             if clean_text:
-                lines.append(f"  • {clean_text}")
+                lines.item(clean_text)
 
     lines.append("")
 
 
-def _render_admin_actions(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
+def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render ADMINISTRATIVE ACTIONS section."""
     if not sel.admin_actions:
         return
 
-    lines.append("ADMINISTRATIVE ACTIONS")
-    lines.append("─" * 70)
+    lines.section("administrative_actions", "ADMINISTRATIVE ACTIONS")
     lines.append("  ℹ️ Administrative or procedural actions taken:")
     lines.append("")
 
@@ -1282,7 +1298,7 @@ def _render_admin_actions(lines: list[str], sel: "SelectionResult", statement_lo
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.append(f"  • {text}")
+            lines.item(text)
 
     lines.append("")
 
@@ -1324,13 +1340,14 @@ _TITLES = {"Officer", "Deputy", "Sergeant", "Detective", "Lieutenant", "Captain"
            "Trooper", "Nurse", "Doctor", "Dr.", "Reporter"}
 
 
-def _party_line(entity: Any) -> str:
+def _party(lines: Page, entity: Any, group: str) -> None:
     role = _get_role_display(entity)
     if (entity.label or "").split(" ")[0] in _TITLES:
         role = ""  # "Officer Trent" says it already
     if getattr(entity, 'is_witness', False):
         role = "; ".join(filter(None, [role, "witness, according to Reporter"]))
-    return f"    • {entity.label} ({role})" if role else f"    • {entity.label}"
+    line = f"    • {entity.label} ({role})" if role else f"    • {entity.label}"
+    lines.item(entity.label or "", line, group=group, note=role or None)
 
 
 def _deduplicate(items: list[str]) -> list[str]:

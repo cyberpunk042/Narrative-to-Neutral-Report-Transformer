@@ -38,6 +38,7 @@ from ntnrt.ir.schema_v0_1 import (
     Identifier,
     Mention,
     PolicyDecision,
+    ReportSection,
     Segment,
     SemanticSpan,
     SpeechAct,
@@ -115,6 +116,7 @@ class TransformContext:
     diagnostics: list[Diagnostic] = field(default_factory=list)
     steps: list[str] = field(default_factory=list)
     writing_models: list[WritingModel] = field(default_factory=list)
+    sections: list[ReportSection] = field(default_factory=list)
 
     # Output
     rendered_text: str | None = None
@@ -225,5 +227,6 @@ class TransformContext:
             writing_models=self.writing_models,
             # Output
             rendered_text=self.rendered_text,
+            sections=self.sections,
             status=self.status,
         )

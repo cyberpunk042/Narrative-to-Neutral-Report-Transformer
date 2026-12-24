@@ -48,6 +48,7 @@ dev = [
     "mypy>=1.0",
     "types-PyYAML>=6.0",  # mypy stubs for the yaml import (CI type-check gate)
     "flask>=3.0",  # tests/test_web.py
+    "jsonschema>=4.18",  # tests/engine/test_result_format.py
 ]
 nlp = [
     # spaCy is now a core dependency; this extra adds the heavy local-LLM stack.

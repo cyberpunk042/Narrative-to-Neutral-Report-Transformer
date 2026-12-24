@@ -61,9 +61,10 @@ def main() -> int:
     )
     transform_parser.add_argument(
         "--format",
-        choices=["text", "json", "ir", "structured"],
+        choices=["text", "result", "json", "ir", "structured"],
         default="text",
-        help="Output format: text (default), structured (pre-alpha JSON), json, ir",
+        help="Output format: text (default), result (JSON for other programs, stable format), "
+        "structured, json, ir (internal data, can change at any time)",
     )
     transform_parser.add_argument(
         "--pipeline",
@@ -200,7 +201,9 @@ def run_transform(args: argparse.Namespace) -> int:
     result = report.result
 
     # Format output
-    if args.raw:
+    if args.format == "result":
+        output = report.to_json()
+    elif args.raw:
         # RAW mode: output decomposed structure without rewriting
         output = format_raw_output(result, report.source)
     elif args.no_prose or args.format == "structured":

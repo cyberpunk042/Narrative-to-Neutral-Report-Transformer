@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Steps 1 to 3 done. **At the stop point:** the project owner decides about steps 4 to 6 |
+| **Progress** | Steps 1 to 4 done. The project owner chose to go on after the stop point ("Continue with step 4"). Next: step 5 |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Defined by** | [`future/FactualReport.md`](../future/FactualReport.md) §3 |
@@ -70,7 +70,7 @@ Measured on `main` at `e356b08`, 2026-12-24, **before step 1**, with the 26 test
 | 9 | **An unused domain system** | Nothing outside `ntnrt/domain` imports it; only the policy profiles are used |
 | 10 | **The rules are read from disk again for every web request** | About 100 ms each time, almost as long as making a report |
 
-Step 1 fixed 1, 3, 6, 8 and 10. Step 2 fixed 2. Step 3 fixed 4 and 7. Findings 5 and 9 remain.
+Step 1 fixed 1, 3, 6, 8 and 10. Step 2 fixed 2. Step 3 fixed 4 and 7. Step 4 fixed 5. Finding 9 remains.
 
 Finding 2 does not affect today's web page, which always uses one profile. It would affect any program that serves two domains.
 
@@ -148,12 +148,12 @@ An unknown option or profile is an error, never a silent default.
 |---|---|
 | `status` | `success`, `partial`, `refused` or `error`, as in NTNRT |
 | `text` | The report |
-| `content` | Today's structured output |
+| `sections` | The sections of the report as data: an id, and items with their text and what belongs to it. **Changed in step 4:** the plan was "today's structured output" ([why](#step-4-as-built)) |
 | `diagnostics` | What a reader should check |
 | `record` | [6.4](#64-the-run-record) |
 | `metadata` | Exactly what the caller sent |
 
-**Version rule for the format:** adding an optional field raises the minor number. Removing, renaming or retyping a field, or changing its meaning, raises the major number. Consumers must ignore fields they do not know. A test compares the code with the published schema file, so the format cannot change unnoticed.
+**Version rule for the format:** adding an optional field raises the minor number. Removing, renaming or retyping a field, or changing its meaning, raises the major number. New section ids and diagnostic codes count as additions. Consumers must ignore fields they do not know. A test compares the code with the published schema file, so the format cannot change unnoticed.
 
 ### 6.4 The run record
 
@@ -212,7 +212,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 | **1. Entry point** ✔ | Move the pipeline setup out of `ntnrt.cli`; add the `factualreport` package; move the command line, web page, scripts and tests onto it; make `ntnrt.core.engine.transform()` work | All reports identical before and after; the import-direction test |
 | **2. Options per request** ✔ | Remove the process-wide profile. (Typed options and a per-request "Rephrase" came with step 1) | The mixed-profile test: no wrong report, was 17 of 156 |
 | **3. Run record** ✔ | [6.4](#64-the-run-record), and stable ids | Two identical runs give identical JSON, apart from the request id and times |
-| **4. Result format 1.0** | One format, JSON Schema file, compatibility test | An old saved result still loads |
+| **4. Result format 1.0** ✔ | One format, JSON Schema file, compatibility test | An old saved result still loads |
 | **5. AI steps to the Engine** | [6.5](#65-where-ai-sits) | The safety-check tests pass unchanged; NTNRT runs without any writing model |
 | **6. Adapter interface** | [6.6](#66-domain-adapter) | Police rules load through it; one domain system remains |
 
@@ -261,6 +261,48 @@ The profile is part of the request (`TransformRequest.profile`), and every pass 
 
 **Stop point after step 3.** The Engine is then already usable and honest. Decide there whether steps 4 to 6 are still worth doing.
 
+### Step 4, as built
+
+(2026-12-24)
+
+`report.to_json()`, or `--format result` on the command line, gives the report in format 1.0. The schema is `factualreport/schema/result-1.0.json`; the rules for changing it are in `factualreport/result.py`.
+
+**The plan was changed.** It said to publish today's structured output. That data contradicts the report:
+
+| Narrative | Report, OBSERVED EVENTS | Old structured data, `observed_events` |
+|---|---|---|
+| "Officer Hanson brutally grabbed my arm." | Officer Hanson grabbed Reporter's arm. | … **brutally** grabbed my arm. |
+| "He said I pushed him." | not there; it is a reported claim | **listed as observed** |
+
+It also holds numbers that look like measurements and are not: `confidence` is 0.5 for 210 of 243 statements. Section 7 promises "No score".
+
+So each section of the report now notes its data in the same call that prints it, and the two clean-up passes edit both. The old data stays for the web page and for debugging (`report.content`, `--format structured`), without any promise. Its contradiction is **not** fixed.
+
+| Check | Result |
+|---|---|
+| Report text compared with step 3 | 312 of 312, and 210 of 210 real complaints, identical |
+| All data identical after a new start of the program | 312 of 312, and 210 of 210 |
+| Items of the 210 real reports whose words are not in the report as printed | 130 of 6,991, all because the report shortens a long line; the data has it in full |
+| Processor time per report against the version before the Engine | 1.7% and 2.3% slower in two measurements |
+| Size, average of the 26 narratives | 10 KB; the old structured data has 30 KB |
+
+**Where data and report differ on purpose**
+
+- The report shortens long lines and long lists. The data does not.
+- If a model reworded the report, that wording is only in `text`. The sections are always the rules' own.
+- In `raw` mode there are no sections.
+
+**What format 1.0 promises: the shape, not the quality.** The pre-alpha checklist in [`road_to_pre_alpha.md`](road_to_pre_alpha.md) was reviewed first, as decision 2 asks. It stays unticked:
+
+| Checklist | Position |
+|---|---|
+| Observations, claims, interpretations and uncertainties labeled | Yes, as sections. But about 1 act in 3 in real narratives is in no list, and about 1 accusation in 4 passes as fact |
+| No new facts, ambiguity kept, transformations transparent | Tested, and they pass; earlier rounds with real texts still found single errors |
+| LLM-off still works | Yes, it is the default |
+| Human review test passes | **Not done.** Nobody but the author of the fixes has judged reports |
+
+A program must not treat a missing item as "it did not happen", nor an observed event as verified.
+
 ## 10. What "done" means
 
 - [x] A program can make a report with one import and one call, without the command-line code
@@ -269,7 +311,7 @@ The profile is part of the request (`TransformRequest.profile`), and every pass 
 - [x] Two identical runs give identical JSON, apart from the request id and times
 - [x] Every result names its versions, rules, options and AI use
 - [x] The clean report's record contains no identifier from the original
-- [ ] The result follows the published schema, and a test fails if the format changes without a version change
+- [x] The result follows the published schema, and a test fails if the format changes without a version change
 - [x] NTNRT imports nothing from the Engine, and the Engine nothing from the web page
 - [x] No slower than today by more than 5%
 - [ ] `SCOPE_AND_ETHICS.md` and the code no longer disagree ([13](#13-decisions))
@@ -317,5 +359,6 @@ Step 2 made the mixing check a permanent test; step 3 did the same for repeatabi
 - W3C, [PROV Model Primer](https://www.w3.org/TR/prov-primer/): entity, activity and agent, used in 6.4
 - Hedera Guardian, [Version control and migration of schemas](https://guardian.hedera.com/guardian/standard-registry/schemas/best-practices-to-implement-schema/version-control-and-migration): major for removed, renamed or retyped fields, used in 6.3
 - Confluent, [JSON Schema compatibility](https://docs.confluent.io/current/schema-registry/serdes-develop/serdes-json.html): optional and required additions are different changes, used in 6.3
+- JSON Schema, [Object reference](https://json-schema.org/understanding-json-schema/reference/object): "By default any additional properties are allowed"
 
-These were read as search summaries, not in full. Check them again before fixing the format in step 4.
+**Checked again for step 4.** The JSON Schema page was read in full. The others could not be opened from the development environment, so for them we still rely on search summaries. The one from Confluent says that adding an optional field is safe in both directions only if the schema allows unknown fields, so ours does.
