@@ -80,6 +80,9 @@ document.addEventListener('DOMContentLoaded', () => {
         metadataPanel: document.getElementById('metadataPanel'),
         metadataGrid: document.getElementById('metadataGrid'),
         metadataBadge: document.getElementById('metadataBadge'),
+        recordPanel: document.getElementById('recordPanel'),
+        recordBadge: document.getElementById('recordBadge'),
+        recordGrid: document.getElementById('recordGrid'),
         extractedPanel: document.getElementById('extractedPanel'),
         extractedGrid: document.getElementById('extractedGrid'),
         extractedBadge: document.getElementById('extractedBadge'),
@@ -154,14 +157,18 @@ document.addEventListener('DOMContentLoaded', () => {
         savePrefs();
         const metadataPanel = document.getElementById('metadataPanel');
         const extractedPanel = document.getElementById('extractedPanel');
+        const recordPanel = document.getElementById('recordPanel');
         if (showMetadata) {
             metadataPanel?.classList.remove('hidden');
             metadataPanel?.classList.remove('collapsed');
             extractedPanel?.classList.remove('hidden');
             extractedPanel?.classList.remove('collapsed');
+            recordPanel?.classList.remove('hidden');
+            recordPanel?.classList.remove('collapsed');
         } else {
             metadataPanel?.classList.add('hidden');
             extractedPanel?.classList.add('hidden');
+            recordPanel?.classList.add('hidden');
         }
     });
     elements.exampleSearch?.addEventListener('input', filterExamples);
@@ -1056,6 +1063,66 @@ function displayResults(result) {
     // Only expand if metadata is enabled
     if (showMetadata) expandPanel('metadataPanel');
 
+    // Run Record (A3): how this report was made, from the Engine's record
+    const record = result.record || {};
+    const versions = record.versions || {};
+    const rules = record.rules || {};
+    const steps = record.steps || [];
+    const models = record.writing_models || [];
+    const recordCount = Object.keys(record).length;
+    if (elements.recordBadge) {
+        elements.recordBadge.textContent = recordCount > 0 ? recordCount : '—';
+    }
+    if (elements.recordGrid) {
+        const versionItems = Object.entries(versions).map(([key, value]) => `
+            <div class="metadata-item">
+                <div class="metadata-key">${escapeHtml(key)}</div>
+                <div class="metadata-value">${escapeHtml(String(value))}</div>
+            </div>`).join('');
+        const modelItems = models.length ? models.map((m) => `
+            <div class="metadata-item">
+                <div class="metadata-key">${escapeHtml(m.model || 'model')} (${escapeHtml(m.provider || '?')})</div>
+                <div class="metadata-value">${escapeHtml(m.outcome || 'used')}${m.on_this_computer ? '' : ' — left this computer'}</div>
+            </div>`).join('') : `
+            <div class="metadata-item">
+                <div class="metadata-key">Writing models</div>
+                <div class="metadata-value">none — the rules alone wrote this report</div>
+            </div>`;
+        elements.recordGrid.innerHTML = `
+            <div class="metadata-item">
+                <div class="metadata-key">Request ID</div>
+                <div class="metadata-value">${escapeHtml(record.request_id || 'N/A')}</div>
+            </div>
+            <div class="metadata-item">
+                <div class="metadata-key">Made at</div>
+                <div class="metadata-value">${escapeHtml(record.made_at || 'N/A')}</div>
+            </div>
+            ${versionItems}
+            <div class="metadata-item">
+                <div class="metadata-key">Rules profile</div>
+                <div class="metadata-value">${escapeHtml(rules.profile || 'N/A')}</div>
+            </div>
+            <div class="metadata-item">
+                <div class="metadata-key">Rules fingerprint</div>
+                <div class="metadata-value">${escapeHtml(String(rules.fingerprint || 'N/A').slice(0, 23))}…</div>
+            </div>
+            <div class="metadata-item">
+                <div class="metadata-key">Code fingerprint</div>
+                <div class="metadata-value">${escapeHtml(String(record.code || 'N/A').slice(0, 23))}…</div>
+            </div>
+            <div class="metadata-item">
+                <div class="metadata-key">Input fingerprint</div>
+                <div class="metadata-value">${record.input ? escapeHtml(String(record.input).slice(0, 23)) + '…' : 'none'}</div>
+            </div>
+            ${modelItems}
+            <div class="metadata-item">
+                <div class="metadata-key">Steps (${steps.length})</div>
+                <div class="metadata-value">${steps.length ? escapeHtml(steps.join(' → ')) : 'none'}</div>
+            </div>
+        `;
+    }
+    if (showMetadata && recordCount > 0) expandPanel('recordPanel');
+
     // Extracted data (from content)
     const extracted = result.extracted || {};
     const identifiers = result.identifiers || [];
@@ -1446,6 +1513,7 @@ function loadPrefs() {
             elements.metadataToggle.checked = true;
             elements.metadataPanel.classList.remove('hidden');
             elements.extractedPanel?.classList.remove('hidden');
+            elements.recordPanel?.classList.remove('hidden');
         }
         if (p.outputMode && elements.modeSelect) {
             outputMode = p.outputMode;

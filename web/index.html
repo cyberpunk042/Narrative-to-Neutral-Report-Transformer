@@ -141,6 +141,8 @@
                     onclick="event.preventDefault(); scrollToPanel('extractedPanel')">Extracted</a>
                 <a href="#metadataPanel" data-panel="metadataPanel"
                     onclick="event.preventDefault(); scrollToPanel('metadataPanel')">Request</a>
+                <a href="#recordPanel" data-panel="recordPanel"
+                    onclick="event.preventDefault(); scrollToPanel('recordPanel')">Record</a>
                 <a href="#transformsPanel" data-panel="transformsPanel"
                     onclick="event.preventDefault(); scrollToPanel('transformsPanel')">Transforms</a>
             </div>
@@ -421,6 +423,31 @@
                     </div>
                     <div class="panel-content">
                         <div class="metadata-grid" id="metadataGrid"></div>
+                    </div>
+                </section>
+
+                <!-- Run Record (how the report was made) - hidden by default -->
+                <section class="panel panel-record collapsed hidden" id="recordPanel">
+                    <div class="panel-header" onclick="togglePanel('recordPanel')">
+                        <div class="panel-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <polyline points="10 9 9 9 8 9"></polyline>
+                            </svg>
+                            <span>Run Record</span>
+                        </div>
+                        <div class="panel-badge" id="recordBadge">—</div>
+                        <svg class="chevron" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </div>
+                    <div class="panel-content">
+                        <div class="metadata-grid" id="recordGrid"></div>
                     </div>
                 </section>
 

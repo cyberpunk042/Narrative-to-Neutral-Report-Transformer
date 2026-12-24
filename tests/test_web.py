@@ -167,3 +167,22 @@ def test_log_capture_keeps_only_its_own_requests_lines():
     )
     handler.emit(Rec())
     assert q.qsize() == 1, "this request's line did not reach its queue"
+
+
+def test_the_api_carries_the_run_record(client):
+    """A3: the page shows how the report was made; the data must be there."""
+    body = client.post(
+        "/api/transform", json={"text": "Officer Greg Hanson grabbed my arm on May 3rd."}
+    ).get_json()
+    record = body["record"]
+    assert record["request_id"]
+    assert record["versions"]["engine"] and record["versions"]["ntnrt"]
+    assert record["rules"]["profile"] and record["rules"]["fingerprint"].startswith("sha256:")
+    assert record["steps"], "the record must name the steps that ran"
+    assert record["writing_models"] == [], "no model was asked: the rules alone wrote it"
+
+
+def test_the_page_has_a_record_panel(client):
+    page = client.get("/").get_data(as_text=True)
+    assert 'id="recordPanel"' in page
+    assert 'id="recordGrid"' in page
