@@ -19,10 +19,7 @@ from typing import Optional
 
 import yaml
 
-from ntnrt.core.context import TransformRequest
-from ntnrt.core.engine import get_engine
-from ntnrt.cli.main import setup_default_pipeline
-from ntnrt.policy.loader import clear_cache
+from factualreport import Engine, Options
 
 
 @dataclass
@@ -99,22 +96,11 @@ class StressTestRunner:
     def __init__(self, profile: str = "law_enforcement", verbose: bool = False):
         self.profile = profile
         self.verbose = verbose
-        self._engine = None
-    
-    def _get_engine(self):
-        """Get or create the transformation engine."""
-        if self._engine is None:
-            clear_cache()
-            self._engine = get_engine()
-            setup_default_pipeline(self._engine, profile=self.profile)
-        return self._engine
+        self._engine = Engine()
     
     def transform(self, text: str) -> str:
         """Transform text through the pipeline."""
-        engine = self._get_engine()
-        req = TransformRequest(text=text)
-        result = engine.transform(req)
-        return neutralized_text(result.rendered_text or "")
+        return neutralized_text(self._engine.run(text, Options(profile=self.profile)).text)
     
     def run_suite(self, suite_path: Path) -> SuiteResult:
         """Run all tests in a suite file."""

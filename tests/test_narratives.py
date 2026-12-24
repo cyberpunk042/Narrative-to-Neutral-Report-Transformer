@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
 from ntnrt.nlp.quotes import find_quotes, straighten_quotes
+from ntnrt.pipelines import setup_default_pipeline
 
 pytestmark = pytest.mark.integration
 

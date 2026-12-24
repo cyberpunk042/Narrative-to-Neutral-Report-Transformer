@@ -7,9 +7,9 @@ complaint archive and NASA ASRS report sets; see docs/STATE_OF_NTNRT.md, section
 
 import pytest
 
-from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
+from ntnrt.pipelines import setup_default_pipeline
 from ntnrt.render.event_generator import get_strict_event_sentences
 from ntnrt.render.verbatim import NARRATIVE_NOTE
 

@@ -141,7 +141,7 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | `--mode`         | `strict`, `full`, `timeline`, `events`, `recompose`                   | `strict`         | Atom selection mode for structured output.                             |
 | `--clean-report` | flag                                                                  | off              | Replace names, badge numbers and other identifiers.                    |
 | `--llm`          | flag                                                                  | off              | Enable LLM-assisted rendering (requires the `nlp` extra).              |
-| `--ai-review`    | flag                                                                  | off              | Validate the generated report with an AI reviewer; suggestions are appended, never applied. |
+| `--ai-review`    | flag                                                                  | off              | Let an AI model finish the wording. Its version replaces the report if it keeps the facts. |
 | `--ai-review-provider` | `auto`, `claude`, `openai`, `ollama`                          | `auto`           | Reviewer: Anthropic, OpenAI, or a local OpenAI-compatible endpoint (Ollama). |
 | `--ai-review-model`    | model name                                                      | provider default | Reviewer model override.                                               |
 | `--raw`          | flag                                                                  | off              | Debug: emit raw decomposed IR without rewriting.                       |
@@ -152,6 +152,18 @@ A reader unfamiliar with the project can run a transform within minutes using on
 
 Run `ntnrt transform --help` for the up-to-date authoritative list.
 
+### From Python
+
+```python
+from factualreport import Engine, Options
+
+engine = Engine()  # Create one and reuse it
+report = engine.run("Officer Smith grabbed my arm.", Options(clean_report=True))
+print(report.text)
+```
+
+`factualreport` is the FactualReport Engine, the layer other programs use. It is new, and its result format is not fixed yet: see the [milestone](docs/milestones/engine_milestone.md).
+
 ### Clean report
 
 Whoever submits the narrative chooses whether the report may identify people. It is off by default.
@@ -160,7 +172,7 @@ Whoever submits the narrative chooses whether the report may identify people. It
 |---|---|
 | Web UI | Set **Strip names** to **On** |
 | Command line | `ntnrt transform narrative.txt --clean-report` |
-| Python | `TransformRequest(text=text, clean_report=True)` |
+| Python | `Options(clean_report=True)` |
 | Web API | `"clean_report": true` |
 
 | Narrative | Clean report |
@@ -177,7 +189,7 @@ After the rules have generated the report, an AI model can finish the wording. I
 |---|---|
 | Web UI | In the **LLM** list, pick Auto, Claude, ChatGPT or Local (Ollama) |
 | Command line | `ntnrt transform narrative.txt --ai-review [--ai-review-provider claude\|openai\|ollama\|auto]` |
-| Python | `TransformRequest(text=text, metadata={"ai_review": "claude"})` |
+| Python | `Options(ai_review="claude")` |
 | Web API | `"ai_review": true, "ai_review_provider": "ollama"` |
 
 Credentials come from the environment only (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`; never stored in results, trace or logs). The local provider talks to any OpenAI-compatible endpoint — by default the already-loaded local server (`http://127.0.0.1:8083/v1`, model `gpu-oracle`); point `NTNRT_OLLAMA_HOST` at Ollama (`http://localhost:11434`) or another local server, and pick the model with `NTNRT_OLLAMA_MODEL` / `--ai-review-model`. With `--ai-review-provider auto` (or `NTNRT_AI_REVIEW_AUTO=1`): the local server if it answers, so the report stays on your machine; else Claude if its key is set, else OpenAI, else off.

@@ -12,9 +12,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
+from ntnrt.pipelines import setup_default_pipeline
 from ntnrt.validation import llm_review as mod
 from ntnrt.validation.llm_review import (
     ReviewFinding,

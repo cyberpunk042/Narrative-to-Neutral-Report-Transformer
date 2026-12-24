@@ -22,10 +22,7 @@ from uuid import uuid4
 
 from flask import Flask, jsonify, request, send_from_directory, Response
 
-from ntnrt.core.context import TransformRequest
-from ntnrt.core.engine import Engine
-from ntnrt.cli.main import setup_default_pipeline, setup_raw_pipeline, setup_structured_only_pipeline
-from ntnrt.output.structured import build_structured_output
+from factualreport import MODES, Engine, Options
 from ntnrt.render.constrained import is_available as rephrasing_available
 
 # The page is served from here, so no cross-origin access is needed. Leaving CORS
@@ -38,16 +35,17 @@ UI_ASSETS = {'styles.css', 'app.js'}
 HISTORY_DIR = Path(__file__).parent / "history"
 HISTORY_DIR.mkdir(exist_ok=True)
 
-# Initialize engine once
-_engine = None
+engine = Engine()
 
-def get_engine():
-    """Get or create the transformation engine."""
-    global _engine
-    if _engine is None:
-        _engine = Engine()
-        setup_default_pipeline(_engine)
-    return _engine
+
+def make_report(text, mode, clean_report, use_llm, ai_review_provider):
+    """Make a report with the choices from the page. Prose is the page's name for the full report."""
+    return engine.run(text, Options(
+        mode=mode if mode in ('structured', 'raw') else 'report',
+        clean_report=clean_report,
+        rephrase=bool(use_llm),
+        ai_review=ai_review_provider or 'off',
+    ))
 
 
 # =============================================================================
@@ -84,41 +82,9 @@ def transform():
         return jsonify({'error': 'No text provided'}), 400
     
     try:
-        # Set LLM mode based on request
-        if use_llm:
-            os.environ['NTNRT_USE_LLM'] = '1'
-        else:
-            os.environ.pop('NTNRT_USE_LLM', None)
-        
-        # Create a fresh engine for each request
-        engine = Engine()
-        
-        # Select pipeline based on mode:
-        # - prose: Default v2 pipeline (full analysis + prose output)
-        # - structured: Same as prose, but UI formats output as "official document"
-        # - raw: v1 pipeline (simple neutralization, no decomposition/classification)
-        if mode == 'raw':
-            setup_raw_pipeline(engine)
-            pipeline_id = 'raw'
-        elif mode == 'structured':
-            setup_structured_only_pipeline(engine)
-            pipeline_id = 'structured_only'
-        else:
-            setup_default_pipeline(engine)
-            pipeline_id = 'default'
-        
-        request_obj = TransformRequest(
-            text=text,
-            clean_report=clean_report,
-            metadata=({'ai_review': ai_review_provider} if ai_review else {}),
-        )
-        
-        result = engine.transform(request_obj, pipeline_id)
-        
-        # Build structured output
-        # A clean report must not carry the original text along
-        source = (result.cleaned_input or '') if clean_report else text
-        structured = build_structured_output(result, source)
+        report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider)
+        # A clean report's source does not have the original text
+        result, structured, source = report.result, report.content, report.source
         
         # Organize identifiers by type for easy consumption
         identifiers_by_type = {}
@@ -221,11 +187,11 @@ def transform():
             
             # Metadata header (request info)
             'metadata': {
-                'request_id': request_obj.request_id,
+                'request_id': result.request_id,
                 'processing_time_ms': result.processing_duration_ms,
                 'input_length': len(text),
                 'output_length': len(result.rendered_text or ''),
-                'pipeline': pipeline_id,
+                'pipeline': MODES.get(mode, 'default'),
                 'mode': mode,
                 'no_prose': no_prose,
                 'clean_report': clean_report,
@@ -356,40 +322,14 @@ def transform_stream():
                 root_logger.addHandler(handler)
                 result_holder['handler'] = handler
                 
-                # Set LLM mode
-                if use_llm:
-                    os.environ['NTNRT_USE_LLM'] = '1'
-                else:
-                    os.environ.pop('NTNRT_USE_LLM', None)
-                
-                engine = Engine()
-                
-                # Select pipeline based on mode
-                if mode == 'raw':
-                    setup_raw_pipeline(engine)
-                    selected_pipeline_id = 'raw'
-                elif mode == 'structured':
-                    setup_structured_only_pipeline(engine)
-                    selected_pipeline_id = 'structured_only'
-                else:
-                    setup_default_pipeline(engine)
-                    selected_pipeline_id = 'default'
-                
-                result_holder['pipeline_id'] = selected_pipeline_id
-                
                 log_queue.put({
                     'type': 'log', 
                     'level': 'info', 
                     'channel': 'SYSTEM',
-                    'message': f'Pipeline: {selected_pipeline_id} (mode: {mode})', 
+                    'message': f'Pipeline: {MODES.get(mode, "default")} (mode: {mode})', 
                     'timestamp': datetime.now().isoformat()
                 })
                 
-                request_obj = TransformRequest(
-                    text=text,
-                    clean_report=clean_report,
-                    metadata=({'ai_review': ai_review_provider} if ai_review else {}),
-                )
                 log_queue.put({
                     'type': 'log', 
                     'level': 'info', 
@@ -398,14 +338,14 @@ def transform_stream():
                     'timestamp': datetime.now().isoformat()
                 })
                 
-                result = engine.transform(request_obj, selected_pipeline_id)
-                result_holder['result'] = result
+                report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider)
+                result_holder['result'] = report
 
                 log_queue.put({
                     'type': 'log', 
                     'level': 'info', 
                     'channel': 'SYSTEM',
-                    'message': f'Transform complete: {result.status.value}', 
+                    'message': f'Transform complete: {report.status}', 
                     'timestamp': datetime.now().isoformat()
                 })
                 
@@ -451,10 +391,9 @@ def transform_stream():
         if result_holder['error']:
             yield f"data: {json.dumps({'type': 'error', 'message': result_holder['error']})}\n\n"
         elif result_holder['result']:
-            result = result_holder['result']
-            # A clean report must not carry the original text along
-            source = (result.cleaned_input or '') if clean_report else text
-            structured = build_structured_output(result, source)
+            report = result_holder['result']
+            # A clean report's source does not have the original text
+            result, structured, source = report.result, report.content, report.source
             
             # Build atomic statements
             atomic_statements_output = []
@@ -478,7 +417,6 @@ def transform_stream():
                 })
             
             # Generate the appropriate output format based on mode
-            pipeline_id = result_holder.get('pipeline_id', 'default')
             if mode == 'structured':
                 # Pipeline already includes p90_render_structured
                 # which produces structured output - just use result.rendered_text

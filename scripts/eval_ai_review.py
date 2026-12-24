@@ -22,9 +22,7 @@ from pathlib import Path
 
 import yaml
 
-from ntnrt.cli.main import setup_default_pipeline
-from ntnrt.core.context import TransformRequest
-from ntnrt.core.engine import Engine
+from factualreport import Engine, Options
 
 REPO = Path(__file__).resolve().parents[1]
 NARRATIVES = REPO / "data/narratives/narratives.yaml"
@@ -83,7 +81,6 @@ def neutrality_score(text: str) -> int:
 def main() -> int:
     stories = yaml.safe_load(NARRATIVES.read_text(encoding="utf-8"))
     engine = Engine()
-    setup_default_pipeline(engine)
 
     import os
     mod_label = (
@@ -100,14 +97,12 @@ def main() -> int:
         sid = story["id"]
         text = story["text"]
         t0 = time.time()
-        base = engine.transform(TransformRequest(text=text), "default")
-        reviewed = engine.transform(
-            TransformRequest(text=text, metadata={"ai_review": "ollama"}), "default"
-        )
+        base = engine.run(text)
+        reviewed = engine.run(text, Options(ai_review="ollama"))
         latencies.append(time.time() - t0)
 
-        draft = base.rendered_text or ""
-        finished = reviewed.rendered_text or ""
+        draft = base.text
+        finished = reviewed.text
         applied = finished != draft
 
         # 1. Content preservation (measured, independent of the gate's guard)

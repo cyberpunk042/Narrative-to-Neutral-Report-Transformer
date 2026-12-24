@@ -68,7 +68,7 @@ all = [
 ntnrt = "ntnrt.cli.main:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["ntnrt"]
+packages = ["ntnrt", "factualreport"]
 
 [tool.ruff]
 line-length = 100
@@ -97,7 +97,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v --cov=ntnrt --cov-report=term-missing"
+addopts = "-v --cov=ntnrt --cov=factualreport --cov-report=term-missing"
 markers = [
     "unit: fast, isolated tests for a single pass or module",
     "integration: multi-pass or full pipeline tests",

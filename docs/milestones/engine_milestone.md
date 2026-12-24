@@ -2,13 +2,14 @@
 
 | | |
 |---|---|
-| **Status** | **Draft.** Not active until the project owner approves it ([lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle)) |
+| **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Progress** | Step 1 done. Next: step 2 |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Defined by** | [`future/FactualReport.md`](../future/FactualReport.md) §3 |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), [`LLM_VS_NLP_POSITIONING.md`](../../LLM_VS_NLP_POSITIONING.md) |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 The three stages](#2-the-three-stages) · [3 Where we start](#3-where-we-start) · [4 Scope](#4-scope) · [5 Non-goals](#5-non-goals) · [6 Design](#6-design) · [7 Ethics](#7-ethical-considerations) · [8 Technical constraints](#8-technical-constraints) · [9 Plan](#9-plan) · [10 Done means](#10-what-done-means) · [11 Risks](#11-risks) · [12 Reasons to abandon](#12-reasons-to-abandon-it) · [13 Decisions needed](#13-decisions-needed) · [14 How it was measured](#14-how-section-3-was-measured) · [15 Sources](#15-sources)
+**Contents:** [1 Purpose](#1-purpose) · [2 The three stages](#2-the-three-stages) · [3 Where we start](#3-where-we-start) · [4 Scope](#4-scope) · [5 Non-goals](#5-non-goals) · [6 Design](#6-design) · [7 Ethics](#7-ethical-considerations) · [8 Technical constraints](#8-technical-constraints) · [9 Plan](#9-plan) · [10 Done means](#10-what-done-means) · [11 Risks](#11-risks) · [12 Reasons to abandon](#12-reasons-to-abandon-it) · [13 Decisions](#13-decisions) · [14 How it was measured](#14-how-section-3-was-measured) · [15 Sources](#15-sources)
 
 ---
 
@@ -38,17 +39,21 @@ This milestone builds the smallest version of that layer that keeps its promises
 
 **The rule that keeps them apart: imports point one way only.** Platform → Engine → NTNRT, never back. A test enforces it.
 
+The `ntnrt` command (`ntnrt/cli`) sits in NTNRT's folder but is a *user* of the Engine, like the web page. It stays there so that existing installations and `python -m ntnrt.cli.main` keep working. Nothing else in `ntnrt` may import it.
+
 ## 3. Where we start
 
-Measured on `main` at `e356b08`, 2026-12-24, with the 26 test narratives ([method](#14-how-section-3-was-measured)).
+Measured on `main` at `e356b08`, 2026-12-24, **before step 1**, with the 26 test narratives ([method](#14-how-section-3-was-measured)).
 
 ### 3.1 What already holds
 
 | Property | Result |
 |---|---|
-| Same narrative twice gives the same report text | 26 of 26 |
+| Same narrative twice gives the same report text, within one run of the program | 26 of 26 |
 | The structured output is the same too, apart from random ids and timings | 26 of 26 |
 | Four requests at once, same profile, give the right report | 78 of 78 |
+
+> **Correction.** The first version of this document called reports fully repeatable. That was only tested within one run. Between two *starts* of the program, 8 of 312 outputs listed "OTHER ITEMS" in a different order. Step 1 fixed it.
 
 ### 3.2 What does not hold
 
@@ -63,6 +68,9 @@ Measured on `main` at `e356b08`, 2026-12-24, with the 26 test narratives ([metho
 | 7 | **Ids are random** | 24 `uuid4` calls, so two identical runs cannot be compared byte by byte |
 | 8 | **The setup lives in the command-line program** | The web server, stress runner, scripts and examples import it from `ntnrt.cli.main` |
 | 9 | **An unused domain system** | Nothing outside `ntnrt/domain` imports it; only the policy profiles are used |
+| 10 | **The rules are read from disk again for every web request** | About 100 ms each time, almost as long as making a report |
+
+Step 1 fixed 1, 3, 6, 8 and 10. Finding 2 remains until step 2.
 
 Finding 2 does not affect today's web page, which always uses one profile. It would affect any program that serves two domains.
 
@@ -126,8 +134,10 @@ report.to_json() # follows the published schema
 | `options.profile` | Which rules to use | `law_enforcement` |
 | `options.mode` | `report`, `structured` or `raw` | `report` |
 | `options.clean_report` | Leave out names and other identifiers | off |
-| `options.rephrase` | Smooth the wording with a small local model | off |
+| `options.selection` | Which events the report shows | `strict` |
+| `options.rephrase` | Smooth the wording with a small local model | not set: `NTNRT_USE_LLM` decides, and it is off |
 | `options.ai_review` | Let a model finish the wording: off, auto, claude, openai, ollama | off |
+| `options.ai_review_model` | Which model | the provider's default |
 | `metadata` | The caller's own labels | empty |
 
 An unknown option or profile is an error, never a silent default.
@@ -169,7 +179,7 @@ The roles follow the W3C provenance model: the narrative and the report are *ent
 
 - The rules' report is always made first and is complete without a model.
 - Both steps that use a writing model, AI review and "Rephrase", move from inside NTNRT to the Engine, as optional steps after the report. `completion_guard` moves with them, and checks both: today it checks only AI review.
-- After that, NTNRT contains no model that writes text. This resolves the conflict with `SCOPE_AND_ETHICS.md` §4 in [13](#13-decisions-needed).
+- After that, NTNRT contains no model that writes text. This resolves the conflict with `SCOPE_AND_ETHICS.md` §4 in [13](#13-decisions).
 
 ### 6.6 Domain adapter
 
@@ -198,27 +208,39 @@ Each step is one pull request, leaves everything working, and can be the last on
 
 | Step | Work | Proof |
 |---|---|---|
-| **1. Entry point** | Move the pipeline setup out of `ntnrt.cli`; add the `factualreport` package; move the command line, web page, scripts and tests onto it; make `ntnrt.core.engine.transform()` work | All reports identical before and after; the import-direction test |
-| **2. Options per request** | Typed options; remove the process-wide profile and the `NTNRT_USE_LLM` switch | The mixed-profile test: 0 wrong of 156, was 17 |
+| **1. Entry point** ✔ | Move the pipeline setup out of `ntnrt.cli`; add the `factualreport` package; move the command line, web page, scripts and tests onto it; make `ntnrt.core.engine.transform()` work | All reports identical before and after; the import-direction test |
+| **2. Options per request** | Remove the process-wide profile. (Typed options and a per-request "Rephrase" came with step 1) | The mixed-profile test: 0 wrong of 156, was 17 |
 | **3. Run record** | [6.4](#64-the-run-record), and stable ids | Two identical runs give identical JSON, apart from the request id and times |
 | **4. Result format 1.0** | One format, JSON Schema file, compatibility test | An old saved result still loads |
 | **5. AI steps to the Engine** | [6.5](#65-where-ai-sits) | The safety-check tests pass unchanged; NTNRT runs without any writing model |
 | **6. Adapter interface** | [6.6](#66-domain-adapter) | Police rules load through it; one domain system remains |
 
+**Step 1, as built (2026-12-24)**
+
+| Check | Result |
+|---|---|
+| 210 real complaints, read only locally | All identical |
+| 26 test narratives × 3 pipelines × 2 profiles × clean report on and off | 304 of 312 identical; 8 differ only in the order of "OTHER ITEMS", which is now fixed |
+| Two starts of the program give the same output | 312 of 312, and 210 of 210 real complaints |
+| Command line, 12 combinations of options, against the old version | All identical |
+| A web request with a short narrative | 29 ms, was 133 ms |
+
+One change in behaviour: the web page reads the rules once. After editing a rule file, restart it.
+
 **Stop point after step 3.** The Engine is then already usable and honest. Decide there whether steps 4 to 6 are still worth doing.
 
 ## 10. What "done" means
 
-- [ ] A program can make a report with one import and one call, without the command-line code
+- [x] A program can make a report with one import and one call, without the command-line code
 - [ ] Reports are identical to those from before the milestone: 26 test narratives and 210 real complaints, read only locally
 - [ ] Mixed profiles, four at once: 0 wrong reports of 156
 - [ ] Two identical runs give identical JSON, apart from the request id and times
 - [ ] Every result names its versions, rules, options and AI use
 - [ ] The clean report's record contains no identifier from the original
 - [ ] The result follows the published schema, and a test fails if the format changes without a version change
-- [ ] NTNRT imports nothing from the Engine, and the Engine nothing from the web page
+- [x] NTNRT imports nothing from the Engine, and the Engine nothing from the web page
 - [ ] No slower than today by more than 5%
-- [ ] `SCOPE_AND_ETHICS.md` and the code no longer disagree ([13](#13-decisions-needed))
+- [ ] `SCOPE_AND_ETHICS.md` and the code no longer disagree ([13](#13-decisions))
 
 ## 11. Risks
 
@@ -227,7 +249,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 | **The Engine promises more than NTNRT delivers.** About 1 act in 3 is still missed, and about 1 accusation in 4 is stated as fact | Honesty | The Engine guarantees *process*, not completeness. Say so in its README and keep the measured limits linked |
 | Moving code changes a report unnoticed | Technical | Compare all reports before and after every step |
 | The format is fixed too early | Technical | It is step 4, after three steps of use |
-| Two names for one project confuse people | Adoption | [Decision 1](#13-decisions-needed) |
+| Two names for one project confuse people | Adoption | [Decision 1](#13-decisions) |
 | Engine work delays better reports | Focus | The stop point after step 3 |
 
 ## 12. Reasons to abandon it
@@ -236,11 +258,11 @@ Each step is one pull request, leaves everything working, and can be the last on
 - The human review of reports (pre-alpha checklist) shows that the reports themselves are not good enough. Then all effort belongs in NTNRT.
 - The Engine starts to need verdicts, scores or storage to be useful. Then it is no longer this Engine.
 
-## 13. Decisions needed
+## 13. Decisions
 
-These belong to the project owner. The recommendation is used in this document until decided otherwise.
+**Decided 2026-12-24:** the project owner approved all four recommendations.
 
-| # | Question | Recommendation | Why |
+| # | Question | Decision | Why |
 |---|---|---|---|
 | 1 | What is the package called? | `factualreport`, in this repository | It is the name in `FactualReport.md` §12, and it keeps the Engine visibly separate from NTNRT. A second repository would double the upkeep now |
 | 2 | May the Engine start before NTNRT's pre-alpha checklist is ticked? | Yes, steps 1 to 3 | They fix faults and change no report. Step 4 publishes a promise, so review the checklist before it |
@@ -252,7 +274,7 @@ Decision 4 leaves one honest gap: NTNRT also reads grammar with spaCy, a small s
 ## 14. How section 3 was measured
 
 - **Data:** the 26 invented narratives in `data/narratives/narratives.yaml`, default pipeline, no AI.
-- **Repeatability:** each narrative was transformed twice. For the structured output, ids were renumbered by first appearance and times removed before comparing.
+- **Repeatability:** each narrative was transformed twice in one run. For the structured output, ids were renumbered by first appearance and times removed before comparing.
 - **Simultaneous requests:** four threads, three rounds, each request with its own `Engine` object, compared with reports made one at a time. Same profile: 26 × 3 = 78. Mixed `law_enforcement` and `standard`: 26 × 2 × 3 = 156. The two profiles give a different report for only 4 of the 26, so 17 visible errors understate how often the wrong rules were used. The number depends on timing and will vary between runs.
 - **Time:** average of the 26, with the parse cache emptied, on a 4-core Linux container.
 

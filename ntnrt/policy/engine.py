@@ -914,6 +914,11 @@ def set_default_profile(profile: str) -> None:
     _engine = None  # Reset cached engine to use new profile
 
 
+def get_default_profile() -> str:
+    """The profile used when a caller names none."""
+    return _default_profile
+
+
 def get_policy_engine(ruleset: str | None = None) -> PolicyEngine:
     """Get or create a policy engine.
 

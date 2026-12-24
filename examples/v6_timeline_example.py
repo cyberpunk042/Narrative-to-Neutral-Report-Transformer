@@ -11,9 +11,7 @@ Usage:
     python examples/v6_timeline_example.py
 """
 
-from ntnrt.core.engine import Engine
-from ntnrt.core.context import TransformRequest
-from ntnrt.cli.main import setup_default_pipeline
+from factualreport import Engine
 from ntnrt.render.structured import format_structured_output
 
 
@@ -42,13 +40,11 @@ def main():
     print("=" * 70)
     print()
     
-    # Initialize engine and pipeline
     engine = Engine()
-    setup_default_pipeline(engine, profile="law_enforcement")
     
     # Process the narrative
     print("Processing narrative...")
-    result = engine.transform(TransformRequest(text=narrative), pipeline_id="default")
+    result = engine.run(narrative).result
     
     # Show V6 timeline data
     print()

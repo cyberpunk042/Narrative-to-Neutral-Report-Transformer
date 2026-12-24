@@ -132,14 +132,15 @@ def extract_items(ctx: TransformContext) -> TransformContext:
         return ctx
 
     # Extract items by category
-    discovered_sets: dict[str, set[str]] = {
-        'personal_effects': set(),
-        'work_items': set(),
-        'valuables': set(),
-        'contraband': set(),
-        'unspecified_substances': set(),
-        'weapons': set(),
-        'other': set(),
+    # Dicts, not sets: a set's order changes each time the program starts
+    discovered_sets: dict[str, dict[str, None]] = {
+        'personal_effects': {},
+        'work_items': {},
+        'valuables': {},
+        'contraband': {},
+        'unspecified_substances': {},
+        'weapons': {},
+        'other': {},
     }
 
     item_contexts: dict[str, str] = {}  # item -> context sentence
@@ -190,7 +191,7 @@ def extract_items(ctx: TransformContext) -> TransformContext:
                 # Classify the item
                 category = _classify_item(item)
                 if category:
-                    discovered_sets[category].add(item)
+                    discovered_sets[category][item] = None
                     item_contexts[item] = context
 
     # Create ItemDiscovered objects

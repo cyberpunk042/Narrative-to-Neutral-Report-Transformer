@@ -35,10 +35,10 @@ jobs:
           python -c "import en_core_web_sm"
 
       - name: Lint (ruff)
-        run: ruff check ntnrt/ tests/
+        run: ruff check ntnrt/ factualreport/ tests/
 
       - name: Type check (mypy)
-        run: mypy ntnrt/
+        run: mypy ntnrt/ factualreport/
 
       - name: Test (pytest)
         env:

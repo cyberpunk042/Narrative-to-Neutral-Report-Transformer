@@ -8,216 +8,12 @@ import argparse
 import os
 import sys
 from pathlib import Path
-from typing import Any
 
+from factualreport import AI_REVIEW, SELECTIONS, Engine, Options
 from ntnrt import __version__
-from ntnrt.core.context import TransformRequest
-from ntnrt.core.engine import Engine, Pipeline, get_engine
 from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.ir.serialization import to_json
-from ntnrt.output.structured import build_structured_output
-from ntnrt.passes import (
-    annotate_context,
-    augment_ir,
-    build_ir,
-    classify_atomic,
-    classify_statements,
-    decompose,
-    evaluate_policy,
-    extract_entities,
-    extract_events,
-    extract_identifiers,
-    link_provenance,
-    normalize,
-    package,
-    render,
-    segment,
-    tag_spans,
-)
-from ntnrt.passes.p27_epistemic_tag import tag_epistemic
-from ntnrt.passes.p27b_attribute_statements import attribute_statements
-from ntnrt.passes.p35_classify_events import classify_events
-from ntnrt.passes.p36_resolve_quotes import resolve_quotes  # V7/Stage 1
-from ntnrt.passes.p38_extract_items import extract_items  # V7/Stage 1
-from ntnrt.passes.p42_coreference import resolve_coreference
-from ntnrt.passes.p43_resolve_actors import resolve_actors
-from ntnrt.passes.p44_timeline_v6 import build_enhanced_timeline as build_timeline
-from ntnrt.passes.p46_group_statements import group_statements
-from ntnrt.passes.p48_classify_evidence import classify_evidence
-from ntnrt.passes.p54_find_witnesses import find_witnesses
-from ntnrt.passes.p55_select import select as select_atoms
-from ntnrt.passes.p72_safety_scrub import safety_scrub
-from ntnrt.passes.p76_llm_review import llm_review
-from ntnrt.passes.p90_render_structured import render_structured
-
-
-def setup_default_pipeline(engine: Engine, profile: str = "law_enforcement") -> None:
-    """Register the default pipeline with specified profile."""
-    from ntnrt.passes import cleanup_punctuation
-    from ntnrt.policy.engine import set_default_profile
-    from ntnrt.policy.loader import clear_cache
-
-    # Clear cache and set profile for policy engine
-    clear_cache()
-    set_default_profile(profile)
-
-    default_pipeline = Pipeline(
-        id="default",
-        name="Default NTNRT Pipeline",
-        passes=[
-            normalize,
-            segment,
-            tag_spans,
-            annotate_context,     # Sets context (including quotes)
-            classify_statements,  # Uses context for classification
-            decompose,            # NEW: Decompose into atomic statements
-            tag_epistemic,        # V4 ALPHA: Tag epistemic metadata
-            attribute_statements, # V4 ALPHA: Transform/aberrate dangerous content
-            classify_atomic,      # NEW: Classify atomic statements
-            link_provenance,      # NEW: Link interpretations to sources
-            extract_identifiers,
-            extract_entities,     # Phase 4: Entity Extraction
-            extract_events,       # Phase 4: Event Extraction
-            classify_events,      # V7/Stage 0: Event Classification
-            resolve_quotes,       # V7/Stage 1: Quote speaker resolution
-            extract_items,        # V7/Stage 1: Items extraction
-            build_ir,
-            resolve_coreference,  # v3: Link pronouns to entities (for chains)
-            resolve_actors,       # V5: Replace pronouns with entity names
-            build_timeline,       # v3: Order events temporally
-            group_statements,     # v3: Cluster related statements
-            classify_evidence,    # v3: Classify evidence types
-            evaluate_policy,
-            find_witnesses,       # Who the narrator says saw it
-            select_atoms,         # V7/Stage 2: Select atoms for output sections
-            augment_ir,
-            render,
-            render_structured,    # V7/Stage 3: Render structured output from SelectionResult
-            safety_scrub,         # V4 ALPHA: Final safety scrub of rendered text
-            llm_review,           # Optional AI validation of the report (off unless asked)
-            cleanup_punctuation,  # Fix punctuation artifacts
-            package,
-        ],
-    )
-    engine.register_pipeline(default_pipeline)
-
-
-def setup_raw_pipeline(engine: Engine, profile: str = "law_enforcement") -> None:
-    """
-    Register a RAW pipeline - the original v1 pipeline.
-
-    This is the simple/fast neutralization WITHOUT the v2 safety measures:
-    - NO atomic decomposition
-    - NO statement classification
-    - NO provenance linking
-    - NO entity/event extraction
-
-    Just basic neutralization: normalize → segment → policy → render
-
-    Use this for:
-    - Fast processing when structured analysis isn't needed
-    - Comparing v1 vs v2 output
-    - Legacy compatibility
-    """
-    from ntnrt.passes import cleanup_punctuation, extract_identifiers
-    from ntnrt.policy.engine import set_default_profile
-    from ntnrt.policy.loader import clear_cache
-
-    clear_cache()
-    set_default_profile(profile)
-
-    raw_pipeline = Pipeline(
-        id="raw",
-        name="Raw NTNRT Pipeline (v1 Simple)",
-        passes=[
-            normalize,
-            segment,
-            tag_spans,
-            annotate_context,
-            classify_statements,
-            extract_identifiers,    # YES - extract dates, locations, badges, etc.
-            # NO decompose, classify_atomic, link_provenance
-            # NO extract_entities, extract_events
-            build_ir,
-            evaluate_policy,
-            augment_ir,
-            render,                # YES - render neutral output
-            cleanup_punctuation,   # YES - fix punctuation
-            package,               # YES - package output
-        ],
-    )
-    engine.register_pipeline(raw_pipeline)
-
-
-def setup_structured_only_pipeline(engine: Engine, profile: str = "law_enforcement") -> None:
-    """
-    Register the structured pipeline - full v2 with all safety measures.
-
-    Identical to default pipeline (full decomposition, classification, etc.)
-    The difference is the OUTPUT FORMAT: structured document style instead of prose.
-
-    Both produce:
-    - rendered_text (neutral prose)
-    - atomic_statements
-    - entities, events
-    - identifiers
-    - diagnostics
-
-    The UI formats the Neutral Output panel as an "official document" with
-    bullet points and sections rather than flowing prose.
-    """
-    from ntnrt.passes import cleanup_punctuation, safety_scrub
-    from ntnrt.policy.engine import set_default_profile
-    from ntnrt.policy.loader import clear_cache
-
-    clear_cache()
-    set_default_profile(profile)
-
-    structured_pipeline = Pipeline(
-        id="structured_only",
-        name="Structured Pipeline (v2 Full)",
-        passes=[
-            normalize,
-            segment,
-            tag_spans,
-            annotate_context,
-            classify_statements,
-            decompose,
-            tag_epistemic,         # V4: Set epistemic_type for observation split
-            classify_atomic,
-            link_provenance,
-            extract_identifiers,
-            extract_entities,
-            extract_events,
-            classify_events,       # V7/Stage 1: Classify events (camera-friendly, follow-up, etc.)
-            resolve_quotes,        # V7/Stage 1: Quote speaker resolution
-            extract_items,         # V7/Stage 1: Items extraction
-            build_ir,
-            resolve_coreference,   # V5: Link pronouns to entities (for chains)
-            resolve_actors,        # V5: Replace pronouns with entity names
-            build_timeline,        # V6: Enhanced timeline with gap detection
-            group_statements,      # V5: Semantic grouping
-            classify_evidence,     # V5: Evidence classification
-            evaluate_policy,
-            find_witnesses,        # Who the narrator says saw it
-            select_atoms,          # V7/Stage 2: Select atoms for output sections
-            augment_ir,
-            render,                # YES - render neutral output (prose)
-            render_structured,     # V7/Stage 3: Render structured report using SelectionResult
-            safety_scrub,          # V7: Article agreement + cleanup
-            llm_review,            # Optional AI validation of the report (off unless asked)
-            cleanup_punctuation,   # YES - fix punctuation
-            package,               # YES - package output
-        ],
-    )
-    engine.register_pipeline(structured_pipeline)
-
-
-PIPELINE_SETUPS = {
-    "default": setup_default_pipeline,
-    "raw": setup_raw_pipeline,
-    "structured_only": setup_structured_only_pipeline,
-}
+from ntnrt.pipelines import DEFAULT_PROFILE, PIPELINES, PROFILES
 
 
 def _use_utf8_output() -> None:
@@ -269,7 +65,7 @@ def main() -> int:
     )
     transform_parser.add_argument(
         "--pipeline",
-        choices=list(PIPELINE_SETUPS),
+        choices=list(PIPELINES),
         default="default",
         help="Pipeline to use (default: default)",
     )
@@ -286,7 +82,7 @@ def main() -> int:
     transform_parser.add_argument(
         "--ai-review-provider",
         type=str,
-        choices=["auto", "claude", "openai", "ollama"],
+        choices=[choice for choice in AI_REVIEW if choice != "off"],
         default=None,
         help="Reviewer provider: claude (Anthropic), openai (ChatGPT), ollama (local). Default: auto (local server if it answers, else claude, else openai)",
     )
@@ -299,8 +95,8 @@ def main() -> int:
     transform_parser.add_argument(
         "--profile",
         type=str,
-        default="law_enforcement",
-        choices=["standard", "law_enforcement", "base"],
+        default=DEFAULT_PROFILE,
+        choices=PROFILES,
         help="Policy profile to use (default: law_enforcement)",
     )
     transform_parser.add_argument(
@@ -321,7 +117,7 @@ def main() -> int:
     transform_parser.add_argument(
         "--mode",
         type=str,
-        choices=["strict", "full", "timeline", "events", "recompose"],
+        choices=SELECTIONS,
         default="strict",
         help="Selection mode: strict (default, camera-friendly only), full (all), timeline, events, recompose",
     )
@@ -381,54 +177,34 @@ def run_transform(args: argparse.Namespace) -> int:
     else:
         text = args.input
 
-    # Setup engine with selected profile
-    engine = get_engine()
-    profile = getattr(args, 'profile', 'law_enforcement')
-
-    # Choose pipeline based on flags
-    use_raw = getattr(args, 'raw', False)
-    no_prose = getattr(args, 'no_prose', False)
-
-    if use_raw:
-        pipeline_id = "raw"
-    elif no_prose:
-        pipeline_id = "structured_only"
-    else:
-        pipeline_id = args.pipeline
-    PIPELINE_SETUPS[pipeline_id](engine, profile=profile)
-
-    # Enable LLM rendering if requested (only for full pipeline)
-    if args.llm and not use_raw and not no_prose:
+    use_llm = args.llm and not args.raw and not args.no_prose
+    if use_llm:
         from ntnrt.render.constrained import is_available
         if not is_available():
             print("ntnrt: --llm needs the 'nlp' extra; using rule-based rendering.", file=sys.stderr)
-        os.environ["NTNRT_USE_LLM"] = "1"
 
-    # Run transformation
-    # Pass selection mode through request metadata
-    selection_mode = getattr(args, 'mode', 'strict')
-    metadata: dict[str, Any] = {'selection_mode': selection_mode}
-    if getattr(args, 'ai_review', False) or getattr(args, 'ai_review_provider', None):
-        metadata['ai_review'] = getattr(args, 'ai_review_provider', None) or 'auto'
-        if getattr(args, 'ai_review_model', None):
-            metadata['ai_review_model'] = args.ai_review_model
-    request = TransformRequest(
-        text=text,
-        metadata=metadata,
+    pipeline_id = "raw" if args.raw else "structured_only" if args.no_prose else args.pipeline
+    ai_review = args.ai_review or args.ai_review_provider
+    report = Engine().run(text, Options(
+        profile=args.profile,
+        mode={"default": "report", "structured_only": "structured"}.get(pipeline_id, pipeline_id),
+        selection=args.mode,
         clean_report=args.clean_report,
-    )
-    result = engine.transform(request, pipeline_id)
-    if args.clean_report:
-        text = result.cleaned_input or ""  # The original must not reach the output
+        # Without --llm, NTNRT_USE_LLM still decides
+        rephrase=True if use_llm else None,
+        ai_review=(args.ai_review_provider or "auto") if ai_review else "off",
+        ai_review_model=args.ai_review_model,
+    ))
+    result = report.result
 
     # Format output
-    if use_raw:
+    if args.raw:
         # RAW mode: output decomposed structure without rewriting
-        output = format_raw_output(result, text)
-    elif no_prose or args.format == "structured":
+        output = format_raw_output(result, report.source)
+    elif args.no_prose or args.format == "structured":
         # Structured output (with or without prose)
-        structured = build_structured_output(result, text)
-        if no_prose:
+        structured = report.content
+        if args.no_prose:
             # Mark that prose was not rendered
             structured.rendered_text = "[prose rendering skipped - use without --no-prose for prose]"
         output = structured.model_dump_json(indent=2)

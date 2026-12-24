@@ -1,9 +1,9 @@
 """The model parses a text once per report, and keeps nothing afterwards."""
 
-from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
 from ntnrt.nlp import spacy_loader
+from ntnrt.pipelines import setup_default_pipeline
 
 
 def test_a_text_is_parsed_once():

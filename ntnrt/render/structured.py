@@ -849,15 +849,15 @@ def format_structured_output(
 
     full_text = ' '.join(all_statements_text)
 
-    # Use sets to deduplicate
-    discovered_items_sets: dict[str, set[str]] = {
-        'personal_effects': set(),
-        'work_items': set(),
-        'valuables': set(),
-        'contraband': set(),
-        'unspecified_substances': set(),  # NEW: for vague substance claims
-        'weapons': set(),
-        'other': set(),
+    # Dicts, not sets: a set's order changes each time the program starts
+    discovered_items_sets: dict[str, dict[str, None]] = {
+        'personal_effects': {},
+        'work_items': {},
+        'valuables': {},
+        'contraband': {},
+        'unspecified_substances': {},  # NEW: for vague substance claims
+        'weapons': {},
+        'other': {},
     }
 
     for pattern in DISCOVERY_PATTERNS:
@@ -896,27 +896,26 @@ def format_structured_output(
 
                 # Check VAGUE SUBSTANCES first (drugs, pills, etc.)
                 if any(term in item_lower for term in VAGUE_SUBSTANCE_TERMS):
-                    discovered_items_sets['unspecified_substances'].add(item)
+                    discovered_items_sets['unspecified_substances'][item] = None
                 # Then check SPECIFIC contraband (cocaine, heroin, meth)
                 elif any(term in item_lower for term in CONTRABAND_TERMS):
-                    discovered_items_sets['contraband'].add(item)
+                    discovered_items_sets['contraband'][item] = None
                 elif any(term in item_lower for term in WEAPON_TERMS):
-                    discovered_items_sets['weapons'].add(item)
+                    discovered_items_sets['weapons'][item] = None
                 elif any(term in item_lower for term in WORK_ITEMS):
-                    discovered_items_sets['work_items'].add(item)
+                    discovered_items_sets['work_items'][item] = None
                 elif any(term in item_lower for term in PERSONAL_EFFECTS):
                     if 'cash' in item_lower or 'money' in item_lower or 'tips' in item_lower:
-                        discovered_items_sets['valuables'].add(item)
+                        discovered_items_sets['valuables'][item] = None
                     else:
-                        discovered_items_sets['personal_effects'].add(item)
+                        discovered_items_sets['personal_effects'][item] = None
                 elif 'cash' in item_lower or 'money' in item_lower or 'tip' in item_lower:
-                    discovered_items_sets['valuables'].add(item)
+                    discovered_items_sets['valuables'][item] = None
                 else:
                     # Only add to "other" if it looks like a real item (short, no verbs)
                     if len(item) < 30 and not any(w in item for w in ['was', 'were', 'is', 'are', 'that', 'which']):
-                        discovered_items_sets['other'].add(item)
+                        discovered_items_sets['other'][item] = None
 
-    # Convert sets to lists for rendering
     discovered_items = {k: list(v) for k, v in discovered_items_sets.items()}
 
     # Render the section if items were found

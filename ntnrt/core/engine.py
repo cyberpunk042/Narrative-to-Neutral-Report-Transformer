@@ -43,6 +43,10 @@ class Engine:
         """Register a pipeline by ID."""
         self._pipelines[pipeline.id] = pipeline
 
+    def has_pipeline(self, pipeline_id: str) -> bool:
+        """Is a pipeline with this ID registered?"""
+        return pipeline_id in self._pipelines
+
     def transform(
         self,
         request: TransformRequest,
@@ -174,6 +178,11 @@ def transform(text: str, pipeline_id: str | None = None) -> TransformResult:
     Returns:
         TransformResult
     """
+    from ntnrt.pipelines import PIPELINE_SETUPS  # It imports this module
+
     engine = get_engine()
+    wanted = pipeline_id or "default"
+    if not engine.has_pipeline(wanted) and wanted in PIPELINE_SETUPS:
+        PIPELINE_SETUPS[wanted](engine)
     request = TransformRequest(text=text)
     return engine.transform(request, pipeline_id)

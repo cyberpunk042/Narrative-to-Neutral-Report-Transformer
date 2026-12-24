@@ -73,8 +73,11 @@ def _without_loose_and(text: str, matches: list[RuleMatch], fits: list[Fit]) -> 
     return fits
 
 
-def _use_llm_render() -> bool:
-    """Check if LLM rendering is enabled (checked at runtime)."""
+def _use_llm_render(ctx: TransformContext) -> bool:
+    """The request decides; NTNRT_USE_LLM counts only if the request says nothing."""
+    requested = ctx.request.metadata.get("rephrase")
+    if requested is not None:
+        return bool(requested)
     return os.environ.get("NTNRT_USE_LLM", "").lower() in ("1", "true", "yes")
 
 
@@ -83,7 +86,7 @@ def render(ctx: TransformContext) -> TransformContext:
     Render IR to neutral text.
 
     Mode selection:
-    - Set NTNRT_USE_LLM=1 to enable LLM rendering
+    - Request metadata ``rephrase`` (or NTNRT_USE_LLM=1) enables LLM rendering
     - Default is template-based rendering
     """
     if not ctx.segments:
@@ -96,7 +99,7 @@ def render(ctx: TransformContext) -> TransformContext:
         )
         return ctx
 
-    use_llm = _use_llm_render() and _llm_available()
+    use_llm = _use_llm_render(ctx) and _llm_available()
     log.info("starting",
         mode="llm" if use_llm else "template",
         segments=len(ctx.segments),
