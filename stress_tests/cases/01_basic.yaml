@@ -107,10 +107,12 @@ tests:
       must_not_contain:
         - "yelling"
 
-  - name: "Verb Tense - 'slammed' no double against"
+  - name: "Force - 'slammed' stays as written"
     input: "They slammed me against the wall."
     criteria:
       must_contain:
+        - "slammed me against the wall"
+      must_not_contain:
         - "pushed"
       patterns_absent:
         - pattern: "against.*against"

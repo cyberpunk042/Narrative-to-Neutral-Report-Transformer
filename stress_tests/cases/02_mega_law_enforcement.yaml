@@ -141,7 +141,7 @@ tests:
         - "appeared to"  # from intent attribution
         - "alleged"  # for legal conclusions
         - "use of force"  # from "brutality"
-        - "pushed"  # from "slammed"
+        - "slammed"  # stays as written, without "brutally"
         - "yelled"  # from "screamed"
         
         # Softened language
@@ -154,7 +154,7 @@ tests:
       patterns_absent:
         
         - pattern: "against\\s+(me|the|it|their)\\s+against"
-          description: "double 'against' from slammed replacement"
+          description: "double 'against'"
         
         - pattern: "forcerce"
           description: "word corruption from overlapping rules"
@@ -197,7 +197,7 @@ tests:
           to: "yelling at me"
         
         - from: "brutally slammed"
-          to: "pushed"
+          to: "slammed"
         
         - from: "for absolutely no reason"
           to: "reporter states no cause was given"
