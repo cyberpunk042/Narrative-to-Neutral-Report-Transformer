@@ -1486,6 +1486,7 @@ disrespectful
 do-nothing
 extramarital
 fake
+false
 feckless
 flip
 forged
@@ -1533,6 +1534,8 @@ taunting
 thick-skinned
 thoughtless
 trigger-happy
+unauthorised
+unauthorized
 unbecoming
 uncomely
 unconsidered

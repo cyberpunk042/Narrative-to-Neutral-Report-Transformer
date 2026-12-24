@@ -82,11 +82,11 @@ def _pattern(kind: str) -> re.Pattern[str]:
         first, _, rest = word.partition(" ")
         rest = f" {rest}" if rest else ""
         if kind == "verb":
-            forms |= {form + rest for form in _verb_forms(first)}
+            forms |= {form + rest for form in verb_forms(first)}
         elif kind in {"act", "person"}:
             forms |= {word, _plural(word)}
             if kind == "act":  # "The bullying went on for months"
-                gerunds = (f for v in _words()["verb"] if " " not in v for f in _verb_forms(v))
+                gerunds = (f for v in _words()["verb"] if " " not in v for f in verb_forms(v))
                 forms |= {f for f in gerunds if f.endswith("ing")}
         else:
             forms.add(word)
@@ -118,7 +118,7 @@ _IRREGULAR = {
 }
 
 
-def _verb_forms(verb: str) -> set[str]:
+def verb_forms(verb: str) -> set[str]:
     if verb in _IRREGULAR:
         return {verb} | _IRREGULAR[verb]
     if verb.endswith("e"):

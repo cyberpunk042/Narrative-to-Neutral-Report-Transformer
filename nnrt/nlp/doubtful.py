@@ -17,9 +17,10 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
-from nnrt.nlp.accusing_words import find_accusing_words
+from nnrt.nlp.accusing_words import find_accusing_words, verb_forms
 from nnrt.nlp.assertions import by_narrator, is_claimed
 from nnrt.nlp.claims import ATTRIBUTES_OFFENCE
 from nnrt.nlp.factuality import Factuality, assess_factuality, is_quoted
@@ -39,6 +40,7 @@ _DECEIT = {
     "deceive", "mislead", "trick", "scam", "cheat", "defraud", "manipulate", "bully", "coerce",
     "discriminate", "lie", "rip", "con", "swindle", "dupe", "exploit", "extort", "harass",
 }
+_HARMLESS_FALSE = {"alarm", "start", "positive", "negative", "hope", "tooth", "ceiling", "impression", "sense", "bottom"}
 _KINDS = ("verb", "act", "person", "quality", "manner")
 _WEAKER_KINDS = ("verb", "act", "person", "quality")
 _FIRST_PERSON = {"me", "us", "i", "we", "myself", "ourselves"}
@@ -55,12 +57,14 @@ _VISIBLE_PURPOSE = {
 }
 _PHRASES = {
     ACCUSATION: re.compile(
-        r"\b(?:without (?:my|our) (?:\w+ (?:or|and) )?(?:permission|consent|authori[sz]ation|knowledge|approval)|"
+        r"\b(?:without (?:my|our) (?:\w+ (?:or |and )?)?(?:permission|consent|authori[sz]ation|knowledge|approval|agreement)|"
         r"without (?:permission|consent|authori[sz]ation)|"
         r"(?:force|coerce|pressure|push)d (?:me|us) (?:to|into|out)|forced (?:me|us) (?:to|into|out)|"
         r"pressur(?:ed|ing) (?:me|us)|hindered|obstructed|"
         r"overstepp?(?:ed|ing|s) (?:its|their|his|her)|in bad faith|against the law|under false preten[sc]es|"
         r"(?:ripped|ripping|rips) (?:me |us |people |customers )?off|rip-?off|lied to|"
+        r"in an (?:attempt|effort) to (?:harm|hurt|damage|ruin|destroy|scare|intimidate|punish)|"
+        r"(?:pose|poses|posed|posing) as|"
         r"getting away with|get away with|got away with|held hostage|holding (?:my|our) \w+ hostage|"
         r"disregard(?:ed|ing|s)|no regard for|(?:tak(?:e|en|ing)|took) advantage of(?! (?:the|this|that|an?)\b)|broken? the law|breaking the law)\b",
         re.IGNORECASE,
@@ -128,7 +132,7 @@ def find_doubts(text: str, handled: Iterable[tuple[int, int]] = ()) -> list[Doub
                 token = _token_at(doc, start, end)
                 if token is None or _is_narrators_own(token):
                     continue
-                if _is_about_others(token) or (prefix + kind != "check-verb" and _is_left_open(token)):
+                if _is_about_others(token) or _names_culprit_of_mine(token) or (prefix + kind != "check-verb" and _is_left_open(token)):
                     add(start, end, ACCUSATION)
 
     return sorted(found, key=lambda d: d.start)
@@ -155,9 +159,10 @@ def _mind_or_motive(token: Token) -> tuple[int, int] | None:
     if token.pos_ != "VERB":
         return None
     actor = subject(token)
-    if token.lemma_ in _MIND and token.dep_ != "relcl" and actor is not None and actor.dep_ == "nsubj":
+    if token.lemma_ in _MIND and actor is not None and actor.dep_ == "nsubj":
         clause = any(c.dep_ in {"ccomp", "xcomp"} for c in token.children)
-        if clause or token.lemma_ not in _NEEDS_CLAUSE:
+        in_passing = token.dep_ == "relcl" and token.lemma_ not in _NEEDS_CLAUSE  # "the car he wanted"
+        if (clause or token.lemma_ not in _NEEDS_CLAUSE) and not in_passing:
             return token.idx, token.idx + len(token.text)
         return None
 
@@ -198,6 +203,19 @@ def _is_about_others(token: Token) -> bool:
     return True
 
 
+@lru_cache(maxsize=1)
+def _done_by_deceit() -> set[str]:
+    """Matched by form: spaCy takes "scammed" for a form of "scamme"."""
+    return {form for verb in _DECEIT for form in verb_forms(verb)}
+
+
+def _goes_on(verb: Token) -> bool:
+    """"I will not continue to be harassed by them": they do harass the narrator."""
+    return (
+        verb.dep_ == "xcomp" and verb.head.lemma_ in {"continue", "keep"} and passive_agent(verb) is not None
+    )
+
+
 def _is_left_open(token: Token) -> bool:
     """
     Said by the narrator about someone else, but not as a plain statement.
@@ -214,10 +232,13 @@ def _is_left_open(token: Token) -> bool:
         return True  # A sentence without a verb, or one the parser could not read
     if verb.dep_ in {"attr", "acomp", "oprd"} and verb.head.pos_ in {"VERB", "AUX"}:
         verb = verb.head  # "It was not kidnapping", "I felt betrayed"
+    if _goes_on(verb) and by_narrator(verb.head):
+        return verb.lower_ in _done_by_deceit()
     if passive_auxiliaries(verb):
         done_to = subject(verb)
         if done_to is not None and done_to.lower_ in _FIRST_PERSON:
-            return is_claimed(verb) and (verb.lemma_.lower() in _DECEIT or verb.lower_ == "ripped")
+            deceived = verb.lower_ in _done_by_deceit()
+            return deceived and is_claimed(verb)
     elif by_narrator(verb) and verb is token:
         return False
     value = assess_factuality(verb).value
@@ -238,15 +259,30 @@ def _is_left_open(token: Token) -> bool:
     return not by_narrator(verb) and not whom & _FIRST_PERSON
 
 
+def _names_culprit_of_mine(offence: Token) -> bool:
+    return offence.dep_ == "pobj" and offence.head.head.lemma_ == "victim" and _names_culprit(offence)
+
+
+def _names_culprit(offence: Token) -> bool:
+    return any(c.dep_ == "poss" or (c.dep_ == "compound" and c.pos_ == "PROPN") for c in offence.subtree if c.i < offence.i)
+
+
 def _is_narrators_own(token: Token) -> bool:
-    """"My guilty conscience", "accused me of negligence"."""
+    """"My guilty conscience", "accused me of negligence", "a false alarm"."""
+    if token.lower_ == "false" and token.dep_ == "amod" and token.head.lemma_ in _HARMLESS_FALSE:
+        return True
     if any(c.dep_ == "poss" and c.lower_ in {"my", "our"} for c in token.children):
         return True
-    if any(c.lower_ in {"any", "no"} for t in (token, token.head) for c in t.children if c.dep_ == "det"):
-        return True  # "any fraudulent charges"
+    if any(c.dep_ == "relcl" and _is_about_others(c) for c in token.children):
+        return False  # "Please investigate the fraud that the bank committed"
+    phrase = [c.lower_ for t in (token, token.head) for c in t.children if c.dep_ in {"det", "amod"}]
+    if "no" in phrase or ("any" in phrase and not {"further", "more"} & set(phrase)):
+        return True  # "any fraudulent charges", but not "any further retaliation"
     governor = token
     while governor.head.i != governor.i and governor.pos_ not in {"VERB", "AUX"}:
         governor = governor.head
+        if governor.lemma_ == "victim" and _names_culprit(token):
+            return False  # "a victim of the bank's scam"
         if governor.lower_ in {"no", "without"} or governor.lemma_ in {"victim", "survivor"}:
             return True
     return governor.lemma_ in ATTRIBUTES_OFFENCE

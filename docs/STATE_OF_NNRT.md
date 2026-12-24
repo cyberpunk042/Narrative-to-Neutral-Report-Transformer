@@ -1,6 +1,6 @@
 # The State of NNRT
 
-> **Date:** 2026-12-23 · **Version:** 0.3.0 (Pre-Alpha)
+> **Date:** 2026-12-24 · **Version:** 0.3.0 (Pre-Alpha)
 > This page says what NNRT really does today, how that was checked, and what is still wrong.
 > It is a point-in-time audit. Where an older document disagrees with it, trust this page, and trust the tests over both.
 
@@ -28,7 +28,7 @@ It was also breaking its most important promise. It could turn a **denial** into
 |---|---|
 | Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
 | Can it state something the narrator did not say? | **Yes.** On real narratives, about 1 observed event in 25 was wrong (5.12). It depends on a statistical parser. |
-| Is the output fully neutral? | **No.** In real narratives, about half of the accusations pass through as fact (5.12). |
+| Is the output fully neutral? | **No.** In real bank complaints, about 1 accusation in 4 passes through as fact without a warning (5.13). |
 | Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
 
 ## 2. What NNRT promises
@@ -358,7 +358,7 @@ Until 2026-12-24, NNRT had only been tested on text written by the author of the
 
 **The second sample showed that the first fixes were too narrow.** Wrong events only fell from 20 of 267 (7.5%) to 17 of 253 (6.7%), and two of the 17 reversed a denial. Its faults were then fixed, which is why a third sample was needed. Fixing the faults of a sample and then quoting that sample would have shown a much better number, and a false one.
 
-**Accusations are the weakest part.** The third sample contains 65 passages in which the narrator accuses somebody. This round did not improve them: old and new code score the same.
+**Accusations were the weakest part.** The third sample contains 65 passages in which the narrator accuses somebody. That round did not improve them. Section 5.13 has the work that followed.
 
 | Accusing passages | |
 |---|---|
@@ -393,6 +393,49 @@ The FrameNet test in 5.7 gave 77%, on short sentences. Real writers use nouns an
 - Bank complaints and aviation reports are not police or workplace complaints. All are in US English.
 - Missing events were not counted. 20 of the 100 reports have no observed event at all, and some of those stories do contain one ("i deposited a check").
 
+### 5.13 The accusations that real writers make
+
+Section 5.12 found that half of the accusations in real complaints were stated as fact. This round is about those.
+
+**Method.** The sentences found in 5.12 were working material. Then 120 new complaints were drawn at random and locked. The code was committed, the sample was read, and its 98 accusing passages were written down before NNRT ran on it. Old and new code were scored once.
+
+**Result on the new sample, which played no part in the fixes:**
+
+| 98 accusing passages | Before | Now |
+|---|---|---|
+| Marked as the narrator's claim | 42 (43%) | **53 (54%)** |
+| Not marked, but listed under PLEASE CHECK | 6 (6%) | **18 (18%)** |
+| **Neither: stated as fact, without a warning** | 50 (51%) | **27 (28%)** |
+
+On the working material the last row fell from 52% to 16%. The new sample shows the honest figure: the fixes help, but part of them only fits the sentences they were made for.
+
+**After that,** the general faults seen in the new sample were fixed too. The same 98 passages now give 54 marked, 27 listed and **17 (17%) stated as fact**. That figure is *not* independent. On new complaints, expect a figure closer to 28%.
+
+**What was fixed.** The sentences below are modelled on the faults:
+
+| Narrative | Now |
+|---|---|
+| "The lender is **in violation of** state law." | *The lender is in **alleged** violation of state law.* |
+| "They are **breaking the law** by calling me at work." | *They are **allegedly** breaking the law by calling me at work.* |
+| "They told me I had been late **which is a complete lie**." | *...which is **described as** a complete lie.* |
+| "I asked them to **stop harassing** us." | *I asked them to stop **allegedly** harassing us.* |
+| "They keep **harrasing** me." | *They keep **allegedly** harrasing me.* |
+| "They sent **false information** to my employer." | *They sent **allegedly** false information to my employer.* |
+| "I was **scammed**." | Unchanged, and listed under PLEASE CHECK |
+| "They closed my account **without my consent**." | Unchanged, and listed under PLEASE CHECK |
+
+**No new false alarms were found in the wording.** Denials, questions, "a false alarm", "any fraudulent charges" and other people's accusations stay as written, and each has a test. No sentence changed by this work in the 120 complaints says something the source does not say.
+
+**A hidden fault in the rule engine.** It skips a rule pattern that does not compile, without a word. A misplaced bracket switched off "committed fraud" during this work, and only a look at the output showed it. A test now compiles every pattern. It found two older rules in the optional `law_enforcement` profile that have never worked (`cf_conjunction_start`, `cf_verb_start`). They are named in the test and were left alone, because repairing them changes which events are kept.
+
+**Limits.**
+
+- One person chose the passages, wrote the fixes and did the scoring. All 98 passages are in [REAL_NARRATIVES_REVIEW.md](REAL_NARRATIVES_REVIEW.md).
+- All 120 texts are complaints about banks and debt collectors.
+- PLEASE CHECK got longer: from 22 to 40 entries over the 120 complaints. About 8 of the 40 accuse nobody ("Discover **thinks** that I am abroad").
+- Some wording is stiff: *stop allegedly harassing me*.
+- An older fault remains: "Due to my concern that this **was a scam**" becomes *...that this was **described as** a scam*, although nobody described it so.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -403,7 +446,10 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 ### 6.2 Accusations that still pass through
 
-- **In real narratives, about half** of the accusations are stated as fact (5.12).
+- **In real bank complaints, about 1 in 4** accusations is stated as fact and not listed either (5.13). Usual reasons:
+  - words broken by the source ("fo rced me", "malicious wa y") or misspelled in a new way ("corrrupt", "faulse")
+  - run-on sentences that the small language model misreads
+  - an offence named in passing ("evidence of fraud", "an apology for harassment")
 - **About 1 in 4 accusations in the FrameNet test** are not marked, and about 1 in 7 are not listed under PLEASE CHECK either (5.7). Examples: "He obstructed justice", "He antagonized me", "He flouted the rules".
 - **A word with two meanings.** "He manipulated the lever" becomes *He allegedly manipulated the lever*.
 - **Passive without an accused person** ("I was raped", "I was harassed") stays as written on purpose (5.7).
@@ -467,8 +513,8 @@ These rows still need a decision, so nothing was changed.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
-2. **Mark the accusations that real writers make** (5.12), with a new locked sample to score them.
-3. **Have somebody else judge real narratives** (5.12), and test complaints about police, work or housing.
+2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about police, work or housing.
+3. **Recover missing events in real narratives** (5.12). 20 of 100 reports have none.
 4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
@@ -482,7 +528,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1433 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1490 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

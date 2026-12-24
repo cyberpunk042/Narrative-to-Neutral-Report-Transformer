@@ -71,6 +71,8 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
 
     if is_quoted(word):
         return _KEEP
+    if hedges and len(span) > 1 and word.tag_ != "VBD" and span[-1].lower_ == "breaking":
+        return _hedge(span[0], span.start_char)  # "a law breaking collector", which parsers often misread
     if word.dep_ in {"amod", "acl"}:  # "fabricated charges", "a lie fabricated to..."
         return _hedge(word, span.start_char) if hedges else _KEEP
     if word.pos_ == "ADV" and word.i < word.head.i and (word.head.dep_ == "amod" or _is_before_noun(word)):

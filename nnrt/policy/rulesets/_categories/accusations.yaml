@@ -115,7 +115,7 @@ rules:
         - "\\b(disregarded|disregarding|disregards|ignored|ignoring|ignores|flouting|circumventing)(?=\\s+(the|my|our|all|federal|state)\\s+(\\w+\\s+){0,2}(laws?|rights)\\b)"
         - "\\blaw[- ]?breaking(?=\\s+\\w)"
         - "\\b(took|taken|taking|takes|take)(?=\\s+(unfair\\s+)?advantage\\s+of\\s+(me|us|my|our|people|customers|consumers|borrowers|students|seniors|senior|elderly|the\\s+elderly|others|innocent|vulnerable)\\b)"
-        - "\\b(committed|committing|commits)(?=\\s+((an?|many|several|multiple|serious|identity|tax|mortgage|bank|wire|mail|consumer|federal|blatant|outright)\\s+){0,2}(perjury|forgery|extortion|crimes?|fraud|murder|theft|robbery|assault|battery|rape|kidnapping)\\b)"
+        - "\\b(committed|committing|commits)(?=\\s+((years|months|weeks|acts?)\\s+of\\s+)?((an?|many|several|multiple|serious|identity|tax|mortgage|bank|wire|mail|consumer|federal|blatant|outright)\\s+){0,2}(perjury|forgery|extortion|crimes?|fraud|murder|theft|robbery|assault|battery|rape|kidnapping)\\b)"
     action: reframe
     reframe_template: "allegedly {original}"
     claim: true

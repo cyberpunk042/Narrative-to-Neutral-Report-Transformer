@@ -1,6 +1,6 @@
-# Real narratives: every fault found in the third sample
+# Real narratives: the evidence
 
-This is the evidence behind the numbers in [STATE_OF_NNRT.md, section 5.12](STATE_OF_NNRT.md#512-real-narratives). It lists each line of a report that was judged wrong or garbled, so that you can check the judging.
+This is the evidence behind the numbers in STATE_OF_NNRT.md, sections [5.12](STATE_OF_NNRT.md#512-real-narratives) and [5.13](STATE_OF_NNRT.md#513-the-accusations-that-real-writers-make). The [last section](#accusing-passages-in-the-fourth-sample) belongs to 5.13. The rest is about the third sample and lists each line of a report that was judged wrong or garbled, so that you can check the judging.
 
 - **Sample:** 100 narratives (72 from the CFPB archive, 28 from NASA ASRS), drawn at random and scored once. SHA-256 of the sample file: `9ca5ea1733c69c15a888d9c57cf825ce208e0c80910ecd7b4d68c6869c6ece0d`.
 - **Not listed:** the lines judged right: 161 of today's 188 events and 35 of its 46 changed sentences. "Before" is the code at `b8e8306`, "now" the code at `86b563e`.
@@ -94,7 +94,9 @@ This is the evidence behind the numbers in [STATE_OF_NNRT.md, section 5.12](STAT
 
 "Falsely reported" is judged wrong because the narrative loses the accusation. The word is still listed under ORIGINAL WORDING.
 
-## Accusing passages
+## Accusing passages in the third sample
+
+This is the state **before** the work on accusations. The section after it has the new sample.
 
 These 65 passages were picked by reading the 100 narratives. Some are arguable: "victim of fraud" accuses nobody by name.
 
@@ -165,3 +167,119 @@ These 65 passages were picked by reading the 100 narratives. Some are arguable: 
 | cfpb-1674885 | repeated fraud | marked |
 | cfpb-2748256 | the theft of my | **stated as fact** |
 | cfpb-2561969 | This is an abuse | marked |
+
+## Accusing passages in the fourth sample
+
+120 bank complaints, drawn at random and unread until the code was committed. The 98 passages were written down
+before NNRT ran on the texts. SHA-256 of the sample: `96aec82343e204137edf688844d785d3190245f0192a3ac9a4bc5f83c30cc8bc`.
+
+**Counted:** the narrator says that somebody else did something dishonest, unlawful, abusive or malicious, or is so.
+One row for each accusing word or phrase. **Not counted:** plain errors, bad service, denials, questions,
+other people's words, and "a victim of identity theft" with nobody accused.
+
+- **Before** and **Scored** are the independent result: old code, and the new code as committed before anyone read the sample.
+- **After** is the code once faults seen here were fixed too. It is not an independent result.
+- "Own opinion": the narrator already says "I believe" or "it seems", so a missing mark matters less.
+
+One row in the last column was set by hand: "allegedly committed years of fraud" is marked, but the scoring script looks only at the word after "allegedly".
+
+| Source | Words | Before | Scored | After |
+|---|---|---|---|---|
+| cfpb-2234262 | It 's fraud. | marked | marked | marked |
+| cfpb-2805717 | was a fraudulent purchase | marked | marked | marked |
+| cfpb-2805717 | my identity being stolen | listed | listed | listed |
+| cfpb-2805717 | seem illegitimate (own opinion) | listed | listed | listed |
+| cfpb-2805717 | in violation of Federal | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2805717 | are both fraudulent. | marked | marked | marked |
+| cfpb-2681250 | This is illegal and | marked | marked | marked |
+| cfpb-2143196 | several harassing phone | marked | marked | marked |
+| cfpb-2143196 | They harass my | marked | marked | marked |
+| cfpb-2877130 | using illegal tactics | marked | marked | marked |
+| cfpb-2104461 | becoming malicious | **stated as fact** | listed | listed |
+| cfpb-1890758 | is purposely delaying (own opinion) | marked | marked | marked |
+| cfpb-1890758 | department harrasses me | **stated as fact** | marked | marked |
+| cfpb-2675703 | total violation of | **stated as fact** | marked | marked |
+| cfpb-1795376 | the harassing calls | marked | marked | marked |
+| cfpb-1795376 | borders on harassment | **stated as fact** | listed | listed |
+| cfpb-2643426 | accounts without my authorization | **stated as fact** | listed | listed |
+| cfpb-2643426 | the fraudulent inquiries | marked | marked | marked |
+| cfpb-2643426 | a fraud account | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2444521 | a false social | **stated as fact** | **stated as fact** | listed |
+| cfpb-1373001 | reporting misleading information | marked | marked | marked |
+| cfpb-2817405 | as a fraud. | marked | marked | marked |
+| cfpb-2483892 | designed to mislead customers | listed | listed | listed |
+| cfpb-2483892 | Equifax SCAMMING AN | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2483892 | Thief Practices work | marked | marked | marked |
+| cfpb-2483892 | I was scammed and | **stated as fact** | **stated as fact** | listed |
+| cfpb-2483892 | the scamming Equifax | marked | marked | marked |
+| cfpb-2483892 | IN a THIEF PRACTICES | marked | marked | marked |
+| cfpb-2483892 | IN SCAMMING PRACTICES | listed | listed | listed |
+| cfpb-2483892 | FAULSE ADVERTIZEMENT | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2483892 | to illegally make | **stated as fact** | listed | listed |
+| cfpb-2483892 | the illegal charges | marked | marked | marked |
+| cfpb-2184587 | TransUnion Violated the | marked | marked | marked |
+| cfpb-2203328 | years of fraud against | **stated as fact** | **stated as fact** | marked |
+| cfpb-2203328 | used forged fabricated | listed | listed | listed |
+| cfpb-2203328 | evidence of fraud but | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2203328 | system is so corrrupt | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2203328 | the fraud that Ocwen | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2572635 | of ( 2 ) fraudulent Chapter | marked | marked | marked |
+| cfpb-2572635 | records are fraudulent. | marked | marked | marked |
+| cfpb-2572635 | this was fraud and | **stated as fact** | listed | listed |
+| cfpb-2572635 | they know is fraudulent. | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2572635 | 100 % false. | **stated as fact** | **stated as fact** | listed |
+| cfpb-1865100 | the harassing phone | marked | marked | marked |
+| cfpb-2286600 | has violated several | marked | marked | marked |
+| cfpb-2631307 | for harassing me | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2631307 | apologize for harassment | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2631307 | apology for harassment | **stated as fact** | listed | listed |
+| cfpb-2493094 | in an attempt to harm my | **stated as fact** | **stated as fact** | listed |
+| cfpb-2493094 | fo rced me to close | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2493094 | actions forced me to | **stated as fact** | listed | listed |
+| cfpb-2493094 | issued predatory documentation | **stated as fact** | marked | marked |
+| cfpb-2493094 | very malicious wa | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2754784 | My card was stolen | marked | marked | marked |
+| cfpb-2754784 | name that stole the | marked | marked | marked |
+| cfpb-2754784 | person that stole the | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2754784 | XXXX stole half | marked | marked | marked |
+| cfpb-1558116 | to report false information to | **stated as fact** | marked | marked |
+| cfpb-1558116 | reporting false information and | **stated as fact** | marked | marked |
+| cfpb-1688053 | started harrassing me | **stated as fact** | marked | marked |
+| cfpb-1688053 | of harrassing calls | **stated as fact** | listed | listed |
+| cfpb-1900332 | trying to pose as | **stated as fact** | **stated as fact** | listed |
+| cfpb-1900332 | was a scam, I (own opinion) | marked | marked | marked |
+| cfpb-2714148 | sharing of unlawful and | marked | marked | marked |
+| cfpb-2550504 | the corrupt XXXX | marked | marked | marked |
+| cfpb-2176717 | for a fraudulent credit | marked | marked | marked |
+| cfpb-2176717 | Used harassing and | listed | listed | listed |
+| cfpb-2064594 | getting harassed stating | **stated as fact** | listed | listed |
+| cfpb-2064594 | This is extortion for | marked | marked | marked |
+| cfpb-2748640 | is a retaliatory measure (own opinion) | marked | marked | marked |
+| cfpb-2748640 | of retaliatory measure against | marked | marked | marked |
+| cfpb-1577486 | that was stolen when | marked | marked | marked |
+| cfpb-1841853 | stop harrassing me | **stated as fact** | marked | marked |
+| cfpb-1841853 | and unfair to | marked | marked | marked |
+| cfpb-1841853 | claim is false. | **stated as fact** | **stated as fact** | listed |
+| cfpb-2248764 | elsewhere without my permission | **stated as fact** | listed | listed |
+| cfpb-2850001 | must be against disclosure and (own opinion) | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2144632 | XXXX bogus calls | marked | marked | marked |
+| cfpb-2634987 | be harassed by | **stated as fact** | **stated as fact** | listed |
+| cfpb-2634987 | have violated the | **stated as fact** | listed | listed |
+| cfpb-2634987 | stop harassing me | **stated as fact** | marked | marked |
+| cfpb-2158467 | they are harassing me | marked | marked | marked |
+| cfpb-2158467 | which is a violation of | **stated as fact** | marked | marked |
+| cfpb-2158467 | form of harassment (own opinion) | **stated as fact** | listed | listed |
+| cfpb-2158467 | are loan sharks (own opinion) | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2467756 | it is a violation of | **stated as fact** | marked | marked |
+| cfpb-2467756 | to report false information | **stated as fact** | marked | marked |
+| cfpb-2877814 | and without my prior agreement | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2589028 | and unauthorized charges | **stated as fact** | **stated as fact** | **stated as fact** |
+| cfpb-2589028 | credit card scam. | **stated as fact** | **stated as fact** | listed |
+| cfpb-1519015 | to unscrupulous business | marked | marked | marked |
+| cfpb-2117534 | negative retaliation on | **stated as fact** | **stated as fact** | listed |
+| cfpb-1645377 | have falsely reported | marked | marked | marked |
+| cfpb-1645377 | call and harass with | marked | marked | marked |
+| cfpb-2815229 | someone stole my | marked | marked | marked |
+| cfpb-1983649 | illegitimate, fraudulent (own opinion) | marked | marked | marked |
+| cfpb-1983649 | , fraudulent attempt (own opinion) | marked | marked | marked |
+| cfpb-1983649 | a fictitious debt (own opinion) | marked | marked | marked |
