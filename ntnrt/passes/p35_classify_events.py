@@ -206,6 +206,22 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 # Or Reporter
                 elif actor_lower == 'reporter':
                     has_named_actor = True
+                # Or a generic/descriptive actor ("The man", "The police", "The
+                # officers"). Pattern 3 below recognises these as valid start-of-
+                # sentence actors; the actor_label check must agree, or "The police
+                # arrived" is quarantined as no_valid_actor while "The man arrived"
+                # passes. See Check 4 in Step 2.5 for the same list.
+                elif re.match(
+                    r'^(the|a|an|this|that|another|one|two|three|four|five|more|several|some)?\s*'
+                    r'(man|men|woman|women|person|people|police|officer|officers|sergeant|'
+                    r'detective|witness|witnesses|neighbor|neighbours|guard|guards|'
+                    r'driver|passenger|child|children|cyclist|pedestrian|bystander|bystanders|'
+                    r'paramedic|paramedics|employee|manager|supervisor|customer|student|teacher|'
+                    r'vehicle|car|cruiser|truck|van|bus|dog|animal|group|crowd|individual|individuals|'
+                    r'thug|thugs|suspect|suspects|victim|victims)\b',
+                    actor_lower,
+                ):
+                    has_named_actor = True
 
             # Pattern 1: Title + Name in TEXT (e.g., "Officer Jenkins")
             if not has_named_actor:
@@ -314,10 +330,31 @@ def classify_events(ctx: TransformContext) -> TransformContext:
             # Check 4: actor_label should be a proper named entity
             # Must have either Title+Name pattern OR be a known entity: "Reporter",
             # or a named person p32 extracted ("Officer Smith" is labelled "Smith")
+            # OR be a generic/descriptive actor that Step 2 already recognised as a
+            # valid start-of-sentence actor ("The man", "The woman", "The police",
+            # "The officers"). Quarantining those here contradicted Step 2 and the
+            # fact-integrity tests ("The man attacked her." must stay an event), so
+            # a determinate/generic actor label is accepted.
             elif actor != "Reporter":
                 title_match = re.match(r'^(Officer|Sergeant|Detective|Captain|Lieutenant|Deputy|Dr\.?|Mr\.?|Mrs\.?|Ms\.?)\s+[A-Z][a-z]+', actor)
                 proper_name = re.match(r'^[A-Z][a-z]+\s+[A-Z][a-z]+$', actor)  # Two-word proper noun
-                if not title_match and not proper_name and actor not in named_people:
+                # Generic/descriptive actor: a determiner (the/a/an/this/that) or a
+                # plural/collective, followed by a common noun. "The man", "The
+                # police", "The officers", "A guard". These name a kind of person,
+                # not a specific one, which is exactly what a camera-friendly report
+                # should say when the narrator does not name them.
+                generic_actor = re.match(
+                    r'^(the|a|an|this|that|another|one|two|three|four|five|more|several|some)?\s*'
+                    r'(man|men|woman|women|person|people|police|officer|officers|sergeant|'
+                    r'detective|witness|witnesses|neighbor|neighbours|neighbours|guard|guards|'
+                    r'driver|passenger|child|children|cyclist|pedestrian|bystander|bystanders|'
+                    r'paramedic|paramedics|employee|manager|supervisor|customer|student|teacher|'
+                    r'vehicle|car|cruiser|truck|van|bus|dog|animal|group|crowd|man in|woman in|'
+                    r'person in|individual|individuals|thug|thugs|suspect|suspects|victim|victims)+'
+                    r'(\s+\w+){0,3}$',
+                    actor, re.IGNORECASE,
+                )
+                if not title_match and not proper_name and actor not in named_people and not generic_actor:
                     event.is_camera_friendly = False
                     event.camera_friendly_confidence = 0.70
                     event.camera_friendly_reason = f"invalid_actor_label:{actor[:30]}"
