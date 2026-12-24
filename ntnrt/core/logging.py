@@ -130,7 +130,7 @@ def configure_logging(
         format = os.environ.get("NTNRT_LOG_FORMAT", "console")
 
     # Parse channels from env or argument
-    parsed_channels: list[LogChannel]
+    parsed_channels: list[LogChannel] = []
     if channels is None:
         channels_str = os.environ.get("NTNRT_LOG_CHANNELS", "")
         if channels_str:

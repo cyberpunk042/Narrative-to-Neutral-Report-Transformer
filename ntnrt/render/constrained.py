@@ -17,11 +17,11 @@ Configuration:
 """
 
 from __future__ import annotations
-from typing import Any
 
 import logging
 import os
 from dataclasses import dataclass
+from typing import Any
 
 from ntnrt.ir.enums import EntityRole, SpanLabel
 from ntnrt.ir.schema_v0_1 import Entity, Event, Segment, SemanticSpan

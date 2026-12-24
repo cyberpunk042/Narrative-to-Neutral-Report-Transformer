@@ -35,18 +35,7 @@ from ntnrt.ir.enums import (
 )
 
 # Re-exported for callers that import these from the schema module
-from ntnrt.ir.enums import (  # noqa: F811
-    EntityRole as EntityRole,
-    EntityType as EntityType,
-    EventType as EventType,
-    IdentifierType as IdentifierType,
-    MentionType as MentionType,
-    SpanLabel as SpanLabel,
-    StatementType as StatementType,
-    TimeSource as TimeSource,
-    TransformStatus as TransformStatus,
-)
-
+from ntnrt.ir.enums import EntityRole as EntityRole  # noqa: F811
 
 IR_VERSION = "0.1.0"
 

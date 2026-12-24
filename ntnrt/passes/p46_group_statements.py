@@ -39,9 +39,9 @@ from collections import defaultdict
 import structlog
 
 from ntnrt.core.context import TransformContext
-from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.ir.enums import EntityRole, GroupType, StatementType
 from ntnrt.ir.schema_v0_1 import Entity, StatementGroup
+from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.policy.engine import get_policy_engine
 
 log = structlog.get_logger("ntnrt.p46_group_statements")

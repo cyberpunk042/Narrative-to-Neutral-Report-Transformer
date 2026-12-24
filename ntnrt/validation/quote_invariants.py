@@ -6,7 +6,7 @@ Invariants for quote/speech act rendering:
 """
 
 from typing import Any
-from ntnrt.ir.schema_v0_1 import SpeechAct
+
 from ntnrt.validation.invariants import (
     Invariant,
     InvariantRegistry,

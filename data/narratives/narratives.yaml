@@ -645,3 +645,150 @@
   dates: ["June"]
   keep: ["I had been drinking that evening"]
   avoid: []
+
+# --- Police, workplace and housing complaints (§8 item 2) -------------------
+# Written from the story, not from NTNRT's output. Each stresses a different
+# aspect of those complaint types.
+
+- id: police_traffic_stop_escalation
+  about: Police complaint; a calm stop that turns physical, with a denial and a date
+  text: |
+    On March 14th, 2025 Officer Priya Nair stopped me for a broken tail light. She asked me to step out of the car. I stepped out. She told me to put my hands on the car. I did so. She grabbed my arm and twisted it behind my back. I told her that my shoulder hurt. She said I was resisting. I was not resisting. Officer Nair called for a second unit. Officer Mark Bell arrived and handcuffed me. My phone fell to the ground and the screen cracked. I was taken to the station. I was released two hours later without a charge.
+  true_events:
+    - "Officer Priya Nair stopped Reporter.*"
+    - "Officer Priya Nair asked Reporter.*"
+    - "Reporter stepped out.*"
+    - "Officer Priya Nair told Reporter.*"
+    - "Reporter put (Reporter's|his|her|their) hands.*"
+    - "Officer Priya Nair grabbed Reporter's arm.*"
+    - "Officer Priya Nair called for a second unit"
+    - "Officer Mark Bell arrived"
+    - "Officer Mark Bell handcuffed Reporter"
+    - "Reporter's phone fell.*"
+    - "The screen cracked"
+    - "Reporter was taken to the station"
+    - "Reporter was released.*"
+  events:
+    - "Officer Priya Nair stopped Reporter.*"
+    - "Officer Priya Nair asked Reporter.*"
+    - "Reporter stepped out.*"
+    - "Officer Priya Nair told Reporter.*"
+    - "Reporter put (Reporter's|his|her|their) hands.*"
+    - "Priya Nair grabbed Reporter's arm.*"
+    - "Officer Priya Nair called for a second unit"
+    - "Officer Mark Bell arrived"
+    - "Officer Mark Bell handcuffed Reporter"
+    - "Reporter's phone fell to the ground"
+    - "The screen cracked"
+    - "Reporter was taken to the station"
+    - "Reporter was released.*"
+  missing:
+    - "Officer Priya Nair asked Reporter.*"  # instruction, not an observed act
+    - "Officer Priya Nair told Reporter.*"  # instruction, not an observed act
+    - "Reporter put (Reporter's|his|her|their) hands.*"  # "I did so" is not expanded
+    - "Officer Priya Nair called for a second unit"  # "called" not camera-friendly
+  unclear:
+    - "Priya Nair twisted \"it\" behind Reporter's back."
+  denials: ["I was not resisting."]
+  parties: ["Priya Nair (Officer)", "Mark Bell (Officer)"]
+  dates: ["March 14th, 2025"]
+  keep: ["I was not resisting", "my shoulder hurt", "without a charge"]
+  avoid: ["I resisted"]
+
+- id: workplace_termination
+  about: Workplace complaint; a dismissal that the narrator says was unfair, with a denial
+  text: |
+    I worked at Harlow Printing for nine years. On February 3rd, 2025 my manager, Tom Reese, called me into his office. He told me I was being laid off. I asked him why. He said my work had declined. I asked him to show me the reviews. He would not show me. My coworker, Ana Silva, was in the next office and heard the conversation. Tom gave me a letter and told me to sign it. I did not sign it. I left the building. Ana later told me that Tom had said I was going to be fired for the safety report I filed in January. I did not file any safety report.
+  true_events:
+    - "Reporter worked at Harlow Printing.*"
+    - "Tom Reese called Reporter.*"
+    - "Tom Reese told Reporter.*"
+    - "Reporter asked him why"
+    - "Tom Reese said.*"
+    - "Reporter asked him to show.*"
+    - "Tom Reese would not show.*"
+    - "Ana Silva was in the next office.*"
+    - "Ana Silva heard the conversation"
+    - "Tom Reese gave Reporter a letter"
+    - "Tom told Reporter to sign it"
+    - "Reporter left the building"
+    - "Ana later told Reporter.*"
+  events:
+    - "Reporter worked at Harlow Printing.*"
+    - "Tom Reese called Reporter.*"
+    - "Tom Reese told Reporter.*"
+    - "Reporter asked him why"
+    - "Tom Reese said.*"
+    - "Reporter asked him to show.*"
+    - "Tom Reese would not show.*"
+    - "Ana Silva was in the next office.*"
+    - "Ana Silva heard the conversation"
+    - "Tom Reese gave Reporter a letter"
+    - "Tom told Reporter to sign it"
+    - "Reporter left the building"
+    - "Ana later told Reporter.*"
+  missing:
+    - "Reporter worked at Harlow Printing.*"  # stative, not an event
+    - "Tom Reese told Reporter.*"  # reported speech ("that I was being laid off")
+    - "Reporter asked him why"  # short clause, not an event
+    - "Tom Reese said.*"  # reported speech
+    - "Reporter asked him to show.*"
+    - "Tom Reese would not show.*"
+    - "Ana Silva was in the next office.*"  # stative, not an event
+    - "Ana Silva heard the conversation"  # "heard" is not camera-friendly
+    - "Tom told Reporter to sign it"  # instruction, not an observed act
+    - "Ana later told Reporter.*"  # reported speech
+  unclear: []
+  denials: ["I did not sign it.", "I did not file any safety report."]
+  parties: ["Tom Reese (Reporter's manager)", "Ana Silva (Reporter's coworker; witness, according to Reporter)"]
+  dates: ["February 3rd, 2025", "January"]
+  keep: ["I did not sign it", "I did not file any safety report", "I was going to be fired"]
+  avoid: ["I signed it", "I filed a safety report"]
+
+- id: housing_habitability
+  about: Housing complaint; a landlord who will not fix something, with a denial and a date
+  text: |
+    I rent an apartment at 42 Birch Road from Mr. Victor Hale. On January 8th, 2025 the heater broke. I called Mr. Hale and he said he would send someone. Nobody came. I called him again on January 20th. He told me to buy a space heater. I did not buy one. The apartment got cold. My neighbour, Rosa Diaz, saw the technician's van drive past and leave. I sent Mr. Hale an email on February 1st. He did not reply. I stopped paying rent on March 1st. Mr. Hale said I was violating the lease. I was not violating the lease.
+  true_events:
+    - "Reporter rent(s|ed) an apartment.*"
+    - "The heater broke"
+    - "Reporter called Mr. Hale"
+    - "Mr. Hale said.*"
+    - "Nobody came"
+    - "Reporter called him again.*"
+    - "Mr. Hale told Reporter to buy a space heater"
+    - "The apartment got cold"
+    - "Rosa Diaz saw the technician's van.*"
+    - "Reporter sent Mr. Hale an email.*"
+    - "Mr. Hale did not reply"
+    - "Reporter stopped paying rent.*"
+    - "Mr. Hale said.*"
+  events:
+    - "Reporter rent(s|ed) an apartment.*"
+    - "The heater broke"
+    - "Reporter called Mr. Hale"
+    - "Mr. Hale said.*"
+    - "Nobody came"
+    - "Reporter called him again.*"
+    - "Mr. Hale told Reporter to buy a space heater"
+    - "The apartment got cold"
+    - "Rosa Diaz saw the technician's van.*"
+    - "Reporter sent Mr. Hale an email.*"
+    - "Mr. Hale did not reply"
+    - "Reporter stopped paying rent.*"
+  missing:
+    - "Reporter rent(s|ed) an apartment.*"  # stative, not an event
+    - "Mr. Hale said.*"  # reported speech ("he would send someone", "I was violating the lease")
+    - "Nobody came"  # "nobody" has no actor; shown as a denial instead
+    - "Reporter called him again.*"  # pronoun-only antecedent; shown without the pronoun
+    - "Mr. Hale told Reporter to buy a space heater"  # "he" pronoun start
+    - "The apartment got cold"  # "got cold" is not an action
+    - "Rosa Diaz saw the technician's van.*"  # "saw" is not camera-friendly
+    - "Mr. Hale did not reply"  # denial-shaped; shown as a denial instead
+  unclear:
+    - "Reporter called \"him\"."
+  denials: ["I did not buy one.", "I was not violating the lease.", "Nobody came.", "He did not reply."]
+  parties: ["Victor Hale", "Rosa Diaz (Reporter's neighbour)"]
+  dates: ["January 8th, 2025", "January 20th", "February 1st", "March 1st"]
+  keep: ["I did not buy one", "I was not violating the lease", "I stopped paying rent"]
+  avoid: ["I bought one"]

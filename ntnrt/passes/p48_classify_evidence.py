@@ -43,10 +43,10 @@ from collections import defaultdict
 import structlog
 
 from ntnrt.core.context import TransformContext
-from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.core.patterns import search
 from ntnrt.ir.enums import EvidenceType
 from ntnrt.ir.schema_v0_1 import Entity, EvidenceClassification
+from ntnrt.passes.p26_decompose import AtomicStatement
 
 log = structlog.get_logger("ntnrt.p48_classify_evidence")
 

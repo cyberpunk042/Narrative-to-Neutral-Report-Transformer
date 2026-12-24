@@ -10,9 +10,9 @@ import sys
 from pathlib import Path
 
 from ntnrt import __version__
-from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine, Pipeline, get_engine
+from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.ir.serialization import to_json
 from ntnrt.output.structured import build_structured_output
 from ntnrt.passes import (

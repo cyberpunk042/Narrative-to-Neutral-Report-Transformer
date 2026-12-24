@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from ntnrt.ir.enums import SpanLabel
 from ntnrt.ir.schema_v0_1 import Entity
-from typing import Any
 from ntnrt.nlp.interfaces import (
     EntityExtractor,
     EntityExtractResult,

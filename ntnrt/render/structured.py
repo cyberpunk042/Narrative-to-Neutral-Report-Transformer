@@ -1900,7 +1900,7 @@ def format_structured_output(
             lines.append("")
     except ImportError:
         pass  # V6 questions module not available
-    except Exception as e:
+    except Exception:
         # Don't crash render if question generation fails
         pass
 

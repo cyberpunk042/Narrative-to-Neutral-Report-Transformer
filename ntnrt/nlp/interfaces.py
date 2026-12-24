@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any
 
 from ntnrt.ir.enums import EntityRole, EntityType, EventType, SpanLabel
 from ntnrt.ir.schema_v0_1 import Entity
