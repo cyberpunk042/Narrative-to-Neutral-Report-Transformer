@@ -170,6 +170,9 @@ class Entity(BaseModel):
     relation: str | None = Field(
         None, description="What the narrator calls this person to them ('supervisor')"
     )
+    is_witness: bool = Field(
+        False, description="The narrator says that this person saw, heard or filmed what happened"
+    )
     mentions: list[str] = Field(default_factory=list, description="Span IDs that reference this")
     extracted_identifiers: list[ExtractedIdentifier] | None = Field(
         None, description="Optional extracted identifiers"

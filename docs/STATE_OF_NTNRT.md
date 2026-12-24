@@ -569,6 +569,22 @@ NNRT became **NTNRT** on 2026-12-24. The report text did not change. Quotes from
 
 About 4,400 lines were removed: a backup copy of the report renderer, an unused extractor built on a 3.8-billion-parameter model, four validators and 60 functions and classes that nothing called, and two old test scripts that gave wrong answers. 40 real reports came out exactly the same before and after.
 
+### 5.18 Witnesses
+
+Someone is listed as "witness, according to Reporter" if the narrator calls them a witness, or says that they saw, heard or filmed what happened. Code: [`ntnrt/nlp/witnesses.py`](../ntnrt/nlp/witnesses.py).
+
+| The narrator says | In the report |
+|---|---|
+| "My neighbor, Marcus Johnson, … witnessed the entire horrifying assault" | *Marcus Johnson (Reporter's neighbor; witness, according to Reporter)* |
+| "A rude customer filmed him" | *a customer (witness, according to Reporter)* |
+| "Paul Whitaker says he saw the car hit me" | *Paul Whitaker (witness, according to Reporter)* |
+| "Dana Price saw the letter", "Dr. Stone saw the bruises", "Rosa saw the accident on the news" | not a witness |
+| "Marcus did not see anything", "maybe Omar saw the crash" | not a witness |
+
+**Measured.** 60 sentences were written with their answers before the code. 22 were used while writing it. On the other 38, the first run had 37 right. After the fixes, 24 new sentences were written, and 23 were right. All 84 are tests now, and all pass. The sentences and the code have the same author, so expect more misses in real text.
+
+In 683 real and invented narratives, one person was wrongly marked and one wrongly described ("the passengers" for one of them). Both are fixed; the others were read and are right. Real witnesses are rare there: the complaints are about banks and flights.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -607,7 +623,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - `polarity` in the JSON can say `denied` for someone else's denial ("Officer Smith said I did not cooperate"). Use `denial` instead.
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
-- People who saw the incident are listed by name, but not as witnesses, even if the narrator says they "witnessed" it.
+- Some witnesses are not marked (5.18): "my sister saw it", because "it" may be a letter, and people another person mentions ("she said two children saw him").
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
 
 ### 6.4 The stress suite is a floor, not proof
@@ -665,7 +681,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1612 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1699 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

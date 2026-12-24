@@ -626,7 +626,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             label=ent.label or "Unknown",
             role=ent.role.value if hasattr(ent.role, "value") else str(ent.role),
             mentions=resolved_mentions,
-            attributes={}
+            attributes={"witness": True} if ent.is_witness else {},
         ))
 
     # Build events (Phase 4)

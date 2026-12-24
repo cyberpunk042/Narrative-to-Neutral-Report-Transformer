@@ -33,7 +33,7 @@
   unclear:
     - "Reporter refused to sign \"it\"."
   denials: ["I did not raise my voice.", "I never shouted at her."]
-  parties: ["Karen Doyle (Reporter's supervisor)", "Luis Ortega (Reporter's coworker)"]
+  parties: ["Karen Doyle (Reporter's supervisor)", "Luis Ortega (Reporter's coworker; witness, according to Reporter)"]
   dates: ["March 3rd, 2025", "January"]
   keep: ["Karen Doyle", "Luis Ortega", "March 3rd, 2025", "I refused to sign it", "suspended without pay"]
   avoid: ["I shouted at her", "I raised my voice"]
@@ -128,7 +128,7 @@
   unclear:
     - "Novak opened \"it\" in front of everybody."
   denials: ["He did not find money.", "I did not get my last salary."]
-  parties: ["Novak", "Ana Silva (Reporter's friend)"]
+  parties: ["Novak", "Ana Silva (Reporter's friend; witness, according to Reporter)"]
   dates: ["2019", "5 May"]
   keep: ["room 214", "I not steal nothing", "He did not find money", "Ana Silva", "I never take money from guest"]
   avoid: ["I stole", "I took money"]
@@ -325,7 +325,7 @@
     - "Kevin( Marsh)? hung up.*"
     - "Kevin( Marsh)? left the keys.*"
   denials: ["I did not call the police."]
-  parties: ["Kevin Marsh (Reporter's roommate)", "Rosa (Reporter's mother)"]
+  parties: ["Kevin Marsh (Reporter's roommate)", "Rosa (Reporter's mother; witness, according to Reporter)"]
   dates: ["May 3rd, 2025", "Sunday"]
   keep: ["he had not hit anything", "I think he is lying", "I did not call the police"]
   avoid: ["Kevin hit"]
@@ -471,7 +471,7 @@
     - "Reporter slapped \"her\" back."
     - "\"She\" returned Reporter's keys to Reporter."
   denials: []
-  parties: ["Greta Holm (Reporter's landlady)"]
+  parties: ["Greta Holm (Reporter's landlady)", "a neighbour (witness, according to Reporter)"]
   dates: ["May 2nd, 2025", "May 5th"]
   keep: ["I slapped her back", "my phone was dead"]
   avoid: ["called the police"]
@@ -582,7 +582,7 @@
     - "Reporter kicked \"him\"."
     - "\"They\" pushed Reporter's brother away."
   denials: []
-  parties: ["Paula Finch", "Joel Stone"]
+  parties: ["Paula Finch", "Joel Stone", "a customer (witness, according to Reporter)"]
   dates: ["October 11th, 2025"]
   keep: ["I kicked him"]
   avoid: []

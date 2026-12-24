@@ -1230,7 +1230,7 @@ def _get_role_display(entity: Any) -> str:
     role = getattr(entity, 'role', 'unknown')
     if hasattr(role, 'value'):
         role = role.value
-    if role in {'unknown', 'subject', 'authority', 'other'}:
+    if role in {'unknown', 'subject', 'authority', 'other', 'witness'}:
         return ""
     if role == 'subject_officer':
         return "Officer"  # "Subject" would say that the complaint is about them
@@ -1252,6 +1252,8 @@ def _party_line(entity: Any) -> str:
     role = _get_role_display(entity)
     if (entity.label or "").split(" ")[0] in _TITLES:
         role = ""  # "Officer Trent" says it already
+    if getattr(entity, 'is_witness', False):
+        role = "; ".join(filter(None, [role, "witness, according to Reporter"]))
     return f"    • {entity.label} ({role})" if role else f"    • {entity.label}"
 
 
