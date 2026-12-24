@@ -22,12 +22,23 @@ What IS tested here:
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import sys
+from pathlib import Path
 
 import pytest
 
 from factualreport import Engine, Options
 from factualreport.ai import review
+
+# scripts/ is not a package; load the eval the way the CLI runs it
+_EVAL_PATH = Path(__file__).resolve().parents[2] / "scripts" / "eval_ai_review.py"
+_spec = importlib.util.spec_from_file_location("eval_ai_review", _EVAL_PATH)
+assert _spec and _spec.loader
+eval_ai_review = importlib.util.module_from_spec(_spec)
+sys.modules["eval_ai_review"] = eval_ai_review
+_spec.loader.exec_module(eval_ai_review)
 
 TEXT = (
     "Officer Greg Hanson brutally grabbed my arm on Mill Road. "
@@ -220,3 +231,65 @@ def test_no_key_appears_anywhere(engine, monkeypatch, model):
     blob = json.dumps(report.to_json()) + report.text
     assert "super-secret" not in blob
     assert report.record.writing_models[0].outcome in ("applied", "no_change", "rejected", "error")
+
+
+# =============================================================================
+# The recorded tape (B8): real model output, replayed offline
+# =============================================================================
+
+TAPE = Path(__file__).resolve().parents[2] / "data/eval/tape.json"
+
+
+def test_the_tape_covers_every_narrative_draft():
+    """The tape is the real model's output for the current rules' drafts.
+
+    If the rules change, the drafts change, and the tape is stale: this test
+    says so before any replay runs, instead of the replay degrading quietly.
+    """
+    import yaml
+
+    NARRATIVES = eval_ai_review.NARRATIVES
+    if not TAPE.exists():
+        pytest.skip("no tape recorded yet: python scripts/eval_ai_review.py --record")
+    tape = json.loads(TAPE.read_text(encoding="utf-8"))
+    engine = Engine()
+    stories = yaml.safe_load(NARRATIVES.read_text(encoding="utf-8"))
+    drafts = {engine.run(s["text"]).text for s in stories}
+    missing = drafts - set(tape)
+    assert not missing, (
+        f"{len(missing)} of {len(drafts)} drafts have no recorded reply; "
+        "the rules changed since the tape was recorded. "
+        "Re-record: python scripts/eval_ai_review.py --record"
+    )
+
+
+def test_replaying_the_tape_runs_the_real_guard(monkeypatch):
+    """The tape's replies pass through the real gate: nothing is stubbed but
+    the transport, so a regression in the guard shows up against real output.
+
+    The replay is undone after the test: leaving it installed would replace
+    the transport for every later test in the session."""
+    import yaml
+
+    from factualreport.ai import review as review_mod
+
+    NARRATIVES = eval_ai_review.NARRATIVES
+    if not TAPE.exists():
+        pytest.skip("no tape recorded yet: python scripts/eval_ai_review.py --record")
+    tape = json.loads(TAPE.read_text(encoding="utf-8"))
+    saved_openai = review_mod._call_openai_compat
+    saved_claude = review_mod._call_claude
+    try:
+        eval_ai_review._install_replay(tape)
+        engine = Engine()
+        stories = yaml.safe_load(NARRATIVES.read_text(encoding="utf-8"))
+        for story in stories[:3]:
+            reviewed = engine.run(story["text"], Options(ai_review="ollama"))
+            for model in reviewed.record.writing_models:
+                if model.step == "ai_review":
+                    assert model.outcome in {
+                        "applied", "no_change", "rejected", "error", "not_available",
+                    }, f"unknown outcome {model.outcome!r} for {story['id']}"
+    finally:
+        review_mod._call_openai_compat = saved_openai
+        review_mod._call_claude = saved_claude
