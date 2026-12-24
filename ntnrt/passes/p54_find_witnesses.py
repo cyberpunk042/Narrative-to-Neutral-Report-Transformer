@@ -7,9 +7,9 @@ want to find them.
 """
 
 import re
-from uuid import uuid4
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.ids import new_id
 from ntnrt.ir.enums import EntityRole, EntityType, Participation
 from ntnrt.ir.schema_v0_1 import Entity
 from ntnrt.nlp import witnesses
@@ -28,7 +28,7 @@ def find_witnesses(ctx: TransformContext) -> TransformContext:
         found = _find(label, people)
         if found is None:
             found = Entity(
-                id=f"ent_{uuid4().hex[:8]}", type=EntityType.PERSON, label=label,
+                id=new_id("ent"), type=EntityType.PERSON, label=label,
                 role=EntityRole.WITNESS, participation=Participation.INCIDENT,
             )
             ctx.entities.append(found)

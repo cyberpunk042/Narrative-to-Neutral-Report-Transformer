@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Steps 1 and 2 done. Next: step 3, then the stop point |
+| **Progress** | Steps 1 to 3 done. **At the stop point:** the project owner decides about steps 4 to 6 |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Defined by** | [`future/FactualReport.md`](../future/FactualReport.md) §3 |
@@ -70,7 +70,7 @@ Measured on `main` at `e356b08`, 2026-12-24, **before step 1**, with the 26 test
 | 9 | **An unused domain system** | Nothing outside `ntnrt/domain` imports it; only the policy profiles are used |
 | 10 | **The rules are read from disk again for every web request** | About 100 ms each time, almost as long as making a report |
 
-Step 1 fixed 1, 3, 6, 8 and 10. Step 2 fixed 2. Findings 4, 5, 7 and 9 remain.
+Step 1 fixed 1, 3, 6, 8 and 10. Step 2 fixed 2. Step 3 fixed 4 and 7. Findings 5 and 9 remain.
 
 Finding 2 does not affect today's web page, which always uses one profile. It would affect any program that serves two domains.
 
@@ -162,11 +162,12 @@ It answers the question in `LLM_VS_NLP_POSITIONING.md`: "Could an external audit
 | Field | Why |
 |---|---|
 | Engine, NTNRT and format versions | The code may differ |
+| Fingerprint of the program files, word lists included | Version numbers change rarely, the code changes daily |
 | Profile, and a fingerprint of the loaded rules | Rules change more often than versions do |
-| Language model name and version | It decides how sentences are read |
+| spaCy and language model versions | They decide how sentences are read |
 | All options, including defaults | Defaults may change later |
 | Fingerprint of the input as processed | Shows two reports came from the same text |
-| AI: used or not, which provider and model, accepted or rejected | A reader must know who wrote the wording |
+| Models asked to write ("Rephrase", AI review): provider, model, what came of it, and whether it runs on this computer | A reader must know who wrote the wording. "ollama" can be a server elsewhere |
 | Steps that ran | Shows whether anything was skipped |
 
 The record **does not contain the narrative**, a user name, or an address. For a clean report the fingerprint is taken from the cleaned text, never the original: somebody who can guess an original could otherwise confirm it.
@@ -210,7 +211,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 |---|---|---|
 | **1. Entry point** ✔ | Move the pipeline setup out of `ntnrt.cli`; add the `factualreport` package; move the command line, web page, scripts and tests onto it; make `ntnrt.core.engine.transform()` work | All reports identical before and after; the import-direction test |
 | **2. Options per request** ✔ | Remove the process-wide profile. (Typed options and a per-request "Rephrase" came with step 1) | The mixed-profile test: no wrong report, was 17 of 156 |
-| **3. Run record** | [6.4](#64-the-run-record), and stable ids | Two identical runs give identical JSON, apart from the request id and times |
+| **3. Run record** ✔ | [6.4](#64-the-run-record), and stable ids | Two identical runs give identical JSON, apart from the request id and times |
 | **4. Result format 1.0** | One format, JSON Schema file, compatibility test | An old saved result still loads |
 | **5. AI steps to the Engine** | [6.5](#65-where-ai-sits) | The safety-check tests pass unchanged; NTNRT runs without any writing model |
 | **6. Adapter interface** | [6.6](#66-domain-adapter) | Police rules load through it; one domain system remains |
@@ -240,19 +241,37 @@ The profile is part of the request (`TransformRequest.profile`), and every pass 
 
 **Still shared:** logging. With two web requests at the same moment, each may show log lines of the other (found by reading the code, not measured). Reports are not affected, and the page only listens on the user's own computer. It must be solved before any Platform serves several people.
 
+**Step 3, as built (2026-12-24)**
+
+`report.record` answers "how was this made?". It is also in the output of `--format structured` and of the web API. Ids now count from 1 in each report (`ent_0001`) instead of being random.
+
+| Check | Result |
+|---|---|
+| All data identical after a new start of the program, apart from the request id and times | 312 of 312, and 210 of 210 real complaints |
+| Report text compared with step 2 | All identical |
+| Cost of the record | Under 1 ms per report |
+| Processor time per report, steps 1 to 3 together | 129.6 ms, was 127.1 ms: 1.9% slower. Both versions took turns, best of 9 rounds, 26 narratives |
+
+**What the record cannot do**
+
+- It does not prove anything: whoever can change a report can change its record. That would need signatures, which are not planned.
+- A fingerprint of a *normal* report's narrative lets somebody who already has the exact text confirm it. For a clean report it is taken from the cleaned text only.
+- A writing model may answer differently each time, so a report it finished can be explained but not repeated.
+- The web page does not show the record yet; it is only in the data.
+
 **Stop point after step 3.** The Engine is then already usable and honest. Decide there whether steps 4 to 6 are still worth doing.
 
 ## 10. What "done" means
 
 - [x] A program can make a report with one import and one call, without the command-line code
-- [ ] Reports are identical to those from before the milestone: 26 test narratives and 210 real complaints, read only locally
+- [x] Reports are identical to those from before the milestone, except for the corrected order of "OTHER ITEMS": 26 test narratives and 210 real complaints, read only locally
 - [x] Mixed profiles, four at once: no wrong report
-- [ ] Two identical runs give identical JSON, apart from the request id and times
-- [ ] Every result names its versions, rules, options and AI use
-- [ ] The clean report's record contains no identifier from the original
+- [x] Two identical runs give identical JSON, apart from the request id and times
+- [x] Every result names its versions, rules, options and AI use
+- [x] The clean report's record contains no identifier from the original
 - [ ] The result follows the published schema, and a test fails if the format changes without a version change
 - [x] NTNRT imports nothing from the Engine, and the Engine nothing from the web page
-- [ ] No slower than today by more than 5%
+- [x] No slower than today by more than 5%
 - [ ] `SCOPE_AND_ETHICS.md` and the code no longer disagree ([13](#13-decisions))
 
 ## 11. Risks
@@ -291,7 +310,7 @@ Decision 4 leaves one honest gap: NTNRT also reads grammar with spaCy, a small s
 - **Simultaneous requests:** four threads, three rounds, each request with its own `Engine` object, compared with reports made one at a time. Same profile: 26 × 3 = 78. Mixed `law_enforcement` and `standard`: 26 × 2 × 3 = 156. The two profiles give a different report for only 4 of the 26, so 17 visible errors understate how often the wrong rules were used. The number depends on timing and will vary between runs.
 - **Time:** average of the 26, with the parse cache emptied, on a 4-core Linux container.
 
-Step 2 made the mixing check a permanent test; step 3 does the same for repeatability.
+Step 2 made the mixing check a permanent test; step 3 did the same for repeatability.
 
 ## 15. Sources
 

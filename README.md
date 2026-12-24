@@ -160,6 +160,7 @@ from factualreport import Engine, Options
 engine = Engine()  # Create one and reuse it
 report = engine.run("Officer Smith grabbed my arm.", Options(clean_report=True))
 print(report.text)
+print(report.record)  # Versions, rules, options and models that made it
 ```
 
 `factualreport` is the FactualReport Engine, the layer other programs use. It is new, and its result format is not fixed yet: see the [milestone](docs/milestones/engine_milestone.md).

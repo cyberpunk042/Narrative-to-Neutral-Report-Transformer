@@ -21,6 +21,7 @@ import re
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
+from ntnrt.ir.schema_v0_1 import WritingModel
 from ntnrt.nlp.claims import fit_claim, fit_offence
 from ntnrt.nlp.doubtful import find_doubts
 from ntnrt.nlp.modifiers import Edit, Fit, fit_modifiers
@@ -99,7 +100,12 @@ def render(ctx: TransformContext) -> TransformContext:
         )
         return ctx
 
-    use_llm = _use_llm_render(ctx) and _llm_available()
+    wanted = _use_llm_render(ctx)
+    use_llm = wanted and _llm_available()
+    if wanted and not use_llm:
+        ctx.writing_models.append(WritingModel(
+            step="rephrase", provider="local", outcome="not_available", on_this_computer=True,
+        ))
     log.info("starting",
         mode="llm" if use_llm else "template",
         segments=len(ctx.segments),
@@ -122,10 +128,11 @@ def _llm_available() -> bool:
 
 def _render_llm(ctx: TransformContext) -> TransformContext:
     """Render using constrained LLM."""
-    from ntnrt.render.constrained import ConstrainedLLMRenderer
+    from ntnrt.render.constrained import ConstrainedLLMRenderer, rephrasing_model
 
     renderer = ConstrainedLLMRenderer()
     rendered_segments: list[str] = []
+    rephrased = False
 
     for segment in ctx.segments:
         # Get related IR components
@@ -149,6 +156,7 @@ def _render_llm(ctx: TransformContext) -> TransformContext:
             events=segment_events,
             fallback_text=fallback_text,
         )
+        rephrased = rephrased or rendered != fallback_text
 
         rendered = _clean_text(rendered)
         if rendered.strip():
@@ -156,6 +164,11 @@ def _render_llm(ctx: TransformContext) -> TransformContext:
             log.debug("llm_segment_rendered", segment_id=segment.id)
 
     ctx.rendered_text = " ".join(rendered_segments)
+
+    ctx.writing_models.append(WritingModel(
+        step="rephrase", provider="local", model=rephrasing_model(),
+        outcome="applied" if rephrased else "no_change", on_this_computer=True,
+    ))
 
     log.info("completed",
         mode="llm",

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
 
+from factualreport.record import Record
 from ntnrt.ir.schema_v0_1 import Diagnostic, TransformResult
 from ntnrt.output.structured import StructuredOutput, build_structured_output
 
@@ -18,11 +19,13 @@ class Report:
     Attributes:
         result: NTNRT's full result.
         source: The narrative as processed. For a clean report, without the identifiers.
+        record: How the report was made: versions, rules, options and models.
         metadata: Exactly what the caller sent. It never affects the report.
     """
 
     result: TransformResult
     source: str
+    record: Record
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @property

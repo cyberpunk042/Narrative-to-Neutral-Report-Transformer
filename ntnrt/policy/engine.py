@@ -11,8 +11,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
-from uuid import uuid4
 
+from ntnrt.core.ids import new_id
 from ntnrt.core.patterns import compiled
 from ntnrt.ir.enums import PolicyAction
 from ntnrt.ir.schema_v0_1 import Entity, Event, PolicyDecision
@@ -535,7 +535,7 @@ class PolicyEngine:
             action = PolicyAction.REFUSE
 
         return PolicyDecision(
-            id=str(uuid4()),
+            id=new_id("dec"),
             rule_id=match.rule.id,
             action=action,
             reason=match.rule.description,

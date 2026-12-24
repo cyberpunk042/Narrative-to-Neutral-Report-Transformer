@@ -26,6 +26,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -181,6 +182,14 @@ def _local_base_url(host: str | None = None) -> str:
     base = (host or os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)).rstrip("/")
     # Ollama and most local servers expose the OpenAI-compatible API under /v1
     return base if base.endswith(("/v1", "/chat/completions")) else base + "/v1"
+
+
+def runs_here(provider: str) -> bool:
+    """Is the provider on this computer? "ollama" can also be a server somewhere else."""
+    if provider == OFF:
+        return True
+    host = urllib.parse.urlsplit(_local_base_url()).hostname
+    return provider == "ollama" and host in ("localhost", "127.0.0.1", "::1")
 
 
 def _ollama_reachable(host: str | None = None) -> bool:

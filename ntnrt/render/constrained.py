@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 # Model Configuration
 # ============================================================================
 
-def _get_model_name() -> str:
+def rephrasing_model() -> str:
     """
     Get the model name from configuration.
 
@@ -82,7 +82,7 @@ def _get_model() -> tuple[Any, Any]:
     """Lazy-load the model and tokenizer."""
     global _model, _tokenizer, _loaded_model_name
 
-    model_name = _get_model_name()
+    model_name = rephrasing_model()
 
     # Reload if model name changed
     if _model is not None and _loaded_model_name == model_name:

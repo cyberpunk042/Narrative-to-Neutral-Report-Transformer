@@ -27,6 +27,7 @@ from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
+from ntnrt.core.ids import new_id
 from ntnrt.ir.enums import TransformStatus
 from ntnrt.ir.schema_v0_1 import (
     CoreferenceChain,
@@ -48,6 +49,7 @@ from ntnrt.ir.schema_v0_1 import (
     TraceEntry,
     TransformResult,
     UncertaintyMarker,
+    WritingModel,
 )
 
 
@@ -111,6 +113,8 @@ class TransformContext:
     # Trace and diagnostics
     trace: list[TraceEntry] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)
+    steps: list[str] = field(default_factory=list)
+    writing_models: list[WritingModel] = field(default_factory=list)
 
     # Output
     rendered_text: str | None = None
@@ -155,7 +159,7 @@ class TransformContext:
         """Add a trace entry."""
         self.trace.append(
             TraceEntry(
-                id=str(uuid4()),
+                id=new_id("trace"),
                 timestamp=datetime.now(),
                 pass_name=pass_name,
                 action=action,
@@ -178,7 +182,7 @@ class TransformContext:
 
         self.diagnostics.append(
             Diagnostic(
-                id=str(uuid4()),
+                id=new_id("diag"),
                 level=DiagnosticLevel(level),
                 code=code,
                 message=message,
@@ -217,6 +221,8 @@ class TransformContext:
             policy_decisions=self.policy_decisions,
             trace=self.trace,
             diagnostics=self.diagnostics,
+            steps=self.steps,
+            writing_models=self.writing_models,
             # Output
             rendered_text=self.rendered_text,
             status=self.status,

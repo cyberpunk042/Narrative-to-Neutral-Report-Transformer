@@ -5,6 +5,7 @@ NTNRT CLI — Command-line interface for transformations.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -208,7 +209,9 @@ def run_transform(args: argparse.Namespace) -> int:
         if args.no_prose:
             # Mark that prose was not rendered
             structured.rendered_text = "[prose rendering skipped - use without --no-prose for prose]"
-        output = structured.model_dump_json(indent=2)
+        output = json.dumps(
+            {**structured.model_dump(mode="json"), "record": report.record.as_dict()}, indent=2, ensure_ascii=False
+        )
     elif args.format == "json":
         output = to_json(result)
     elif args.format == "ir":

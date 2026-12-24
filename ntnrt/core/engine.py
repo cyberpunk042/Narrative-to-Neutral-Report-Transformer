@@ -64,10 +64,11 @@ class Engine:
         Returns:
             TransformResult with IR, trace, and diagnostics
         """
+        from ntnrt.core.ids import numbered_ids
         from ntnrt.nlp.spacy_loader import remember_parses
 
         request = replace(request, profile=request.profile or self.profile)
-        with remember_parses():
+        with remember_parses(), numbered_ids():
             return self._transform(request, pipeline_id)
 
     def _transform(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
@@ -121,6 +122,7 @@ class Engine:
                 tlog.pass_start(pass_name)
                 ctx = pass_fn(ctx)
                 tlog.pass_end(pass_name)
+                ctx.steps.append(pass_name)
 
                 # Check for refusal
                 if ctx.status == TransformStatus.REFUSED:

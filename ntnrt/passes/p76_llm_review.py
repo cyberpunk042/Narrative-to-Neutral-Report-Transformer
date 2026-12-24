@@ -22,12 +22,14 @@ from __future__ import annotations
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
+from ntnrt.ir.schema_v0_1 import WritingModel
 from ntnrt.validation.llm_review import (
     ProviderName,
     ReviewResult,
     apply_completion,
     format_findings,
     review_report,
+    runs_here,
 )
 
 PASS_NAME = "p76_llm_review"
@@ -64,11 +66,19 @@ def llm_review(ctx: TransformContext) -> TransformContext:
         after=f"verdict={result.verdict}, completion_chars={len(result.proposed_completion)}",
     )
 
+    def note(outcome: str) -> None:
+        ctx.writing_models.append(WritingModel(
+            step="ai_review", provider=result.provider, model=result.model,
+            outcome=outcome, on_this_computer=runs_here(result.provider),
+        ))
+
     if not result.enabled or result.verdict == "skipped":
+        note("not_available")
         return ctx
 
     if result.verdict == "error":
         # Fallback: the rules' draft is the report, unchanged
+        note("error")
         ctx.add_diagnostic(
             level="warning",
             code="AI_FINISH_ERROR",
@@ -83,6 +93,7 @@ def llm_review(ctx: TransformContext) -> TransformContext:
 
     finished = apply_completion(result, draft)
     if result.rejected:
+        note("rejected")
         shown = "; ".join(result.rejected[:3])
         more = f" (and {len(result.rejected) - 3} more)" if len(result.rejected) > 3 else ""
         ctx.add_diagnostic(
@@ -97,6 +108,7 @@ def llm_review(ctx: TransformContext) -> TransformContext:
         log.warning("finish_rejected", provider=result.provider, problems=len(result.rejected))
         return ctx
     changed = finished != draft
+    note("applied" if changed else "no_change")
     ctx.rendered_text = finished
 
     # Provenance: what finished the report, and where the draft went

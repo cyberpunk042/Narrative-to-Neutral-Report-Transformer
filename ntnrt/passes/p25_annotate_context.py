@@ -21,9 +21,9 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from uuid import uuid4
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.ids import new_id
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.core.patterns import search
 from ntnrt.ir.enums import SegmentContext, UncertaintyType
@@ -324,7 +324,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
 
                 # Phase 3: Structured Uncertainty
                 ctx.uncertainty.append(UncertaintyMarker(
-                    id=f"unc_{uuid4().hex[:8]}",
+                    id=new_id("unc"),
                     type=UncertaintyType.AMBIGUOUS_REFERENCE,
                     text=text,
                     description=f"Ambiguous pronoun reference - unclear who did what: '{text[:60]}...'",
@@ -342,7 +342,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
 
                 # Phase 3: Structured Uncertainty
                 ctx.uncertainty.append(UncertaintyMarker(
-                    id=f"unc_{uuid4().hex[:8]}",
+                    id=new_id("unc"),
                     type=UncertaintyType.MISSING_CONTEXT,  # Maps to vague reference
                     text=text,
                     description=f"Vague reference - unclear who 'they'/'someone' refers to: '{text[:60]}...'",
@@ -484,7 +484,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
 
             # Phase 3: Structured Uncertainty
             ctx.uncertainty.append(UncertaintyMarker(
-                id=f"unc_{uuid4().hex[:8]}",
+                id=new_id("unc"),
                 type=UncertaintyType.CONTRADICTORY,
                 text=segment.text,
                 description=f"Physical contradiction: Action described after being restrained: '{segment.text[:60]}...'",
@@ -506,7 +506,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
 
                 # Phase 3: Structured Uncertainty
                 ctx.uncertainty.append(UncertaintyMarker(
-                    id=f"unc_{uuid4().hex[:8]}",
+                    id=new_id("unc"),
                     type=UncertaintyType.CONTRADICTORY,
                     text=segment.text,
                     description=f"Self-contradiction: Action contradicts earlier denial: '{segment.text[:60]}...'",
@@ -525,7 +525,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
 
                 # Phase 3: Structured Uncertainty
                 ctx.uncertainty.append(UncertaintyMarker(
-                    id=f"unc_{uuid4().hex[:8]}",
+                    id=new_id("unc"),
                     type=UncertaintyType.CONTRADICTORY,
                     text=segment.text,
                     description=f"Self-contradiction: Action contradicts earlier denial: '{segment.text[:60]}...'",

@@ -207,6 +207,8 @@ def transform():
             
             # Diff data for visualization
             'diff_data': structured.diff_data.model_dump() if structured.diff_data else None,
+            # How the report was made
+            'record': report.record.as_dict(),
         }
         
         return jsonify(output)
@@ -471,7 +473,7 @@ def transform_stream():
                     'identifiers': len(result.identifiers),
                 },
                 'metadata': {
-                    'request_id': str(uuid4()),
+                    'request_id': result.request_id,
                     'processing_time_ms': result.processing_duration_ms,
                     'input_length': len(text),
                     'output_length': len(result.rendered_text or ''),
@@ -488,6 +490,8 @@ def transform_stream():
                 'extracted': {},
                 # Diff data for visualization
                 'diff_data': structured.diff_data.model_dump() if structured.diff_data else None,
+                # How the report was made
+                'record': report.record.as_dict(),
             }
             
             # Build extracted identifiers by type

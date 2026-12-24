@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from factualreport.options import MODES, Options
+from factualreport.record import code_fingerprint, make_record
 from factualreport.report import Report
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine as Transformer
@@ -19,6 +20,7 @@ class Engine:
     """
 
     def __init__(self) -> None:
+        code_fingerprint()  # Now, so that a later edit of the files cannot count
         self._transformer = Transformer()
         for pipeline in PIPELINES.values():
             self._transformer.register_pipeline(pipeline)
@@ -59,4 +61,9 @@ class Engine:
         )
         # A clean report must not carry the original narrative along
         source = (result.cleaned_input or "") if options.clean_report else text
-        return Report(result=result, source=source, metadata=dict(metadata or {}))
+        return Report(
+            result=result,
+            source=source,
+            record=make_record(result, options, source),
+            metadata=dict(metadata or {}),
+        )
