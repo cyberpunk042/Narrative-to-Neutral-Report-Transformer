@@ -430,20 +430,43 @@ _STOPWORDS = {
 }
 
 
+# Section headers of the rendered report. The words inside them are
+# boilerplate, not facts: the model may legitimately drop or reword them,
+# so they must not count toward content preservation.
+_HEADER_LINE = re.compile(
+    r"^\s*[═─━│└┌📊ℹ⚠❌•\-=−]*\s*"
+    r"(NEUTRALIZED REPORT|PARTIES|INCIDENT PARTICIPANTS|REFERENCE DATA|"
+    r"INCIDENT LOCATION|OFFICER IDENTIFICATION|ACCOUNT SUMMARY|"
+    r"OBSERVED EVENTS|DENIALS|NARRATIVE EXCERPTS|REPORTER INFERENCES|"
+    r"EVENTS \(ACTOR UNRESOLVED\)|RECONSTRUCTED TIMELINE|INCIDENT DAY|"
+    r"RAW NEUTRALIZED NARRATIVE|ABOUT REPORTER|Timeline:)\s*$",
+    re.IGNORECASE,
+)
+
+
 def _content_preserved(draft: str, completion: str) -> bool:
     """Every meaningful word of the draft must survive in the completion.
 
     The rules forbid the model from dropping content; this enforces it in
-    code. Decorative section headers may be reworded or dropped, so only
-    non-stopword tokens are checked. A completion that loses facts fails.
+    code. Section-header boilerplate is excluded (the model may drop or
+    reword the chrome); everything else must survive. A completion that
+    loses facts fails.
     """
-    draft_tokens = {
-        t.lower() for t in _FACT_TOKEN.findall(draft)
-        if len(t) > 2 and t.lower() not in _STOPWORDS
-    }
+    def tokens(text: str) -> set[str]:
+        out: set[str] = set()
+        for line in text.splitlines():
+            if _HEADER_LINE.match(line):
+                continue
+            out.update(
+                t.lower() for t in _FACT_TOKEN.findall(line)
+                if len(t) > 2 and t.lower() not in _STOPWORDS
+            )
+        return out
+
+    draft_tokens = tokens(draft)
     if not draft_tokens:
         return True
-    completion_tokens = {t.lower() for t in _FACT_TOKEN.findall(completion)}
+    completion_tokens = tokens(completion)
     missing = draft_tokens - completion_tokens
     # Allow a small loss margin (a token or two lost to rephrasing)
     return len(missing) <= max(1, len(draft_tokens) // 20)
