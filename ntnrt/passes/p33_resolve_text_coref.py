@@ -8,11 +8,10 @@ Pipeline position: After p32_extract_entities, BEFORE p34_extract_events
 """
 
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 
-log = structlog.get_logger("ntnrt.p33_resolve_text_coref")
+log = get_pass_logger("p33_resolve_text_coref")
 
 PASS_NAME = "p33_resolve_text_coref"
 

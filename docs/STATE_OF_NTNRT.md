@@ -1,6 +1,6 @@
 # The State of NTNRT
 
-> **Date:** 2026-12-24 · **Version:** 0.3.0 (Pre-Alpha)
+> **Date:** 2026-12-24 · **Version:** 0.4.0 (Pre-Alpha)
 > This page says what NTNRT really does today, how that was checked, and what is still wrong.
 > It is a point-in-time audit. Where an older document disagrees with it, trust this page, and trust the tests over both.
 
@@ -747,14 +747,13 @@ In this order, because each step protects the next:
 
 ```bash
 pip install -e ".[dev]"
-python -m spacy download en_core_web_sm
 ```
 
 ```bash
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **2160 passed, 11 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **2168 passed, 11 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

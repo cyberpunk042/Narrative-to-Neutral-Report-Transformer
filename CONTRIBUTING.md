@@ -11,11 +11,8 @@ cd Narrative-to-Neutral-Report-Transformer
 python -m venv .venv
 source .venv/bin/activate
 
-# Install with dev dependencies
+# Install with dev dependencies, the language model included
 pip install -e ".[dev]"
-
-# Install the language model (required; without it most NLP tests are skipped)
-python -m spacy download en_core_web_sm
 ```
 
 ## Running Tests
@@ -68,3 +65,11 @@ Examples:
 5. Address review comments promptly.
 
 PRs without tests for new functionality will not be merged.
+
+## Releasing
+
+1. Set `__version__` in `ntnrt/__init__.py`, the only place that holds it, and the address in the README.
+2. Write what changed for users in `CHANGELOG.md`, with the date.
+3. Once that is merged, tag the commit on `main` and push the tag: `git tag v0.4.0 && git push origin v0.4.0`.
+
+GitHub then builds the package, installs it in empty Linux and Windows environments, runs the README example there, and only then publishes the release.

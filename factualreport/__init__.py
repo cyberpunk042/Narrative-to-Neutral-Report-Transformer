@@ -11,15 +11,20 @@ It wraps NTNRT, which does the language work and knows nothing about this packag
 See docs/milestones/engine_milestone.md.
 """
 
+import logging
+
 from factualreport.adapters import Adapter, load_adapter
 from factualreport.engine import Engine
 from factualreport.options import AI_REVIEW, MODES, SELECTIONS, Options
-from factualreport.record import ENGINE_VERSION, Record
+from factualreport.record import Record
 from factualreport.report import Report
 from factualreport.result import FORMAT_VERSION, Result
+from ntnrt import __version__
 
 __all__ = [
     "AI_REVIEW", "FORMAT_VERSION", "MODES", "SELECTIONS",
     "Adapter", "Engine", "Options", "Record", "Report", "Result", "load_adapter",
+    "__version__",
 ]
-__version__ = ENGINE_VERSION
+
+logging.getLogger(__name__).addHandler(logging.NullHandler())  # Silent unless the program wants a log

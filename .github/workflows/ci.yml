@@ -21,15 +21,11 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install dependencies
-        run: pip install -e '.[dev]'
-
-      # Without the model every NLP test is skipped and a green run proves little.
-      - name: Install spaCy model
-        # The download site answers 503 now and then.
+      - name: Install, language model included
+        # The model's download site answers 503 now and then.
         run: |
           for wait in 10 30 60; do
-            python -m spacy download en_core_web_sm && break
+            pip install -e '.[dev]' && break
             sleep $wait
           done
           python -c "import en_core_web_sm"

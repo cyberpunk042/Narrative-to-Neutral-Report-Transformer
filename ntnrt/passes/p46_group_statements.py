@@ -36,15 +36,14 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import EntityRole, GroupType, StatementType
 from ntnrt.ir.schema_v0_1 import Entity, StatementGroup
 from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.policy.engine import get_policy_engine
 
-log = structlog.get_logger("ntnrt.p46_group_statements")
+log = get_pass_logger("p46_group_statements")
 
 PASS_NAME = "p46_group_statements"
 

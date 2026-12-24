@@ -15,6 +15,9 @@ Log Levels:
 - VERBOSE (2): Detailed operations
 - DEBUG (3): Everything
 
+Used from another program, NTNRT is silent and leaves that program's logging alone.
+It logs once the program calls `configure_logging`, or NTNRT_LOG_LEVEL is set.
+
 Configuration via environment:
 - NTNRT_LOG_LEVEL: Global level (silent/info/verbose/debug)
 - NTNRT_LOG_FORMAT: Output format (console/json)
@@ -91,7 +94,7 @@ _request_context: ContextVar[dict[str, Any]] = ContextVar("ntnrt_log_context", d
 
 # Global configuration
 _config: dict[str, Any] = {
-    "level": LogLevel.INFO,
+    "level": LogLevel.SILENT,
     "format": "console",
     "channels": set(LogChannel.all()),
     "configured": False,
@@ -201,6 +204,12 @@ def configure_logging(
     )
 
     _config["configured"] = True
+
+
+def _configure_if_asked() -> None:
+    """Take over the program's log only if somebody asked for one."""
+    if os.environ.get("NTNRT_LOG_LEVEL"):
+        configure_logging()
 
 
 def _add_channel_processor(logger: Any, method_name: str, event_dict: dict[str, Any]) -> dict[str, Any]:
@@ -318,7 +327,7 @@ def get_logger(channel: LogChannel | str = LogChannel.SYSTEM) -> ChannelLogger:
     Returns:
         A ChannelLogger instance
     """
-    configure_logging()
+    _configure_if_asked()
 
     if isinstance(channel, str):
         channel = LogChannel.from_string(channel) or LogChannel.SYSTEM
@@ -337,7 +346,7 @@ def get_pass_logger(pass_name: str, channel: LogChannel | None = None) -> Channe
     Returns:
         A ChannelLogger bound to the pass
     """
-    configure_logging()
+    _configure_if_asked()
 
     # Auto-detect channel from pass name
     if channel is None:

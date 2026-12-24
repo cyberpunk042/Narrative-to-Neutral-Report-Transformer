@@ -107,8 +107,8 @@ def get_nlp(model_name: str = DEFAULT_MODEL) -> _RememberingLanguage:
             _nlp = _RememberingLanguage(_load(model_name))
         except OSError:
             raise RuntimeError(
-                f"spaCy model '{model_name}' not found. "
-                f"Install with: python -m spacy download {model_name}"
+                f"The language model '{model_name}' is missing, so no narrative can be read. "
+                f"Install it with: python -m spacy download {model_name}"
             )
 
     return _nlp

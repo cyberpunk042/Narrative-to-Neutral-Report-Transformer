@@ -34,14 +34,13 @@ from __future__ import annotations
 
 import re
 
-import structlog
-
 from ntnrt.core.context import TransformContext
+from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import IdentifierType
 from ntnrt.ir.schema_v0_1 import TimelineEntry
 from ntnrt.nlp.spacy_loader import get_nlp
 
-log = structlog.get_logger("ntnrt.p44_timeline")
+log = get_pass_logger("p44_timeline")
 
 PASS_NAME = "p44_timeline"
 

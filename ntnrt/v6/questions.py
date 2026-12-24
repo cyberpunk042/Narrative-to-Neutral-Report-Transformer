@@ -14,10 +14,11 @@ import re
 from enum import StrEnum
 from typing import Any
 
-import structlog
 from pydantic import BaseModel, Field
 
-log = structlog.get_logger("ntnrt.v6.questions")
+from ntnrt.core.logging import get_pass_logger
+
+log = get_pass_logger("v6.questions")
 
 
 class QuestionPriority(StrEnum):

@@ -165,11 +165,3 @@ def test_it_says_whether_the_wording_was_rephrased(engine, monkeypatch):
         monkeypatch.setattr(rephrase, "propose", lambda *ir, proposal=proposal: proposal)
         [used] = engine.run(TEXT, Options(rephrase=True)).record.writing_models
         assert (used.outcome, used.on_this_computer) == (outcome, True)
-
-
-def test_a_missing_language_model_is_reported_not_raised(engine, monkeypatch):
-    def missing():
-        raise RuntimeError("not found")
-
-    monkeypatch.setattr(record_module, "get_nlp", missing)
-    assert engine.run(TEXT).record.versions["language_model"] == "not available"

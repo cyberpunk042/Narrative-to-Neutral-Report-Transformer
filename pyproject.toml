@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ntnrt"
-version = "0.3.0"
+dynamic = ["version"]
 description = "Narrative-to-Neutral Report Transformer"
 readme = "README.md"
 license = "Apache-2.0"
@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Text Processing :: Linguistic",
 ]
 
@@ -27,8 +28,11 @@ dependencies = [
     # Core
     "pydantic>=2.0",
     # spaCy is the core NLP engine (imported across ntnrt/passes and ntnrt/nlp);
-    # the language model (en_core_web_sm) is a separate data download.
-    "spacy>=3.7",
+    # the version must fit the language model.
+    "spacy>=3.8,<3.9",
+    # The English model, by address because it is not on PyPI. PyPI accepts no package
+    # with such a line: releases are published on GitHub.
+    "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
     # spaCy's CLI imports `click` directly (spacy/cli/_util.py) but only declares
     # `typer`, so pin it explicitly or `import spacy` fails with No module 'click'.
     "click>=8.0",
@@ -69,6 +73,19 @@ all = [
 
 [project.scripts]
 ntnrt = "ntnrt.cli.main:main"
+
+[project.urls]
+Repository = "https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer"
+Changelog = "https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "ntnrt/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true  # The language model
+
+[tool.hatch.build.targets.sdist]
+include = ["/ntnrt", "/factualreport", "/README.md", "/CHANGELOG.md", "/LICENSE.md"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["ntnrt", "factualreport"]
