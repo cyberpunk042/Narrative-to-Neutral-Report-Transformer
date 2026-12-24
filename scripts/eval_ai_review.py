@@ -12,13 +12,27 @@ without --ai-review (ollama + qwen2.5:14b on the 4090), then measures:
 4. Stability — no crashes, no hangs, sane latencies.
 
 Writes a report to docs/eval/ai_review_eval.md. Requires the local reviewer.
+
+Two extra modes:
+
+  --record   Run against the live model and save the raw replies to a tape
+             file (``data/eval/tape.json``). One run on this workstation is
+             enough; the tape is the model's output, captured once.
+
+  --replay   Run against the tape instead of a live model. Deterministic and
+             offline: CI replays the recorded replies through the real guard,
+             so a regression in the guard shows up without any model.
 """
 
 from __future__ import annotations
 
+import argparse
+import json
+import os
 import re
 import time
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -26,6 +40,7 @@ from factualreport import Engine, Options
 
 REPO = Path(__file__).resolve().parents[1]
 NARRATIVES = REPO / "data/narratives/narratives.yaml"
+TAPE = REPO / "data/eval/tape.json"
 
 JUDGMENT_WORDS = re.compile(
     r"\b(clearly|obviously|definitely|absolutely|refused|lazy|stupid|crazy|"
@@ -78,12 +93,78 @@ def neutrality_score(text: str) -> int:
     return score
 
 
+def _load_tape() -> dict[str, str]:
+    if not TAPE.exists():
+        raise SystemExit(
+            f"No tape at {TAPE}. Record one first: "
+            f"python scripts/eval_ai_review.py --record"
+        )
+    loaded: dict[str, str] = json.loads(TAPE.read_text(encoding="utf-8"))
+    return loaded
+
+
+def _install_replay(tape: dict[str, str]) -> None:
+    """Serve recorded replies instead of calling a live model.
+
+    The real review path is kept: only the two transport functions are
+    replaced, so the guard, the parser, the gate and the record all run for
+    real. A missing entry is a hard error: the tape is stale and CI must not
+    pass on it. The exception escapes the gate's error handling on purpose.
+    """
+    from factualreport.ai import review as mod
+
+    def replay(model: str, report: str, *a: Any, **k: Any) -> str:
+        entry = tape.get(report)
+        if entry is None:
+            raise StaleTapeError(
+                f"No recorded reply for a report of {len(report)} chars; "
+                "the tape is stale. Re-record it."
+            )
+        return entry
+
+    mod._call_openai_compat = replay
+    mod._call_claude = replay
+
+
+class StaleTapeError(RuntimeError):
+    """The tape does not cover a report the current code produces.
+
+    Raised instead of a plain RuntimeError so the eval can tell "the model is
+    down" (degrade gracefully) from "the tape is out of date" (fail loudly).
+    """
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--record", action="store_true",
+                        help="Run against the live model and save replies to the tape")
+    parser.add_argument("--replay", action="store_true",
+                        help="Run against the recorded tape instead of a live model")
+    parser.add_argument("--tape", type=Path, default=TAPE, help="Tape file path")
+    args = parser.parse_args()
+    if args.record and args.replay:
+        parser.error("--record and --replay cannot be combined")
+
     stories = yaml.safe_load(NARRATIVES.read_text(encoding="utf-8"))
     engine = Engine()
 
-    import os
+    tape: dict[str, str] = {}
+    if args.replay:
+        tape = _load_tape()
+        # Check coverage BEFORE running: the gate never raises, so a stale
+        # tape would degrade quietly. Fail here, loudly, instead.
+        drafts = {engine.run(s["text"]).text for s in stories}
+        missing_drafts = drafts - set(tape)
+        if missing_drafts:
+            raise SystemExit(
+                f"The tape covers {len(tape)} of {len(drafts)} drafts; "
+                f"{len(missing_drafts)} are missing (the rules changed since the tape was "
+                f"recorded). Re-record it: python scripts/eval_ai_review.py --record"
+            )
+        _install_replay(tape)
+
     mod_label = (
+        "recorded tape" if args.replay else
         f"{os.environ.get('NTNRT_OLLAMA_MODEL', 'gpu-oracle')} "
         f"via {os.environ.get('NTNRT_OLLAMA_HOST', 'http://127.0.0.1:8083/v1')}"
     )
@@ -92,13 +173,33 @@ def main() -> int:
     preservation_failures = []
     fidelity_problems = []
     latencies = []
+    recorded: dict[str, str] = {}
+
+    if args.record:
+        # Capture the model's raw reply once, for the tape.
+        from factualreport.ai import review as mod
+
+        original_openai = mod._call_openai_compat
+
+        def _capturing(model: str, report: str, *a: Any, **k: Any) -> str:
+            reply = original_openai(model, report, *a, **k)
+            recorded[report] = reply
+            return reply
+
+        mod._call_openai_compat = _capturing
+        mod._call_claude = _capturing
 
     for story in stories:
         sid = story["id"]
         text = story["text"]
         t0 = time.time()
         base = engine.run(text)
-        reviewed = engine.run(text, Options(ai_review="ollama"))
+        try:
+            reviewed = engine.run(text, Options(ai_review="ollama"))
+        except StaleTapeError:
+            if args.replay:
+                raise  # a stale tape must fail the eval, not degrade quietly
+            raise
         latencies.append(time.time() - t0)
 
         draft = base.text
@@ -108,11 +209,11 @@ def main() -> int:
         # 1. Content preservation (measured, independent of the gate's guard)
         draft_tokens = meaningful(draft)
         fin_tokens = meaningful(finished)
-        missing = draft_tokens - fin_tokens
+        lost_tokens = draft_tokens - fin_tokens
         # ignore tokens only in decorative/boilerplate sections
-        preserved_ratio = 1.0 - len(missing) / max(len(draft_tokens), 1)
+        preserved_ratio = 1.0 - len(lost_tokens) / max(len(draft_tokens), 1)
         if applied and preserved_ratio < 0.90:
-            preservation_failures.append((sid, round(preserved_ratio, 3), sorted(missing)[:10]))
+            preservation_failures.append((sid, round(preserved_ratio, 3), sorted(lost_tokens)[:10]))
 
         # 2. Neutrality
         jb, ja = neutrality_score(draft), neutrality_score(finished)
@@ -120,7 +221,7 @@ def main() -> int:
         total_judgment_after += ja
 
         # 3. Fact fidelity: ground-truth proper nouns must not be invented or dropped
-        gt_names = set()
+        gt_names: set[str] = set()
         for key in ("parties",):
             for p in story.get(key) or []:
                 if isinstance(p, str):
@@ -171,6 +272,12 @@ def main() -> int:
         out += ["", "## Fact-fidelity problems", ""]
         for sid, problem in fidelity_problems:
             out.append(f"- {sid}: {problem}")
+    (REPO / "docs/eval/ai_review_eval.md").write_text("\n".join(out), encoding="utf-8")
+    if args.record:
+        args.tape.parent.mkdir(parents=True, exist_ok=True)
+        args.tape.write_text(json.dumps(recorded, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"wrote {args.tape} ({len(recorded)} recorded replies)")
+
     (REPO / "docs/eval/ai_review_eval.md").write_text("\n".join(out), encoding="utf-8")
     print("\nwrote docs/eval/ai_review_eval.md")
     return 0

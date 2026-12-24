@@ -39,6 +39,15 @@ if os.environ.get("NTNRT_REQUIRE_NLP_MODEL") == "1" and not _NLP_MODEL_AVAILABLE
     raise RuntimeError(f"NTNRT_REQUIRE_NLP_MODEL=1 but spaCy model {SPACY_MODEL!r} cannot be loaded")
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--update-golden",
+        action="store_true",
+        default=False,
+        help="Rewrite the golden report-text file from the current engine",
+    )
+
+
 @pytest.fixture(autouse=True)
 def _skip_when_spacy_model_missing(monkeypatch):
     """Turn "NLP model not installed" into a per-test skip at ``spacy.load``.
