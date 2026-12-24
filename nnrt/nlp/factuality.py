@@ -196,7 +196,8 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
     # "Nor was I called", "I was never late or missed a payment"
     joined = [c for c in (*verb.lefts, *(verb.head.rights if verb.dep_ == "conj" else ()))
               if c.dep_ in {"cc", "preconj"} and c.i < verb.i]
-    if any(c.lower_ == "nor" for c in joined):
+    first = min([verb, *(c for c in verb.lefts if c.dep_ in {"aux", "auxpass"})], key=lambda t: t.i)
+    if any(c.lower_ == "nor" for c in joined) or first.i and first.nbor(-1).lower_ == "nor":
         return FactualityResult(Factuality.DENIED, "nor")
     if verb.dep_ == "conj" and any(c.lower_ == "or" for c in joined) and not any(
         c.dep_ in {"nsubj", "nsubjpass"} for c in children
@@ -390,7 +391,8 @@ def _quote_ranges(doc: Doc) -> list[tuple[int, int]]:
     ranges: list[tuple[int, int]] = []
     start: int | None = None
     for token in doc:
-        if token.text == "''" and start is not None:
+        spaced = token.text == "'" and token.i + 1 < len(doc) and token.nbor(1).text == "'"
+        if (token.text == "''" or spaced) and start is not None:
             ranges.append((start, token.i))  # Written " like this ''
             start = None
             continue

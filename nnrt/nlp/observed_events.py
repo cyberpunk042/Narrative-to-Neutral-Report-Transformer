@@ -43,7 +43,7 @@ ACCUSATION_VERBS = {
     "plant", "rape", "rob", "steal", "violate", "assassinate", "massacre", "stalk", "bully",
     "scam", "scamme", "swindle", "con", "embezzle", "vandalize", "trespass", "slander", "defame",
     "discriminate", "retaliate", "conspire", "collude", "coerce", "perjure", "exploit",
-    "intimidate", "cheat", "commit", "groom", "tamper", "forge", "withhold", "conceal", "suppress",
+    "intimidate", "cheat", "commit", "groom", "fraud", "fraude", "hack", "harm", "tamper", "forge", "withhold", "conceal", "suppress",
 }
 
 # "Covered up his badge" can be seen, "covered up the shooting" is an accusation.
@@ -130,7 +130,7 @@ _JUDGMENTS = {
 _PLACE_ADVERBS = {
     "ahead", "around", "aside", "away", "back", "backwards", "closer", "down", "downstairs",
     "forward", "home", "in", "indoors", "inside", "off", "on", "out", "outdoors", "outside",
-    "over", "past", "through", "up", "upstairs", "together",
+    "over", "past", "through", "up", "upstairs", "together", "apart", "online",
 }
 _NOT_A_PLACE = {
     "as", "because", "despite", "like", "without", "during", "until", "till", "since",
@@ -272,7 +272,11 @@ def _is_past(verb: Token) -> bool:
     if verb.tag_ == "VBD":
         return True
     if verb.tag_ == "VBN":
-        return bool(helpers & {"was", "were", "got", "had", "have", "has", "'ve", "been"})
+        # "The crew consulted with the tower" is read as a participle too
+        alone = (not helpers and verb.dep_ == "ROOT" and verb.lower_.endswith("ed")
+                 and any(not c.is_punct for c in verb.rights)
+                 and any(c.dep_ == "nsubj" and c.i < verb.i for c in verb.children))
+        return alone or bool(helpers & {"was", "were", "got", "had", "have", "has", "'ve", "’ve", "ve", "been"})
     if verb.tag_ == "VBG":
         return bool(helpers & {"was", "were"}) or {"have", "been"} <= helpers
     if verb.tag_ == "VB":
@@ -333,6 +337,12 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         raise UnclearError
     if who.i and who.nbor(-1).text == "-" and not who.nbor(-1).whitespace_ and "-" not in actor:
         raise UnclearError  # "Our web-site was down" is not "Site was down"
+    if verb.i and verb.nbor(-1).text == "-":
+        raise UnclearError  # "re-opened" is not "opened"
+    if any(t.lower_ == "i" and t.i and t.nbor(-1).text == "&" for t in verb.subtree):
+        raise UnclearError  # The bank "M & I"
+    if actor.lstrip("Tthe ").startswith("."):
+        raise UnclearError  # "... .an attorney"
     sentence = " ".join([actor, *words, *rest])
     if actor != "Reporter" and re.search(rf"\b{re.escape(actor.lower())}\b", " ".join([*words[1:], *rest]).lower()):
         raise UnclearError  # "The passenger spoke to the passenger": one of them is somebody else
@@ -393,13 +403,28 @@ def _is_misread(verb: Token) -> bool:
         return True
     if verb.tag_ == "VBD" and passive_agent(verb) is not None and not passive_auxiliaries(verb):
         return True  # "a long-term and valued one, by the bank"
-    if _changes_time(verb):
+    if _changes_time(verb) or _lost_its_subject(verb):
         return True
     return any(
         is_robbed(token) and verb.i < token.i and token.nbor(-1) in verb.subtree
         and subject(token) is not None and subject(token) == subject(verb)
         for token in verb.sent
     )
+
+
+def _lost_its_subject(verb: Token) -> bool:
+    """
+    "While I was flying it lost power and was damaged": the aircraft was, not I.
+
+    The clause before "and" opened with "while" and another subject came in between.
+    """
+    if verb.dep_ != "conj" or any(c.dep_ in {"nsubj", "nsubjpass"} for c in verb.children):
+        return False
+    clause = verb.head
+    if not any(c.lower_ in {"when", "while", "after", "as", "before", "once"} and c.i < clause.i for c in clause.children):
+        return False
+    return any(t.dep_ in {"nsubj", "nsubjpass"} and t.pos_ == "PRON" and t.head.dep_ == "relcl"
+               and t.tag_ == "PRP" for t in verb.doc[clause.i + 1:verb.i])
 
 
 def _changes_time(verb: Token) -> bool:
@@ -624,6 +649,8 @@ def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
                 parts.append([*_about(child), *_words(core_tokens(child), referents)])
         elif child.dep_ == "prt":
             parts.append(_words([child], referents))
+            for noun in (p for p in child.children if p.dep_ == "pobj"):
+                parts.append(_words(core_tokens(noun), referents))  # "turned in both keys"
             place = next((p for p in child.children if p.dep_ == "prep"), None)
             if place is not None and not placed:
                 parts.append(_words(core_tokens(place), referents))

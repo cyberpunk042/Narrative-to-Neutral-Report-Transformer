@@ -123,6 +123,11 @@ def unclear(text: str) -> list[str]:
     ("The letter I received was wrong.", ["Reporter received the letter."]),
     ("I have a debt that I already paid.", ["Reporter paid a debt."]),
     ("I went to the branch, it was closed.", ["Reporter went to the branch."]),
+    ("I went online to check my balance.", ["Reporter went online."]),
+    ("I turned in both keys.", ["Reporter turned in both keys."]),
+    ("Ive disputed two accounts with the bureau.", ["Reporter disputed two accounts with the bureau."]),
+    ("The maintenance crew consulted with the tower.", ["The maintenance crew consulted with the tower."]),
+    ("It is known as \" Acme ' ' now. I closed the account.", ["Reporter closed the account."]),
     ("There was a banner from \" MyScore '' at the site. I closed the account.",
      ["Reporter closed the account."]),
 ])
@@ -157,7 +162,23 @@ def test_an_unclear_person_is_quoted_and_kept_apart(text, expected):
     "I tried to explain what happened.",
     "He tried to hit me.",
     "I never opened any letter I received.",
+    "I have not given anyone my permission nor have I applied for any loans.",
+    "They claim they re-opened the account.",
+    "My account was hacked.",
+    "My account was frauded of $900.",
+    "I have been harmed by the bank.",
+    "I have made numerous attempts with both M & I which is now BMO.",
 ])
 def test_nothing_is_stated(text):
     assert events(text) == []
     assert unclear(text) == []
+
+
+def test_what_was_damaged_is_not_the_narrator():
+    text = "While I was flying the aircraft it lost power and was damaged during landing."
+    assert events(text) == ["Reporter was flying the aircraft."]
+
+
+def test_off_guard_is_not_a_guard():
+    text = "He caught me off guard and I gave him my card number."
+    assert not any("the guard" in e for e in [*events(text), *unclear(text)])

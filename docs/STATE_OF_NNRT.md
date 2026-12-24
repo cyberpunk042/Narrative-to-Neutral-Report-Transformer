@@ -27,7 +27,8 @@ It was also breaking its most important promise. It could turn a **denial** into
 | Question | Answer |
 |---|---|
 | Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
-| Can it state something the narrator did not say? | **Yes.** On real narratives, about 1 observed event in 25 was wrong (5.12). It depends on a statistical parser. |
+| Can it state something the narrator did not say? | **Yes.** On real narratives, about 1 observed event in 20 was wrong (5.12, 5.14). It depends on a statistical parser. |
+| Does it find every event? | **No.** On real narratives it missed about 4 acts in 10 (5.14). |
 | Is the output fully neutral? | **No.** In real bank complaints, about 1 accusation in 4 passes through as fact without a warning (5.13). |
 | Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
 
@@ -282,7 +283,9 @@ Until now two separate extractors produced the observed events, and their result
 | All 23 | 73 of 189 | 151 of 189 | 0 |
 | Of these, the last three, written after the code | 9 of 38 | 25 of 38 | 0 |
 
-The last row is the fairest estimate for new text. One rule was tightened because of those three stories; nothing was added to find more in them.
+Since 5.14 the first row stands at 152 of 190, and many of the other 38 acts are listed under EVENTS WITH AN UNCLEAR PERSON.
+
+The last row is the fairest estimate for new text by the same author. Real narratives do worse (5.14). One rule was tightened because of those three stories; nothing was added to find more in them.
 
 ### 5.11 The clean report
 
@@ -391,7 +394,7 @@ The FrameNet test in 5.7 gave 77%, on short sentences. Real writers use nouns an
 - One person, the author of the fixes, judged everything. Every wrong or garbled line of the third sample is in [REAL_NARRATIVES_REVIEW.md](REAL_NARRATIVES_REVIEW.md), so that others can disagree.
 - With 188 events, 4.3% is a rough figure. The difference from 5.9% is small enough to be partly chance.
 - Bank complaints and aviation reports are not police or workplace complaints. All are in US English.
-- Missing events were not counted. 20 of the 100 reports have no observed event at all, and some of those stories do contain one ("i deposited a check").
+- Missing events were not counted here (see 5.14). 20 of the 100 reports have no observed event at all, and some of those stories do contain one ("i deposited a check").
 
 ### 5.13 The accusations that real writers make
 
@@ -436,6 +439,58 @@ On the working material the last row fell from 52% to 16%. The new sample shows 
 - Some wording is stiff: *stop allegedly harassing me*.
 - An older fault remains: "Due to my concern that this **was a scam**" becomes *...that this was **described as** a scam*, although nobody described it so.
 
+### 5.14 The events that real writers tell
+
+Section 5.12 did not count missing events. This round is about them, and about not adding false ones on the way.
+
+**Why they were missing.** In 120 complaints read for this, NNRT looked at 1,193 past clauses and dropped most of them for a good reason (speech, thoughts, hearsay, denials). These reasons were not good:
+
+| Reason | Example that was dropped |
+|---|---|
+| Only people could act | "The bank closed my account." |
+| "They", "we" or "it" was not resolved | "They changed the locks." |
+| The object stands before the verb | "The letter I received was wrong." |
+| Any "tried to" was taken for a thought | "I tried to log in to my account." |
+| Run-on sentences were read as speech | "I went to the branch, it was closed." |
+
+**A section for unclear people.** Guessing who "they" are would put an act on the wrong person. Leaving the line out hides the act. So the report has a new section, **EVENTS WITH AN UNCLEAR PERSON**, in which the narrator's own word stands in quotation marks: *"They" changed the locks.* Police writing guides ask for the same care: [every pronoun must point to one identifiable person](https://www.dcjs.virginia.gov/sites/dcjs.virginia.gov/files/training-events/5330/writing_primer_2019.pdf). OBSERVED EVENTS itself still contains no unresolved person.
+
+**Method.** The code was committed. Then 60 new narratives were drawn at random (45 bank complaints, 15 aviation reports) and read, and 245 acts were written down before NNRT ran on them. Old and new code were scored on that list.
+
+**Result on the new sample, which played no part in the fixes:**
+
+| 245 acts | Before | Now |
+|---|---|---|
+| Under OBSERVED EVENTS | 91 (37%) | **104 (42%)** |
+| Under EVENTS WITH AN UNCLEAR PERSON | no such section | **40 (16%)** |
+| **Missing from both** | 154 (63%) | **101 (41%)** |
+
+| Lines in the report | Before | Now: observed | Now: unclear person |
+|---|---|---|---|
+| All | 123 | 142 | 50 |
+| **Wrong** | 6 (4.9%) | **8 (5.6%)** | 2 (4%) |
+| Garbled | 9 (7.3%) | 8 (5.6%) | 2 (4%) |
+
+Of the 56 narratives that tell an act, 11 had no observed event before and 6 have none now.
+
+**What this means.** Most of the gain comes from the new section. OBSERVED EVENTS itself improved only a little, and its share of wrong lines did not improve. Two of the 8 wrong lines are new, and both break a rule of this project: they listed an accusation as an event (*Reporter's account was hacked.*).
+
+**After that,** those faults were fixed too, with some simple misses ("I went online", "Ive disputed two accounts"). The same sample now gives 114 observed, 41 unclear and 90 missing. All 8 wrong observed lines are gone; one wrong line is left in the other section. These figures are *not* independent. On new text, expect the table above.
+
+| Narrative | Before | Now |
+|---|---|---|
+| "I have not given my permission, **nor have I applied** for any loans." | *Reporter applied.* | Not an event |
+| "While I was flying the aircraft it lost power and **was damaged**." | *Reporter was damaged.* | Not an event |
+| "He caught me **off guard** and I gave him my card number." | *Reporter gave the guard Reporter's card number.* | *Reporter gave "him" Reporter's card number.* |
+| "I turned in both keys." | *Reporter turned in.* | *Reporter turned in both keys.* |
+
+**Limits.**
+
+- One person wrote the list of acts, the fixes and the scores. All 245 acts and every wrong or garbled line are in [REAL_NARRATIVES_REVIEW.md](REAL_NARRATIVES_REVIEW.md#events-in-the-fifth-sample).
+- The first count was too kind and was corrected; the review file says how.
+- 8 wrong lines of 142 is a rough figure. It is too small to tell 5.6% from 4.9%.
+- Accusations did not get worse: 5.13's passages give the same result as before.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -461,7 +516,13 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
   - opinions about others ("They were not brutal"), which have their own section
   - sentences NNRT withholds as unattributable, for example "I was never charged with any crime, which proves…"
   - refusals and inability ("I refused to answer", "I couldn't breathe"), and "He grabbed me without warning me"
-- **True events are often missing from OBSERVED EVENTS.** About one in five in the test stories, and one in three in the unseen ones. The usual reasons: "he" could be two people; "it" and "they" are hardly ever resolved; the small model misreads a word ("spat" as a noun). The excerpts and the narrative still have them.
+- **True events are often missing.** In real narratives, about 4 in 10 are in neither list (5.14); in the test stories, about one in five is not under OBSERVED EVENTS. The usual reasons:
+  - the act stands inside another clause: "I realized it was a scam and **went to my bank**"
+  - the sentence has no subject: "**Received** a statement from the bank"
+  - a thing acts, and NNRT does not know it: "The fuel pump came out"
+  - the small model misreads the sentence
+
+  The excerpts and the narrative still have them.
 - An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
 - A day heading in the timeline applies until the narrator names another day. A remark such as "I never hit Robert" can therefore stand under a later day.
 - A denied act can still appear as a line in the timeline, in the narrator's words.
@@ -514,7 +575,7 @@ In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about police, work or housing.
-3. **Recover missing events in real narratives** (5.12). 20 of 100 reports have none.
+3. **Recover the events that are still missing** (5.14, 6.3), starting with sentences that have no subject.
 4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
@@ -528,7 +589,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1490 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1554 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

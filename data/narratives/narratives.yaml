@@ -502,7 +502,7 @@
     - "The man helped Ethan Cole"  # "him" could be the driver
     - "The man drove off"  # "he" could be the driver
   unclear:
-    - "The driver pulled \"them\"."
+    - "The driver pulled \"them\" apart."
     - "\"He\" fell on the road."
     - "A man in a truck helped \"him\"."
     - "\"He\" drove off."
