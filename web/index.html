@@ -51,32 +51,27 @@
                             <option value="raw">Raw (Debug)</option>
                         </select>
                     </div>
-                    <label class="toggle-option" title="Clean report: replace names, badge numbers and other identifiers, for example &quot;Officer 1&quot;">
-                        <input type="checkbox" id="cleanReportToggle">
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">Clean report</span>
-                    </label>
+                    <div class="mode-selector" title="Replace names, badge numbers and other identifiers, for example &quot;Officer 1&quot;. Automatic: it can miss some.">
+                        <label class="select-label" for="cleanReportSelect">Strip names</label>
+                        <select id="cleanReportSelect">
+                            <option value="off">Off</option>
+                            <option value="on">On</option>
+                        </select>
+                    </div>
                     <label class="toggle-option" title="Skip prose rendering for faster output">
                         <input type="checkbox" id="fastModeToggle">
                         <span class="toggle-slider"></span>
                         <span class="toggle-label">⚡Fast</span>
                     </label>
-                    <label class="toggle-option" title="Use LLM for more fluent output (slower)">
-                        <input type="checkbox" id="llmToggle">
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">LLM</span>
-                    </label>
-                    <label class="toggle-option" title="AI review: validate the generated report with a model before showing it (suggestions only, never applied)">
-                        <input type="checkbox" id="aiReviewToggle">
-                        <span class="toggle-slider"></span>
-                        <span class="toggle-label">AI review</span>
-                    </label>
-                    <div class="mode-selector hidden" id="aiReviewProviderWrap" title="Reviewer: Claude, ChatGPT, or a local model (Ollama)">
-                        <select id="aiReviewProviderSelect">
-                            <option value="auto">Reviewer: Auto</option>
+                    <div class="mode-selector" title="Off: rules only, nothing leaves this computer. Claude and ChatGPT receive the generated report over the internet. The model's version replaces the rules' report.">
+                        <label class="select-label" for="llmSelect">LLM</label>
+                        <select id="llmSelect">
+                            <option value="off">Off</option>
+                            <option value="auto">Auto</option>
                             <option value="claude">Claude</option>
                             <option value="openai">ChatGPT</option>
                             <option value="ollama">Local (Ollama)</option>
+                            <option value="rephrase">Rephrase (Flan-T5)</option>
                         </select>
                     </div>
                     <label class="toggle-option" title="Show processing logs">
