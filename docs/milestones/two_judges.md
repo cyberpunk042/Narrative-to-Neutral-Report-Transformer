@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | Fixed on 2026-12-24, before anybody read the sample. [Changed once](#the-one-change-the-second-judge-is-an-ai), the same day, before the second judge read it and before any score |
 | **Belongs to** | [Quality milestone](quality_milestone.md), step 4 |
-| **Second judge** | Another AI model (Claude Sonnet), in a fresh session that knows nothing of NTNRT. First planned: the project owner |
+| **Second judge** | A different AI model of the same maker, in a fresh session that knows nothing of NTNRT. First planned: the project owner |
 | **First judge** | Claude, which also wrote the rules of NTNRT |
 | **Code that is scored** | `ntnrt/` and `factualreport/` at commit `bad157b` |
 
