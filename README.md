@@ -169,6 +169,9 @@ print(report.text)
 print(report.record)  # Versions, rules, options and models that made it
 report.to_json()      # The report as data, for other programs
 
+# English only. Another language, no text or more than 100,000 characters is refused:
+# report.status == "refused", and report.diagnostics[0].message says why
+
 # Rules for another field: see factualreport/adapters.py
 # engine.run(text, Options(profile=load_adapter("housing.yaml")))
 ```

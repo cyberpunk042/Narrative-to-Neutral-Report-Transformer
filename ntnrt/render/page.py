@@ -46,6 +46,7 @@ SECTIONS = {
     "questions": "Questions for a person to follow up. `group`: topic; `note`: priority",
     "original_wording": "Words the narrative replaces or leaves out. `replacement`: missing if left out",
     "please_check": "Words left as written that may state a judgment as fact. `note`: kind",
+    "not_analyzed": "Sentences in another language, word for word. `note`: which. No other section covers them",
     "narrative": "The whole narrative in neutral wording, as one item",
 }
 

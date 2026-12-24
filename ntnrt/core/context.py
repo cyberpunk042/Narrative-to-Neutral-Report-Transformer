@@ -116,6 +116,9 @@ class TransformContext:
     steps: list[str] = field(default_factory=list)
     sections: list[ReportSection] = field(default_factory=list)
 
+    # Sentences in another language (ntnrt/passes/other_language.py)
+    set_aside: list[Any] = field(default_factory=list)  # list[SetAside]
+
     # Output
     rendered_text: str | None = None
     status: TransformStatus = TransformStatus.SUCCESS

@@ -59,5 +59,5 @@ class Report:
         return Result.from_report(self)
 
     def to_json(self, indent: int | None = 2) -> str:
-        """The report as JSON, following factualreport/schema/result-1.0.json."""
+        """The report as JSON, following the schema in factualreport/schema."""
         return self.data.model_dump_json(indent=indent)

@@ -19,7 +19,7 @@ if not defined FOUND (
 %FOUND% -m venv .venv || goto failed
 
 :packages
-"%PY%" -c "import flask, spacy, structlog, yaml, pydantic" >nul 2>&1 && goto model
+"%PY%" -c "import flask, spacy, structlog, yaml, pydantic, py3langid" >nul 2>&1 && goto model
 echo Installing NTNRT. This takes a few minutes, the first time only ...
 "%PY%" -m pip install -e ".[web]" || goto failed
 

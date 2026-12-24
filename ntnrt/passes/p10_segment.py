@@ -12,6 +12,7 @@ from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.schema_v0_1 import Segment
 from ntnrt.nlp.quotes import find_quotes
 from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.passes.other_language import set_aside
 
 PASS_NAME = "p10_segment"
 log = get_pass_logger(PASS_NAME)
@@ -41,6 +42,8 @@ def segment(ctx: TransformContext) -> TransformContext:
 
     log.verbose("starting_segmentation", input_chars=len(text))
 
+    ctx.normalized_text = set_aside(ctx)
+
     # Find all quoted regions first
     quote_ranges = [(start - 1, end + 1) for start, end in find_quotes(text)]
 
@@ -48,12 +51,13 @@ def segment(ctx: TransformContext) -> TransformContext:
 
     # Process with spaCy (centralized loader)
     nlp = get_nlp()
-    doc = nlp(text)
 
-    # Build initial segments from sentences
+    # Build initial segments from sentences, on each side of a sentence set aside
     raw_segments: list[tuple[str, int, int]] = []
-    for sent in doc.sents:
-        raw_segments.append((sent.text.strip(), sent.start_char, sent.end_char))
+    for start, end in _between(len(text), [(s.start, s.end) for s in ctx.set_aside]):
+        for sent in nlp(text[start:end]).sents:
+            if sent.text.strip():
+                raw_segments.append((sent.text.strip(), start + sent.start_char, start + sent.end_char))
 
     log.debug("spacy_segments", raw_count=len(raw_segments))
 
@@ -93,6 +97,13 @@ def segment(ctx: TransformContext) -> TransformContext:
     )
 
     return ctx
+
+
+def _between(length: int, taken: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """The stretches of a text outside the ranges ``taken``."""
+    starts = [0, *(end for _, end in taken)]
+    ends = [*(start for start, _ in taken), length]
+    return [(start, end) for start, end in zip(starts, ends, strict=True) if start < end]
 
 
 def _merge_quoted_segments(
