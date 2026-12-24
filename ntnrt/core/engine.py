@@ -38,6 +38,8 @@ class Engine:
 
     def __init__(self) -> None:
         self._pipelines: dict[str, Pipeline] = {}
+        # For requests that name no profile. None: the default one
+        self.profile: str | None = None
 
     def register_pipeline(self, pipeline: Pipeline) -> None:
         """Register a pipeline by ID."""
@@ -62,11 +64,11 @@ class Engine:
         Returns:
             TransformResult with IR, trace, and diagnostics
         """
-        from ntnrt.nlp.spacy_loader import forget_parses
-        try:
+        from ntnrt.nlp.spacy_loader import remember_parses
+
+        request = replace(request, profile=request.profile or self.profile)
+        with remember_parses():
             return self._transform(request, pipeline_id)
-        finally:
-            forget_parses()
 
     def _transform(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
         if not request.clean_report:

@@ -230,7 +230,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
     context_counts: dict[str, int] = {}
 
     # V7 / Stage 4: Get PolicyEngine for YAML-based context detection
-    engine = get_policy_engine() if USE_YAML_RULES else None
+    engine = get_policy_engine(ctx.request.profile) if USE_YAML_RULES else None
 
     for segment in ctx.segments:
         text = segment.text

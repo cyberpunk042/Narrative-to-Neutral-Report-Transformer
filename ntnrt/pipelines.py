@@ -45,10 +45,9 @@ from ntnrt.passes.p55_select import select as select_atoms
 from ntnrt.passes.p72_safety_scrub import safety_scrub
 from ntnrt.passes.p76_llm_review import llm_review
 from ntnrt.passes.p90_render_structured import render_structured
-from ntnrt.policy.engine import set_default_profile
+from ntnrt.policy.engine import DEFAULT_PROFILE
 from ntnrt.policy.loader import clear_cache
 
-DEFAULT_PROFILE = "law_enforcement"
 PROFILES = ("standard", "law_enforcement", "base")
 
 DEFAULT_PASSES: list[PassFn] = [
@@ -148,7 +147,7 @@ PIPELINES: dict[str, Pipeline] = {
 
 def _setup(engine: Engine, pipeline_id: str, profile: str) -> None:
     clear_cache()
-    set_default_profile(profile)
+    engine.profile = profile
     engine.register_pipeline(PIPELINES[pipeline_id])
 
 

@@ -62,6 +62,30 @@ def test_each_run_uses_its_own_profile(engine):
         assert engine.run(text, Options(profile=profile)).text == expected[profile]
 
 
+def test_reports_made_at_the_same_moment_do_not_mix():
+    """Between every two steps of one report, a report with other rules is made."""
+    from ntnrt.core.context import TransformRequest
+    from ntnrt.core.engine import Pipeline
+    from ntnrt.pipelines import DEFAULT_PASSES
+
+    text = "I went to the clinic the next day."
+    profiles = ("law_enforcement", "standard")
+    alone = {p: Engine().run(text, Options(profile=p)).text for p in profiles}
+    for mine, other in (profiles, profiles[::-1]):
+        seen = []
+
+        def intrude(ctx, other=other, seen=seen):
+            seen.append(Engine().run(text, Options(profile=other)).text)
+            return ctx
+
+        transformer = core.Engine()
+        steps = [step for p in DEFAULT_PASSES for step in (intrude, p)]
+        transformer.register_pipeline(Pipeline("mixed", "mixed", steps))
+        result = transformer.transform(TransformRequest(text=text, profile=mine), "mixed")
+        assert result.rendered_text == alone[mine]
+        assert len(seen) == len(DEFAULT_PASSES) and set(seen) == {alone[other]}
+
+
 def test_rephrase_belongs_to_the_request(engine, monkeypatch):
     from ntnrt.passes import p70_render
 

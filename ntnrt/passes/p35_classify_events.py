@@ -149,7 +149,7 @@ def classify_events(ctx: TransformContext) -> TransformContext:
         log.debug("no_events", message="No events to classify")
         return ctx
 
-    engine = get_policy_engine()
+    engine = get_policy_engine(ctx.request.profile)
 
     camera_friendly_count = 0
     disqualified_count = 0

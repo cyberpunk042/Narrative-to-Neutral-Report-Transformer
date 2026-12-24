@@ -30,7 +30,7 @@ def evaluate_policy(ctx: TransformContext) -> TransformContext:
     - Adds diagnostics for flagged content
     """
     # Get the policy engine
-    engine = get_policy_engine()
+    engine = get_policy_engine(ctx.request.profile)
 
     log.verbose("starting_evaluation",
         segments=len(ctx.segments),

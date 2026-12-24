@@ -138,7 +138,7 @@ def _render_llm(ctx: TransformContext) -> TransformContext:
         )]
 
         # First apply policy rules to get fallback
-        engine = get_policy_engine()
+        engine = get_policy_engine(ctx.request.profile)
         fallback_text, _, _ = engine.apply_rules(segment.text, _fit_to_sentence)
 
         # Then render with LLM (falls back if validation fails)
@@ -185,7 +185,7 @@ def _render_template(ctx: TransformContext) -> TransformContext:
     """
     from ntnrt.ir.schema_v0_1 import SegmentDoubt, SegmentTransform
 
-    engine = get_policy_engine()
+    engine = get_policy_engine(ctx.request.profile)
 
     rendered_segments: list[str] = []
     total_transforms = 0

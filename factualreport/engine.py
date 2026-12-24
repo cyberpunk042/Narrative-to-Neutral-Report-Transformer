@@ -10,15 +10,12 @@ from factualreport.report import Report
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine as Transformer
 from ntnrt.pipelines import PIPELINES
-from ntnrt.policy.engine import get_default_profile, set_default_profile
 
 
 class Engine:
     """
-    Makes neutral reports. Create one and reuse it: the rules are then read once.
-
-    Known limit until step 2 of the milestone: NTNRT holds the profile for the whole
-    process, so do not make reports with *different* profiles at the same moment.
+    Makes neutral reports. Reports can be made at the same moment, from several
+    threads and with different options: nothing in a request is shared.
     """
 
     def __init__(self) -> None:
@@ -42,8 +39,6 @@ class Engine:
                 not checked for names, not even for a clean report.
         """
         options = options or Options()
-        if get_default_profile() != options.profile:
-            set_default_profile(options.profile)
 
         internal: dict[str, Any] = {"selection_mode": options.selection}
         if options.rephrase is not None:
@@ -54,7 +49,12 @@ class Engine:
                 internal["ai_review_model"] = options.ai_review_model
 
         result = self._transformer.transform(
-            TransformRequest(text=text, metadata=internal, clean_report=options.clean_report),
+            TransformRequest(
+                text=text,
+                metadata=internal,
+                clean_report=options.clean_report,
+                profile=options.profile,
+            ),
             MODES[options.mode],
         )
         # A clean report must not carry the original narrative along

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ntnrt.pipelines import DEFAULT_PROFILE, PROFILES
+from ntnrt.pipelines import PROFILES
+from ntnrt.policy.engine import DEFAULT_PROFILE
 
 # Mode -> the NTNRT pipeline that makes it
 MODES = {"report": "default", "structured": "structured_only", "raw": "raw"}

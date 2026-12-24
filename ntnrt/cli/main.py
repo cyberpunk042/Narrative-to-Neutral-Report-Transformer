@@ -13,7 +13,8 @@ from factualreport import AI_REVIEW, SELECTIONS, Engine, Options
 from ntnrt import __version__
 from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.ir.serialization import to_json
-from ntnrt.pipelines import DEFAULT_PROFILE, PIPELINES, PROFILES
+from ntnrt.pipelines import PIPELINES, PROFILES
+from ntnrt.policy.engine import DEFAULT_PROFILE
 
 
 def _use_utf8_output() -> None:

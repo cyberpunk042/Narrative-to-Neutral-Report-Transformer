@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Step 1 done. Next: step 2 |
+| **Progress** | Steps 1 and 2 done. Next: step 3, then the stop point |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Defined by** | [`future/FactualReport.md`](../future/FactualReport.md) §3 |
@@ -70,7 +70,7 @@ Measured on `main` at `e356b08`, 2026-12-24, **before step 1**, with the 26 test
 | 9 | **An unused domain system** | Nothing outside `ntnrt/domain` imports it; only the policy profiles are used |
 | 10 | **The rules are read from disk again for every web request** | About 100 ms each time, almost as long as making a report |
 
-Step 1 fixed 1, 3, 6, 8 and 10. Finding 2 remains until step 2.
+Step 1 fixed 1, 3, 6, 8 and 10. Step 2 fixed 2. Findings 4, 5, 7 and 9 remain.
 
 Finding 2 does not affect today's web page, which always uses one profile. It would affect any program that serves two domains.
 
@@ -209,7 +209,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 | Step | Work | Proof |
 |---|---|---|
 | **1. Entry point** ✔ | Move the pipeline setup out of `ntnrt.cli`; add the `factualreport` package; move the command line, web page, scripts and tests onto it; make `ntnrt.core.engine.transform()` work | All reports identical before and after; the import-direction test |
-| **2. Options per request** | Remove the process-wide profile. (Typed options and a per-request "Rephrase" came with step 1) | The mixed-profile test: 0 wrong of 156, was 17 |
+| **2. Options per request** ✔ | Remove the process-wide profile. (Typed options and a per-request "Rephrase" came with step 1) | The mixed-profile test: no wrong report, was 17 of 156 |
 | **3. Run record** | [6.4](#64-the-run-record), and stable ids | Two identical runs give identical JSON, apart from the request id and times |
 | **4. Result format 1.0** | One format, JSON Schema file, compatibility test | An old saved result still loads |
 | **5. AI steps to the Engine** | [6.5](#65-where-ai-sits) | The safety-check tests pass unchanged; NTNRT runs without any writing model |
@@ -227,13 +227,26 @@ Each step is one pull request, leaves everything working, and can be the last on
 
 One change in behaviour: the web page reads the rules once. After editing a rule file, restart it.
 
+**Step 2, as built (2026-12-24)**
+
+The profile is part of the request (`TransformRequest.profile`), and every pass asks for the rules of *its* request. `set_default_profile()` is gone: there is no "current profile" left to mix up. The memory of parsed sentences was shared too, and each finished request emptied it for all others; now every report has its own.
+
+| Check | Result |
+|---|---|
+| Mixed profiles, four at once, in random order | 0 wrong of 260; the version before gave 16 |
+| A report with other rules made between every two steps of a report | Neither changes. A permanent test, which fails on the version before |
+| Reports compared with the version before | 312 of 312, and 210 of 210 real complaints |
+| Web request | 30 ms, unchanged |
+
+**Still shared:** logging. With two web requests at the same moment, each may show log lines of the other (found by reading the code, not measured). Reports are not affected, and the page only listens on the user's own computer. It must be solved before any Platform serves several people.
+
 **Stop point after step 3.** The Engine is then already usable and honest. Decide there whether steps 4 to 6 are still worth doing.
 
 ## 10. What "done" means
 
 - [x] A program can make a report with one import and one call, without the command-line code
 - [ ] Reports are identical to those from before the milestone: 26 test narratives and 210 real complaints, read only locally
-- [ ] Mixed profiles, four at once: 0 wrong reports of 156
+- [x] Mixed profiles, four at once: no wrong report
 - [ ] Two identical runs give identical JSON, apart from the request id and times
 - [ ] Every result names its versions, rules, options and AI use
 - [ ] The clean report's record contains no identifier from the original
@@ -278,7 +291,7 @@ Decision 4 leaves one honest gap: NTNRT also reads grammar with spaCy, a small s
 - **Simultaneous requests:** four threads, three rounds, each request with its own `Engine` object, compared with reports made one at a time. Same profile: 26 × 3 = 78. Mixed `law_enforcement` and `standard`: 26 × 2 × 3 = 156. The two profiles give a different report for only 4 of the 26, so 17 visible errors understate how often the wrong rules were used. The number depends on timing and will vary between runs.
 - **Time:** average of the 26, with the parse cache emptied, on a 4-core Linux container.
 
-Steps 2 and 3 turn these checks into permanent tests.
+Step 2 made the mixing check a permanent test; step 3 does the same for repeatability.
 
 ## 15. Sources
 
