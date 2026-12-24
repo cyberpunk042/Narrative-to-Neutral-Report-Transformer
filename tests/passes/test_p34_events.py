@@ -236,3 +236,47 @@ class TestSubsumedFragmentRemoval:
         extract_events(ctx)
         by_desc = {e.description: e.factuality for e in ctx.events}
         assert by_desc.get("that I was resisting") == "reported"
+
+
+class TestThirdPersonPronounResolution:
+    """V10: a third-person pronoun resolves ONLY on unique gender evidence
+    with the candidate mentioned before the event's own words."""
+
+    def test_unique_male_candidate_resolves(self):
+        ctx = _make_context(
+            "My neighbour, Paul Whitaker, has hated me since I moved in. "
+            "Last Saturday he cut down my hedge while I was at church."
+        )
+        extract_events(ctx)
+        actors = {e.actor_label for e in ctx.events}
+        assert "Paul Whitaker" in actors
+
+    def test_ambiguous_gender_leaves_unresolved(self):
+        # Two female candidates: "she" must not name either
+        ctx = _make_context(
+            "Karen Doyle and Rosa Diaz both yelled at me. She opened my drawers."
+        )
+        extract_events(ctx)
+        pronoun_events = [
+            e for e in ctx.events
+            if e.description.lower().startswith("she opened")
+        ]
+        assert pronoun_events, "the event should still be extracted"
+        assert all(e.actor_label is None for e in pronoun_events), (
+            "an ambiguous 'she' must not be resolved to a guessed name"
+        )
+
+    def test_candidate_mentioned_after_event_does_not_resolve(self):
+        # "he" appears before any male name is introduced -> unresolved
+        ctx = _make_context("He fell against the wall. Later I met Victor Crane.")
+        extract_events(ctx)
+        fall_events = [e for e in ctx.events if "fell against" in e.description]
+        assert fall_events
+        assert all(e.actor_label is None for e in fall_events)
+
+    def test_their_is_never_guessed(self):
+        ctx = _make_context("Paul Whitaker lived nearby. Their dog bit me.")
+        extract_events(ctx)
+        bite = [e for e in ctx.events if "bit me" in e.description]
+        assert bite
+        assert all(e.actor_label != "Paul Whitaker" for e in bite)
