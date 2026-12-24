@@ -463,7 +463,7 @@ def _render_observed_events(
     if unclear:
         lines.append("EVENTS WITH AN UNCLEAR PERSON")
         lines.append("─" * 70)
-        lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who is meant.")
+        lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who or what is meant.")
         lines.append("")
         lines += [f"  • {sentence}" for sentence in unclear]
         lines.append("")

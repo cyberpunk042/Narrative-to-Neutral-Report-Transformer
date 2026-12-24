@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from nnrt.nlp.voice import outer_clause
+
 if TYPE_CHECKING:
     from spacy.tokens import Doc, Token
 
@@ -290,9 +292,18 @@ def _assess_embedding(verb: Token) -> FactualityResult:
             return _ASSERTED
         head = current.head
 
+        if (outer_verb := outer_clause(current)) is not None:
+            result = _assess_own_clause(outer_verb)
+            if result.value in {Factuality.REPORTED, Factuality.UNCERTAIN}:
+                return result
+            current = outer_verb
+            continue
+
         # "He threatened to kill me and stole my wallet": a finite verb cannot be
         # joined to an infinitive, so it belongs to the clause above ("threatened").
-        if dep == "conj" and current.tag_ == "VBD" and _is_infinitive(head):
+        if dep == "conj" and current.tag_ == "VBD" and (
+            _is_infinitive(head) or head.tag_ == "VB" and head.dep_ in {"xcomp", "ccomp"}
+        ):
             current = head.head
             continue
 

@@ -198,3 +198,121 @@ def test_an_excerpt_is_told_only_if_all_of_it_is_listed(excerpt, expected):
     told: list = []
     observed_events(text, NAMES, conjugate_past_tense, [], told)
     assert is_told(excerpt, told) is expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Afterward I realized it was a scam and went to my bank and cancelled the card.",
+     ["Reporter went to Reporter's bank.", "Reporter cancelled the card."]),
+    ("I did buy a new car.", ["Reporter bought a new car."]),
+    ("I moved to the front of the plane to observe the distance.", ["Reporter moved to the front of the plane."]),
+    ("I called to ask what was going on.", ["Reporter called."]),
+    ("The security inspection was completed.", ["The security inspection was completed."]),
+    ("The fuel pump came out.", ["The fuel pump came out."]),
+    ("The window cracked.", ["The window cracked."]),
+    ("I got a bill with unknown and fraudulent charges.", ["Reporter got a bill with unknown charges."]),
+])
+def test_acts_in_harder_sentences(text, expected):
+    assert events(text) == expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Received a statement from the bank.", ["(No person named) received a statement from the bank."]),
+    ("On Monday received a bill from the clinic.", ["(No person named) received a bill from the clinic."]),
+    ("I disputed the charge and it was removed.", ['"It" was removed.']),
+    ("I have sent this on several occasions.", ['Reporter sent "this" on several occasions.']),
+])
+def test_nobody_is_guessed(text, expected):
+    assert unclear(text) == expected
+    assert not any("No person" in e or '"' in e for e in events(text))
+
+
+@pytest.mark.parametrize("text", [
+    "Never received a bill.",
+    "Refused to help me.",
+    "Met by fire crews.",
+    "Did I buy a car?",
+    "I did not buy a car.",
+    "The decision was made to leave.",
+    "The incident came out of nowhere.",
+    "It was determined that I was late.",
+    "He told me it was late and went home.",
+    "Used harassing and offensive language.",
+    "I told him it was closed and that he had taken the key.",
+    "My chances fell.",
+])
+def test_harder_sentences_that_state_nothing(text):
+    assert events(text) == []
+    assert unclear(text) == [] or text.startswith("He told me")
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("I consolidated all of my debt into a debt program.",
+     ["Reporter consolidated all of Reporter's debt into a debt program."]),
+    ("I returned a leased BMW I-28 to the local dealership.",
+     ["Reporter returned a leased BMW to the local dealership."]),
+    ("An account was removed by Equifax.", ["Equifax removed an account."]),
+    ("$12,000 was taken.", ["$12,000 was taken."]),
+    ("The credit was approved.", ["The credit was approved."]),
+    ("I helped carry the box and opened the door.",
+     ["Reporter helped carry the box.", "Reporter opened the door."]),
+    ("The company took my car by mistake it was awful.", ["The company took Reporter's car by mistake."]),
+    ("The rescue squad arrived at the jet.", ["The rescue squad arrived at the jet."]),
+    ("Previously the case I opened was closed.", ["Reporter opened the case.", "The case was closed."]),
+])
+def test_acts_in_real_sentences(text, expected):
+    assert sorted(events(text)) == sorted(expected)
+
+
+def test_a_quoted_name_inside_an_object_is_left_out():
+    assert unclear("We received a “SMOKE FWD LAV” warning message.") == ['"We" received a warning message.']
+
+
+def test_refused_to_carry_it_and_left_are_two_acts():
+    assert unclear("He refused to carry it and left.") == ['"He" refused to carry "it".', '"He" left.']
+
+
+@pytest.mark.parametrize("text", [
+    "I called for the checklist.",
+    "The officer instructed me to stop.",
+    "It is reporting on my credit report which I have disputed.",
+    "The company used unfair practices.",
+])
+def test_stubs_are_left_out(text):
+    assert events(text) == []
+
+
+def test_a_bracket_taken_for_the_subject_does_not_crash():
+    text = "The non-alert, smoke/fire/fumes [checklist] was completed to the landing section."
+    assert events(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "On XX/XX/2017 commerce bank sent me a letter.",
+    "I was contacted by the agency and billed for the same account.",
+])
+def test_no_actor_is_made_up(text):
+    found = events(text) + unclear(text)
+    assert not any(line.startswith("(No person named)") or line.startswith("Reporter billed") for line in found)
+
+
+@pytest.mark.parametrize("text", [
+    "The bank dropped the ball.",
+    "The team saved the day.",
+    "The company made an error.",
+])
+def test_verdicts_are_left_out(text):
+    assert events(text) == []
+
+
+def test_an_act_ends_at_the_comma():
+    assert events("After the aircraft rotated, the local team and I observed a truck.") == ["The aircraft rotated."]
+
+
+def test_going_somewhere_without_a_subject():
+    assert unclear("Went to the bank to get a stamp.") == ["(No person named) went to the bank."]
+    assert unclear("On Monday received a bill.") == ["(No person named) received a bill."]
+    assert unclear("On XX/XX/2016 received a bill.") == ["(No person named) received a bill."]
+
+
+def test_the_controller_is_a_person():
+    assert unclear("The controller cleared us for takeoff.") == ['The controller cleared "us".']
