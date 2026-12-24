@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Steps 1 to 4 done. The project owner chose to go on after the stop point ("Continue with step 4"). Step 5 done as well. Next: step 6 |
+| **Progress** | Steps 1 to 4 done. The project owner chose to go on after the stop point ("Continue with step 4"). **All six steps are done** |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Defined by** | [`future/FactualReport.md`](../future/FactualReport.md) §3 |
@@ -70,7 +70,7 @@ Measured on `main` at `e356b08`, 2026-12-24, **before step 1**, with the 26 test
 | 9 | **An unused domain system** | Nothing outside `ntnrt/domain` imports it; only the policy profiles are used |
 | 10 | **The rules are read from disk again for every web request** | About 100 ms each time, almost as long as making a report |
 
-Step 1 fixed 1, 3, 6, 8 and 10. Step 2 fixed 2. Step 3 fixed 4 and 7. Step 4 fixed 5. Finding 9 remains.
+Step 1 fixed 1, 3, 6, 8 and 10. Step 2 fixed 2. Step 3 fixed 4 and 7. Step 4 fixed 5. Step 6 fixed 9.
 
 Finding 2 does not affect today's web page, which always uses one profile. It would affect any program that serves two domains.
 
@@ -184,7 +184,7 @@ The roles follow the W3C provenance model: the narrative and the report are *ent
 
 ### 6.6 Domain adapter
 
-An adapter supplies a name, a rules profile and a version. It may not change the result format, skip the clean report, or turn on AI. The unused `ntnrt/domain` code is either used here or removed; two systems for one job is not acceptable at the end of this milestone.
+An adapter supplies a name, a rules profile and a version. It may not change the result format, skip the clean report, or turn on AI. The unused `ntnrt/domain` code was removed in step 6.
 
 ## 7. Ethical considerations
 
@@ -214,7 +214,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 | **3. Run record** ✔ | [6.4](#64-the-run-record), and stable ids | Two identical runs give identical JSON, apart from the request id and times |
 | **4. Result format 1.0** ✔ | One format, JSON Schema file, compatibility test | An old saved result still loads |
 | **5. AI steps to the Engine** ✔ | [6.5](#65-where-ai-sits) | The safety-check tests pass unchanged; NTNRT runs without any writing model |
-| **6. Adapter interface** | [6.6](#66-domain-adapter) | Police rules load through it; one domain system remains |
+| **6. Adapter interface** ✔ | [6.6](#66-domain-adapter) | Police rules load through it; one domain system remains |
 
 **Step 1, as built (2026-12-24)**
 
@@ -324,6 +324,36 @@ AI review, "Rephrase" and the check moved to `factualreport/ai`. They run after 
 | Safety-check tests | Same assertions; only the import and call lines changed |
 
 **Not tested:** a real model. All tests use stand-ins. The strict check may refuse most of what the small "Rephrase" model writes; the rules' sentence then stays.
+
+### Step 6, as built
+
+(2026-12-24)
+
+An adapter is **one rules file** with a name, a version and rules. `factualreport/adapters.py` shows an example.
+
+```python
+from factualreport import Engine, Options, load_adapter
+Engine().run(text, Options(profile=load_adapter("housing.yaml")))
+```
+
+- **Police is the first adapter** and loads the same way. Its file now says `extends: standard` instead of repeating the standard list.
+- **An adapter only adds.** It cannot leave out or switch off a standard rule, change the format, skip the clean report or turn on AI: there is no field for it.
+- **A faulty file is refused at once,** with the rule and the reason. Before, a rule that could not be read was skipped with a line on the screen.
+- **The record** names the adapter, its version and a fingerprint of its rules, never the path of the file.
+
+**`ntnrt/domain` was removed, not used.** It was a second set of rules that nothing loaded, and some of them change facts: "thug" became "officer", "cover-up" became "disputed process", and "intentionally" was deleted. It remains in the Git history.
+
+| Check | Result |
+|---|---|
+| Built-in rules before and after | Identical, all 200 |
+| Report text compared with step 3 | 312 of 312, and 210 of 210 real complaints, identical |
+| Processor time per report against the version before the Engine, all six steps | 3.7% slower (128.5 → 133.3 ms); limit 5% |
+
+**Limits**
+
+- **An adapter changes words, not understanding.** Knowledge about police also sits in NTNRT's own code: 41 of its Python files mention officers or police. A real second field will need work there, and will show whether this interface is right.
+- An adapter is trusted input. A rule can replace any word by any other, and a high priority can win against a standard rule. Test it like code.
+- Two built-in patterns (`cf_conjunction_start`, `cf_verb_start`) have never worked. They were left as they are, because repairing them can change reports.
 
 ## 10. What "done" means
 

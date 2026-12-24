@@ -21,7 +21,6 @@ from factualreport.options import Options
 from factualreport.result import FORMAT_VERSION, WritingModel
 from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.nlp.spacy_loader import get_nlp
-from ntnrt.policy.loader import get_ruleset
 
 ENGINE_VERSION = "0.1.0"
 
@@ -36,7 +35,7 @@ class Record:
     Attributes:
         request_id: Different for every report.
         made_at: When, in UTC.
-        versions: Engine, NTNRT, result format and language model.
+        versions: Engine, NTNRT, rules, result format and language model.
         code: Fingerprint of the program files, word lists included. Versions
             change rarely; this changes with every edit.
         rules: The profile and a fingerprint of its rules, as loaded.
@@ -84,6 +83,7 @@ def make_record(
     result: TransformResult, options: Options, source: str, writing_models: list[WritingModel]
 ) -> Record:
     """The record of a report that was just made."""
+    adapter = options.adapter
     try:
         model = get_nlp().meta
         language_model = f"{model['lang']}_{model['name']} {model['version']}"
@@ -95,13 +95,14 @@ def make_record(
         versions={
             "engine": ENGINE_VERSION,
             "ntnrt": ntnrt.__version__,
+            "rules": adapter.version,
             "result_format": FORMAT_VERSION,
             "spacy": version("spacy"),
             "language_model": language_model,
         },
         code=code_fingerprint(),
-        rules={"profile": options.profile, "fingerprint": get_ruleset(options.profile).fingerprint},
-        options=asdict(options),
+        rules={"profile": adapter.name, "fingerprint": adapter.fingerprint},
+        options={**asdict(options), "profile": adapter.name},
         input=fingerprint(source.encode()) if source else None,
         steps=result.steps,
         writing_models=writing_models,

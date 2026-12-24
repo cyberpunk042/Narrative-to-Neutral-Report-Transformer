@@ -206,6 +206,8 @@ class PolicyRuleset:
     rules: list[PolicyRule]
     validation: list[ValidationRule]
 
+    id: str = ""                        # Name of the profile
+
     # V7 / Stage 4: Composition
     extends: str | None = None          # Base ruleset to extend
     includes: list[str] = field(default_factory=list)  # Rulesets to include

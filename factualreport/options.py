@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from factualreport.adapters import Adapter, load_adapter
 from ntnrt.pipelines import PROFILES
 from ntnrt.policy.engine import DEFAULT_PROFILE
 
@@ -19,7 +20,7 @@ class Options:
     The choices for one report. An unknown value is an error, never a silent default.
 
     Attributes:
-        profile: Which rules to use.
+        profile: Which rules to use: a built-in name, or an adapter from `load_adapter`.
         mode: ``report``, ``structured`` ("official document") or ``raw`` (basic neutralization).
         selection: Which events the report shows.
         clean_report: Leave out names and other identifiers.
@@ -30,7 +31,7 @@ class Options:
         ai_review_model: Model name, if not the provider's default.
     """
 
-    profile: str = DEFAULT_PROFILE
+    profile: str | Adapter = DEFAULT_PROFILE
     mode: str = "report"
     selection: str = "strict"
     clean_report: bool = False
@@ -46,5 +47,10 @@ class Options:
             ("ai_review", AI_REVIEW),
         ):
             value = getattr(self, name)
-            if value not in allowed:
+            if value not in allowed and not (name == "profile" and isinstance(value, Adapter)):
                 raise ValueError(f"Unknown {name} {value!r}. Choose one of: {', '.join(allowed)}")
+
+    @property
+    def adapter(self) -> Adapter:
+        """The rules of this report. Built-in ones load the same way as all others."""
+        return self.profile if isinstance(self.profile, Adapter) else load_adapter(self.profile)

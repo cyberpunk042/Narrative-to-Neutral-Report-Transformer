@@ -168,6 +168,9 @@ report = engine.run("Officer Smith grabbed my arm.", Options(clean_report=True))
 print(report.text)
 print(report.record)  # Versions, rules, options and models that made it
 report.to_json()      # The report as data, for other programs
+
+# Rules for another field: see factualreport/adapters.py
+# engine.run(text, Options(profile=load_adapter("housing.yaml")))
 ```
 
 `factualreport` is the FactualReport Engine, the layer other programs use. It is new, and its result format is not fixed yet: see the [milestone](docs/milestones/engine_milestone.md).

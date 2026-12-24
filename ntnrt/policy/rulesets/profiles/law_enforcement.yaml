@@ -7,22 +7,10 @@ profile:
   description: "Standard profile plus police/law enforcement specific rules"
   version: "2.0"
 
+# Core rules and general categories
+extends: standard
+
 includes:
-  # Core (always included) - universal rules
-  - _core/quote_protection.yaml
-  - _core/certainty.yaml
-  - _core/extreme_modifiers.yaml
-  - _core/similes.yaml
-  
-  # Categories - domain-agnostic transformations
-  - _categories/intent_attribution.yaml
-  - _categories/inflammatory_language.yaml
-  - _categories/legal_conclusions.yaml
-  - _categories/accusations.yaml
-  - _categories/manner_adverbs.yaml
-  - _categories/loaded_verbs.yaml
-  - _categories/interpretation.yaml
-  
   # V7 / Stage 1: Classification rules (for p35_classify_events)
   - _classification/camera_friendly.yaml
   - _classification/neutralization.yaml

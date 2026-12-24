@@ -34,7 +34,7 @@ dependencies = [
     "click>=8.0",
     # structlog is the logging backbone, imported unconditionally in core passes.
     "structlog>=23.0",
-    # PyYAML backs the policy/domain config loaders (ntnrt/policy, ntnrt/domain).
+    # PyYAML backs the policy rules (ntnrt/policy).
     "pyyaml>=6.0",
     # Heavy / optional (local-LLM event extraction) stay in the `nlp` extra:
     # transformers, torch, sentencepiece.

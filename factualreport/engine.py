@@ -48,7 +48,7 @@ class Engine:
                 text=text,
                 metadata={"selection_mode": options.selection},
                 clean_report=options.clean_report,
-                profile=options.profile,
+                profile=options.adapter.rules,
             ),
             MODES[options.mode],
         )
