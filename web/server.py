@@ -26,6 +26,7 @@ from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
 from ntnrt.cli.main import setup_default_pipeline, setup_raw_pipeline, setup_structured_only_pipeline
 from ntnrt.output.structured import build_structured_output
+from ntnrt.render.constrained import is_available as rephrasing_available
 
 # The page is served from here, so no cross-origin access is needed. Leaving CORS
 # off keeps other websites from reading saved narratives through the browser.
@@ -229,6 +230,7 @@ def transform():
                 'no_prose': no_prose,
                 'clean_report': clean_report,
                 'llm_mode': use_llm,
+                'llm_available': rephrasing_available(),
                 'ai_review': ai_review,
                 'ai_review_provider': ai_review_provider if ai_review else None,
                 'version': '0.3.0',
@@ -539,6 +541,7 @@ def transform_stream():
                     'no_prose': no_prose,
                     'clean_report': clean_report,
                     'llm_mode': use_llm,
+                    'llm_available': rephrasing_available(),
                     'ai_review': ai_review,
                     'ai_review_provider': ai_review_provider if ai_review else None,
                     'version': '0.3.0',

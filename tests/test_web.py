@@ -1,9 +1,13 @@
 """Web UI: it loads, and saved narratives stay private to it."""
 
+import re
+from typing import get_args
+
 import pytest
 
 pytest.importorskip("flask")
 
+from ntnrt.validation.llm_review import ProviderName  # noqa: E402
 from web import server  # noqa: E402
 
 pytestmark = pytest.mark.integration
@@ -46,3 +50,25 @@ def test_transform(client):
     response = client.post("/api/transform", json={"text": "I did not hit Officer Smith."})
     assert response.json["status"] == "success"
     assert "Reporter hit" not in response.json["rendered_text"]
+
+
+def _options(page: str, select_id: str) -> list[str]:
+    body = re.search(rf'<select id="{select_id}">(.*?)</select>', page, re.DOTALL).group(1)
+    return re.findall(r'<option value="([^"]+)"', body)
+
+
+def test_llm_list_offers_off_first_and_every_provider(client):
+    options = _options(client.get("/").text, "llmSelect")
+    assert options[0] == "off"
+    assert set(options) == {*get_args(ProviderName), "rephrase"}
+
+
+def test_strip_names_list(client):
+    assert _options(client.get("/").text, "cleanReportSelect") == ["off", "on"]
+
+
+def test_result_says_whether_rephrasing_could_run(client, monkeypatch):
+    monkeypatch.setattr(server, "rephrasing_available", lambda: False)
+    body = client.post("/api/transform", json={"text": "He grabbed my arm.", "use_llm": True}).json
+    assert body["metadata"]["llm_mode"] is True
+    assert body["metadata"]["llm_available"] is False

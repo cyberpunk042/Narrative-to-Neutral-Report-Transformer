@@ -9,9 +9,7 @@ let currentResult = null;
 let examples = [];
 let history = [];
 let logs = [];
-let useLLM = false;
-let aiReview = false;          // AI review of the generated report (suggestions only)
-let aiReviewProvider = 'auto'; // auto | claude | openai | ollama
+let llmChoice = 'off';     // off | auto | claude | openai | ollama (finish the report) | rephrase
 let showLogs = false;
 let showMetadata = false;
 let outputMode = 'prose';  // prose, structured, raw
@@ -46,13 +44,10 @@ document.addEventListener('DOMContentLoaded', () => {
         clearBtn: document.getElementById('clearBtn'),
         historyBtn: document.getElementById('historyBtn'),
         examplesBtn: document.getElementById('examplesBtn'),
-        llmToggle: document.getElementById('llmToggle'),
-        aiReviewToggle: document.getElementById('aiReviewToggle'),
-        aiReviewProviderSelect: document.getElementById('aiReviewProviderSelect'),
-        aiReviewProviderWrap: document.getElementById('aiReviewProviderWrap'),
+        llmSelect: document.getElementById('llmSelect'),
         logsToggle: document.getElementById('logsToggle'),
         modeSelect: document.getElementById('modeSelect'),
-        cleanReportToggle: document.getElementById('cleanReportToggle'),
+        cleanReportSelect: document.getElementById('cleanReportSelect'),
         fastModeToggle: document.getElementById('fastModeToggle'),
         statusIndicator: document.getElementById('statusIndicator'),
         statusText: document.getElementById('statusText'),
@@ -116,35 +111,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Fast mode (no prose)
-    elements.cleanReportToggle?.addEventListener('change', (e) => {
-        cleanReport = e.target.checked;
+    elements.cleanReportSelect?.addEventListener('change', (e) => {
+        cleanReport = e.target.value === 'on';
         savePrefs();
-        addLog(cleanReport ? 'Clean report: names and identifiers are replaced' : 'Clean report off');
+        addLog(cleanReport ? 'Strip names: names and identifiers are replaced' : 'Strip names: off');
     });
 
+    // Fast mode (no prose)
     elements.fastModeToggle?.addEventListener('change', (e) => {
         fastMode = e.target.checked;
         savePrefs();
         addLog(fastMode ? '⚡ Fast mode enabled (no prose)' : 'Fast mode disabled');
     });
 
-    elements.llmToggle?.addEventListener('change', (e) => {
-        useLLM = e.target.checked;
+    elements.llmSelect?.addEventListener('change', (e) => {
+        llmChoice = e.target.value;
         savePrefs();
-        addLog(useLLM ? 'LLM mode enabled' : 'LLM mode disabled');
+        addLog(`LLM: ${llmLabel()}`);
     });
 
-    elements.aiReviewToggle?.addEventListener('change', (e) => {
-        aiReview = e.target.checked;
-        elements.aiReviewProviderWrap?.classList.toggle('hidden', !aiReview);
-        savePrefs();
-        addLog(aiReview ? 'AI review: on (suggestions only)' : 'AI review off');
-    });
-    elements.aiReviewProviderSelect?.addEventListener('change', (e) => {
-        aiReviewProvider = e.target.value;
-        savePrefs();
-    });
     elements.logsToggle?.addEventListener('change', (e) => {
         showLogs = e.target.checked;
         savePrefs();
@@ -791,18 +776,52 @@ async function transformText() {
     }
 }
 
+// The two server features behind the one LLM list
+function llmRequest() {
+    const finishes = !['off', 'rephrase'].includes(llmChoice);
+    return {
+        use_llm: llmChoice === 'rephrase',
+        ai_review: finishes,
+        ai_review_provider: finishes ? llmChoice : null,
+    };
+}
+
+function llmLabel(choice = llmChoice) {
+    const options = [...(elements.llmSelect?.options || [])];
+    return options.find(o => o.value === choice)?.textContent || choice;
+}
+
+// Say so when an LLM was asked for but the report comes from the rules alone
+function showOutcome(result) {
+    const meta = result.metadata || {};
+    const diagnostics = result.diagnostics || [];
+    let problem = '';
+    if (meta.ai_review) {
+        const failure = diagnostics.find(d => d.code === 'AI_FINISH_ERROR');
+        if (failure) {
+            problem = failure.message;
+        } else if (!diagnostics.some(d => d.code.startsWith('AI_FINISH_'))) {
+            problem = meta.mode === 'raw'
+                ? 'Raw output does not use an LLM. This report comes from the rules only.'
+                : 'No LLM was available. This report comes from the rules only.';
+        }
+    } else if (meta.llm_mode && !meta.llm_available) {
+        problem = 'Local rephrasing is not installed (pip install -e ".[nlp]"). This report comes from the rules only.';
+    }
+    if (problem) addLog(problem, 'warning');
+    showStatus(problem ? 'warning' : 'success', problem || 'Transformed successfully');
+}
+
 async function transformDirect(text) {
     const response = await fetch(`${API_BASE}/transform`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             text,
-            use_llm: useLLM,
+            ...llmRequest(),
             mode: outputMode,
             clean_report: cleanReport,
             no_prose: fastMode,
-            ai_review: aiReview,
-            ai_review_provider: aiReview ? aiReviewProvider : null,
         }),
     });
 
@@ -813,19 +832,17 @@ async function transformDirect(text) {
 
     displayResults(currentResult);
     saveToHistory(currentResult);
-    showStatus('success', 'Transformed successfully');
+    showOutcome(currentResult);
 }
 
 async function transformWithStreaming(text) {
     return new Promise((resolve, reject) => {
         const body = JSON.stringify({
             text,
-            use_llm: useLLM,
+            ...llmRequest(),
             mode: outputMode,
             clean_report: cleanReport,
             no_prose: fastMode,
-            ai_review: aiReview,
-            ai_review_provider: aiReview ? aiReviewProvider : null,
             log_level: logLevel
         });
 
@@ -889,7 +906,7 @@ function handleStreamEvent(data) {
         addLog(`Complete: ${currentResult.status}`, 'info', 'SYSTEM');
         displayResults(currentResult);
         saveToHistory(currentResult);
-        showStatus('success', 'Transformed successfully');
+        showOutcome(currentResult);
     } else if (data.type === 'keepalive') {
         // Ignore keepalive
     }
@@ -1023,8 +1040,8 @@ function displayResults(result) {
                 <div class="metadata-value">${escapeHtml(meta.pipeline || 'default')}</div>
             </div>
             <div class="metadata-item">
-                <div class="metadata-key">LLM Mode</div>
-                <div class="metadata-value">${meta.llm_mode ? 'Enabled' : 'Disabled'}</div>
+                <div class="metadata-key">LLM</div>
+                <div class="metadata-value">${escapeHtml(llmLabel(meta.ai_review_provider || (meta.llm_mode ? 'rephrase' : 'off')))}</div>
             </div>
             <div class="metadata-item">
                 <div class="metadata-key">Version</div>
@@ -1413,18 +1430,11 @@ function clearInput() {
 function loadPrefs() {
     try {
         const p = JSON.parse(localStorage.getItem('ntnrt_prefs') || '{}');
-        if (p.useLLM && elements.llmToggle) {
-            useLLM = true;
-            elements.llmToggle.checked = true;
-        }
-        if (p.aiReview && elements.aiReviewToggle) {
-            aiReview = true;
-            elements.aiReviewToggle.checked = true;
-            elements.aiReviewProviderWrap?.classList.remove('hidden');
-        }
-        if (p.aiReviewProvider && elements.aiReviewProviderSelect) {
-            aiReviewProvider = p.aiReviewProvider;
-            elements.aiReviewProviderSelect.value = aiReviewProvider;
+        // Before the two were one list, "LLM" and "AI review" were saved as switches
+        const saved = p.llmChoice || (p.aiReview ? p.aiReviewProvider || 'auto' : p.useLLM ? 'rephrase' : 'off');
+        if (elements.llmSelect && [...elements.llmSelect.options].some(o => o.value === saved)) {
+            llmChoice = saved;
+            elements.llmSelect.value = saved;
         }
         if (p.showLogs && elements.logsToggle && elements.logsPanel) {
             showLogs = true;
@@ -1441,9 +1451,9 @@ function loadPrefs() {
             outputMode = p.outputMode;
             elements.modeSelect.value = outputMode;
         }
-        if (p.cleanReport && elements.cleanReportToggle) {
+        if (p.cleanReport && elements.cleanReportSelect) {
             cleanReport = true;
-            elements.cleanReportToggle.checked = true;
+            elements.cleanReportSelect.value = 'on';
         }
         if (p.fastMode && elements.fastModeToggle) {
             fastMode = true;
@@ -1453,7 +1463,7 @@ function loadPrefs() {
 }
 
 function savePrefs() {
-    localStorage.setItem('ntnrt_prefs', JSON.stringify({ useLLM, showLogs, showMetadata, outputMode, fastMode, cleanReport, aiReview, aiReviewProvider }));
+    localStorage.setItem('ntnrt_prefs', JSON.stringify({ llmChoice, showLogs, showMetadata, outputMode, fastMode, cleanReport }));
 }
 
 // =============================================================================
