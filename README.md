@@ -158,7 +158,7 @@ Whoever submits the narrative chooses whether the report may identify people. It
 
 | Where | How |
 |---|---|
-| Web UI | Switch on **Clean report** |
+| Web UI | Set **Strip names** to **On** |
 | Command line | `ntnrt transform narrative.txt --clean-report` |
 | Python | `TransformRequest(text=text, clean_report=True)` |
 | Web API | `"clean_report": true` |
@@ -171,11 +171,11 @@ Names inside quotes are replaced too. Dates, places and organizations stay. **De
 
 ### AI review (optional)
 
-After the report is generated and before it is shown, an AI reviewer can validate the wording and propose neutral phrasings. It is **off unless asked for**, and per [`LLM_VS_NLP_POSITIONING.md`](LLM_VS_NLP_POSITIONING.md) the model only *suggests*: findings are appended in a clearly-marked block and never merged into the report automatically. A reviewer failure never breaks the transformation.
+After the rules have generated the report, an AI model can finish the wording. It is **off unless asked for**. When it is on, **the model's version replaces the rules' report**, followed by notes on what it rewrote; the rules' version stays in the trace. If the model drops content or fails, the rules' report is shown unchanged. Claude and ChatGPT receive the generated report over the internet; turn on the clean report (above) to keep the names it finds out of it.
 
 | Where | How |
 |---|---|
-| Web UI | Switch on **AI review**, pick Claude / ChatGPT / Local (Ollama) |
+| Web UI | In the **LLM** list, pick Auto, Claude, ChatGPT or Local (Ollama) |
 | Command line | `ntnrt transform narrative.txt --ai-review [--ai-review-provider claude\|openai\|ollama\|auto]` |
 | Python | `TransformRequest(text=text, metadata={"ai_review": "claude"})` |
 | Web API | `"ai_review": true, "ai_review_provider": "ollama"` |
@@ -208,7 +208,7 @@ Then open <http://localhost:5050>. Opening `web/index.html` as a file does not w
 
 On **Windows**, double-click [`start-windows.bat`](start-windows.bat) instead. The first time it installs what is missing; every time it starts the server and opens the page. Keep its window open while you use NTNRT.
 
-It listens on your own machine only. It has no login, and it saves narratives as plain files in `web/history/`. Do not expose it to a network. On start it stops any process already using port 5050 (not on Windows).
+It listens on your own machine only. It has no login, and it saves narratives as plain files in `web/history/`. Do not expose it to a network. If port 5050 is taken, it says so and stops; set `NTNRT_PORT` to use another one.
 
 Endpoints: `/api/transform`, `/api/transform-stream` (SSE), `/api/history`, `/api/examples`. Source: [`web/server.py`](web/server.py).
 
