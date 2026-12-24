@@ -90,6 +90,30 @@ def test_decoration_is_stripped_from_completion():
     assert "Officer 1 took hold of Reporter's arm." in result.proposed_completion
 
 
+def test_single_quoted_json_is_repaired():
+    reply = "{'verdict': 'ok', 'completed_report': 'Reporter states x.', 'findings': []}"
+    result = parse_review(reply)
+    assert result.verdict == "ok"
+    assert result.proposed_completion == "Reporter states x."
+
+
+def test_unparseable_reply_then_retry_succeeds(monkeypatch):
+    calls = {"n": 0}
+    replies = ["not json at all", GOOD_REPLY]
+
+    def fake_call():
+        text = replies[min(calls["n"], len(replies) - 1)]
+        calls["n"] += 1
+        return text
+
+    monkeypatch.setattr(mod, "_call_openai_compat", lambda *a, **k: fake_call())
+    monkeypatch.setattr(mod, "_call_claude", lambda *a, **k: fake_call())
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "***")
+    result = review_report("some report", provider="claude")
+    assert result.verdict == "concerns"
+    assert calls["n"] == 2
+
+
 def test_findings_are_capped():
     reply = json.dumps(
         {"verdict": "issues", "findings": [{"issue": f"i{n}", "suggestion": "s"} for n in range(30)]}

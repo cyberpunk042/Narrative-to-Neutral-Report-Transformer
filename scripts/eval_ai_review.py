@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import re
 import time
-import yaml
 from pathlib import Path
+
+import yaml
 
 from ntnrt.cli.main import setup_default_pipeline
 from ntnrt.core.context import TransformRequest
@@ -95,7 +96,6 @@ def main() -> int:
         text = story["text"]
         t0 = time.time()
         base = engine.transform(TransformRequest(text=text), "default")
-        t1 = time.time()
         reviewed = engine.transform(
             TransformRequest(text=text, metadata={"ai_review": "ollama"}), "default"
         )
@@ -147,7 +147,7 @@ def main() -> int:
     out = ["# AI finishing gate — evaluation on real narratives", ""]
     out += [
         f"- Narratives: {n} (data/narratives/narratives.yaml)",
-        f"- Reviewer: ollama · qwen2.5:14b (RTX 4090)",
+        "- Reviewer: ollama · qwen2.5:14b (RTX 4090)",
         f"- Completion applied: {applied_n}/{n}",
         f"- Mean content preservation (applied): {avg_preserved:.3f}",
         f"- Judgment/certainty language: {total_judgment_before} before -> {total_judgment_after} after",

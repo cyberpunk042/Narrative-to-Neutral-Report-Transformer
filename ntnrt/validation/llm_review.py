@@ -230,14 +230,20 @@ _JSON_BLOCK = re.compile(r"\{.*\}", re.DOTALL)
 
 
 def _extract_json(text: str) -> dict[str, Any] | None:
-    """Pull the JSON object out of a model reply, tolerating code fences."""
+    """Pull the JSON object out of a model reply, tolerating code fences,
+    trailing prose, and Python-style single quotes."""
     match = _JSON_BLOCK.search(text)
     if not match:
         return None
+    candidate = match.group(0)
     try:
-        parsed = json.loads(match.group(0))
+        parsed = json.loads(candidate)
     except json.JSONDecodeError:
-        return None
+        # Repair pass: models occasionally emit single-quoted keys/values
+        try:
+            parsed = json.loads(candidate.replace("'", '"'))
+        except json.JSONDecodeError:
+            return None
     return parsed if isinstance(parsed, dict) else None
 
 
@@ -325,23 +331,32 @@ def review_report(report: str, provider: ProviderName | None = None, model: str 
     else:
         return ReviewResult(enabled=True, provider=str(resolved), verdict="error", error=f"Unknown provider {resolved!r}")
 
-    try:
-        text = call()
-    except urllib.error.HTTPError as e:
-        hint = ""
-        if e.code == 404 and resolved == "ollama":
-            hint = f" (is the model {active_model!r} pulled? run: ollama pull {active_model}, or set NTNRT_OLLAMA_MODEL)"
-        return ReviewResult(
-            enabled=True, provider=str(resolved), model=active_model,
-            verdict="error", error=f"HTTP {e.code} from reviewer{hint}",
-        )
-    except Exception as e:
-        return ReviewResult(
-            enabled=True, provider=str(resolved), model=active_model,
-            verdict="error", error=f"{type(e).__name__}: {e}",
-        )
+    def _call_once() -> ReviewResult:
+        try:
+            reply = call()
+        except urllib.error.HTTPError as e:
+            hint = ""
+            if e.code == 404 and resolved == "ollama":
+                hint = f" (is the model {active_model!r} pulled? run: ollama pull {active_model}, or set NTNRT_OLLAMA_MODEL)"
+            return ReviewResult(
+                enabled=True, provider=str(resolved), model=active_model,
+                verdict="error", error=f"HTTP {e.code} from reviewer{hint}",
+            )
+        except Exception as e:
+            return ReviewResult(
+                enabled=True, provider=str(resolved), model=active_model,
+                verdict="error", error=f"{type(e).__name__}: {e}",
+            )
+        return parse_review(reply)
 
-    result = parse_review(text)
+    result = _call_once()
+    if result.verdict == "error" and result.error == "Reviewer reply was not valid JSON":
+        # One retry: an unparseable reply is often a truncated generation.
+        # Transport errors (HTTP/URLError) are not retried — they fail again.
+        retry = _call_once()
+        if retry.verdict != "error":
+            result = retry
+
     result.enabled = True
     result.provider = str(resolved)
     result.model = active_model
