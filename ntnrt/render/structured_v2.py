@@ -177,6 +177,11 @@ def format_structured_output_v2(
     denied_segments = _render_denials(lines, sel, statement_lookup, segments)
 
     # =========================================================================
+    # V10: SECTION 3.6: REPORTED CLAIMS (as told to Reporter)
+    # =========================================================================
+    reported_claim_ids = _render_reported_claims(lines, events, denied_segments, told)
+
+    # =========================================================================
     # SECTION 4: FOLLOW-UP ACTIONS
     # =========================================================================
     _render_follow_up_events(lines, sel, event_lookup)
@@ -244,7 +249,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 20.5: EVENTS (ACTOR UNRESOLVED) - Transparency about filtering
     # =========================================================================
-    _render_actor_unresolved_events(lines, events, denied_segments, told)
+    _render_actor_unresolved_events(lines, events, denied_segments, told, reported_claim_ids)
 
     # =========================================================================
     # SECTION 21: RECONSTRUCTED TIMELINE
@@ -789,11 +794,81 @@ def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, enti
         lines.append("")
 
 
+def _render_reported_claims(
+    lines: list[str],
+    events: list[Any],
+    denied_segments: set[str],
+    told: list[Any],
+) -> set[str]:
+    """Render REPORTED CLAIMS (as told to Reporter) and return the event IDs shown.
+
+    V10: An event the narrator does not assert because somebody else said it
+    ("Mia told me that her teacher grabbed her") used to land in the
+    EVENTS (ACTOR UNRESOLVED) quarantine next to genuinely broken items.
+    That conflated two different things: a claim WITH a known speaker that the
+    report simply had not given a home to, and an event whose actor could not
+    be resolved at all. Reported speech gets its own attributed section — the
+    claim is listed as what was told, not as something a camera showed — and
+    the quarantine is left for events that truly could not be validated.
+
+    Only events whose speaker is knowable are shown: the description must
+    contain a speech verb with a named actor. Complement fragments ("that I
+    had shouted at her") have no speaker of their own and stay quarantined.
+    """
+    if not events:
+        return set()
+
+    SPEECH_VERB = re.compile(
+        r"\b(said|says|told|tells|asked|admitted|admits|claimed|alleged|alleges|"
+        r"stated|states|remarked|replied|answered|explained|insisted|warned|"
+        r"mentioned|confessed|reported)\b",
+        re.IGNORECASE,
+    )
+
+    shown: list[str] = []
+    seen_sentences: set[str] = set()
+    body: list[str] = []
+    for event in events:
+        if _is_shown_denial(event, denied_segments):
+            continue
+        if getattr(event, "factuality", None) != "reported":
+            continue
+        if getattr(event, "is_follow_up", False) or getattr(event, "is_source_derived", False):
+            continue
+        # The speaker lives in the narrator's full sentence, not necessarily in
+        # the event's own words: a complement fragment ("that I had shouted at
+        # her") belongs to "Karen later told HR that I had shouted at her".
+        sentence = (getattr(event, "source_sentence", "") or "").strip()
+        words = sentence or (getattr(event, "description", "") or "").strip()
+        if not words or not SPEECH_VERB.search(words):
+            continue  # no speaker anywhere: a fragment, stays quarantined
+        if is_told(words, told):
+            continue
+        key = " ".join(words.lower().split())
+        if key in seen_sentences:
+            continue  # several fragments of one sentence: list it once
+        seen_sentences.add(key)
+        shown.append(event.id)
+        body.append(f"    • {_shorten(words)}")
+
+    if body:
+        lines.append("REPORTED CLAIMS (as told to Reporter)")
+        lines.append("─" * 70)
+        lines.append("ℹ️ What other people told the Reporter, in the Reporter's words. Not verified.")
+        lines.append("")
+        lines.append("  AS TOLD:")
+        lines.extend(body)
+        lines.append("")
+
+    return set(shown)
+
+
 def _render_actor_unresolved_events(
     lines: list[str],
     events: list[Any],
     denied_segments: set[str],
     told: list[Any],
+    shown_reported: set[str] | None = None,
 ) -> None:
     """Render EVENTS (ACTOR UNRESOLVED) section.
 
@@ -807,6 +882,7 @@ def _render_actor_unresolved_events(
         e for e in events
         if not _is_shown_denial(e, denied_segments)
         and getattr(e, 'factuality', None) != "quoted"
+        and e.id not in (shown_reported or ())
         and not is_told(getattr(e, 'description', None) or "", told)
     ]
 

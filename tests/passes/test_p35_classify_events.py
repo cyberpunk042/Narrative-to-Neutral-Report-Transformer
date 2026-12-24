@@ -101,3 +101,24 @@ class TestNeutralizedDescriptionKeepsContent:
         neu = event.neutralized_description or ""
         assert "Reporter's window" in neu
         assert "license" in neu
+
+    @pytest.mark.parametrize("text", [
+        "A security guard followed me to the exit.",
+        "A neighbour filmed him.",
+        "Two boys were fighting at the back.",
+        "A girl was crying.",
+        "One of them knocked over my table.",
+        "The other guard held my arms behind my back.",
+        "Someone told her that the cyclist had spat at the man.",
+        "The driver walked to the back and pulled them apart.",
+    ])
+    def test_indefinite_and_determinate_role_actors(self, engine, text):
+        event = _first_event(engine, text)
+        assert event is not None
+        assert event.is_camera_friendly, f"{text!r} quarantined: {event.camera_friendly_reason}"
+
+    def test_bare_role_without_determiner_still_quarantined(self, engine):
+        """'driver opened the door' names nobody; the determiner is the actor."""
+        event = _first_event(engine, "driver opened the door")
+        assert event is not None
+        assert not event.is_camera_friendly

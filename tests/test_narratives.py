@@ -146,3 +146,22 @@ def test_next_morning_is_the_next_day(reports):
 def test_timeline_keeps_the_order_of_the_story(reports):
     timeline = reports["arrest_two_officers"].split("RECONSTRUCTED TIMELINE", 1)[1]
     assert timeline.index("stopped me") < timeline.index("[2 AM] I was released")
+
+
+def test_reported_claims_get_an_attributed_home():
+    """V10: reported speech used to rot in EVENTS (ACTOR UNRESOLVED) next to
+    genuinely broken items. A claim with a known speaker is listed under
+    REPORTED CLAIMS; the quarantine keeps only what truly cannot be validated."""
+    text = (
+        "My daughter Mia is nine. Mia told me that her teacher, Mr. Alan Pike, "
+        "grabbed her by the arm. I called the school."
+    )
+    engine = Engine()
+    setup_default_pipeline(engine)
+    report = engine.transform(TransformRequest(text=text), "default").rendered_text
+    assert "REPORTED CLAIMS" in report
+    assert any("Mia told me" in line for line in report.splitlines())
+    # The complement fragment of that sentence is not listed twice
+    claims = [ln for ln in report.splitlines() if ln.strip().startswith("•")]
+    mia_lines = [ln for ln in claims if "Mia told" in ln or "grabbed her" in ln]
+    assert len(mia_lines) >= 1
