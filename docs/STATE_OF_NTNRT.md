@@ -627,7 +627,7 @@ Orders are now events ("I ordered him to leave"). Of 210 real reports read earli
 
 With the optional AI review on, the model's version *replaces* the rules' report. The check in between looked only for missing words, and ignored "not" and "did". So a model could turn "I did not hit Officer Smith" into "did hit", or add "Reporter had a knife", and the report showed it.
 
-`ntnrt/validation/completion_guard.py` now compares the two versions sentence by sentence. The model's version is thrown away, and the report says why, if it:
+`factualreport/ai/guard.py` now compares the two versions sentence by sentence. The model's version is thrown away, and the report says why, if it:
 
 - drops or flips a denial, or makes something uncertain certain
 - changes who did what to whom, or states somebody else's claim as fact
@@ -754,7 +754,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1965 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1974 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

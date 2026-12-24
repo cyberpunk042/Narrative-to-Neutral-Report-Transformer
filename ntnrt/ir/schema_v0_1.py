@@ -903,19 +903,6 @@ class Diagnostic(BaseModel):
     affected_ids: list[str] = Field(default_factory=list)
 
 
-class WritingModel(BaseModel):
-    """A model that was asked to write a part of the report, and what came of it."""
-
-    step: str = Field(..., description="'rephrase' or 'ai_review'")
-    provider: str = Field(..., description="Who runs the model, e.g. 'claude', 'ollama' or 'local'")
-    model: str = Field("", description="Model name")
-    outcome: str = Field(
-        ...,
-        description="applied, no_change, rejected (it changed the facts), error, or not_available",
-    )
-    on_this_computer: bool = Field(..., description="False: the text could leave this computer")
-
-
 class ReportItem(BaseModel):
     """One item of a report section. What `group` and `note` hold: see ntnrt/render/page.py."""
 
@@ -997,9 +984,6 @@ class TransformResult(BaseModel):
     diagnostics: list[Diagnostic] = Field(default_factory=list)
 
     steps: list[str] = Field(default_factory=list, description="Passes that ran to the end, in order")
-    writing_models: list[WritingModel] = Field(
-        default_factory=list, description="Models asked to write. Empty: the rules alone wrote the report"
-    )
 
     # Output
     rendered_text: str | None = Field(None, description="Final rendered output")

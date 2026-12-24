@@ -8,12 +8,12 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from factualreport import FORMAT_VERSION, Engine, Options, Result
+from factualreport.ai import review
+from factualreport.ai.review import ReviewResult
 from factualreport.result import SCHEMA_FILE, schema
 from ntnrt.ir.schema_v0_1 import ReportItem, ReportSection
-from ntnrt.passes import p76_llm_review
 from ntnrt.render.page import SECTIONS, Page, edit_sections
 from ntnrt.render.structured_v2 import _shorten
-from ntnrt.validation.llm_review import ReviewResult
 
 ROOT = Path(__file__).parents[2]
 SAVED = sorted((Path(__file__).parent / "saved").glob("result-*.json"))
@@ -90,7 +90,7 @@ def test_a_clean_report_stays_clean_as_data(engine):
 
 def test_a_model_does_not_change_the_sections(engine, monkeypatch):
     rules = engine.run(TEXT)
-    monkeypatch.setattr(p76_llm_review, "review_report", lambda draft, provider, model: ReviewResult(
+    monkeypatch.setattr(review, "review_report", lambda draft, provider, model: ReviewResult(
         enabled=True, provider="ollama", verdict="revised", proposed_completion=draft.replace("grabbed", "took"),
     ))
     finished = engine.run(TEXT, Options(ai_review="ollama"))

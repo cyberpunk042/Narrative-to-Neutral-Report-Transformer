@@ -43,7 +43,6 @@ from ntnrt.passes.p48_classify_evidence import classify_evidence
 from ntnrt.passes.p54_find_witnesses import find_witnesses
 from ntnrt.passes.p55_select import select as select_atoms
 from ntnrt.passes.p72_safety_scrub import safety_scrub
-from ntnrt.passes.p76_llm_review import llm_review
 from ntnrt.passes.p90_render_structured import render_structured
 from ntnrt.policy.engine import DEFAULT_PROFILE
 from ntnrt.policy.loader import clear_cache
@@ -80,7 +79,6 @@ DEFAULT_PASSES: list[PassFn] = [
     render,
     render_structured,    # V7/Stage 3: Render structured output from SelectionResult
     safety_scrub,         # V4 ALPHA: Final safety scrub of rendered text
-    llm_review,           # Optional AI validation of the report (off unless asked)
     cleanup_punctuation,  # Fix punctuation artifacts
     package,
 ]
@@ -133,7 +131,6 @@ STRUCTURED_PASSES: list[PassFn] = [
     render,                # YES - render neutral output (prose)
     render_structured,     # V7/Stage 3: Render structured report using SelectionResult
     safety_scrub,          # V7: Article agreement + cleanup
-    llm_review,            # Optional AI validation of the report (off unless asked)
     cleanup_punctuation,   # YES - fix punctuation
     package,               # YES - package output
 ]

@@ -23,7 +23,7 @@ from uuid import uuid4
 from flask import Flask, jsonify, request, send_from_directory, Response
 
 from factualreport import MODES, Engine, Options
-from ntnrt.render.constrained import is_available as rephrasing_available
+from factualreport.ai.rephrase import is_available as rephrasing_available
 
 # The page is served from here, so no cross-origin access is needed. Leaving CORS
 # off keeps other websites from reading saved narratives through the browser.

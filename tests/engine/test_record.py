@@ -10,12 +10,11 @@ import pytest
 
 from factualreport import Engine, Options
 from factualreport import record as record_module
+from factualreport.ai import rephrase, review
+from factualreport.ai.review import ReviewResult, runs_here
 from ntnrt.ir.serialization import to_json
-from ntnrt.passes import p76_llm_review
 from ntnrt.pipelines import PIPELINES
 from ntnrt.policy.loader import load_ruleset
-from ntnrt.render import constrained
-from ntnrt.validation.llm_review import ReviewResult, runs_here
 
 ROOT = Path(__file__).parents[2]
 TEXT = "Officer Greg Hanson, badge number 4821, brutally grabbed my arm. He did not say why. My sister saw it."
@@ -118,28 +117,28 @@ def test_the_record_holds_no_narrative(engine):
         assert word not in written
 
 
-@pytest.mark.parametrize("review, outcome", [
+@pytest.mark.parametrize("reply, outcome", [
     (ReviewResult(), "not_available"),
     (ReviewResult(enabled=True, provider="claude", model="m", verdict="error", error="no"), "error"),
     (ReviewResult(enabled=True, provider="claude", model="m", verdict="ok",
                   proposed_completion="Officer Greg Hanson shot me."), "rejected"),
 ])
-def test_it_says_what_came_of_an_ai_review(engine, monkeypatch, review, outcome):
+def test_it_says_what_came_of_an_ai_review(engine, monkeypatch, reply, outcome):
     def fake(draft, provider, model):
-        if review.proposed_completion:
-            review.rejected = ["added words"]
-        return review
+        if reply.proposed_completion:
+            reply.rejected = ["added words"]
+        return reply
 
-    monkeypatch.setattr(p76_llm_review, "review_report", fake)
+    monkeypatch.setattr(review, "review_report", fake)
     [used] = engine.run(TEXT, Options(ai_review="auto")).record.writing_models
-    assert (used.step, used.provider, used.outcome) == ("ai_review", review.provider, outcome)
-    assert used.on_this_computer is (review.provider == "off")
+    assert (used.step, used.provider, used.outcome) == ("ai_review", reply.provider, outcome)
+    assert used.on_this_computer is (reply.provider == "off")
 
 
 def test_it_says_that_a_model_finished_the_report(engine, monkeypatch):
-    monkeypatch.setattr(p76_llm_review, "review_report", lambda draft, provider, model: ReviewResult(
+    monkeypatch.setattr(review, "review_report", lambda draft, provider, model: ReviewResult(
         enabled=True, provider="ollama", model="m", verdict="ok", proposed_completion=draft))
-    monkeypatch.setattr(p76_llm_review, "apply_completion", lambda result, draft: draft + "\nFinished.")
+    monkeypatch.setattr(review, "apply_completion", lambda result, draft: draft + "\nFinished.")
     monkeypatch.delenv("NTNRT_OLLAMA_HOST", raising=False)
     report = engine.run(TEXT, Options(ai_review="ollama"))
     [used] = report.record.writing_models
@@ -157,15 +156,13 @@ def test_a_local_model_on_another_computer_is_not_called_local(monkeypatch, prov
 
 
 def test_it_says_whether_the_wording_was_rephrased(engine, monkeypatch):
-    monkeypatch.setattr(constrained, "is_available", lambda: False)
+    monkeypatch.setattr(rephrase, "is_available", lambda: False)
     [used] = engine.run(TEXT, Options(rephrase=True)).record.writing_models
     assert (used.step, used.outcome) == ("rephrase", "not_available")
-    monkeypatch.setattr(constrained, "is_available", lambda: True)
-    for change, outcome in (("", "no_change"), (" Indeed.", "applied")):
-        monkeypatch.setattr(
-            constrained.ConstrainedLLMRenderer, "render",
-            lambda self, change=change, **given: given["fallback_text"] + change,
-        )
+    monkeypatch.setattr(rephrase, "is_available", lambda: True)
+    for proposal, outcome in (("Officer Greg Hanson took Reporter's arm. He shot me.", "rejected"),
+                              ("Reporter states that he did not say why.", "applied")):
+        monkeypatch.setattr(rephrase, "propose", lambda *ir, proposal=proposal: proposal)
         [used] = engine.run(TEXT, Options(rephrase=True)).record.writing_models
         assert (used.outcome, used.on_this_computer) == (outcome, True)
 

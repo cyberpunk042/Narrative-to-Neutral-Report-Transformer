@@ -50,7 +50,6 @@ from ntnrt.ir.schema_v0_1 import (
     TraceEntry,
     TransformResult,
     UncertaintyMarker,
-    WritingModel,
 )
 
 
@@ -115,7 +114,6 @@ class TransformContext:
     trace: list[TraceEntry] = field(default_factory=list)
     diagnostics: list[Diagnostic] = field(default_factory=list)
     steps: list[str] = field(default_factory=list)
-    writing_models: list[WritingModel] = field(default_factory=list)
     sections: list[ReportSection] = field(default_factory=list)
 
     # Output
@@ -224,7 +222,6 @@ class TransformContext:
             trace=self.trace,
             diagnostics=self.diagnostics,
             steps=self.steps,
-            writing_models=self.writing_models,
             # Output
             rendered_text=self.rendered_text,
             sections=self.sections,

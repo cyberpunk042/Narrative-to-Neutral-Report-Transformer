@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from factualreport.ai import improve
 from factualreport.options import MODES, Options
 from factualreport.record import code_fingerprint, make_record
 from factualreport.report import Report
@@ -42,28 +43,21 @@ class Engine:
         """
         options = options or Options()
 
-        internal: dict[str, Any] = {"selection_mode": options.selection}
-        if options.rephrase is not None:
-            internal["rephrase"] = options.rephrase
-        if options.ai_review != "off":
-            internal["ai_review"] = options.ai_review
-            if options.ai_review_model:
-                internal["ai_review_model"] = options.ai_review_model
-
         result = self._transformer.transform(
             TransformRequest(
                 text=text,
-                metadata=internal,
+                metadata={"selection_mode": options.selection},
                 clean_report=options.clean_report,
                 profile=options.profile,
             ),
             MODES[options.mode],
         )
+        writing_models = improve(result, options)
         # A clean report must not carry the original narrative along
         source = (result.cleaned_input or "") if options.clean_report else text
         return Report(
             result=result,
             source=source,
-            record=make_record(result, options, source),
+            record=make_record(result, options, source, writing_models),
             metadata=dict(metadata or {}),
         )

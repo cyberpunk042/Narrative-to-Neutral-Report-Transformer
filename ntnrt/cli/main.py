@@ -182,7 +182,7 @@ def run_transform(args: argparse.Namespace) -> int:
 
     use_llm = args.llm and not args.raw and not args.no_prose
     if use_llm:
-        from ntnrt.render.constrained import is_available
+        from factualreport.ai.rephrase import is_available
         if not is_available():
             print("ntnrt: --llm needs the 'nlp' extra; using rule-based rendering.", file=sys.stderr)
 

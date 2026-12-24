@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Steps 1 to 4 done. The project owner chose to go on after the stop point ("Continue with step 4"). Next: step 5 |
+| **Progress** | Steps 1 to 4 done. The project owner chose to go on after the stop point ("Continue with step 4"). Step 5 done as well. Next: step 6 |
 | **Created** | 2026-12-24 |
 | **Stage** | 2 of 3: NTNRT → **FactualReport Engine** → FactualReport Platform |
 | **Defined by** | [`future/FactualReport.md`](../future/FactualReport.md) §3 |
@@ -213,7 +213,7 @@ Each step is one pull request, leaves everything working, and can be the last on
 | **2. Options per request** ✔ | Remove the process-wide profile. (Typed options and a per-request "Rephrase" came with step 1) | The mixed-profile test: no wrong report, was 17 of 156 |
 | **3. Run record** ✔ | [6.4](#64-the-run-record), and stable ids | Two identical runs give identical JSON, apart from the request id and times |
 | **4. Result format 1.0** ✔ | One format, JSON Schema file, compatibility test | An old saved result still loads |
-| **5. AI steps to the Engine** | [6.5](#65-where-ai-sits) | The safety-check tests pass unchanged; NTNRT runs without any writing model |
+| **5. AI steps to the Engine** ✔ | [6.5](#65-where-ai-sits) | The safety-check tests pass unchanged; NTNRT runs without any writing model |
 | **6. Adapter interface** | [6.6](#66-domain-adapter) | Police rules load through it; one domain system remains |
 
 **Step 1, as built (2026-12-24)**
@@ -303,6 +303,28 @@ So each section of the report now notes its data in the same call that prints it
 
 A program must not treat a missing item as "it did not happen", nor an observed event as verified.
 
+### Step 5, as built
+
+(2026-12-24)
+
+AI review, "Rephrase" and the check moved to `factualreport/ai`. They run after NTNRT's report is complete. NTNRT contains no model that writes text, and a test keeps it so.
+
+**Four faults fixed by the move.** All concern reports with a model switched on:
+
+| Before | Now |
+|---|---|
+| "Rephrase" had only a weak check: a sentence that lost its "not" could pass | It goes through the same check as AI review, sentence by sentence |
+| "Rephrase" dropped the sections "Original wording" and "Please check" | Only the narrative changes |
+| The clean-up pass edited a model's text *after* the check | Nothing touches it after the check |
+| A model that failed during "Rephrase" was only mentioned in the log | The report and the record say so |
+
+| Check | Result |
+|---|---|
+| Reports without a model compared with step 3 | 312 of 312, and 210 of 210 real complaints, identical |
+| Safety-check tests | Same assertions; only the import and call lines changed |
+
+**Not tested:** a real model. All tests use stand-ins. The strict check may refuse most of what the small "Rephrase" model writes; the rules' sentence then stays.
+
 ## 10. What "done" means
 
 - [x] A program can make a report with one import and one call, without the command-line code
@@ -314,7 +336,7 @@ A program must not treat a missing item as "it did not happen", nor an observed 
 - [x] The result follows the published schema, and a test fails if the format changes without a version change
 - [x] NTNRT imports nothing from the Engine, and the Engine nothing from the web page
 - [x] No slower than today by more than 5%
-- [ ] `SCOPE_AND_ETHICS.md` and the code no longer disagree ([13](#13-decisions))
+- [x] `SCOPE_AND_ETHICS.md` and the code no longer disagree ([13](#13-decisions))
 
 ## 11. Risks
 

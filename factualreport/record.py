@@ -18,8 +18,8 @@ from typing import Any
 
 import ntnrt
 from factualreport.options import Options
-from factualreport.result import FORMAT_VERSION
-from ntnrt.ir.schema_v0_1 import TransformResult, WritingModel
+from factualreport.result import FORMAT_VERSION, WritingModel
+from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.policy.loader import get_ruleset
 
@@ -80,7 +80,9 @@ def code_fingerprint() -> str:
     return f"sha256:{digest.hexdigest()}"
 
 
-def make_record(result: TransformResult, options: Options, source: str) -> Record:
+def make_record(
+    result: TransformResult, options: Options, source: str, writing_models: list[WritingModel]
+) -> Record:
     """The record of a report that was just made."""
     try:
         model = get_nlp().meta
@@ -102,5 +104,5 @@ def make_record(result: TransformResult, options: Options, source: str) -> Recor
         options=asdict(options),
         input=fingerprint(source.encode()) if source else None,
         steps=result.steps,
-        writing_models=result.writing_models,
+        writing_models=writing_models,
     )

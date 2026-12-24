@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("flask")
 
-from ntnrt.validation.llm_review import ProviderName  # noqa: E402
+from factualreport.ai.review import ProviderName  # noqa: E402
 from web import server  # noqa: E402
 
 pytestmark = pytest.mark.integration

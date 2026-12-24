@@ -1,27 +1,16 @@
 """
-Pass 70 — Constrained Rendering
+Pass 70 — Rendering
 
-Renders the IR into neutral narrative text.
-
-Supports two modes:
-1. Template-based (default): Fast, deterministic, uses policy rules
-2. LLM-based (optional): More fluent, uses constrained Flan-T5
-
-Per LLM policy:
-- Generator input is IR ONLY, never raw input text
-- LLM proposes candidates, does not decide
-- All outputs are validated before use
-- Fallback to template if LLM fails validation
+Renders the IR into neutral narrative text with the policy rules. No model writes
+here: rewording by a model is an optional step of the Engine (factualreport/ai).
 """
 
 from __future__ import annotations
 
-import os
 import re
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
-from ntnrt.ir.schema_v0_1 import WritingModel
 from ntnrt.nlp.claims import fit_claim, fit_offence
 from ntnrt.nlp.doubtful import find_doubts
 from ntnrt.nlp.modifiers import Edit, Fit, fit_modifiers
@@ -74,21 +63,9 @@ def _without_loose_and(text: str, matches: list[RuleMatch], fits: list[Fit]) -> 
     return fits
 
 
-def _use_llm_render(ctx: TransformContext) -> bool:
-    """The request decides; NTNRT_USE_LLM counts only if the request says nothing."""
-    requested = ctx.request.metadata.get("rephrase")
-    if requested is not None:
-        return bool(requested)
-    return os.environ.get("NTNRT_USE_LLM", "").lower() in ("1", "true", "yes")
-
-
 def render(ctx: TransformContext) -> TransformContext:
     """
-    Render IR to neutral text.
-
-    Mode selection:
-    - Request metadata ``rephrase`` (or NTNRT_USE_LLM=1) enables LLM rendering
-    - Default is template-based rendering
+    Render IR to neutral text, with the policy rules.
     """
     if not ctx.segments:
         log.warning("empty_input", message="No segments to render")
@@ -100,89 +77,7 @@ def render(ctx: TransformContext) -> TransformContext:
         )
         return ctx
 
-    wanted = _use_llm_render(ctx)
-    use_llm = wanted and _llm_available()
-    if wanted and not use_llm:
-        ctx.writing_models.append(WritingModel(
-            step="rephrase", provider="local", outcome="not_available", on_this_computer=True,
-        ))
-    log.info("starting",
-        mode="llm" if use_llm else "template",
-        segments=len(ctx.segments),
-    )
-
-    if use_llm:
-        return _render_llm(ctx)
-    else:
-        return _render_template(ctx)
-
-
-def _llm_available() -> bool:
-    """Check if LLM rendering is available."""
-    try:
-        from ntnrt.render.constrained import is_available
-        return is_available()
-    except ImportError:
-        return False
-
-
-def _render_llm(ctx: TransformContext) -> TransformContext:
-    """Render using constrained LLM."""
-    from ntnrt.render.constrained import ConstrainedLLMRenderer, rephrasing_model
-
-    renderer = ConstrainedLLMRenderer()
-    rendered_segments: list[str] = []
-    rephrased = False
-
-    for segment in ctx.segments:
-        # Get related IR components
-        segment_spans = [s for s in ctx.spans if s.segment_id == segment.id]
-        segment_entities = [e for e in ctx.entities if any(
-            m in [s.id for s in segment_spans] for m in e.mentions
-        )]
-        segment_events = [e for e in ctx.events if any(
-            s in [sp.id for sp in segment_spans] for s in e.source_spans
-        )]
-
-        # First apply policy rules to get fallback
-        engine = get_policy_engine(ctx.request.profile)
-        fallback_text, _, _ = engine.apply_rules(segment.text, _fit_to_sentence)
-
-        # Then render with LLM (falls back if validation fails)
-        rendered = renderer.render(
-            segment=segment,
-            spans=segment_spans,
-            entities=segment_entities,
-            events=segment_events,
-            fallback_text=fallback_text,
-        )
-        rephrased = rephrased or rendered != fallback_text
-
-        rendered = _clean_text(rendered)
-        if rendered.strip():
-            rendered_segments.append(rendered)
-            log.debug("llm_segment_rendered", segment_id=segment.id)
-
-    ctx.rendered_text = " ".join(rendered_segments)
-
-    ctx.writing_models.append(WritingModel(
-        step="rephrase", provider="local", model=rephrasing_model(),
-        outcome="applied" if rephrased else "no_change", on_this_computer=True,
-    ))
-
-    log.info("completed",
-        mode="llm",
-        segments_rendered=len(rendered_segments),
-        output_chars=len(ctx.rendered_text),
-    )
-
-    ctx.add_trace(
-        pass_name=PASS_NAME,
-        action="rendered_llm",
-        after=f"{len(rendered_segments)} segments via LLM",
-    )
-
-    return ctx
+    return _render_template(ctx)
 
 
 def _render_template(ctx: TransformContext) -> TransformContext:

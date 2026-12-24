@@ -87,10 +87,10 @@ def test_reports_made_at_the_same_moment_do_not_mix():
 
 
 def test_rephrase_belongs_to_the_request(engine, monkeypatch):
-    from ntnrt.passes import p70_render
+    from factualreport.ai import rephrase
 
     used = []
-    monkeypatch.setattr(p70_render, "_llm_available", lambda: used.append(1))
+    monkeypatch.setattr(rephrase, "is_available", lambda: used.append(1))
     monkeypatch.setenv("NTNRT_USE_LLM", "1")
     engine.run(TEXT, Options(rephrase=False))
     assert not used
@@ -138,3 +138,15 @@ def test_imports_point_one_way():
             if any(name == layer or name.startswith(layer + ".") for layer in above)
         ]
         assert not wrong
+
+
+def test_no_model_writes_inside_ntnrt():
+    """SCOPE_AND_ETHICS.md §4. Models that write belong to factualreport/ai, after the rules' report."""
+    writers = ("transformers", "torch", "urllib.request", "requests", "httpx", "anthropic", "openai")
+    cli = ROOT / "ntnrt" / "cli"
+    wrong = [
+        f"{path.relative_to(ROOT)}: {name}"
+        for path in (ROOT / "ntnrt").rglob("*.py") if cli not in path.parents
+        for name in imported(path) if name.startswith(writers)
+    ]
+    assert not wrong

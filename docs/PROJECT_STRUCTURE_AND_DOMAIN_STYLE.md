@@ -62,7 +62,6 @@ rulesets/
 
 render/
 template.py
-constrained.py
 
 validation/
 invariants.py

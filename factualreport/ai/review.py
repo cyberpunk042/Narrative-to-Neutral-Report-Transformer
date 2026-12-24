@@ -1,10 +1,8 @@
 """
-LLM Review — optional AI validation of the generated report, before it is shown.
+AI review: a model finishes the wording of the rules' report. Off unless asked for.
 
-Per docs/LLM_VS_NLP_POSITIONING.md: the model may ASSIST the transformation
-(validate wording, propose neutral phrasings, flag ambiguity), but it never
-decides. Every finding is a *suggestion*; the deterministic pipeline keeps
-authority and nothing the model says is applied automatically.
+The model never decides. Its version is used only if `guard.why_not` finds nothing
+wrong with it; otherwise the rules' report stays as it is.
 
 Providers (chosen with NTNRT_LLM_REVIEW_PROVIDER or ``--ai-review``):
 
@@ -31,7 +29,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from ntnrt.validation.completion_guard import NEUTRAL_WORDS, completion_problems, note_is_supported
+from factualreport.ai.guard import NEUTRAL_WORDS, note_is_supported, why_not
 
 ProviderName = Literal["off", "claude", "openai", "ollama", "auto"]
 
@@ -435,72 +433,6 @@ def format_findings(result: ReviewResult) -> str:
     return "\n".join(lines)
 
 
-_FACT_TOKEN = re.compile(r"[A-Za-z0-9]+")
-_STOPWORDS = {
-    "the", "and", "was", "were", "is", "are", "this", "that", "with", "from",
-    "report", "reports", "reporter", "neutralized", "account", "summary",
-    "observed", "events", "strict", "camera", "friendly", "fully",
-    "normalized", "actor", "entity", "class", "action", "object", "no",
-    "pronouns", "quotes", "fragments", "denials", "stated", "own", "words",
-    "not", "verified", "about", "narrative", "excerpts", "unnormalized",
-    "did", "does", "happen", "happened", "says", "said", "him", "her", "them",
-    "what", "who", "when", "where", "why", "how", "will", "would", "could",
-    "should", "has", "have", "had", "been", "being", "wasn", "didn", "does",
-    "listed", "by", "rejection", "reason", "reconstructed", "timeline", "in",
-    "order", "tells", "them", "day", "heading", "holds", "until", "names",
-    "another", "days", "machine", "generated", "neutralization", "review",
-    "for", "accuracy", "raw", "auto", "incident", "participants", "reference",
-    "data", "location", "officer", "identification", "badge", "unknown",
-    "these", "couldnt", "be", "as", "of", "to", "it", "its", "on", "at", "an",
-}
-
-
-# Section headers of the rendered report. The words inside them are
-# boilerplate, not facts: the model may legitimately drop or reword them,
-# so they must not count toward content preservation.
-_HEADER_LINE = re.compile(
-    r"^\s*[═─━│└┌📊ℹ⚠❌•\-=−]*\s*"
-    r"(NEUTRALIZED REPORT|PARTIES|INCIDENT PARTICIPANTS|REFERENCE DATA|"
-    r"INCIDENT LOCATION|OFFICER IDENTIFICATION|ACCOUNT SUMMARY|"
-    r"OBSERVED EVENTS|DENIALS|NARRATIVE EXCERPTS|REPORTER INFERENCES|"
-    r"EVENTS \(ACTOR UNRESOLVED\)|RECONSTRUCTED TIMELINE|INCIDENT DAY|"
-    r"RAW NEUTRALIZED NARRATIVE|ABOUT REPORTER|Timeline:)\s*$",
-    re.IGNORECASE,
-)
-
-
-def _content_preserved(draft: str, completion: str) -> bool:
-    """Every meaningful word of the draft must survive in the completion.
-
-    The rules forbid the model from dropping content; this enforces it in
-    code. Section-header boilerplate is excluded (the model may drop or
-    reword the chrome); everything else must survive. A completion that
-    loses facts fails.
-    """
-    def tokens(text: str) -> set[str]:
-        out: set[str] = set()
-        for line in text.splitlines():
-            if _HEADER_LINE.match(line):
-                continue
-            # ℹ️/⚠️ lines are the renderer's explanatory notes, not facts;
-            # the model may legitimately omit or reword them.
-            if line.lstrip().startswith(("ℹ️", "⚠️", "❌")):
-                continue
-            out.update(
-                t.lower() for t in _FACT_TOKEN.findall(line)
-                if len(t) > 2 and t.lower() not in _STOPWORDS
-            )
-        return out
-
-    draft_tokens = tokens(draft)
-    if not draft_tokens:
-        return True
-    completion_tokens = tokens(completion)
-    missing = draft_tokens - completion_tokens
-    # Allow a small loss margin (a token or two lost to rephrasing)
-    return len(missing) <= max(1, len(draft_tokens) // 20)
-
-
 def apply_completion(result: ReviewResult, draft: str) -> str:
     """The production report: the model's completion when it is usable,
     otherwise the rules' draft unchanged. Never raises."""
@@ -510,12 +442,8 @@ def apply_completion(result: ReviewResult, draft: str) -> str:
     # A completion that merely repeats the draft adds nothing; keep the draft.
     if completion.strip() == draft.strip():
         return draft
-    # Safety net: the completion must keep the draft's content (policy:
-    # never drop facts). Enforced in code, not by trust.
-    if not _content_preserved(draft, completion):
-        result.rejected = ["parts of the report are missing"]
-        return draft
-    result.rejected = completion_problems(draft, completion)
+    # Enforced in code, not by trust
+    result.rejected = why_not(draft, completion)
     if result.rejected:
         return draft
     result.findings = [f for f in result.findings if note_is_supported(draft, f.quote, f.suggestion)]

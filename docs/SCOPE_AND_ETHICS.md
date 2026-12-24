@@ -52,6 +52,8 @@ It is **not**:
 * An API endpoint receiving public input
 * A moderation system
 
+The page in `web/` is a local demo of the Platform, a separate project stage. It listens only on the user's own computer.
+
 Responsibility for how outputs are used lies entirely with the consumer of the tool.
 
 ---
@@ -70,6 +72,11 @@ NTNRT must not:
 * Learn from user input
 * Adapt behavior over time
 * Use opaque or non-explainable models
+
+Two points need plain words:
+
+* **Reading grammar.** NTNRT reads sentences with spaCy, a small statistical model. It gives the same result every time and writes no text, but nobody can explain each of its decisions by hand.
+* **Models that write.** No such model is part of NTNRT. The FactualReport Engine offers two optional ones, "AI review" and "Rephrase", as steps after NTNRT's report. They are off by default, their wording is checked by code, and every use is recorded. NTNRT's report is complete without them.
 
 Explainability is a core ethical requirement.
 
