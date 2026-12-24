@@ -48,6 +48,27 @@ rules:
     action: replace
     replacement: "speaking loudly"
 
+  # Not "speaking loudly and speaking loudly"
+  - id: verb_yelling_and_screaming
+    category: loaded_verbs
+    priority: 79
+    description: "Replace 'yelling and screaming' once"
+    match:
+      type: phrase
+      patterns: ["yelling and screaming", "screaming and yelling"]
+    action: replace
+    replacement: "speaking loudly"
+
+  - id: verb_yelled_and_screamed
+    category: loaded_verbs
+    priority: 79
+    description: "Replace 'yelled and screamed' once"
+    match:
+      type: phrase
+      patterns: ["yelled and screamed", "screamed and yelled"]
+    action: replace
+    replacement: "spoke loudly"
+
   # Fix slammed - don't include 'against' in replacement
   - id: verb_slammed
     category: loaded_verbs

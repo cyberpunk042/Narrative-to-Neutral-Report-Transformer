@@ -26,7 +26,13 @@ jobs:
 
       # Without the model every NLP test is skipped and a green run proves little.
       - name: Install spaCy model
-        run: python -m spacy download en_core_web_sm
+        # The download site answers 503 now and then.
+        run: |
+          for wait in 10 30 60; do
+            python -m spacy download en_core_web_sm && break
+            sleep $wait
+          done
+          python -c "import en_core_web_sm"
 
       - name: Lint (ruff)
         run: ruff check ntnrt/ tests/

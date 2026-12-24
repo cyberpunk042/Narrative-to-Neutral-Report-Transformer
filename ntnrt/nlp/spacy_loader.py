@@ -48,6 +48,24 @@ _nlp: _RememberingLanguage | None = None
 # Default model name
 DEFAULT_MODEL = "en_core_web_sm"
 
+# The model knows "Dr." and "Mr.", but ends the sentence after "Det."
+_RANKS = ("Det", "Sgt", "Lt", "Capt", "Cpl", "Ofc", "Insp", "Cmdr", "Supt", "Dep")
+
+
+def _load(model_name: str) -> Any:
+    import spacy
+    nlp: Any = spacy.load(model_name)
+    for rank in _RANKS:
+        for written in (rank, rank.upper()):
+            nlp.tokenizer.add_special_case(f"{written}.", [{"ORTH": f"{written}."}])
+    for word in ("rear-ended", "rear-ending"):  # One verb, not "ended"
+        nlp.tokenizer.add_special_case(word, [{"ORTH": word}])
+    nlp.get_pipe("attribute_ruler").add(  # "I was rear-ended by a van"
+        patterns=[[{"LOWER": {"IN": ["was", "were", "got"]}}, {"LOWER": "rear-ended"}]],
+        attrs={"TAG": "VBN", "POS": "VERB"}, index=1,
+    )
+    return nlp
+
 
 def get_nlp(model_name: str = DEFAULT_MODEL) -> _RememberingLanguage:
     """
@@ -69,8 +87,7 @@ def get_nlp(model_name: str = DEFAULT_MODEL) -> _RememberingLanguage:
 
     if _nlp is None:
         try:
-            import spacy
-            _nlp = _RememberingLanguage(spacy.load(model_name))
+            _nlp = _RememberingLanguage(_load(model_name))
         except OSError:
             raise RuntimeError(
                 f"spaCy model '{model_name}' not found. "

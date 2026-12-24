@@ -145,7 +145,6 @@ glom
 goldbrick
 gouge
 grease one's palms
-hamstring
 harass
 hassle
 heist
@@ -1274,6 +1273,7 @@ terrorist attack
 theoterrorism
 traducement
 traitorousness
+unprofessionalism
 vilification
 vituperation
 willful neglect

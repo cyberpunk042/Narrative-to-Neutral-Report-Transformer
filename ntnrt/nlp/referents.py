@@ -90,12 +90,14 @@ PERSON_NOUNS = _POLICE_NOUNS | _MALE_NOUNS | _FEMALE_NOUNS | {
     "caretaker", "janitor", "nanny", "babysitter", "carer", "intruder", "spectator", "bartender", "bouncer", "caller", "attendant", "surgeon",
     "pilot", "copilot", "captain", "representative", "rep", "operator", "associate", "specialist", "adviser", "advisor",
     "member", "personnel", "borrower", "purser", "fighter", "guy", "lady", "parent",
+    "prisoner", "inmate", "detainee", "arrestee", "defendant", "complainant", "dispatcher", "individual", "male", "female",
 }
 _RANKS = {"captain", "lieutenant", "chief", "pilot", "copilot"}
 _INDEFINITE = {"someone", "somebody", "one", "another"}
 _NOT_NAMES = {"reporter", "individual (unidentified)"}
 _TITLES = _POLICE_NOUNS | _FEMALE_TITLES | _MALE_TITLES | {"dr", "doctor", "nurse", "captain",
-                                                           "lieutenant", "chief", "judge"}
+                                                           "lieutenant", "chief", "judge",
+                                                           "sgt", "lt", "det", "capt", "cpl", "ofc", "insp", "po"}
 
 
 def infer_gender(label: str) -> str | None:
