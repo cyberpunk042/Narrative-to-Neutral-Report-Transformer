@@ -1,0 +1,247 @@
+# Detached details milestone: the report on one side, who and where on the other
+
+| | |
+|---|---|
+| **Status** | **Proposed.** Nothing is built. It waits for the decisions in [11](#11-decisions). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
+| **Created** | 2026-12-24 |
+| **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
+| **Builds on** | The clean report ([STATE 5.11](../STATE_OF_NTNRT.md#511-the-clean-report)) and [Context metadata](../CONTEXT_METADATA_AND_REFERENCES.md) |
+| **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §2 and §6 |
+
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 Scope](#3-scope) · [4 Non-goals](#4-non-goals) · [5 Design](#5-design) · [6 Plan](#6-plan) · [7 Ethics](#7-ethical-considerations) · [8 Risks](#8-risks) · [9 Done means](#9-what-done-means) · [10 Reasons to abandon](#10-reasons-to-abandon-it) · [11 Decisions](#11-decisions) · [12 How it was measured](#12-how-it-was-measured) · [13 Sources](#13-sources)
+
+---
+
+## 1. Purpose
+
+The project owner's words:
+
+> we can improve what a clean report is. the goal is not to lose sense of everything, its to be able to deconstruct the the report and extract the metadata so that later FactualEngine can do a proper report and without slanding or blasphem or whatever inapropriate we can still identify the people in detatched part. Metadata vs data, there is a way to write the report that is fine and allow metadata extraction and correlation. we must master the Actors part too and how we write about it. the user or platform will chose if we keep the metadata or not, locations and such included too. all metadata
+
+As goals:
+
+1. **Two parts.** The report tells what happened, with labels: "Officer 1 stopped the Reporter at Place 1". A second, detached part tells who Officer 1 is and where Place 1 is.
+2. **Nothing gets lost by accident.** Both parts together give the full report back. Today the clean report destroys what it removes.
+3. **Actors are written well:** one label per person, the same in every section, fair in tone, also for people without a name.
+4. **All kinds of details:** people, organizations, places, dates, numbers, vehicles, descriptions.
+5. **The user or the platform chooses,** per kind: in the text, in the detached part, or gone.
+
+## 2. Where we start
+
+Measured on `main` at `f171718`, with invented sentences ([12](#12-how-it-was-measured)).
+
+### 2.1 The clean report destroys
+
+"Badge 4471" becomes "badge [removed]". The number is nowhere in the result. Two removed numbers look the same, so nobody can tell whether they were one. For people the code does build a list of who stands behind which label, and then throws it away.
+
+### 2.2 Most kinds of details stay in the text
+
+One sentence for each of 23 kinds, with the clean report on:
+
+| Result | Kinds |
+|---|---|
+| **Replaced (7)** | Named person, badge, plate, phone, e-mail, case number, house number |
+| **Replaced by something wrong (2)** | A company and a business become a person: "I work for Person 1", "Person 1's Diner" |
+| **Stay (14)** | Nickname, description of a person, job that points to one person, street, city, hospital, police department, school, date, time, weekday, age, vehicle, account name |
+
+Some of these should stay by default, a time for example. But today nobody can choose.
+
+### 2.3 What is recognized gets the wrong kind
+
+| Narrative | What NTNRT makes of it |
+|---|---|
+| "My case number is 25-00817" | A date |
+| "at 118 Elm Street" | A vehicle plate, "at 118 Elm" |
+| "a red 2019 Ford Mustang" | A vehicle plate, "red 2019" |
+| A phone number | A vehicle plate, "at 937-", in the normal report |
+| "in Dayton", "Miami Valley Hospital" as single sentences | Nothing |
+
+In the detached part each of these would be a wrong fact about somebody.
+
+### 2.4 Actors
+
+From one invented story of ten sentences:
+
+- "Officer Daniel Marsh, badge 4471 …" is printed as **"Badge #4471 (officer unknown)"**, though the sentence says whose badge it is.
+- His partner, "a tall blond woman", has no label and is not among the parties. Her description stands in the report.
+- "He took my wallet" stays unclear in the report, though the data behind it does name Marsh. The report is careful, the data is not, and nothing says so.
+- The sister's role is internally "unknown", and the officer's is "subject officer". That word already leans.
+
+## 3. Scope
+
+- The detached part: its form, its link to the text, joining both again.
+- Finding and naming the kinds of [5.2](#52-the-detached-part).
+- Labels and wording for actors in all sections.
+- The choice per kind, in the library, the command line and the local web page.
+- Measuring, on texts that were not used for the rules.
+
+## 4. Non-goals
+
+- **No look-ups.** The detached part holds what the narrator wrote, never something searched for or guessed.
+- **No comparison between reports.** See [7](#7-ethical-considerations) and decision 4.
+- **No storage, encryption or access rights.** Whoever keeps the detached part is responsible for it: Platform.
+- **No promise of anonymity.** The events alone can give a person away.
+- The accusations that still pass without a warning ([two judges](two_judges.md)). That is a separate piece of work; both can be done.
+
+## 5. Design
+
+### 5.1 Two parts, one link
+
+```
+Narrative ──► NTNRT ──┬──► Report    "Officer 1 took the Reporter's wallet at Place 1."
+                      └──► Details   Officer 1 = Daniel Marsh, badge 4471 · Place 1 = Elm Street, Dayton
+Report + Details ──► Engine.join ──► the full report, with names
+```
+
+- Labels are ordinary words, so the report reads well **without** the second part.
+- The detached part is a separate object and a separate file. A random number links the two. It is not computed from names, because such a number could be guessed back.
+- The parts point to each other by label and position. Texts and notes kept apart like this are an established pattern (*stand-off annotation*, for example [STAM][stam]).
+
+### 5.2 The detached part
+
+| Kind | Label in the report | Details kept |
+|---|---|---|
+| Person | Officer 1, Person 2 | Every name used, title, relation as told ("the Reporter's sister"), badge, description, nickname |
+| Organization | Hospital 1, Company 1, Police department 1 | Name |
+| Place | Place 1 (street), City 1 | Name, and what lies in what |
+| Date | Day 1, "two days later" | The date as told. Order and distance stay in the report |
+| Number | Case number 1, Phone number 1, Plate 1 | The number, its kind, whose it is |
+| Vehicle | Vehicle 1 | Make, colour, plate |
+
+An invented example:
+
+```json
+{
+  "report_id": "8f0c…",
+  "details": [
+    {"label": "Officer 1", "kind": "person", "said": ["Officer Daniel Marsh", "Marsh"],
+     "title": "Officer", "has": ["Badge 1"]},
+    {"label": "Badge 1", "kind": "number", "said": ["4471"], "number_kind": "badge"},
+    {"label": "Officer 2", "kind": "person", "said": ["His partner"], "description": ["a tall blond woman"]}
+  ]
+}
+```
+
+**One firm rule: it holds who and where, never what somebody is accused of.** No "lied", no "suspect", no count of accusations. A list of names with accusations beside them is exactly the thing this design must prevent.
+
+### 5.3 How the report writes about actors
+
+| Rule | Example |
+|---|---|
+| One label per person, in every section | Never "Marsh" here and "Officer 1" there |
+| The label says what the narrator says the person **is**, not what they are blamed for | "Officer 1", "Nurse 1", "Landlord 1". Never "suspect", "subject" or "attacker" |
+| People without a name get a label too, if they act | "Officer 2" for "his partner", when the text makes clear that the partner is an officer. Otherwise "Person 2" |
+| A pronoun becomes a label only when the text settles it | Otherwise the narrator's word stays in quotation marks, as today, **and the data says the same** |
+| Insults and descriptions of looks do not name a person | "The thug" is "the individual" already today. "The tall blond one" goes to the details |
+| An organization is not a person | "Company 1", never "Person 1" |
+
+Police forces do not agree on one convention. Some use codes such as S1 and W1 with a list of persons at the front ([Washington DC][mpdc]). Others want last names in the text. A list of persons kept apart from the narrative is common to both. We take the list, and labels without blame.
+
+### 5.4 The choice
+
+Per kind, one of three:
+
+| Choice | Report | Details |
+|---|---|---|
+| `inline` | The narrator's words | Also listed |
+| `separate` | A label | Kept |
+| `drop` | A label | **Not created at all** |
+
+`Options(details="separate")` sets all kinds; `Options(details={"date": "inline", "person": "separate"})` sets them one by one. `clean_report=True` stays valid and means `drop` for the kinds it removes today.
+
+**A gain for the AI steps:** AI review can get the report with labels only. The names stay on the computer and are joined afterwards.
+
+## 6. Plan
+
+Each step is its own pull request and leaves `main` working. **After each step I stop and report.**
+
+| Step | Work | Proof |
+|---|---|---|
+| **1** | **The second part**, for what the clean report already replaces: people and numbers. Join. Numbers get their own labels instead of `[removed]` | *Round trip:* for every test story, report + details = the narrative as told. *No leak:* no detail value stands in the report, the record or the logs. With `drop`, today's names stay out as before |
+| **2** | **All kinds:** organizations, places, dates, vehicles, descriptions. The choice per kind | The 23 sentences of 2.2 counted again. The wrong kinds of 2.3 gone. Round trip and no leak, now for all kinds |
+| **3** | **Actors:** the rules of 5.3, in all sections | No person with two labels, no label for two people, in all test stories. Report and data agree on who acted |
+| **4** | **Measure on new text,** written and marked by an AI that does not know the rules | Goals of [9](#9-what-done-means), one run, published whatever it is |
+
+**Stop point: after step 1.** From there on nothing is lost any more, and the Engine can already make both reports.
+
+Why invented text in step 4: in the public complaints the names were removed before publication, so they cannot test this.
+
+The result format gets a new optional part (1.4). No heavy model: the grammar model that runs today, lists and rules. Speed is measured in every step.
+
+## 7. Ethical considerations
+
+| Question | Answer |
+|---|---|
+| Is the detached part dangerous? | **More than the report.** It is a short list of names. So: never in logs, history or the run record; never made with `drop`; its first line says what it is |
+| Does separating make the report anonymous? | No. The [European data protection board][edpb] says that such data stays personal data, also if somebody else holds the second part. The documents must say so too |
+| Does it protect against slander? | It helps: accusations stay marked as the Reporter's, and the shared text names nobody. It is no legal protection, and we never claim one |
+| Is it right to describe a person's looks? | Only what the narrator wrote, only in the details, never added |
+| **Correlation** | *Inside one report,* it is this milestone: the same person has the same label. *Across reports,* it would collide with [SCOPE §2](../SCOPE_AND_ETHICS.md): NTNRT will never "aggregate narratives into profiles or patterns". See decision 4 |
+
+[SCOPE §6](../SCOPE_AND_ETHICS.md) already allows "optional, non-narrative metadata" that "must not be associated with conclusions or claims". This milestone builds that. No rule has to change, except the sentence that a clean report always *removes*.
+
+## 8. Risks
+
+| Risk | Answer |
+|---|---|
+| A name is missed and stays in the report | It happens today too (STATE 5.11). Doubtful words stay listed at the top. Step 4 gives the rate |
+| Labels make the text hard to read | Labels are words, not codes. Dates and times stay in the text unless somebody chooses otherwise |
+| Two people get one label | Worse than a missing label, because it puts one person's act on another. When in doubt: "Person 1 or Person 2", as today |
+| Too many kinds at once | Step 1 is useful alone |
+| Again rules that fit only our own sentences | That happened with the accusations: 8% on text already read, 40% on new. So goals count on new text only |
+| The word "metadata" already means something else | In the result, `metadata` is what the **caller** sent. The new part is called `details` |
+
+## 9. What "done" means
+
+| | Today | Done |
+|---|---|---|
+| Details lost with the clean report | All | **0**, unless `drop` was chosen |
+| Report + details = the narrative | Not possible | **Every test story** |
+| Kinds handled correctly, of 23 | 7 | **At least 20** |
+| Named people replaced, on **new** text | Not known for whole stories | **95% or more** |
+| Two people under one label, on new text | Not known | **At most 1 in 100 labels** |
+| Details with a wrong kind, on new text | Not known | **At most 5%** |
+| Accusing words in the details | | **0** |
+| Time per report | | At most 10% more |
+
+The goals for new text are goals, not promises.
+
+## 10. Reasons to abandon it
+
+- The round trip cannot be made exact without keeping the whole original narrative.
+- On new text, more than 1 in 20 labels mixes up two people.
+- The detached part cannot be kept free of accusations.
+
+## 11. Decisions
+
+| # | Question | Recommendation |
+|---|---|---|
+| **1** | What happens if nobody chooses? | **`inline`**, as today, until step 4 has shown how reliable it is. Then decide again |
+| **2** | With `separate`, which kinds leave the text? | **People, organizations, places and numbers.** Dates and times stay in the text, because a report without them is hard to use. Each can be changed |
+| **3** | What is the new part called? | **`details`**, because `metadata` is taken by the caller's own data |
+| **4** | Correlation across reports | **Not in NTNRT or the Engine.** The Platform holds the details and may offer it, with its own rules. If you want it in the Engine, SCOPE §2 must change first, and that deserves a discussion of its own |
+| **5** | This first, or the accusations first? | **This first.** Step 1 is small and stops the loss. The accusations need a new method and a trial |
+
+## 12. How it was measured
+
+- **The 23 kinds:** one invented sentence each, by the author, one run with and one without the clean report. It shows which kinds are handled at all, **not how often**.
+- **The actors:** one invented story of ten sentences. It shows faults, no rates.
+- Nobody else has checked these examples. Step 4 is there for that.
+
+## 13. Sources
+
+The web sources were read as search summaries, not in full.
+
+- Project: [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md) §2 and §6 · [`CONTEXT_METADATA_AND_REFERENCES.md`](../CONTEXT_METADATA_AND_REFERENCES.md) · [`STATE_OF_NTNRT.md`](../STATE_OF_NTNRT.md) 5.11 · [`two_judges.md`](two_judges.md)
+- Keeping identities apart, and why it is not anonymity: [EDPB, summary of guidelines 01/2025][edpb]
+- Details that give a person away only in combination: [Text Anonymization Benchmark][tab]
+- Notes kept apart from the text: [STAM][stam] · [brat][brat]
+- Persons in police reports: [Metropolitan Police, Washington DC][mpdc] · [Police1][police1]
+
+[edpb]: https://edpb.europa.eu/system/files/2025-02/edpb_summary_202501_pseudonymisation_en.pdf
+[tab]: https://arxiv.org/abs/2202.00443
+[stam]: https://annotation.github.io/stam
+[brat]: https://brat.nlplab.org/standoff
+[mpdc]: https://mpdc.dc.gov/sites/default/files/dc/sites/mpdc/publication/attachments/3.1%20Basic%20Report%20Writing%20-%20IA.pdf
+[police1]: https://www.police1.com/police-products/police-technology/software/rms/articles/the-importance-of-identifying-everyone-in-an-investigation-and-the-potential-legal-issues-for-getting-it-wrong-MqLM4qdib0DHq6V5/
