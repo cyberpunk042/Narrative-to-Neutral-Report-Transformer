@@ -268,6 +268,23 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                     actor_lower,
                 ):
                     has_named_actor = True
+                # Or a possessive + kin/role ("My father", "her son"), or an
+                # inanimate subject of a state/change verb ("The apartment got
+                # cold", "the heater broke"). Same lists as Check 4 below.
+                elif re.match(
+                    r'^(my|his|her|their|our|your)\s+(father|mother|dad|mom|ma|son|daughter|boy|girl|'
+                    r'brother|sister|husband|wife|partner|ex-husband|ex-wife|child|kids|grandfather|'
+                    r'grandmother|grandson|granddaughter|uncle|aunt|boss|manager|driver|landlord|'
+                    r'neighbour|neighbor|supervisor|coworker|colleague|roommate|friend)\b',
+                    actor_lower,
+                ) or re.match(
+                    r'^(the|a|an|this|that|my|our|their)?\s*(apartment|house|room|heater|furnace|'
+                    r'car|van|bus|truck|door|window|lock|wall|fence|hedge|table|phone|computer|'
+                    r'clock|alarm|light|ceiling|floor|roof|pipe|wire|battery|key|letter|envelope|'
+                    r'package|bag|box|camera|recording|video|audio)\b',
+                    actor_lower,
+                ):
+                    has_named_actor = True
 
             # Pattern 1: Title + Name in TEXT (e.g., "Officer Jenkins")
             if not has_named_actor:
@@ -302,6 +319,10 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 r'^(officers|witnesses|bystanders|paramedics)\s+',
                 # Indefinite persons (Someone told her, Somebody threw a bottle)
                 r'^(some|any|every)?\s*(one|body|thing)\b',
+                # Possessive + family/role noun (My father lives, her son broke,
+                # his wife screamed): a kin term with a possessive names a
+                # specific, reportable person.
+                r'^(my|his|her|their|our|your)\s+(father|mother|dad|mom|ma|son|daughter|boy|girl|brother|sister|husband|wife|partner|ex-husband|ex-wife|son|child|kids|grandfather|grandmother|grandson|granddaughter|uncle|aunt|boss|manager|driver|landlord|neighbour|neighbor|supervisor|coworker|colleague|roommate|friend)',
             ]
 
             for pattern in START_ACTOR_PATTERNS:
@@ -417,6 +438,23 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 ) or re.match(
                     r'^(some|any|every)?\s*(one|body|thing|person|of them|of us)\b'
                     r'(\s+\w+){0,4}$',
+                    actor, re.IGNORECASE,
+                ) or re.match(
+                    # Possessive + kin/role: "My father", "her son", "his wife".
+                    r'^(my|his|her|their|our|your)\s+(father|mother|dad|mom|ma|son|daughter|boy|girl|'
+                    r'brother|sister|husband|wife|partner|ex-husband|ex-wife|child|kids|grandfather|'
+                    r'grandmother|grandson|granddaughter|uncle|aunt|boss|manager|driver|landlord|'
+                    r'neighbour|neighbor|supervisor|coworker|colleague|roommate|friend)\b',
+                    actor, re.IGNORECASE,
+                ) or re.match(
+                    # Inanimate subjects of state/change verbs are reportable as
+                    # themselves: "The apartment got cold", "the heater broke".
+                    # The camera can show a cold apartment; quarantining the
+                    # event would hide it.
+                    r'^(the|a|an|this|that|my|our|their)?\s*(apartment|house|room|heater|furnace|'
+                    r'car|van|bus|truck|door|window|lock|wall|fence|hedge|table|phone|computer|'
+                    r'clock|alarm|light|ceiling|floor|roof|pipe|wire|battery|key|letter|envelope|'
+                    r'package|bag|box|camera|recording|video|audio)\b',
                     actor, re.IGNORECASE,
                 )
                 if not title_match and not proper_name and actor not in named_people and not generic_actor:

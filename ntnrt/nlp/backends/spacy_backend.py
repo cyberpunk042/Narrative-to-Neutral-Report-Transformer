@@ -28,7 +28,7 @@ from ntnrt.nlp.phrases import (
 from ntnrt.nlp.quotes import find_quotes, straighten_quotes
 from ntnrt.nlp.relations import find_relations
 from ntnrt.nlp.spacy_loader import get_nlp
-from ntnrt.nlp.voice import passive_agent, passive_auxiliaries
+from ntnrt.nlp.voice import passive_agent, passive_auxiliaries, subject
 
 # =============================================================================
 # Constants
@@ -304,6 +304,28 @@ class SpacyEntityExtractor(EntityExtractor):
 # Event Extractor
 # =============================================================================
 
+# Words that mark a subject as a date rather than an actor. spaCy's parser
+# occasionally attaches a leading date to the verb as nsubj ("On January 8th,
+# 2025 the heater broke" -> "2025" as subject); such a subject is never an actor.
+_DATE_WORDS = {
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "monday", "tuesday",
+    "wednesday", "thursday", "friday", "saturday", "sunday", "noon", "midnight",
+    "morning", "afternoon", "evening", "night", "today", "tomorrow", "yesterday",
+}
+
+
+# Words that mark a subject as a date rather than an actor. spaCy's parser
+# occasionally attaches a leading date to the verb as nsubj ("On January 8th,
+# 2025 the heater broke" -> "2025" as subject); such a subject is never an actor.
+_DATE_WORDS = {
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "monday", "tuesday",
+    "wednesday", "thursday", "friday", "saturday", "sunday", "noon", "midnight",
+    "morning", "afternoon", "evening", "night", "today", "tomorrow", "yesterday",
+}
+
+
 class SpacyEventExtractor(EventExtractor):
     """
     spaCy-based event extraction.
@@ -400,7 +422,19 @@ class SpacyEventExtractor(EventExtractor):
 
             # V5: Extract actor with FULL noun phrase (not just head noun)
             # V7.4: For conj verbs, inherit actor from head verb
-            nsubj = next((c for c in token.children if c.dep_ in ("nsubj", "nsubjpass")), None)
+            # V10: subject() picks the NEAREST subject, because a leading date
+            # is often misparsed as one: "On January 8th, 2025 the heater broke"
+            # gave actor "2025" (NUM inside a DATE entity) while "the heater"
+            # was the real subject. A date/number subject is never an actor.
+            nsubj = subject(token)
+            if nsubj is not None and (
+                nsubj.ent_type_ == "DATE"
+                or nsubj.lower_ in _DATE_WORDS
+                # A bare number is a date misparse ("2025 the heater broke");
+                # "One of them" is a NUM too, but its of-PP makes it an actor.
+                or (nsubj.pos_ == "NUM" and not any(c.dep_ == "prep" for c in nsubj.children))
+            ):
+                nsubj = None
             actor_mention = None
             if nsubj:
                 actor_mention = noun_phrase(nsubj)

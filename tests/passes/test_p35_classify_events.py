@@ -122,3 +122,32 @@ class TestNeutralizedDescriptionKeepsContent:
         event = _first_event(engine, "driver opened the door")
         assert event is not None
         assert not event.is_camera_friendly
+
+
+class TestDateAndInanimateSubjects:
+    """V10: spaCy misparses a leading date as the subject ("On January 8th,
+    2025 the heater broke" -> actor "2025"); the extractor now takes the
+    nearest real subject. State/change verbs with inanimate or kin subjects
+    are reportable as themselves."""
+
+    def test_date_is_not_an_actor(self, engine):
+        event = _first_event(engine, "On January 8th, 2025 the heater broke.")
+        assert event is not None
+        assert event.actor_label != "2025"
+        assert event.is_camera_friendly, event.camera_friendly_reason
+
+    def test_possessive_kin_actor(self, engine):
+        event = _first_event(engine, "My father lives at Willow House.")
+        assert event is not None
+        assert event.is_camera_friendly, event.camera_friendly_reason
+
+    def test_inanimate_subject_of_state_verb(self, engine):
+        event = _first_event(engine, "The apartment got cold.")
+        assert event is not None
+        assert event.is_camera_friendly, event.camera_friendly_reason
+
+    def test_one_of_them_is_an_actor(self, engine):
+        """'One' is a NUM, but its of-PP makes it an indefinite actor."""
+        event = _first_event(engine, "One of them knocked over my table.")
+        assert event is not None
+        assert event.is_camera_friendly, event.camera_friendly_reason
