@@ -38,7 +38,7 @@ DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-5"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_OLLAMA_MODEL = "gpu-oracle"
 # The local reviewer defaults to the already-loaded OpenAI-compatible
-# endpoint (sovereign llama-server on the RTX 5090). Point
+# endpoint (Qwen4 NVFP4 Oracle on the RTX PRO 6000). Point
 # NTNRT_OLLAMA_HOST at Ollama (http://localhost:11434) or any other
 # local server to use a different one.
 DEFAULT_OLLAMA_HOST = "http://127.0.0.1:8083/v1"
@@ -204,7 +204,8 @@ def _call_claude(model: str, report: str, api_key: str) -> str:
 
 
 def _call_openai_compat(
-    model: str, report: str, api_key: str, base_url: str = "https://api.openai.com/v1"
+    model: str, report: str, api_key: str, base_url: str = "https://api.openai.com/v1",
+    *, local_review: bool = False,
 ) -> str:
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
     data = _post_json(
@@ -213,6 +214,8 @@ def _call_openai_compat(
         {
             "model": model,
             "temperature": 0,
+            "max_tokens": 4096,
+            **({"chat_template_kwargs": {"enable_thinking": False}} if local_review else {}),
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": USER_TEMPLATE.format(report=report)},
@@ -327,7 +330,7 @@ def review_report(report: str, provider: ProviderName | None = None, model: str 
             base += "/v1"  # Ollama and most local servers expose the API under /v1
 
         def call() -> str:  # noqa: F811
-            return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], "", base_url=base)
+            return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], "", base_url=base, local_review=True)
     else:
         return ReviewResult(enabled=True, provider=str(resolved), verdict="error", error=f"Unknown provider {resolved!r}")
 
