@@ -5,6 +5,8 @@ Tests that all dangerous patterns in rendered text are properly attributed
 or removed. No unattributed allegations should survive.
 """
 
+import re
+
 import pytest
 
 from ntnrt.core.context import TransformContext, TransformRequest
@@ -70,6 +72,21 @@ class TestIntentAttributionEnforcement:
         result = safety_scrub(ctx)
         assert "reporter perceived threat" in result.rendered_text
         assert "ready to shoot me" not in result.rendered_text
+
+    def test_no_dangling_auxiliary_after_intent_scrub(self):
+        # The attributed marker must not leave a dangling "was"/"were" behind
+        # ("He was -- reporter perceived threat --." was ungrammatical).
+        for source in (
+            "He was ready to shoot me.",
+            "He was trying to intimidate me.",
+            "She was going to hurt me.",
+        ):
+            ctx = _make_context(source)
+            result = safety_scrub(ctx)
+            text = result.rendered_text or ""
+            assert "reporter" in text
+            # no orphaned copula immediately before an attribution marker
+            assert not re.search(r"\b(was|were|is|are)\s+--\s+reporter", text), source
 
     def test_wanted_to_hurt_attributed(self):
         ctx = _make_context("He wanted to hurt me.")

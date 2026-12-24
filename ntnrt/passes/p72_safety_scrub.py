@@ -113,18 +113,24 @@ LEGAL_SCRUB_PATTERNS = [
 ]
 
 # V5: Intent/threat attributions that MUST be attributed
+#
+# Grammar note: several of these patterns used to leave a dangling auxiliary
+# behind ("He was -- reporter perceived threat --."), because the replacement
+# dropped the verb phrase but not the "was"/"were" that introduced it. The
+# patterns below now capture the leading auxiliary and absorb it into the
+# replacement, so the attributed marker reads as a complete clause.
 INTENT_SCRUB_PATTERNS = [
     # Threat perceptions
-    (r'\bready\s+to\s+(shoot|attack|assault|kill)\s+(me|him|her|them|us)\b',
+    (r'\b(was|were|is|are)?\s*ready\s+to\s+(shoot|attack|assault|kill)\s+(me|him|her|them|us)\b',
      "-- reporter perceived threat --"),
-    (r'\b(was|were)\s+going\s+to\s+(shoot|attack|kill|hurt)\b',
+    (r'\b(was|were|is|are)?\s*going\s+to\s+(shoot|attack|kill|hurt)\b',
      "-- reporter perceived intent to harm --"),
     # V7.4: Added 'inflict' and capture full phrase including objects
     (r'(?<!\bI )\bwanted\s+to\s+(hurt|harm|kill|intimidate|punish|inflict)\s+(\w+\s*\w*)\b',
      "-- reporter infers intent to cause harm --"),
     (r'(?<!\bI )\bwanted\s+to\s+(hurt|harm|kill|intimidate|punish)\b',
      "-- reporter perceived intent --"),
-    (r'\btrying\s+to\s+(kill|hurt|harm|intimidate)\b',
+    (r'\b(was|were|is|are)?\s*trying\s+to\s+(kill|hurt|harm|intimidate)\b',
      "-- reporter perceived attempt to harm --"),
 
     # Intent attribution
@@ -138,7 +144,7 @@ INTENT_SCRUB_PATTERNS = [
     # Threat characterizations
     (r'\b[Tt]hreat\s+and\s+\w+\s+intimidation\b',
      "-- reporter characterizes as threatening --"),
-    (r'\b(was|were)\s+(clearly\s+)?a\s+threat\b',
+    (r'\b(was|were|is|are)?\s+(clearly\s+)?a\s+threat\b',
      "-- reporter perceived as threatening --"),
     (r'\bthreatening\s+(behavior|manner|tone)\b',
      "-- reporter perceived threatening behavior --"),
