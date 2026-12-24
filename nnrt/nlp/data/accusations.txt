@@ -1,5 +1,5 @@
 # Words that accuse somebody, by kind. Derived from WordNet 3.0 (narrower words of
-# "deceive", "crime", "wrongdoer", "dishonest" and others, where that is the main meaning),
+# "deceive", "crime", "wrongdoer", "dishonest" and others, where that is the main meaning,
 # or defined with such a word, or derived from one), without words that often mean
 # something harmless. The "check" kinds are weaker: those are listed for a person to judge.
 #
@@ -730,6 +730,7 @@ gadfly
 gangster
 gangster's moll
 ghoul
+goon
 graverobber
 grifter
 gun for hire

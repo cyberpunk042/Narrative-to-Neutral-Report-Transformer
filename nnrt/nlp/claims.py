@@ -139,7 +139,8 @@ def fit_offence(
 
     if not hedges:
         return _APPLY
-    return Fit(edits=[Edit(start, start, "alleged ")])
+    at = min([start, *(c.idx for c in noun.children if c.dep_ == "amod" and c.idx < start)])
+    return Fit(edits=[Edit(at, at, "alleged ")])  # "alleged moral corruption"
 
 
 def _is_accusation(noun: Token, *, bare: bool) -> bool:

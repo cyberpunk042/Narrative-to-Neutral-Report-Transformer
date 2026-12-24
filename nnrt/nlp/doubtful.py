@@ -112,7 +112,7 @@ def _attributed_phrase(doc: Doc, at: int) -> tuple[int, int]:
     token = next((t for t in doc if t.idx >= at), None)
     if token is None:
         return at, at
-    while token.head.i != token.i and token.head.left_edge.idx >= at and token.head.pos_ in {"NOUN", "PROPN", "ADJ"}:
+    while token.head.i > token.i and token.head.pos_ in {"NOUN", "PROPN", "ADJ"}:
         token = token.head
     last = token.right_edge
     return at, last.idx + len(last.text)

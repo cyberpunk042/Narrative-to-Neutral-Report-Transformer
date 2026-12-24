@@ -41,7 +41,7 @@ NNRT currently ships:
 
 Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](docs/milestones/road_to_pre_alpha.md).
 
-**This is not intended for production use.** A person must compare every report with the original narrative. Some accusations still pass through unchanged, and names and badge numbers are printed unless you ask for a [clean report](#clean-report).
+**This is not intended for production use.** A person must compare every report with the original narrative. Some accusations still pass through unchanged: about 1 in 4 in our test, and about 1 in 7 without even a "please check" note. Names and badge numbers are printed unless you ask for a [clean report](#clean-report).
 
 [`docs/STATE_OF_NNRT.md`](docs/STATE_OF_NNRT.md) lists what works, what was broken and what is still wrong.
 
@@ -221,6 +221,8 @@ Frequently linked entry points:
 ## License
 
 Licensed under the **Apache License 2.0**. See [`LICENSE.md`](LICENSE.md) for the full text.
+
+The word list in `nnrt/nlp/data/accusations.txt` is derived from WordNet 3.0, Copyright 2006 by Princeton University; its license is in the file.
 
 ---
 

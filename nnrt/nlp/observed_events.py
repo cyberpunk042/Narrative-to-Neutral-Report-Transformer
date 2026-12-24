@@ -337,6 +337,7 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
     """The tokens as written, with "me" and "him" replaced and judgments left out."""
     words: list[str] = []
     left_out = {t.i for t in tokens if t.pos_ == "ADJ" and _is_judgment(t.lower_)}
+    left_out |= {t.i for t in tokens if t.dep_ == "compound" and is_accusing(t.lower_, "person")}
     # "a very cruel and deceitful man" -> "a man"
     left_out |= {t.i for t in tokens if t.dep_ == "advmod" and t.head.i in left_out}
     left_out |= {t.i for t in tokens if t.i - 1 in left_out and (t.dep_ == "cc" or t.text == ",")}
