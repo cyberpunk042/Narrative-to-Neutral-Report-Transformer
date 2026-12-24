@@ -85,6 +85,11 @@ def main() -> int:
     engine = Engine()
     setup_default_pipeline(engine)
 
+    import os
+    mod_label = (
+        f"{os.environ.get('NTNRT_OLLAMA_MODEL', 'gpu-oracle')} "
+        f"via {os.environ.get('NTNRT_OLLAMA_HOST', 'http://127.0.0.1:8083/v1')}"
+    )
     rows = []
     total_judgment_before = total_judgment_after = 0
     preservation_failures = []
@@ -147,7 +152,7 @@ def main() -> int:
     out = ["# AI finishing gate — evaluation on real narratives", ""]
     out += [
         f"- Narratives: {n} (data/narratives/narratives.yaml)",
-        "- Reviewer: ollama · qwen2.5:14b (RTX 4090)",
+        f"- Reviewer: {mod_label}",
         f"- Completion applied: {applied_n}/{n}",
         f"- Mean content preservation (applied): {avg_preserved:.3f}",
         f"- Judgment/certainty language: {total_judgment_before} before -> {total_judgment_after} after",

@@ -281,6 +281,17 @@ def test_header_boilerplate_may_be_dropped():
     assert _content_preserved(draft, completion)
 
 
+def test_explanatory_note_lines_may_be_dropped():
+    from ntnrt.validation.llm_review import _content_preserved
+    draft = (
+        "ℹ️ Reporter's own word is in quotation marks where the narrative "
+        "does not settle who or what is meant.\n"
+        "  • Officer Greg Hanson grabbed Reporter's arm on Mill Road.\n"
+    )
+    completion = "Officer Greg Hanson grabbed Reporter's arm on Mill Road."
+    assert _content_preserved(draft, completion)
+
+
 def test_completion_that_keeps_content_is_accepted():
     draft = "Officer Greg Hanson grabbed the Reporter's arm badge 48213 on Mill Road at noon."
     result = ReviewResult(

@@ -457,6 +457,10 @@ def _content_preserved(draft: str, completion: str) -> bool:
         for line in text.splitlines():
             if _HEADER_LINE.match(line):
                 continue
+            # ℹ️/⚠️ lines are the renderer's explanatory notes, not facts;
+            # the model may legitimately omit or reword them.
+            if line.lstrip().startswith(("ℹ️", "⚠️", "❌")):
+                continue
             out.update(
                 t.lower() for t in _FACT_TOKEN.findall(line)
                 if len(t) > 2 and t.lower() not in _STOPWORDS
