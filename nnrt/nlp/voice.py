@@ -69,5 +69,6 @@ def subject(verb: Token) -> Token | None:
             continue
         finite = current.tag_ == "VBD"
         current = current.head
-        if finite and any(c.dep_ == "aux" and c.tag_ == "TO" for c in current.children):
+        bare = current.tag_ == "VB" and current.dep_ in {"xcomp", "ccomp"}  # "I helped carry it and opened"
+        if finite and (bare or any(c.dep_ == "aux" and c.tag_ == "TO" for c in current.children)):
             current = current.head  # "he threatened to kill me and stole my wallet"

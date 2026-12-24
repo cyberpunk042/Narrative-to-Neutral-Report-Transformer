@@ -243,3 +243,44 @@ def test_nobody_is_guessed(text, expected):
 def test_harder_sentences_that_state_nothing(text):
     assert events(text) == []
     assert unclear(text) == [] or text.startswith("He told me")
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("I consolidated all of my debt into a debt program.",
+     ["Reporter consolidated all of Reporter's debt into a debt program."]),
+    ("I returned a leased BMW I-28 to the local dealership.",
+     ["Reporter returned a leased BMW to the local dealership."]),
+    ("An account was removed by Equifax.", ["Equifax removed an account."]),
+    ("$12,000 was taken.", ["$12,000 was taken."]),
+    ("The credit was approved.", ["The credit was approved."]),
+    ("I helped carry the box and opened the door.",
+     ["Reporter helped carry the box.", "Reporter opened the door."]),
+    ("The company took my car by mistake it was awful.", ["The company took Reporter's car by mistake."]),
+    ("The rescue squad arrived at the jet.", ["The rescue squad arrived at the jet."]),
+    ("Previously the case I opened was closed.", ["Reporter opened the case.", "The case was closed."]),
+])
+def test_acts_in_real_sentences(text, expected):
+    assert sorted(events(text)) == sorted(expected)
+
+
+def test_a_quoted_name_inside_an_object_is_left_out():
+    assert unclear("We received a “SMOKE FWD LAV” warning message.") == ['"We" received a warning message.']
+
+
+def test_refused_to_carry_it_and_left_are_two_acts():
+    assert unclear("He refused to carry it and left.") == ['"He" refused to carry "it".', '"He" left.']
+
+
+@pytest.mark.parametrize("text", [
+    "I called for the checklist.",
+    "The officer instructed me to stop.",
+    "It is reporting on my credit report which I have disputed.",
+    "The company used unfair practices.",
+])
+def test_stubs_are_left_out(text):
+    assert events(text) == []
+
+
+def test_a_bracket_taken_for_the_subject_does_not_crash():
+    text = "The non-alert, smoke/fire/fumes [checklist] was completed to the landing section."
+    assert events(text) == []

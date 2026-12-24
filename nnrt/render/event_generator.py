@@ -12,6 +12,7 @@ from nnrt.nlp.observed_events import observed_events
 # Past tense mappings for irregular verbs
 IRREGULAR_PAST_TENSE = {
     'grab': 'grabbed',
+    'deal': 'dealt',
     'run': 'ran',
     'run over': 'ran over',
     'come': 'came',

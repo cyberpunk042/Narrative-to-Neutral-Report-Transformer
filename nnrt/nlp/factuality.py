@@ -301,7 +301,9 @@ def _assess_embedding(verb: Token) -> FactualityResult:
 
         # "He threatened to kill me and stole my wallet": a finite verb cannot be
         # joined to an infinitive, so it belongs to the clause above ("threatened").
-        if dep == "conj" and current.tag_ == "VBD" and _is_infinitive(head):
+        if dep == "conj" and current.tag_ == "VBD" and (
+            _is_infinitive(head) or head.tag_ == "VB" and head.dep_ in {"xcomp", "ccomp"}
+        ):
             current = head.head
             continue
 
