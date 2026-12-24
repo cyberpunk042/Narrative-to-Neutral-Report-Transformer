@@ -2,12 +2,15 @@
 NTNRT CLI — Command-line interface for transformations.
 """
 
+from __future__ import annotations
+
 import argparse
 import os
 import sys
 from pathlib import Path
 
 from ntnrt import __version__
+from ntnrt.ir.schema_v0_1 import TransformResult
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine, Pipeline, get_engine
 from ntnrt.ir.serialization import to_json
@@ -422,7 +425,7 @@ def run_transform(args: argparse.Namespace) -> int:
     return 0 if result.status.value in ("success", "partial") else 1
 
 
-def format_raw_output(result, original_text: str) -> str:
+def format_raw_output(result: TransformResult, original_text: str) -> str:
     """
     Format raw pipeline output for debugging.
 

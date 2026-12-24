@@ -139,7 +139,7 @@ FIRST_PERSON_REPLACEMENTS = [
 ]
 
 
-def _neutralize_timeline_text(text: str):
+def _neutralize_timeline_text(text: str) -> tuple[str, bool]:
     """
     Neutralize timeline entry text.
 
@@ -370,7 +370,7 @@ def build_timeline(ctx: TransformContext) -> TransformContext:
     #
     # The timeline preserves narrative order but enriches with time info.
 
-    def sort_key(entry: TimelineEntry) -> tuple:
+    def sort_key(entry: TimelineEntry) -> tuple[int, int]:
         # Primary: original narrative order (already set as sequence_order)
         # Secondary: time value for entries that share the same narrative position
         time_value = 999

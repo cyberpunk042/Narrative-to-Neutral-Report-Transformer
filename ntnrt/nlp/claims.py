@@ -111,7 +111,7 @@ def fit_claim(doc: Doc, start: int, end: int, *, hedges: bool) -> Fit:
     if by_narrator(verb):
         return _KEEP
     before = verb.nbor(-1) if verb.i else None
-    if hedges and word is verb and before in verb.children and before.lower_.endswith("ly"):
+    if before is not None and hedges and word is verb and before in verb.children and before.lower_.endswith("ly"):
         # "allegedly willfully breaching", not "willfully allegedly breaching"
         return Fit(edits=[Edit(before.idx, before.idx, "allegedly ")])
     return _APPLY

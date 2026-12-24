@@ -156,7 +156,7 @@ class SelectionResult:
 
     # === Statistics ===
 
-    stats: dict = field(default_factory=dict)
+    stats: dict[str, int] = field(default_factory=dict)
     """Counts and metrics for logging/debugging."""
 
     def summary(self) -> str:

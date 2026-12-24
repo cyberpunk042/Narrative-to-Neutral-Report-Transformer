@@ -26,6 +26,7 @@ import re
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import MentionType
+from ntnrt.passes.p26_decompose import AtomicStatement
 
 PASS_NAME = "p43_resolve_actors"
 log = get_pass_logger(PASS_NAME)
@@ -90,7 +91,7 @@ def resolve_actors(ctx: TransformContext) -> TransformContext:
     split_count = 0
 
     # Collect new statements from splits
-    new_statements = []
+    new_statements: list[AtomicStatement] = []
 
     for stmt in ctx.atomic_statements:
         # 1. Check for fragments
@@ -169,19 +170,19 @@ def resolve_actors(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _build_pronoun_map(ctx: TransformContext) -> dict:
+def _build_pronoun_map(ctx: TransformContext) -> dict[tuple[str, int, str], str]:
     """
     Build a mapping of (segment_id, pronoun_position) → entity_label.
 
     Uses mentions from p42_coreference.
     """
-    pronoun_map = {}
+    pronoun_map: dict[tuple[str, int, str], str] = {}
 
     if not ctx.mentions:
         return pronoun_map
 
     # Build entity ID → label mapping
-    entity_labels = {}
+    entity_labels: dict[str, str] = {}
     for entity in ctx.entities:
         if entity.label:
             entity_labels[entity.id] = entity.label
@@ -205,7 +206,7 @@ def _build_pronoun_map(ctx: TransformContext) -> dict:
 
 def _resolve_pronouns_in_text(
     text: str,
-    pronoun_map: dict,
+    pronoun_map: dict[tuple[str, int, str], str],
     segment_id: str
 ) -> tuple[str, bool]:
     """
@@ -273,7 +274,7 @@ def _is_fragment(text: str) -> bool:
     return first_word in FRAGMENT_STARTERS
 
 
-def _split_quote_interpretation(stmt) -> dict | None:
+def _split_quote_interpretation(stmt: AtomicStatement) -> dict[str, str] | None:
     """
     Split a statement that mixes quote + interpretation.
 
@@ -296,16 +297,14 @@ def _split_quote_interpretation(stmt) -> dict | None:
 
 
 def _create_interpretation_statement(
-    parent_stmt,
+    parent_stmt: AtomicStatement,
     interpretation_text: str,
     counter: int
-):
+) -> AtomicStatement:
     """
     Create a new AtomicStatement for split-off interpretation.
     """
     from ntnrt.ir.enums import StatementType
-    from ntnrt.passes.p26_decompose import AtomicStatement
-
     return AtomicStatement(
         id=f"stmt_{counter:04d}_interp",
         text=interpretation_text,

@@ -7,6 +7,7 @@ The IR captures semantic structure without judgment.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -32,6 +33,20 @@ from ntnrt.ir.enums import (
     TransformStatus,
     UncertaintyType,
 )
+
+# Re-exported for callers that import these from the schema module
+from ntnrt.ir.enums import (  # noqa: F811
+    EntityRole as EntityRole,
+    EntityType as EntityType,
+    EventType as EventType,
+    IdentifierType as IdentifierType,
+    MentionType as MentionType,
+    SpanLabel as SpanLabel,
+    StatementType as StatementType,
+    TimeSource as TimeSource,
+    TransformStatus as TransformStatus,
+)
+
 
 IR_VERSION = "0.1.0"
 
@@ -908,7 +923,7 @@ class TransformResult(BaseModel):
     speech_acts: list[SpeechAct] = Field(default_factory=list)
 
     # Atomic statements from decomposition
-    atomic_statements: list = Field(default_factory=list, description="Atomic statements from decomposition")
+    atomic_statements: list[Any] = Field(default_factory=list, description="Atomic statements from decomposition")
 
     # v3: Semantic Understanding
     mentions: list[Mention] = Field(

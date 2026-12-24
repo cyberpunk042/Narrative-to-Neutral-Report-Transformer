@@ -20,6 +20,7 @@ is now handled by PolicyEngine YAML rules in _context/ directory.
 from __future__ import annotations
 
 import re
+from typing import Any
 from uuid import uuid4
 
 from ntnrt.core.context import TransformContext
@@ -226,7 +227,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
     log.verbose("starting_annotation", segments=len(ctx.segments))
 
     total_annotations = 0
-    context_counts = {}
+    context_counts: dict[str, int] = {}
 
     # V7 / Stage 4: Get PolicyEngine for YAML-based context detection
     engine = get_policy_engine() if USE_YAML_RULES else None
@@ -545,7 +546,7 @@ def _matches_any(text: str, patterns: list[str]) -> bool:
 # V7 / Stage 4: YAML-based and Legacy Context Detection
 # ============================================================================
 
-def _detect_contexts_yaml(text: str, engine) -> list[str]:
+def _detect_contexts_yaml(text: str, engine: Any) -> list[str]:
     """
     V7 / Stage 4: Detect contexts using PolicyEngine YAML rules.
 

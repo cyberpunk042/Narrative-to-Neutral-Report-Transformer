@@ -11,6 +11,10 @@ be preserved exactly as stated in the original narrative.
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from spacy.tokens import Doc
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
@@ -202,7 +206,7 @@ def _is_valid_date(value: str) -> tuple[bool, float]:
     return (True, 0.9)
 
 
-def _looks_like_person_name(text: str, doc) -> bool:
+def _looks_like_person_name(text: str, doc: Doc) -> bool:
     """
     V4: Check if a string looks like a person name.
 
@@ -332,7 +336,7 @@ def extract_identifiers(ctx: TransformContext) -> TransformContext:
     ctx.identifiers = identifiers
 
     # Count by type
-    type_counts = {}
+    type_counts: dict[str, int] = {}
     for ident in identifiers:
         type_counts[ident.type.value] = type_counts.get(ident.type.value, 0) + 1
 
@@ -406,7 +410,7 @@ def _extract_regex_identifiers(text: str, segment_id: str) -> list[Identifier]:
     return results
 
 
-def _extract_ner_identifiers(text: str, segment_id: str, full_doc=None) -> list[Identifier]:
+def _extract_ner_identifiers(text: str, segment_id: str, full_doc: Doc | None = None) -> list[Identifier]:
     """
     Extract identifiers using spaCy NER.
 

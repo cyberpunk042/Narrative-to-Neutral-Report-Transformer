@@ -46,7 +46,7 @@ def _is_meaningful_text(text: str, stmt: Any = None) -> bool:
     if stmt is not None:
         is_complete = getattr(stmt, 'is_complete_sentence', None)
         if is_complete is not None:
-            return is_complete
+            return bool(is_complete)
 
     # Fallback for legacy data: use NLP analysis
     # Import here to avoid circular imports and only when needed
@@ -91,10 +91,10 @@ def format_structured_output_v2(
     entities: list[Any],
     events: list[Any],
     identifiers: list[Any],
-    timeline: list[Any] = None,
-    time_gaps: list[Any] = None,
-    atomic_statements: list[Any] = None,
-    segments: list[Any] = None,  # V7: For event_generator
+    timeline: list[Any] | None = None,
+    time_gaps: list[Any] | None = None,
+    atomic_statements: list[Any] | None = None,
+    segments: list[Any] | None = None,  # V7: For event_generator
     metadata: Any = None,
     rendered_text: str = "",
 ) -> str:
@@ -254,7 +254,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 22: INVESTIGATION QUESTIONS
     # =========================================================================
-    _render_investigation_questions(lines, time_gaps, atomic_statements, events)
+    _render_investigation_questions(lines, time_gaps or [], atomic_statements or [], events)
 
     # =========================================================================
     # SECTION 22.5: ORIGINAL WORDING
@@ -287,7 +287,7 @@ def format_structured_output_v2(
 # SECTION RENDERERS - Pure formatting functions
 # =============================================================================
 
-def _render_parties(lines: list[str], sel: "SelectionResult", entity_lookup: dict) -> None:
+def _render_parties(lines: list[str], sel: "SelectionResult", entity_lookup: dict[str, Any]) -> None:
     """Render PARTIES section from pre-selected entity IDs."""
     if not (sel.incident_participants or sel.post_incident_pros or sel.mentioned_contacts):
         return
@@ -319,7 +319,7 @@ def _render_parties(lines: list[str], sel: "SelectionResult", entity_lookup: dic
     lines.append("")
 
 
-def _render_reference_data(lines: list[str], identifiers: list[Any], entities: list[Any] = None) -> None:
+def _render_reference_data(lines: list[str], identifiers: list[Any], entities: list[Any] | None = None) -> None:
     """Render REFERENCE DATA section with V1-style sub-structure."""
     if not identifiers:
         return
@@ -327,7 +327,7 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
     ident_by_type = defaultdict(list)
     for ident in identifiers:
         ident_type = getattr(ident, 'type', None)
-        if hasattr(ident_type, 'value'):
+        if ident_type is not None and hasattr(ident_type, 'value'):
             ident_type = ident_type.value
         ident_type = str(ident_type) if ident_type else 'unknown'
         value = getattr(ident, 'value', str(ident))
@@ -414,11 +414,11 @@ def _render_reference_data(lines: list[str], identifiers: list[Any], entities: l
 def _render_observed_events(
     lines: list[str],
     sel: "SelectionResult",
-    event_lookup: dict,
-    events: list[Any] = None,
-    segments: list[Any] = None,
-    atomic_statements: list[Any] = None,
-    entities: list[Any] = None,
+    event_lookup: dict[str, Any],
+    events: list[Any] | None = None,
+    segments: list[Any] | None = None,
+    atomic_statements: list[Any] | None = None,
+    entities: list[Any] | None = None,
 ) -> list[Any]:
     """Render OBSERVED EVENTS (STRICT) section. Returns the verbs of the listed events.
 
@@ -498,7 +498,7 @@ def _render_original_wording(lines: list[str], segments: list[Any] | None) -> No
 
 def _render_to_check(lines: list[str], segments: list[Any] | None) -> None:
     """List judgments the narrative leaves in Reporter's words, for a person to decide."""
-    body = []
+    body: list[str] = []
     for segment in segments or []:
         doubts = getattr(segment, 'doubts', [])
         if not doubts:
@@ -518,7 +518,7 @@ def _render_to_check(lines: list[str], segments: list[Any] | None) -> None:
 def _render_denials(
     lines: list[str],
     sel: "SelectionResult",
-    statement_lookup: dict,
+    statement_lookup: dict[str, Any],
     segments: list[Any] | None,
 ) -> set[str]:
     """Render DENIALS and return the IDs of the segments it shows.
@@ -565,7 +565,7 @@ def _is_shown_denial(event: Any, denied_segments: set[str]) -> bool:
     )
 
 
-def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_lookup: dict) -> None:
+def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_lookup: dict[str, Any]) -> None:
     """Render FOLLOW-UP ACTIONS section.
 
     V7 FIX: Uses original description with pronoun replacement for complete sentences.
@@ -617,7 +617,7 @@ def _render_follow_up_events(lines: list[str], sel: "SelectionResult", event_loo
     lines.append("")
 
 
-def _render_source_derived(lines: list[str], sel: "SelectionResult", event_lookup: dict) -> None:
+def _render_source_derived(lines: list[str], sel: "SelectionResult", event_lookup: dict[str, Any]) -> None:
     """Render SOURCE-DERIVED INFORMATION section."""
     if not sel.source_derived_events:
         return
@@ -638,7 +638,7 @@ def _render_source_derived(lines: list[str], sel: "SelectionResult", event_looku
 def _render_narrative_excerpts(
     lines: list[str],
     sel: "SelectionResult",
-    event_lookup: dict,
+    event_lookup: dict[str, Any],
     denied_segments: set[str],
     told: list[Any],
 ) -> None:
@@ -683,7 +683,7 @@ def _render_narrative_excerpts(
     lines.append("")
 
 
-def _render_reporter_descriptions(lines: list[str], statements_by_epistemic: dict) -> None:
+def _render_reporter_descriptions(lines: list[str], statements_by_epistemic: dict[str, Any]) -> None:
     """Render REPORTER DESCRIPTIONS section."""
     characterizations = statements_by_epistemic.get('characterization', [])
     if not characterizations:
@@ -700,7 +700,7 @@ def _render_reporter_descriptions(lines: list[str], statements_by_epistemic: dic
     lines.append("")
 
 
-def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, entities: list[Any] = None) -> None:
+def _render_quotes(lines: list[str], sel: "SelectionResult", metadata: Any, entities: list[Any] | None = None) -> None:
     """Render PRESERVED QUOTES section.
 
     V7 FIX: Resolves pronouns to named speakers and deduplicates quotes.
@@ -863,8 +863,8 @@ def _render_actor_unresolved_events(
 def _render_timeline(
     lines: list[str],
     sel: "SelectionResult",
-    timeline_lookup: dict,
-    event_lookup: dict
+    timeline_lookup: dict[str, Any],
+    event_lookup: dict[str, Any]
 ) -> None:
     """Render RECONSTRUCTED TIMELINE section."""
     if not sel.timeline_entries:
@@ -1016,7 +1016,7 @@ def _render_items_discovered(lines: list[str], metadata: Any) -> None:
     lines.append("")
 
     # Group by category
-    categories = {}
+    categories: dict[str, list[str]] = {}
     for item in discovered_items:
         cat = getattr(item, 'category', 'other')
         if cat not in categories:
@@ -1047,7 +1047,7 @@ def _render_items_discovered(lines: list[str], metadata: Any) -> None:
     lines.append("")
 
 
-def _render_self_reported_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+def _render_self_reported_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render 5 SELF-REPORTED subsections using SelectionResult fields."""
     sections = [
         ('acute_state', 'SELF-REPORTED STATE (ACUTE)', 'During incident'),
@@ -1084,7 +1084,7 @@ def _render_self_reported_v2(lines: list[str], sel: "SelectionResult", statement
         lines.append("")
 
 
-def _render_legal_allegations(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+def _render_legal_allegations(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render LEGAL ALLEGATIONS section."""
     if not sel.legal_allegations:
         return
@@ -1110,7 +1110,7 @@ def _render_legal_allegations(lines: list[str], sel: "SelectionResult", statemen
     lines.append("")
 
 
-def _render_inferences(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+def _render_inferences(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render REPORTER INFERENCES section."""
     if not sel.inferences:
         return
@@ -1129,7 +1129,7 @@ def _render_inferences(lines: list[str], sel: "SelectionResult", statement_looku
     lines.append("")
 
 
-def _render_interpretations(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+def _render_interpretations(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render REPORTER INTERPRETATIONS section."""
     if not sel.interpretations:
         return
@@ -1148,7 +1148,7 @@ def _render_interpretations(lines: list[str], sel: "SelectionResult", statement_
     lines.append("")
 
 
-def _render_contested(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+def _render_contested(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render CONTESTED ALLEGATIONS section."""
     if not sel.contested_allegations:
         return
@@ -1167,7 +1167,7 @@ def _render_contested(lines: list[str], sel: "SelectionResult", statement_lookup
     lines.append("")
 
 
-def _render_medical_findings_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+def _render_medical_findings_v2(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render MEDICAL FINDINGS using SelectionResult."""
     if not sel.medical_findings:
         return
@@ -1192,7 +1192,7 @@ def _render_medical_findings_v2(lines: list[str], sel: "SelectionResult", statem
     lines.append("")
 
 
-def _render_admin_actions(lines: list[str], sel: "SelectionResult", statement_lookup: dict) -> None:
+def _render_admin_actions(lines: list[str], sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render ADMINISTRATIVE ACTIONS section."""
     if not sel.admin_actions:
         return

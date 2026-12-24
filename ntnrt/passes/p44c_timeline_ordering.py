@@ -259,7 +259,7 @@ def build_timeline_ordering(ctx: TransformContext) -> TransformContext:
 
     # By day, then as told. Clock times are shown but do not reorder: most events
     # have none, and sorting the few that do put "released at 2 AM" before the arrest.
-    def sort_key(entry: TimelineEntry) -> tuple:
+    def sort_key(entry: TimelineEntry) -> tuple[int, int]:
         return (entry.day_offset, entry.sequence_order)
 
     # Sort and reassign sequence numbers
@@ -301,10 +301,10 @@ def build_timeline_ordering(ctx: TransformContext) -> TransformContext:
     ctx.timeline = timeline_entries
 
     # Log summary
-    by_day = {}
+    by_day: dict[str, int] = {}
     for e in timeline_entries:
-        day = f"day_{e.day_offset}"
-        by_day[day] = by_day.get(day, 0) + 1
+        day_key = f"day_{e.day_offset}"
+        by_day[day_key] = by_day.get(day_key, 0) + 1
 
     with_explicit = sum(1 for e in timeline_entries if e.time_source == TimeSource.EXPLICIT)
     with_relative = sum(1 for e in timeline_entries if e.time_source == TimeSource.RELATIVE)

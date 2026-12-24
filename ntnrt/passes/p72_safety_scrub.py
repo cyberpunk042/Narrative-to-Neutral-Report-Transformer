@@ -210,7 +210,8 @@ def _scrub_modifiers(text: str) -> tuple[str, int]:
         if not _MODIFIER_PATTERN.search(line):
             continue
         # Parse the sentence without its bullet, but keep an opening quote mark
-        prefix = _LINE_PREFIX.match(line).group().rstrip("\"'“‘(")
+        prefix_match = _LINE_PREFIX.match(line)
+        prefix = prefix_match.group().rstrip("\"'“‘(") if prefix_match else ""
         body = line[len(prefix):]
         matches = list(_MODIFIER_PATTERN.finditer(body))
         fits = fit_modifiers(get_nlp()(body), [(m.start(), m.end(), True) for m in matches])
@@ -257,7 +258,7 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
     scrubbed, verbatim_lines = mask_verbatim(original)
     scrub_count = 0
 
-    def attribution_aware_sub(pattern, replacement, text, offences=False):
+    def attribution_aware_sub(pattern: str, replacement: str, text: str, offences: bool = False) -> tuple[str, int]:
         """
         V7: Substitute pattern with replacement, but SKIP text already inside
         attribution markers (--...--) to prevent nested attributions.
@@ -271,7 +272,7 @@ def safety_scrub(ctx: TransformContext) -> TransformContext:
         for m in re.finditer(r'-- reporter .+? --', text):
             attribution_spans.append((m.start(), m.end()))
 
-        def is_inside_attribution(start, end):
+        def is_inside_attribution(start: int, end: int) -> bool:
             for attr_start, attr_end in attribution_spans:
                 if start >= attr_start and end <= attr_end:
                     return True

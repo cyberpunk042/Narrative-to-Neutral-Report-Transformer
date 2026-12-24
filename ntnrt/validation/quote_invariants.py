@@ -5,6 +5,8 @@ Invariants for quote/speech act rendering:
 - QUOTE_HAS_SPEAKER: Every quote has resolved speaker (not pronoun/unknown)
 """
 
+from typing import Any
+from ntnrt.ir.schema_v0_1 import SpeechAct
 from ntnrt.validation.invariants import (
     Invariant,
     InvariantRegistry,
@@ -20,7 +22,7 @@ INVALID_SPEAKERS = {
 }
 
 
-def check_quote_has_speaker(speech_act) -> InvariantResult:
+def check_quote_has_speaker(speech_act: Any) -> InvariantResult:
     """
     Invariant: Every quote must have a resolved speaker.
 
@@ -61,7 +63,7 @@ def check_quote_has_speaker(speech_act) -> InvariantResult:
     )
 
 
-def check_quote_not_nested(speech_act) -> InvariantResult:
+def check_quote_not_nested(speech_act: Any) -> InvariantResult:
     """
     Invariant: Nested quotes should be flagged (soft warning).
 
@@ -87,7 +89,7 @@ def check_quote_not_nested(speech_act) -> InvariantResult:
 
 
 # Register all quote invariants
-def _register_quote_invariants():
+def _register_quote_invariants() -> None:
     """Register all quote invariants with the registry."""
 
     InvariantRegistry.register(Invariant(

@@ -9,8 +9,10 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from typing import Any
 
 from ntnrt.ir.enums import EntityRole, EntityType, EventType, SpanLabel
+from ntnrt.ir.schema_v0_1 import Entity
 
 
 @dataclass
@@ -112,7 +114,7 @@ class EntityExtractor(ABC):
         ...
 
     @abstractmethod
-    def extract(self, text: str, existing_entities: list = None) -> list[EntityExtractResult]:
+    def extract(self, text: str, existing_entities: list[Entity] | None = None) -> list[EntityExtractResult]:
         """
         Extract entities from text.
 
@@ -143,7 +145,7 @@ class EventExtractor(ABC):
         ...
 
     @abstractmethod
-    def extract(self, text: str, spans: list[SpanTagResult]) -> list[EventExtractResult]:
+    def extract(self, text: str, spans: list[SpanTagResult] | None = None) -> list[EventExtractResult]:
         """
         Extract events from text and spans.
 

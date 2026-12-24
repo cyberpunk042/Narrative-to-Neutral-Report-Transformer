@@ -27,6 +27,7 @@ from datetime import datetime
 from typing import Any
 from uuid import uuid4
 
+from ntnrt.ir.enums import TransformStatus
 from ntnrt.ir.schema_v0_1 import (
     CoreferenceChain,
     Diagnostic,
@@ -46,7 +47,6 @@ from ntnrt.ir.schema_v0_1 import (
     TimelineEntry,
     TraceEntry,
     TransformResult,
-    TransformStatus,
     UncertaintyMarker,
 )
 
@@ -92,7 +92,7 @@ class TransformContext:
 
     # Atomic statements from p26_decompose
     # Each segment is decomposed into one or more atomic statements
-    atomic_statements: list = field(default_factory=list)  # list[AtomicStatement]
+    atomic_statements: list[Any] = field(default_factory=list)  # list[AtomicStatement]
 
     # v3: Semantic Understanding
     mentions: list[Mention] = field(default_factory=list)
@@ -118,7 +118,10 @@ class TransformContext:
     start_time: datetime = field(default_factory=datetime.now)
 
     # V6: Invariant check results for reporting
-    invariant_results: list = field(default_factory=list)
+    invariant_results: list[Any] = field(default_factory=list)
+
+    # V7 / Stage 1: Items allegedly discovered (populated by p38_extract_items)
+    discovered_items: list[Any] = field(default_factory=list)
 
     # =========================================================================
     # V7 / Stage 2: Selection Layer
@@ -131,7 +134,7 @@ class TransformContext:
     # Selection Helpers
     # =========================================================================
 
-    def get_event_by_id(self, event_id: str):
+    def get_event_by_id(self, event_id: str) -> Event | None:
         """Get an event by ID."""
         for event in self.events:
             if event.id == event_id:

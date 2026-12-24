@@ -17,6 +17,7 @@ Configuration:
 """
 
 from __future__ import annotations
+from typing import Any
 
 import logging
 import os
@@ -77,7 +78,7 @@ class RenderCandidate:
     source: str = "llm"
 
 
-def _get_model():
+def _get_model() -> tuple[Any, Any]:
     """Lazy-load the model and tokenizer."""
     global _model, _tokenizer, _loaded_model_name
 
@@ -328,9 +329,9 @@ class ConstrainedLLMRenderer:
         self,
         segment: Segment,
         spans: list[SemanticSpan],
-        entities: list[Entity] = None,
-        events: list[Event] = None,
-        fallback_text: str = None,
+        entities: list[Entity] | None = None,
+        events: list[Event] | None = None,
+        fallback_text: str | None = None,
     ) -> str:
         """
         Render a segment to neutral text.

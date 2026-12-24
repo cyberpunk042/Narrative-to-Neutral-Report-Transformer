@@ -50,7 +50,7 @@ def link_provenance(ctx: TransformContext) -> TransformContext:
         return ctx
 
     # Build index of statements by segment
-    statements_by_segment: dict[str, list] = {}
+    statements_by_segment: dict[str, list[AtomicStatement]] = {}
     for stmt in ctx.atomic_statements:
         seg_id = stmt.segment_id
         if seg_id not in statements_by_segment:
@@ -106,8 +106,8 @@ def link_provenance(ctx: TransformContext) -> TransformContext:
 
 def _find_sources(
     target: AtomicStatement,
-    source_candidates: list,
-    all_statements: list
+    source_candidates: list[AtomicStatement],
+    all_statements: list[AtomicStatement]
 ) -> list[str]:
     """
     Find source statements for a derived statement.
@@ -144,7 +144,7 @@ def _find_sources(
 
 def _find_preceding_sources(
     target: AtomicStatement,
-    all_statements: list
+    all_statements: list[AtomicStatement]
 ) -> list[str]:
     """
     Find sources for interpretations without clear clause structure.

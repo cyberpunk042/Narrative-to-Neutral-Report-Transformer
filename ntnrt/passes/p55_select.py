@@ -89,7 +89,7 @@ def _parse_mode(mode_str: str) -> SelectionMode:
         return SelectionMode.STRICT
 
 
-def select(ctx: TransformContext, mode: SelectionMode = None) -> TransformContext:
+def select(ctx: TransformContext, mode: SelectionMode | None = None) -> TransformContext:
     """
     Select which atoms to include in output based on mode.
 
@@ -374,7 +374,7 @@ def _select_timeline(
         # a day heading holds until the narrator names another day, so a later
         # denial would stand under the wrong day ("I never hit Robert" after
         # "Two days later I was suspended"). The DENIALS section shows them.
-        linked = ctx.get_event_by_id(entry.event_id) if getattr(entry, 'event_id', None) else None
+        linked = ctx.get_event_by_id(entry.event_id) if entry.event_id else None
         if linked and linked.factuality not in ("asserted",):
             result.excluded_timeline.append((entry.id, f"not_asserted_{linked.factuality}"))
             continue
@@ -507,7 +507,7 @@ def _select_identifiers(
     for ident in ctx.identifiers:
         # Get identifier type
         ident_type = getattr(ident, 'type', None)
-        if hasattr(ident_type, 'value'):
+        if ident_type is not None and hasattr(ident_type, 'value'):
             ident_type = ident_type.value
         ident_type = str(ident_type) if ident_type else 'unknown'
 

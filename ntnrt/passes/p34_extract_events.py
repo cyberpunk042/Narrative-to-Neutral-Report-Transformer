@@ -90,7 +90,7 @@ def extract_events(ctx: TransformContext) -> TransformContext:
     ctx.events = events
 
     # Count by type
-    type_counts = {}
+    type_counts: dict[str, int] = {}
     for evt in events:
         type_counts[evt.type.value] = type_counts.get(evt.type.value, 0) + 1
 

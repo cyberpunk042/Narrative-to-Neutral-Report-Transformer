@@ -43,6 +43,7 @@ from collections import defaultdict
 import structlog
 
 from ntnrt.core.context import TransformContext
+from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.core.patterns import search
 from ntnrt.ir.enums import EvidenceType
 from ntnrt.ir.schema_v0_1 import Entity, EvidenceClassification
@@ -287,7 +288,7 @@ def classify_evidence(ctx: TransformContext) -> TransformContext:
     ctx.evidence_classifications = classifications
 
     # Log summary
-    type_counts = defaultdict(int)
+    type_counts: defaultdict[str, int] = defaultdict(int)
     for c in classifications:
         type_counts[c.evidence_type.value] += 1
 
@@ -499,7 +500,7 @@ def _find_source_entity(text: str, entities: list[Entity]) -> str | None:
 
 def _detect_corroboration(
     classifications: list[EvidenceClassification],
-    statements: list,
+    statements: list[AtomicStatement],
 ) -> None:
     """
     Detect corroboration and contradiction between statements.

@@ -1,6 +1,7 @@
 """Sentences for the OBSERVED EVENTS section. See ntnrt/nlp/observed_events.py."""
 
 import re
+from typing import Any
 
 from ntnrt.nlp.accusing_words import without_person_labels
 from ntnrt.nlp.observed_events import observed_events
@@ -204,10 +205,10 @@ def conjugate_past_tense(verb: str) -> str:
 
 
 def get_strict_event_sentences(
-    segments: list,
-    entities: list | None = None,
+    segments: list[Any],
+    entities: list[Any] | None = None,
     unclear: list[str] | None = None,
-    told: list | None = None,
+    told: list[Any] | None = None,
 ) -> list[str]:
     """
     The sentences of the OBSERVED EVENTS section, in the order they were told.

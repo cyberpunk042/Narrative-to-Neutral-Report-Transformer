@@ -12,12 +12,17 @@ This is the foundation for proper NTNRT structural decomposition.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import StatementType
+from ntnrt.ir.schema_v0_1 import Segment
 from ntnrt.nlp.factuality import Factuality, assess_denial, assess_factuality
 from ntnrt.nlp.spacy_loader import get_nlp
+
+if TYPE_CHECKING:
+    from spacy.tokens import Doc
 
 PASS_NAME = "p26_decompose"
 log = get_pass_logger(PASS_NAME)
@@ -165,7 +170,7 @@ def decompose(ctx: TransformContext) -> TransformContext:
     nlp = get_nlp()
     all_statements: list[AtomicStatement] = []
     statement_counter = 0
-    clause_type_counts = {}
+    clause_type_counts: dict[str, int] = {}
 
     for segment in ctx.segments:
         # Skip segments that are pure quotes (preserve verbatim)
@@ -247,7 +252,7 @@ def decompose(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _is_complete_clause(tokens: list) -> bool:
+def _is_complete_clause(tokens: list[Any]) -> bool:
     """
     V7.5: Check if a clause is a complete sentence (has subject + verb).
 
@@ -288,7 +293,7 @@ def _is_complete_clause(tokens: list) -> bool:
     return has_subject and has_main_verb
 
 
-def _extract_clauses(doc, segment) -> list[dict]:
+def _extract_clauses(doc: Doc, segment: Segment) -> list[dict[str, Any]]:
     """
     Extract clause boundaries using dependency parsing.
 
@@ -311,12 +316,12 @@ def _extract_clauses(doc, segment) -> list[dict]:
     return clauses
 
 
-def _split_clauses(doc) -> list[dict]:
+def _split_clauses(doc: Doc) -> list[dict[str, Any]]:
     """Split a parsed segment into clause dicts, each with its head token."""
     clauses = []
 
     # Find all clause heads
-    clause_heads = []
+    clause_heads: list[dict[str, Any]] = []
     for token in doc:
         if token.dep_ == "ROOT":
             clause_heads.append({
@@ -490,7 +495,7 @@ def _split_clauses(doc) -> list[dict]:
     return clauses
 
 
-def _infer_type_hint_from_head(head: dict) -> StatementType:
+def _infer_type_hint_from_head(head: dict[str, Any]) -> StatementType:
     """Infer statement type from clause head characteristics."""
     token = head["token"]
 
@@ -504,7 +509,7 @@ def _infer_type_hint_from_head(head: dict) -> StatementType:
     return StatementType.CLAIM
 
 
-def _infer_type_hint(text: str, doc) -> StatementType:
+def _infer_type_hint(text: str, doc: Doc) -> StatementType:
     """Infer statement type from text content."""
     text_lower = text.lower()
 

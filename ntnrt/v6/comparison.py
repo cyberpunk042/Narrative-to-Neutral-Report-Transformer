@@ -191,7 +191,7 @@ def _categorize_claim(text: str) -> str | None:
 
 def _compare_events(sources: list[NarrativeSource]) -> list[ComparisonFinding]:
     """Compare events across sources."""
-    findings = []
+    findings: list[ComparisonFinding] = []
     finding_counter = 0
 
     if len(sources) < 2:
@@ -265,7 +265,7 @@ def _compare_events(sources: list[NarrativeSource]) -> list[ComparisonFinding]:
 
 def _compare_timelines(sources: list[NarrativeSource]) -> list[ComparisonFinding]:
     """Compare timeline sequences across sources."""
-    findings = []
+    findings: list[ComparisonFinding] = []
     finding_counter = 0
 
     if len(sources) < 2:
@@ -316,7 +316,7 @@ def _compare_timelines(sources: list[NarrativeSource]) -> list[ComparisonFinding
 
 def _find_contradictions(sources: list[NarrativeSource]) -> list[ComparisonFinding]:
     """Find contradicting statements between sources."""
-    findings = []
+    findings: list[ComparisonFinding] = []
     finding_counter = 0
 
     if len(sources) < 2:

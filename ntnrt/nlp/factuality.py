@@ -398,7 +398,8 @@ def is_quoted(token: Token) -> bool:
 
 def _quote_ranges(doc: Doc) -> list[tuple[int, int]]:
     if "quote_ranges" in doc.user_data:
-        return doc.user_data["quote_ranges"]
+        stored: list[tuple[int, int]] = doc.user_data["quote_ranges"]
+        return stored
     ranges: list[tuple[int, int]] = []
     start: int | None = None
     for token in doc:
