@@ -36,7 +36,7 @@ OFF: ProviderName = "off"
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-5"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
-DEFAULT_OLLAMA_MODEL = "llama3.1"
+DEFAULT_OLLAMA_MODEL = "qwen2.5:14b"
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
 
 # How much of the report the reviewer sees; a whole report is rarely needed
@@ -296,17 +296,24 @@ def review_report(report: str, provider: ProviderName | None = None, model: str 
         active_model = model or os.environ.get("NTNRT_OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL)
         host = os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)
 
+        base = host.rstrip("/")
+        if not base.endswith("/v1"):
+            base += "/v1"  # Ollama and most local servers expose the API under /v1
+
         def call() -> str:  # noqa: F811
-            return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], "", base_url=host)
+            return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], "", base_url=base)
     else:
         return ReviewResult(enabled=True, provider=str(resolved), verdict="error", error=f"Unknown provider {resolved!r}")
 
     try:
         text = call()
     except urllib.error.HTTPError as e:
+        hint = ""
+        if e.code == 404 and resolved == "ollama":
+            hint = f" (is the model {active_model!r} pulled? run: ollama pull {active_model}, or set NTNRT_OLLAMA_MODEL)"
         return ReviewResult(
             enabled=True, provider=str(resolved), model=active_model,
-            verdict="error", error=f"HTTP {e.code} from reviewer",
+            verdict="error", error=f"HTTP {e.code} from reviewer{hint}",
         )
     except Exception as e:
         return ReviewResult(
