@@ -141,6 +141,9 @@ A reader unfamiliar with the project can run a transform within minutes using on
 | `--mode`         | `strict`, `full`, `timeline`, `events`, `recompose`                   | `strict`         | Atom selection mode for structured output.                             |
 | `--clean-report` | flag                                                                  | off              | Replace names, badge numbers and other identifiers.                    |
 | `--llm`          | flag                                                                  | off              | Enable LLM-assisted rendering (requires the `nlp` extra).              |
+| `--ai-review`    | flag                                                                  | off              | Validate the generated report with an AI reviewer; suggestions are appended, never applied. |
+| `--ai-review-provider` | `auto`, `claude`, `openai`, `ollama`                          | `auto`           | Reviewer: Anthropic, OpenAI, or a local OpenAI-compatible endpoint (Ollama). |
+| `--ai-review-model`    | model name                                                      | provider default | Reviewer model override.                                               |
 | `--raw`          | flag                                                                  | off              | Debug: emit raw decomposed IR without rewriting.                       |
 | `--no-prose`     | flag                                                                  | off              | Skip prose rendering, return structured data only.                     |
 | `--log-level`    | `silent`, `info`, `verbose`, `debug`                                  | `silent`         | Log verbosity (or `NTNRT_LOG_LEVEL`). Logs go to stderr.                |
@@ -165,6 +168,19 @@ Whoever submits the narrative chooses whether the report may identify people. It
 | Officer Greg Hanson, badge number 4821, grabbed me. Hanson laughed. | Officer 1, badge number [removed], grabbed me. Officer 1 laughed. |
 
 Names inside quotes are replaced too. Dates, places and organizations stay. **Detection is automatic and misses some names.** Words that stayed but could be names are listed at the top of the report; check those first, then read the rest before you share it.
+
+### AI review (optional)
+
+After the report is generated and before it is shown, an AI reviewer can validate the wording and propose neutral phrasings. It is **off unless asked for**, and per [`LLM_VS_NLP_POSITIONING.md`](LLM_VS_NLP_POSITIONING.md) the model only *suggests*: findings are appended in a clearly-marked block and never merged into the report automatically. A reviewer failure never breaks the transformation.
+
+| Where | How |
+|---|---|
+| Web UI | Switch on **AI review**, pick Claude / ChatGPT / Local (Ollama) |
+| Command line | `ntnrt transform narrative.txt --ai-review [--ai-review-provider claude\|openai\|ollama\|auto]` |
+| Python | `TransformRequest(text=text, metadata={"ai_review": "claude"})` |
+| Web API | `"ai_review": true, "ai_review_provider": "ollama"` |
+
+Credentials come from the environment only (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`; never stored in results, trace or logs). The local provider talks to any OpenAI-compatible endpoint — point `NTNRT_OLLAMA_HOST` at Ollama (default `http://localhost:11434`) or another local server, and pick the model with `NTNRT_OLLAMA_MODEL` / `--ai-review-model`. With `--ai-review-provider auto` (or `NTNRT_AI_REVIEW_AUTO=1`): Claude if its key is set, else OpenAI, else a reachable local endpoint, else off.
 
 ---
 

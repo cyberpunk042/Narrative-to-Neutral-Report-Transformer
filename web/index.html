@@ -66,6 +66,19 @@
                         <span class="toggle-slider"></span>
                         <span class="toggle-label">LLM</span>
                     </label>
+                    <label class="toggle-option" title="AI review: validate the generated report with a model before showing it (suggestions only, never applied)">
+                        <input type="checkbox" id="aiReviewToggle">
+                        <span class="toggle-slider"></span>
+                        <span class="toggle-label">AI review</span>
+                    </label>
+                    <div class="mode-selector hidden" id="aiReviewProviderWrap" title="Reviewer: Claude, ChatGPT, or a local model (Ollama)">
+                        <select id="aiReviewProviderSelect">
+                            <option value="auto">Reviewer: Auto</option>
+                            <option value="claude">Claude</option>
+                            <option value="openai">ChatGPT</option>
+                            <option value="ollama">Local (Ollama)</option>
+                        </select>
+                    </div>
                     <label class="toggle-option" title="Show processing logs">
                         <input type="checkbox" id="logsToggle">
                         <span class="toggle-slider"></span>

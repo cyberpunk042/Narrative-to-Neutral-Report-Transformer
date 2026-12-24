@@ -46,6 +46,7 @@ from ntnrt.passes.p48_classify_evidence import classify_evidence
 from ntnrt.passes.p54_find_witnesses import find_witnesses
 from ntnrt.passes.p55_select import select as select_atoms
 from ntnrt.passes.p72_safety_scrub import safety_scrub
+from ntnrt.passes.p76_llm_review import llm_review
 from ntnrt.passes.p90_render_structured import render_structured
 
 
@@ -92,6 +93,7 @@ def setup_default_pipeline(engine: Engine, profile: str = "law_enforcement") -> 
             render,
             render_structured,    # V7/Stage 3: Render structured output from SelectionResult
             safety_scrub,         # V4 ALPHA: Final safety scrub of rendered text
+            llm_review,           # Optional AI validation of the report (off unless asked)
             cleanup_punctuation,  # Fix punctuation artifacts
             package,
         ],
@@ -202,6 +204,7 @@ def setup_structured_only_pipeline(engine: Engine, profile: str = "law_enforceme
             render,                # YES - render neutral output (prose)
             render_structured,     # V7/Stage 3: Render structured report using SelectionResult
             safety_scrub,          # V7: Article agreement + cleanup
+            llm_review,            # Optional AI validation of the report (off unless asked)
             cleanup_punctuation,   # YES - fix punctuation
             package,               # YES - package output
         ],
@@ -273,6 +276,24 @@ def main() -> int:
         "--llm",
         action="store_true",
         help="Use LLM-based rendering (requires transformers, slower but more fluent)",
+    )
+    transform_parser.add_argument(
+        "--ai-review",
+        action="store_true",
+        help="Validate the generated report with an AI reviewer before showing it (off by default; suggestions only)",
+    )
+    transform_parser.add_argument(
+        "--ai-review-provider",
+        type=str,
+        choices=["auto", "claude", "openai", "ollama"],
+        default=None,
+        help="Reviewer provider: claude (Anthropic), openai (ChatGPT), ollama (local). Default: auto",
+    )
+    transform_parser.add_argument(
+        "--ai-review-model",
+        type=str,
+        default=None,
+        help="Reviewer model name (default: provider default, e.g. claude-sonnet-4-5 / gpt-4o-mini / llama3.1)",
     )
     transform_parser.add_argument(
         "--profile",
@@ -385,9 +406,14 @@ def run_transform(args: argparse.Namespace) -> int:
     # Run transformation
     # Pass selection mode through request metadata
     selection_mode = getattr(args, 'mode', 'strict')
+    metadata: dict = {'selection_mode': selection_mode}
+    if getattr(args, 'ai_review', False) or getattr(args, 'ai_review_provider', None):
+        metadata['ai_review'] = getattr(args, 'ai_review_provider', None) or 'auto'
+        if getattr(args, 'ai_review_model', None):
+            metadata['ai_review_model'] = args.ai_review_model
     request = TransformRequest(
         text=text,
-        metadata={'selection_mode': selection_mode},
+        metadata=metadata,
         clean_report=args.clean_report,
     )
     result = engine.transform(request, pipeline_id)

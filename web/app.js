@@ -10,6 +10,8 @@ let examples = [];
 let history = [];
 let logs = [];
 let useLLM = false;
+let aiReview = false;          // AI review of the generated report (suggestions only)
+let aiReviewProvider = 'auto'; // auto | claude | openai | ollama
 let showLogs = false;
 let showMetadata = false;
 let outputMode = 'prose';  // prose, structured, raw
@@ -45,6 +47,9 @@ document.addEventListener('DOMContentLoaded', () => {
         historyBtn: document.getElementById('historyBtn'),
         examplesBtn: document.getElementById('examplesBtn'),
         llmToggle: document.getElementById('llmToggle'),
+        aiReviewToggle: document.getElementById('aiReviewToggle'),
+        aiReviewProviderSelect: document.getElementById('aiReviewProviderSelect'),
+        aiReviewProviderWrap: document.getElementById('aiReviewProviderWrap'),
         logsToggle: document.getElementById('logsToggle'),
         modeSelect: document.getElementById('modeSelect'),
         cleanReportToggle: document.getElementById('cleanReportToggle'),
@@ -128,6 +133,17 @@ document.addEventListener('DOMContentLoaded', () => {
         useLLM = e.target.checked;
         savePrefs();
         addLog(useLLM ? 'LLM mode enabled' : 'LLM mode disabled');
+    });
+
+    elements.aiReviewToggle?.addEventListener('change', (e) => {
+        aiReview = e.target.checked;
+        elements.aiReviewProviderWrap?.classList.toggle('hidden', !aiReview);
+        savePrefs();
+        addLog(aiReview ? 'AI review: on (suggestions only)' : 'AI review off');
+    });
+    elements.aiReviewProviderSelect?.addEventListener('change', (e) => {
+        aiReviewProvider = e.target.value;
+        savePrefs();
     });
     elements.logsToggle?.addEventListener('change', (e) => {
         showLogs = e.target.checked;
@@ -784,7 +800,9 @@ async function transformDirect(text) {
             use_llm: useLLM,
             mode: outputMode,
             clean_report: cleanReport,
-            no_prose: fastMode
+            no_prose: fastMode,
+            ai_review: aiReview,
+            ai_review_provider: aiReview ? aiReviewProvider : null,
         }),
     });
 
@@ -806,6 +824,8 @@ async function transformWithStreaming(text) {
             mode: outputMode,
             clean_report: cleanReport,
             no_prose: fastMode,
+            ai_review: aiReview,
+            ai_review_provider: aiReview ? aiReviewProvider : null,
             log_level: logLevel
         });
 
@@ -1397,6 +1417,15 @@ function loadPrefs() {
             useLLM = true;
             elements.llmToggle.checked = true;
         }
+        if (p.aiReview && elements.aiReviewToggle) {
+            aiReview = true;
+            elements.aiReviewToggle.checked = true;
+            elements.aiReviewProviderWrap?.classList.remove('hidden');
+        }
+        if (p.aiReviewProvider && elements.aiReviewProviderSelect) {
+            aiReviewProvider = p.aiReviewProvider;
+            elements.aiReviewProviderSelect.value = aiReviewProvider;
+        }
         if (p.showLogs && elements.logsToggle && elements.logsPanel) {
             showLogs = true;
             elements.logsToggle.checked = true;
@@ -1424,7 +1453,7 @@ function loadPrefs() {
 }
 
 function savePrefs() {
-    localStorage.setItem('ntnrt_prefs', JSON.stringify({ useLLM, showLogs, showMetadata, outputMode, fastMode, cleanReport }));
+    localStorage.setItem('ntnrt_prefs', JSON.stringify({ useLLM, showLogs, showMetadata, outputMode, fastMode, cleanReport, aiReview, aiReviewProvider }));
 }
 
 // =============================================================================

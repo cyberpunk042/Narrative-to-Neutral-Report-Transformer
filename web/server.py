@@ -76,6 +76,8 @@ def transform():
     mode = data.get('mode', 'prose')  # prose, structured, raw
     clean_report = bool(data.get('clean_report', False))
     no_prose = data.get('no_prose', False)  # Fast mode - skip prose rendering
+    ai_review = bool(data.get('ai_review', False))
+    ai_review_provider = data.get('ai_review_provider') or 'auto'
     
     if not text.strip():
         return jsonify({'error': 'No text provided'}), 400
@@ -104,7 +106,11 @@ def transform():
             setup_default_pipeline(engine)
             pipeline_id = 'default'
         
-        request_obj = TransformRequest(text=text, clean_report=clean_report)
+        request_obj = TransformRequest(
+            text=text,
+            clean_report=clean_report,
+            metadata=({'ai_review': ai_review_provider} if ai_review else {}),
+        )
         
         result = engine.transform(request_obj, pipeline_id)
         
@@ -223,6 +229,8 @@ def transform():
                 'no_prose': no_prose,
                 'clean_report': clean_report,
                 'llm_mode': use_llm,
+                'ai_review': ai_review,
+                'ai_review_provider': ai_review_provider if ai_review else None,
                 'version': '0.3.0',
             },
             
@@ -310,6 +318,8 @@ def transform_stream():
     mode = data.get('mode', 'prose')
     clean_report = bool(data.get('clean_report', False))
     no_prose = data.get('no_prose', False)
+    ai_review = bool(data.get('ai_review', False))
+    ai_review_provider = data.get('ai_review_provider') or 'auto'
     log_level = data.get('log_level', 'info')  # info, verbose, debug
     
     if not text.strip():
@@ -373,7 +383,11 @@ def transform_stream():
                     'timestamp': datetime.now().isoformat()
                 })
                 
-                request_obj = TransformRequest(text=text, clean_report=clean_report)
+                request_obj = TransformRequest(
+                    text=text,
+                    clean_report=clean_report,
+                    metadata=({'ai_review': ai_review_provider} if ai_review else {}),
+                )
                 log_queue.put({
                     'type': 'log', 
                     'level': 'info', 
@@ -525,6 +539,8 @@ def transform_stream():
                     'no_prose': no_prose,
                     'clean_report': clean_report,
                     'llm_mode': use_llm,
+                    'ai_review': ai_review,
+                    'ai_review_provider': ai_review_provider if ai_review else None,
                     'version': '0.3.0',
                 },
                 # Extracted identifiers by type (same as regular endpoint)
