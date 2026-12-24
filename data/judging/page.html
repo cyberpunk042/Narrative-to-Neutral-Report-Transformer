@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Second judge</title>
+<style>
+:root { color-scheme: light dark; --mark: #ffd54d; --ink: #1b1b1b; --line: #8886; --go: #1f5fbf; }
+body { font: 17px/1.65 system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1rem 1rem 7rem; }
+h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+table { border-collapse: collapse; width: 100%; margin: .75rem 0; font-size: .95rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-bottom: 1px solid var(--line); width: 50%; }
+mark, .on { background: var(--mark); color: var(--ink); border-radius: 3px; }
+#text { white-space: pre-wrap; overflow-wrap: anywhere; touch-action: manipulation; }
+#text span { cursor: pointer; padding: .12em 0; }
+#text span:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--go); outline-offset: 1px; }
+nav { position: fixed; inset: auto 0 0; background: Canvas; border-top: 1px solid var(--line); padding: .6rem 1rem; }
+nav div { max-width: 44rem; margin: auto; display: flex; gap: .6rem; align-items: center; }
+button { font: inherit; min-height: 44px; padding: .3rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: Canvas; color: CanvasText; cursor: pointer; }
+button { white-space: nowrap; }
+#saved { font-size: .85rem; line-height: 1.3; }
+button.go { background: var(--go); color: #fff; border-color: var(--go); margin-left: auto; }
+button:disabled { opacity: .45; cursor: default; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .8rem; margin: .8rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+textarea { width: 100%; box-sizing: border-box; height: 7rem; font: 13px/1.4 ui-monospace, monospace; }
+#told { min-height: 1.6em; }
+</style>
+</head>
+<body>
+<h1 id="where"></h1>
+<details id="rules"><summary>Instruction</summary><!--RULES--></details>
+<p>Tap or click a word to mark it, again to remove the mark. Marked words next to each other count as one passage. If nothing accuses anybody, just go on.</p>
+<div id="text" lang="en"></div>
+<details id="result"><summary>Result: hand in, or continue on another device</summary>
+<p><b>For safety, copy the result now and then and keep it</b>, because a browser can clear what it saved. You can stop at any point. The complaints are in random order, so the ones you finished are a fair sample. The result holds only positions, no text.</p>
+<textarea id="code" aria-label="Result" spellcheck="false"></textarea>
+<p><button id="copy">Copy the result</button> <button id="load">Continue from a pasted result</button></p>
+<p id="told" role="status"></p>
+</details>
+<nav><div><button id="back">Back</button><span id="saved"></span><button id="next" class="go">Done, next</button></div></nav>
+<script>
+const DATA = /*DATA*/null;
+const KEY = "judge-" + DATA.sample, $ = id => document.getElementById(id);
+let state = { sample: DATA.sample, done: 0, marks: {} }, at = 0, stored = false;
+// Two copies, in the browser's storage and in the address: storage alone can lag behind on a local file
+for (const read of [() => localStorage.getItem(KEY), () => decodeURIComponent(location.hash.slice(1))]) {
+  try { const old = JSON.parse(read()); if (old && old.sample === DATA.sample && old.done >= state.done && JSON.stringify(old).length >= JSON.stringify(state).length) state = old; } catch { /* no copy here */ }
+}
+at = Math.min(state.done, DATA.texts.length - 1);
+
+function save() {
+  $("code").value = JSON.stringify(state);
+  stored = false;
+  try { localStorage.setItem(KEY, $("code").value); stored = true; } catch { /* the address may do */ }
+  try { history.replaceState(null, "", "#" + encodeURIComponent($("code").value)); stored = true; } catch { /* the reader is told */ }
+  $("saved").textContent = stored ? "Saved on this device" : "Not saved: copy the result before you close this page";
+}
+function collect() {  // Marked words that follow each other are one passage
+  const found = []; let open = null;
+  for (const word of $("text").querySelectorAll("span")) {
+    if (word.className !== "on") { open = null; continue; }
+    if (open) open[1] = +word.dataset.to; else found.push(open = [+word.dataset.from, +word.dataset.to]);
+  }
+  if (found.length) state.marks[at] = found; else delete state.marks[at];
+  save();
+}
+function show() {
+  const text = DATA.texts[at], points = [0];  // The scoring counts characters as Python does
+  for (let i = 0, n = 0; i < text.length; n++) { const w = text.codePointAt(i) > 0xffff ? 2 : 1; for (let k = 1; k <= w; k++) points[i + k] = n + 1; i += w; }
+  const marks = state.marks[at] || [], box = $("text"); box.textContent = "";
+  let last = 0;
+  for (const m of text.matchAll(/\S+/g)) {
+    box.append(text.slice(last, m.index)); last = m.index + m[0].length;
+    const word = document.createElement("span"); word.textContent = m[0]; word.tabIndex = 0; word.role = "button";
+    word.dataset.from = points[m.index]; word.dataset.to = points[last];
+    const on = marks.some(([a, b]) => a < points[last] && points[m.index] < b);
+    word.className = on ? "on" : ""; word.ariaPressed = on; box.append(word);
+  }
+  box.append(text.slice(last));
+  $("where").textContent = `Complaint ${at + 1} of ${DATA.texts.length}`;
+  $("back").disabled = at === 0;
+  $("next").textContent = at + 1 === DATA.texts.length ? "Done, finish" : "Done, next";
+  window.scrollTo(0, 0); $("code").value = JSON.stringify(state);
+}
+function toggle(word) { word.className = word.className ? "" : "on"; word.ariaPressed = !!word.className; collect(); }
+$("text").addEventListener("click", e => { if (e.target.tagName === "SPAN") toggle(e.target); });
+$("text").addEventListener("keydown", e => { if (e.target.tagName === "SPAN" && (e.key === " " || e.key === "Enter")) { e.preventDefault(); toggle(e.target); } });
+$("next").onclick = () => {
+  state.done = Math.max(state.done, at + 1);
+  save();
+  if (at + 1 < DATA.texts.length) { at++; show(); } else { $("result").open = true; $("told").textContent = "All done. Please copy the result."; $("result").scrollIntoView(); }
+};
+$("back").onclick = () => { at--; show(); };
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("code").value); $("told").textContent = "Copied."; }
+  catch { $("code").select(); $("told").textContent = document.execCommand("copy") ? "Copied." : "Please copy the selected text."; }
+};
+$("load").onclick = () => {
+  try {
+    const given = JSON.parse($("code").value);
+    if (given.sample !== DATA.sample) throw 0;
+    state = given; save(); at = Math.min(state.done, DATA.texts.length - 1); show(); $("told").textContent = "Loaded.";
+  } catch { $("told").textContent = "This is no result of this page."; }
+};
+$("rules").open = state.done === 0;
+show();
+</script>
+</body>
+</html>

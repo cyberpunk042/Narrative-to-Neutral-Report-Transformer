@@ -29,7 +29,7 @@ It was also breaking its most important promise. It could turn a **denial** into
 | Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
 | Can it state something the narrator did not say? | **Yes.** On real narratives, between 1 and 6 of every 100 event lines were wrong (5.12, 5.14, 5.15). It depends on a statistical parser. |
 | Does it find every event? | **No.** On real narratives it misses about 1 act in 3 (5.15), in police stories too (5.19). |
-| Is the output fully neutral? | **No.** In real bank complaints, about 1 accusation in 4 passes through as fact without a warning (5.13). |
+| Is the output fully neutral? | **No.** In new real bank complaints, about 4 accusations in 10 pass through without a warning (5.21). |
 | Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
 
 ## 2. What NTNRT promises
@@ -228,7 +228,7 @@ The new test takes its accusing words from [FrameNet](https://framenet.icsi.berk
 | "He **knew** I was innocent." | motive or state of mind |
 | "They were **in on it** together." | secret agreement |
 
-**The last look.** Every strong word that is still neither marked nor listed is listed too: "I sent them evidence of **fraud**", "not entitled to act as an **unlawful** collector". Not listed: the fraud department, an identity theft report, denials, the narrator's own admissions, questions, rules and other people's words. "I feel this is **unfair**" is listed as *Reporter's opinion*. A misspelled word ("dishonnest") is listed if it is no English word. On passages read before, 16 of 198 accusations are now neither marked nor listed; it was 37. On new text it is not measured yet ([step 2](milestones/quality_milestone.md#step-2-no-silence-result)).
+**The last look.** Every strong word that is still neither marked nor listed is listed too: "I filed evidence of **fraud** with the police", "not entitled to act as an **unlawful** collector". Not listed: the fraud department, an identity theft report, denials, the narrator's own admissions, questions, rules and other people's words. "I feel this is **unfair**" is listed as *Reporter's opinion*. A misspelled word ("dishonnest") is listed if it is no English word. On passages read before, 16 of 198 accusations are now neither marked nor listed; it was 37. On new text it is not measured yet ([step 2](milestones/quality_milestone.md#step-2-no-silence-result)).
 
 A further 390 weaker words feed this list. It is a help, not a guarantee: of the 225 locked accusations, 33 were neither marked nor listed. In everyday text it also names some harmless words (12 of 250 sentences).
 
@@ -661,6 +661,22 @@ Some of those 14 are sentences the script itself broke. After this measurement o
 
 **Limits.** It depends on the same small parser, so it is a guard and not a proof. Somebody else's claim can still slip through as fact. It has not been run with a real model: a model that rewords freely will be rejected more often than the 21 of 26 accepted in [`ai_review_eval.md`](eval/ai_review_eval.md), which was measured with the old check.
 
+### 5.21 Two judges on new text
+
+This is the measurement to trust for accusations. The lower figures in 5.13 come from smaller samples with one judge, or from text that had been read before.
+
+240 complaints nobody had read, judged separately by two AI models, one of which did not know NTNRT. Both lists were locked before the single run. No human judged them.
+
+| | Second judge (main figure) | Passages both marked |
+|---|---|---|
+| Marked as the reporter's claim | 108 of 264 (41%) | 85 of 195 (44%) |
+| Listed under PLEASE CHECK | 51 (19%) | 45 (23%) |
+| **Neither, no warning** | **105 (40%)**, range 34 to 46% | **65 (33%)**, range 27 to 40% |
+
+The goal was 15%. Before the quality milestone the figures were 44% and 39%, so its rules help little on new text. Also, 44 of 103 entries under PLEASE CHECK (43%) accuse nobody. The judges agree on 97% of the sentences (kappa 0.83).
+
+About half of what is missed are ordinary words in an unexpected form. The other half are phrases without any accusing word, which word lists cannot catch. Everything about the method: [two judges](milestones/two_judges.md).
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -743,7 +759,7 @@ The suite now checks only the observed events and the neutralized narrative.
 In this order, because each step protects the next:
 
 1. **Protect real narratives.** Use the clean report (5.11) for any real narrative that will be shared.
-2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about work or housing.
+2. **Find accusations in another way than word lists** (5.21), and test complaints about work or housing.
 3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little, and a larger model costs too much (5.16).
 
 ## 9. Reproduce every number here

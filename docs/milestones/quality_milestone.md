@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Steps 1 to 3 of 4 are done: results of [step 1](#step-1-whose-words-result), [step 2](#step-2-no-silence-result) and [step 3](#step-3-one-honest-list-result). Stopped for the project owner |
+| **Status** | **All four steps are done, two goals are missed** ([step 4](#step-4-two-judges-result)). Whether it is closed is the project owner's decision. Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Progress** | 4 of 4: results of [step 1](#step-1-whose-words-result), [step 2](#step-2-no-silence-result), [step 3](#step-3-one-honest-list-result) and [step 4](#step-4-two-judges-result) |
 | **Asked for** | "Write quality milestone" (project owner, 2026-12-24) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT, the language part (1 of 3). The Engine only gets what follows from it |
@@ -239,6 +239,23 @@ Counted over 886 texts: 637 real narratives and the project's own test stories.
 - **Quotes without a speaker** no longer print a code either.
 - **Found on the way: the list is not complete.** 653 of 6,267 real sentences (10%) are in no section except the narrative, because NTNRT never took them for an event. Most tell of no act ("I have a credit card"), some do ("She is rude and hangs up"). This was so before, and nobody had counted it. The printed list now says that it is not complete. Whether to list these sentences too is a decision for the project owner.
 
+### Step 4, two judges: result
+
+240 new complaints, read by two AI models. No human judged them, by decision of the project owner. Method, all figures and limits: [two judges](two_judges.md).
+
+| | Goal | Result |
+|---|---|---|
+| Accusations neither marked nor listed, on new text | 15% or less | **40%** (105 of 264, range 34 to 46%). **Missed** |
+| The same, only passages that both judges marked | | 33% (65 of 195) |
+| The same, for the version before this milestone | | 44% and 39% |
+| Entries under PLEASE CHECK that accuse nobody | at most 33% | **43%** (44 of 103). **Missed** |
+| Agreement of the judges | published | 97% of the sentences, kappa 0.83 |
+
+- **Steps 1 and 3 hold.** They change how the report is written, not which words it knows.
+- **Step 2 did not carry over to new text.** Its 8% was measured on sentences that the fixes were made from.
+- **The definition is clear enough:** the judges agree well, so the reason to abandon in [10](#10-reasons-to-abandon-it) does not apply.
+- **Longer word lists are not the way.** Half of what is missed has no accusing word in it.
+
 ## 7. Ethical considerations
 
 | Question | Answer |
@@ -261,15 +278,15 @@ Counted over 886 texts: 637 real narratives and the project's own test stories.
 
 ## 9. What "done" means
 
-| | Today | Done |
-|---|---|---|
-| Accusations printed bare outside the narrative, though the narrative marks them | 69 of 117 | **0** |
-| Accusations neither marked nor listed, on **new** text | about 28% | **15% or less** |
-| Entries under PLEASE CHECK that accuse nobody | about 8 of 40 | **at most 1 in 3** |
-| Sentences printed twice as "excerpt" and "unresolved" | 597 of 597 | **0** |
-| Reports with internal codes | 189 of 210 | **0** |
-| Judges | 1 | **2**, with their agreement published |
-| Time per report | | At most 5% more |
+| | Start | Goal | Reached |
+|---|---|---|---|
+| Accusations printed bare outside the narrative, though the narrative marks them | 69 of 117 | **0** | Yes |
+| Accusations neither marked nor listed, on **new** text | about 28% | **15% or less** | **No: 40%** |
+| Entries under PLEASE CHECK that accuse nobody | about 8 of 40 | **at most 1 in 3** | **No: 43%** |
+| Sentences printed twice as "excerpt" and "unresolved" | 597 of 597 | **0** | Yes |
+| Reports with internal codes | 189 of 210 | **0** | Yes |
+| Judges | 1 | **2**, with their agreement published | Yes, but both are AI |
+| Time per report | | At most 5% more | Yes: 6 to 8% less |
 
 **15% is a goal, not a promise.** The trial suggests about 7% on text already seen, and new text is always worse. If step 4 gives 20%, the document will say 20%.
 
