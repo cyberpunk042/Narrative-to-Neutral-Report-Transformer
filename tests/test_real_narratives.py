@@ -2,7 +2,7 @@
 Faults that published real narratives brought to light.
 
 The sentences are our own, modelled on the faults. The narratives came from the CFPB
-complaint archive and NASA ASRS report sets; see docs/STATE_OF_NNRT.md, section 5.8.
+complaint archive and NASA ASRS report sets; see docs/STATE_OF_NNRT.md, section 5.12.
 """
 
 import pytest

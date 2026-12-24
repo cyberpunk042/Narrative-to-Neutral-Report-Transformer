@@ -27,8 +27,8 @@ It was also breaking its most important promise. It could turn a **denial** into
 | Question | Answer |
 |---|---|
 | Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
-| Can it state something the narrator did not say? | The cases found are fixed. It depends on a statistical parser, so this is **not guaranteed**. |
-| Is the output fully neutral? | **No.** Several accusations pass through unchanged. |
+| Can it state something the narrator did not say? | **Yes.** On real narratives, about 1 observed event in 25 was wrong (5.12). It depends on a statistical parser. |
+| Is the output fully neutral? | **No.** In real narratives, about half of the accusations pass through as fact (5.12). |
 | Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
 
 ## 2. What NNRT promises
@@ -215,7 +215,7 @@ The new test takes its accusing words from [FrameNet](https://framenet.icsi.berk
 
 - The working half went from 50 to 186 of 227 (82%).
 - After scoring, the 3 changed harmless sentences ("I am not a bully") were fixed, so the locked half now keeps 191 of 191. The 77% did not move.
-- **Limits of this test.** The sentences are short and built from templates. The author saw FrameNet's word lists while building the test, and saw which working-half words failed before choosing the dictionary's word families. Real narratives will be harder.
+- **Limits of this test.** The sentences are short and built from templates. The author saw FrameNet's word lists while building the test, and saw which working-half words failed before choosing the dictionary's word families. Real narratives are harder (5.12).
 
 **PLEASE CHECK.** Some judgments hang on a weaker word, or on no single word at all. NNRT leaves those as written and lists them above the narrative, with the narrator's whole sentence (`nnrt/nlp/doubtful.py`; in the JSON, `wording_to_check`):
 
@@ -320,7 +320,7 @@ The names come from the [Faker](https://github.com/joke2k/faker) project, not fr
 
 The first version of this document reported 28 of 31 names (90%), from sentences by the author alone. **That number was too good.** Checking further found that names with letters beyond basic accents ("Žaneta", "Łukasz") were almost never replaced: 7 of 350. After the fix it is 350 of 350, measured on the same names that showed the error.
 
-These are single sentences. No narrative by a real person has been tested yet.
+These are single sentences. The real narratives in 5.12 have their names removed already, so they cannot test this.
 
 #### Known misses
 
@@ -329,6 +329,69 @@ These are single sentences. No narrative by a real person has been tested yet.
 - Names in scripts without capitals (Arabic, Chinese) are listed, not replaced.
 - Nicknames and descriptions: "Big Red", "the only dentist in town".
 - A person can be recognisable from the date, the place and the events; those stay.
+
+### 5.12 Real narratives
+
+Until 2026-12-24, NNRT had only been tested on text written by the author of the fixes. This section measures it on what real people wrote.
+
+**Where the text comes from.** Two published sources, both with personal details already removed by the publisher:
+
+| Source | What it is | Used |
+|---|---|---|
+| [CFPB narratives archive](https://www.consumerfinance.gov/foia-requests/foia-electronic-reading-room/cfpb-consumer-complaint-database-narratives-archive/) | Complaints about banks and debt collectors, published with the writer's consent; the [CFPB treats them as public domain](https://www.consumerfinance.gov/about-us/newsroom/the-cfpb-to-cease-discretionary-publication-of-complaint-narratives-and-visualizations/). Only 2011 to 2018, before AI-written complaints. | 222 |
+| [NASA ASRS report sets](https://asrs.arc.nasa.gov/search/reportsets.html) | Aviation incidents, told by crew and mechanics | 85 |
+
+**Method.** 307 narratives in three samples. The first (103) was read while fixing. The second (104) and the third (100) were locked and scored **once**, after the code was committed. The old and new reports were mixed and judged without a label saying which was which.
+
+- **Wrong:** says something the source does not say, such as a denial reversed, somebody else's act or a changed amount.
+- **Garbled:** true, but broken or cut so that it says little.
+
+**Result on the third sample, which played no part in any fix:**
+
+| | Before | Now |
+|---|---|---|
+| Observed events that are **wrong** | 12 of 202 (5.9%) | **8 of 188 (4.3%)** |
+| Observed events that are garbled | 32 of 202 (15.8%) | **19 of 188 (10.1%)** |
+| Changed sentences that are wrong | 1 of 55 | 1 of 46 |
+| Changed sentences that are garbled | 18 of 55 | **10 of 46** |
+| Crashes, empty reports | 0 | 0 |
+
+**The second sample showed that the first fixes were too narrow.** Wrong events only fell from 20 of 267 (7.5%) to 17 of 253 (6.7%), and two of the 17 reversed a denial. Its faults were then fixed, which is why a third sample was needed. Fixing the faults of a sample and then quoting that sample would have shown a much better number, and a false one.
+
+**Accusations are the weakest part.** The third sample contains 65 passages in which the narrator accuses somebody. This round did not improve them: old and new code score the same.
+
+| Accusing passages | |
+|---|---|
+| Marked as the narrator's claim | **29 of 65 (45%)** |
+| Only listed under PLEASE CHECK | 3 of 65 |
+| Neither: stated as fact | **33 of 65 (51%)** |
+
+The FrameNet test in 5.7 gave 77%, on short sentences. Real writers use nouns and set phrases ("in violation of", "forging documents", "a victim of fraud"), misspell ("harrasing me") and accuse twice in one sentence. All 65 are in the review file.
+
+**What was fixed.** The sentences below are modelled on the faults:
+
+| Narrative | Before | Now |
+|---|---|---|
+| "**At no time** was I ever told about the fee." | *Reporter was told about the fee.* | Not an event |
+| "**Nor** was I given a phone call." | *Reporter was given a phone call.* | Not an event |
+| "I drove to a branch which was far away and completed the form." | *A branch completed the form.* | Not an event |
+| "I have paid **almost** $19." | *Reporter paid $19.* | *Reporter paid almost $19.* |
+| "My card was used **fraudulently**." | *My card was used.* | *My card was used in a manner alleged to be fraudulent.* |
+| "I got a letter stating I am **delinquent**." | *...stating I am individual.* | Unchanged |
+| "They **threatened** me." | *They made statements described as threatened me.* | Unchanged |
+| "It **is illegal** for a collector to call at work." | *It is described as illegal...* | Unchanged: it states the law |
+| "Please help ... this is not mine!!!" | *Please help. This is not mine!* | Unchanged |
+
+- Words a court could settle now read "an **allegedly** fraudulent loan". Opinions keep "a man **described as** cruel".
+- "Tried to" is hedged only before a harmful act ("tried to hit me"), not before "tried to call".
+- A sentence that no rule changes keeps its own punctuation. A capital at its start and a missing final period are still added.
+
+**Limits.**
+
+- One person, the author of the fixes, judged everything. Every wrong or garbled line of the third sample is in [REAL_NARRATIVES_REVIEW.md](REAL_NARRATIVES_REVIEW.md), so that others can disagree.
+- With 188 events, 4.3% is a rough figure. The difference from 5.9% is small enough to be partly chance.
+- Bank complaints and aviation reports are not police or workplace complaints. All are in US English.
+- Missing events were not counted. 20 of the 100 reports have no observed event at all, and some of those stories do contain one ("i deposited a check").
 
 ## 6. Known gaps
 
@@ -340,7 +403,8 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 ### 6.2 Accusations that still pass through
 
-- **About 1 in 4 accusations in the test** are not marked, and about 1 in 7 are not listed under PLEASE CHECK either (5.7). Examples: "He obstructed justice", "He antagonized me", "He flouted the rules".
+- **In real narratives, about half** of the accusations are stated as fact (5.12).
+- **About 1 in 4 accusations in the FrameNet test** are not marked, and about 1 in 7 are not listed under PLEASE CHECK either (5.7). Examples: "He obstructed justice", "He antagonized me", "He flouted the rules".
 - **A word with two meanings.** "He manipulated the lever" becomes *He allegedly manipulated the lever*.
 - **Passive without an accused person** ("I was raped", "I was harassed") stays as written on purpose (5.7).
 - **Unusual grammar.** If the parse does not show that the narrator asserts it, the word stays.
@@ -383,7 +447,8 @@ The suite now checks only the observed events and the neutralized narrative.
 ### 6.6 Not tested
 
 - `--llm` with a real model.
-- Real narratives. Everything here ran on synthetic text, written by the same author as the fixes. The 23 stories (5.9) make regressions visible; they do not show how NNRT does on what real people write.
+- Real police, workplace or housing complaints. The real narratives in 5.12 are about banks and aviation.
+- Judging by anyone other than the author of the fixes.
 - Languages other than English.
 
 ## 7. Where the documents and the code disagree
@@ -402,8 +467,9 @@ These rows still need a decision, so nothing was changed.
 In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
-2. **Test on narratives written by people outside the project**, with consent and with identifiers removed.
-3. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
+2. **Mark the accusations that real writers make** (5.12), with a new locked sample to score them.
+3. **Have somebody else judge real narratives** (5.12), and test complaints about police, work or housing.
+4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
 
@@ -416,7 +482,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-23: **1157 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1433 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner
