@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | **Active.** Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
-| **Progress** | Steps 1 to 3 of 4 are done: results of [step 1](#step-1-whose-words-result), [step 2](#step-2-no-silence-result) and [step 3](#step-3-one-honest-list-result). Step 4 has begun: its [method](two_judges.md) is fixed, the reading is not done |
+| **Progress** | Steps 1 to 3 of 4 are done: results of [step 1](#step-1-whose-words-result), [step 2](#step-2-no-silence-result) and [step 3](#step-3-one-honest-list-result). Step 4 has begun: its [method](two_judges.md) is fixed, the first judge has read. The second judge is an AI too, by decision of the project owner |
 | **Asked for** | "Write quality milestone" (project owner, 2026-12-24) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT, the language part (1 of 3). The Engine only gets what follows from it |
