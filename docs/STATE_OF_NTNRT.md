@@ -669,6 +669,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 ### 6.2 Accusations that still pass through
 
+- **Outside the narrative it is worse.** The timeline and some other sections print the reporter's sentence as written, so an accusation that the narrative marks can stand there unmarked: 69 of 117 in real complaints. The [quality milestone](milestones/quality_milestone.md) proposes the repair.
 - **In real bank complaints, about 1 in 4** accusations is stated as fact and not listed either (5.13). Usual reasons:
   - words broken by the source ("fo rced me", "malicious wa y") or misspelled in a new way ("corrrupt", "faulse")
   - run-on sentences that the small language model misreads
