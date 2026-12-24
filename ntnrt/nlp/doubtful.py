@@ -182,8 +182,9 @@ def _is_about_others(token: Token) -> bool:
     """Does the narrator state this, as fact, about someone else?"""
     if is_quoted(token) or token.dep_ == "compound":  # "corruption allegations"
         return False
-    if passive_agent(token) is not None:
-        return is_claimed(token) and passive_agent(token).lower_ not in _FIRST_PERSON
+    agent = passive_agent(token)
+    if agent is not None:
+        return is_claimed(token) and agent.lower_ not in _FIRST_PERSON
     verb = token
     while verb.pos_ not in {"VERB", "AUX"} and verb.head.i != verb.i:
         verb = verb.head

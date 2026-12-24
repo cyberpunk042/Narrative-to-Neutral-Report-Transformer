@@ -252,6 +252,8 @@ def is_told(excerpt: str, told: list[Token]) -> bool:
     found = [m.start() for m in re.finditer(re.escape(excerpt), doc.text)]
     for start in found:
         span = doc.char_span(start, start + len(excerpt), alignment_mode="expand")
+        if span is None:
+            continue
         past = [t for t in span if t.pos_ == "VERB" and _is_past(t)]
         if past:
             if any(t.i not in listed for t in past):

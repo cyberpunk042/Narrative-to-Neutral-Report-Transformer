@@ -137,11 +137,11 @@ class TestClassifyEpistemic:
 class TestClassifyPolarity:
     """Tests for _classify_polarity function."""
 
-    def test_denied_polarity(self):
+    def test_denial_polarity(self):
         """Denials should be classified correctly."""
-        assert _classify_polarity("I did not resist arrest") == "denied"
-        assert _classify_polarity("He never apologized") == "denied"
-        assert _classify_polarity("They didn't have any reason") == "denied"
+        assert _classify_polarity("I did not resist arrest") == "denial"
+        assert _classify_polarity("He never apologized") == "denial"
+        assert _classify_polarity("They didn't have any reason") == "denial"
 
     def test_uncertain_polarity(self):
         """Uncertainty should be classified correctly."""

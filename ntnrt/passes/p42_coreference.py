@@ -39,6 +39,7 @@ Design principles:
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import structlog
 
@@ -56,7 +57,7 @@ PASS_NAME = "p42_coreference"
 _fastcoref_available = False  # Disabled
 _fastcoref_resolver = None
 
-def _get_fastcoref():
+def _get_fastcoref() -> Any:
     """FastCoref is disabled in V10 - returns None."""
     return None
 
@@ -317,11 +318,11 @@ def resolve_coreference(ctx: TransformContext) -> TransformContext:
         else:
             # This is a proper name or title - update recency tracking
             if mention.resolved_entity_id:
-                entity = next((e for e in ctx.entities if e.id == mention.resolved_entity_id), None)
-                if entity:
-                    recent_entity_any = entity.id
+                resolved_entity: Entity | None = next((e for e in ctx.entities if e.id == mention.resolved_entity_id), None)
+                if resolved_entity:
+                    recent_entity_any = resolved_entity.id
                     # Infer gender and update gender-specific tracker
-                    inferred_gender = _infer_entity_gender(entity)
+                    inferred_gender = _infer_entity_gender(resolved_entity)
                     if inferred_gender:
                         recent_entity_by_gender[inferred_gender] = entity.id
 
@@ -422,7 +423,7 @@ def _overlaps_any(start: int, end: int, ranges: list[tuple[int, int]]) -> bool:
     return False
 
 
-def _match_entity_by_name(name_text: str, entities: list) -> Entity | None:
+def _match_entity_by_name(name_text: str, entities: list[Entity]) -> Entity | None:
     """Try to match a name mention to an existing entity."""
     name_lower = name_text.lower()
 

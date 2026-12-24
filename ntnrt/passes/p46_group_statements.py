@@ -41,6 +41,7 @@ import structlog
 from ntnrt.core.context import TransformContext
 from ntnrt.ir.enums import EntityRole, GroupType, StatementType
 from ntnrt.ir.schema_v0_1 import Entity, StatementGroup
+from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.policy.engine import get_policy_engine
 
 log = structlog.get_logger("ntnrt.p46_group_statements")
@@ -217,7 +218,7 @@ def group_statements(ctx: TransformContext) -> TransformContext:
     ctx.statement_groups = merged_groups
 
     # Log summary
-    type_counts = defaultdict(int)
+    type_counts: defaultdict[str, int] = defaultdict(int)
     for g in merged_groups:
         type_counts[g.group_type.value] += 1
 
@@ -239,7 +240,7 @@ def group_statements(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _classify_statement(stmt, entities: list[Entity]) -> GroupType:
+def _classify_statement(stmt: AtomicStatement, entities: list[Entity]) -> GroupType:
     """
     Classify a statement into a group type based on content and context.
 
@@ -257,7 +258,7 @@ def _classify_statement(stmt, entities: list[Entity]) -> GroupType:
     return _classify_statement_legacy(stmt, entities)
 
 
-def _classify_statement_yaml(stmt, entities: list[Entity]) -> GroupType:
+def _classify_statement_yaml(stmt: AtomicStatement, entities: list[Entity]) -> GroupType:
     """
     V7 / Stage 4: Classify using PolicyEngine YAML rules.
 
@@ -293,7 +294,7 @@ def _classify_statement_yaml(stmt, entities: list[Entity]) -> GroupType:
     return GroupType.ENCOUNTER
 
 
-def _classify_statement_legacy(stmt, entities: list[Entity]) -> GroupType:
+def _classify_statement_legacy(stmt: AtomicStatement, entities: list[Entity]) -> GroupType:
     """
     DEPRECATED: Legacy classification using Python patterns.
 
@@ -349,7 +350,7 @@ def _matches_any(text: str, patterns: list[str]) -> bool:
     return False
 
 
-def _find_primary_entity(stmt, entities: list[Entity]) -> str | None:
+def _find_primary_entity(stmt: AtomicStatement, entities: list[Entity]) -> str | None:
     """Find the primary entity mentioned in a statement."""
     text = stmt.text.lower() if hasattr(stmt, 'text') else ""
 

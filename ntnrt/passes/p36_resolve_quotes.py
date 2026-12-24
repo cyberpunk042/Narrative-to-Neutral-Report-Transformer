@@ -13,6 +13,7 @@ Logic migrated from V1 structured.py lines 1315-1410.
 """
 
 import re
+from typing import Any
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
@@ -240,7 +241,7 @@ def resolve_quotes(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _extract_speaker_from_text(speaker_text: str) -> dict | None:
+def _extract_speaker_from_text(speaker_text: str) -> dict[str, Any] | None:
     """
     Extract speaker name from text using patterns.
 

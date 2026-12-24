@@ -20,7 +20,7 @@ from uuid import uuid4
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import EntityRole, EntityType, IdentifierType, UncertaintyType
-from ntnrt.ir.schema_v0_1 import Entity, SemanticSpan, UncertaintyMarker
+from ntnrt.ir.schema_v0_1 import Entity, Identifier, SemanticSpan, UncertaintyMarker
 from ntnrt.nlp.backends.spacy_backend import get_entity_extractor
 from ntnrt.nlp.interfaces import EntityExtractor, EntityExtractResult
 from ntnrt.nlp.relations import find_relations
@@ -205,7 +205,7 @@ def _classify_role(label: str, current_role: EntityRole) -> EntityRole:
 
 def _link_badges_to_officers(
     entities: list[Entity],
-    identifiers: list,  # List[Identifier]
+    identifiers: list[Identifier],
     source_text: str
 ) -> list[Entity]:
     """
@@ -355,7 +355,7 @@ def extract_entities(ctx: TransformContext) -> TransformContext:
     ctx.entities = entities
 
     # Count by role
-    role_counts = {}
+    role_counts: dict[str, int] = {}
     for ent in entities:
         role_counts[ent.role.value] = role_counts.get(ent.role.value, 0) + 1
 
@@ -474,7 +474,7 @@ def _deduplicate_entities(entities: list[Entity]) -> list[Entity]:
             continue
 
         # Check for fragment
-        if is_fragment(ent.label):
+        if ent.label and is_fragment(ent.label):
             fragment_count += 1
             log.debug(
                 "removed_fragment_entity",
@@ -527,7 +527,7 @@ def _refine_entity_roles(entities: list[Entity], source_text: str) -> list[Entit
     source_lower = source_text.lower()
 
     # Role patterns to search for near entity names
-    role_patterns = {
+    role_patterns: dict[EntityRole, list[str]] = {
         EntityRole.MEDICAL_PROVIDER: [
             r"dr\.?\s+{name}",
             r"doctor\s+{name}",
@@ -580,7 +580,7 @@ def _refine_entity_roles(entities: list[Entity], source_text: str) -> list[Entit
     }
 
     # Title prefixes that indicate roles (for labels that already have them)
-    title_role_map = {
+    title_role_map: dict[str, EntityRole] = {
         "officer ": EntityRole.SUBJECT_OFFICER,
         "deputy ": EntityRole.SUBJECT_OFFICER,
         "sergeant ": EntityRole.SUPERVISOR,
@@ -602,6 +602,7 @@ def _refine_entity_roles(entities: list[Entity], source_text: str) -> list[Entit
 
         label_lower = ent.label.lower()
 
+        old_role: EntityRole = ent.role
         # First check: Does the label itself start with a title?
         for title, role in title_role_map.items():
             if label_lower.startswith(title):
@@ -805,7 +806,7 @@ def _populate_entity_classification_fields(entities: list[Entity]) -> None:
 
 
 def _seed_from_identifiers(
-    identifiers: list,
+    identifiers: list[Identifier],
     entities: list[Entity]
 ) -> dict[str, Entity]:
     """

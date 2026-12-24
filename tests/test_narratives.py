@@ -126,9 +126,14 @@ def test_report_states_no_guessed_context(reports, case):
 
 
 def test_timeline_dates_only_what_the_reporter_dates(reports):
-    timeline = reports["workplace_dispute"].split("RECONSTRUCTED TIMELINE", 1)[1]
+    report = reports["workplace_dispute"]
+    timeline = report.split("RECONSTRUCTED TIMELINE", 1)[1]
+    timeline = timeline.split("INVESTIGATION QUESTIONS", 1)[0]
     first_day, later = timeline.split("DAY 2", 1)
-    assert "I never shouted at her" in first_day
+    # "I never shouted at her" is a denial, and denials stay out of the
+    # timeline (they belong to the DENIALS section, in Reporter's words).
+    assert "I never shouted at her" not in timeline
+    assert "I never shouted at her" in report
     assert "[Two days later] Two days later I was suspended" in later
     assert timeline.count("[Two days later]") == 1
 

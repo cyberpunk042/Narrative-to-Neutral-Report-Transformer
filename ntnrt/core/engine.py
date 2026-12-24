@@ -13,7 +13,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from ntnrt.core.context import TransformContext, TransformRequest
-from ntnrt.ir.schema_v0_1 import TransformResult, TransformStatus
+from ntnrt.ir.enums import TransformStatus
+from ntnrt.ir.schema_v0_1 import TransformResult
 
 # Type alias for a pass function
 PassFn = Callable[[TransformContext], TransformContext]
@@ -105,7 +106,7 @@ class Engine:
 
         # Initialize logging
         from ntnrt.core.logging import TransformLogger
-        tlog = TransformLogger(request.request_id)
+        tlog = TransformLogger(request.request_id or "")
 
         # Run passes in order
         for pass_fn in pipeline.passes:

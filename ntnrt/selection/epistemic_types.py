@@ -25,7 +25,7 @@ Routing uses PREFIX MATCHING:
 # Maps epistemic_type prefixes to SelectionResult field names
 # Uses startswith() matching so "legal_claim_attorney" → "legal_allegations"
 
-EPISTEMIC_TO_SELECTION_FIELD: dict[str, str] = {
+EPISTEMIC_TO_SELECTION_FIELD: dict[str, str | None] = {
     # Self-reported states (fine-grained)
     "state_acute": "acute_state",
     "state_injury": "injury_state",

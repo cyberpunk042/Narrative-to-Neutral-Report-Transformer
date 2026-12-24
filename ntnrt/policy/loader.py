@@ -9,6 +9,7 @@ Supports two modes:
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -136,7 +137,7 @@ def _load_category_file(relative_path: str) -> list[PolicyRule]:
     return rules
 
 
-def _apply_override(rules: list[PolicyRule], override: dict) -> None:
+def _apply_override(rules: list[PolicyRule], override: dict[str, Any]) -> None:
     """Apply an override to a rule in the list."""
     rule_id = override.get("id")
     for rule in rules:
@@ -148,7 +149,7 @@ def _apply_override(rules: list[PolicyRule], override: dict) -> None:
             break
 
 
-def parse_ruleset(data: dict) -> PolicyRuleset:
+def parse_ruleset(data: dict[str, Any]) -> PolicyRuleset:
     """Parse ruleset from dictionary (legacy format)."""
     # Parse settings
     settings_data = data.get("settings", {})
@@ -185,7 +186,7 @@ def parse_ruleset(data: dict) -> PolicyRuleset:
     )
 
 
-def parse_rule(data: dict) -> PolicyRule | None:
+def parse_rule(data: dict[str, Any]) -> PolicyRule | None:
     """Parse a single rule from dictionary."""
     try:
         # Parse match config

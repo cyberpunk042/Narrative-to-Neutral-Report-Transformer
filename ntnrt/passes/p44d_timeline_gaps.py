@@ -180,7 +180,7 @@ def detect_timeline_gaps(ctx: TransformContext) -> TransformContext:
             'no memory', 'have no memory', 'lost consciousness',
         ]
 
-        def has_memory_gap(entry):
+        def has_memory_gap(entry: TimelineEntry) -> bool:
             if not entry.event_id:
                 return False
             event = event_lookup.get(entry.event_id)
@@ -280,7 +280,7 @@ def detect_timeline_gaps(ctx: TransformContext) -> TransformContext:
     ctx.time_gaps = gaps
 
     # Log summary
-    by_type = {}
+    by_type: dict[str, int] = {}
     for g in gaps:
         t = g.gap_type.value
         by_type[t] = by_type.get(t, 0) + 1

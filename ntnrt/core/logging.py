@@ -87,10 +87,10 @@ class LogChannel(StrEnum):
 # =============================================================================
 
 # Context variable for request-scoped logging
-_request_context: ContextVar[dict] = ContextVar("ntnrt_log_context", default={})
+_request_context: ContextVar[dict[str, Any]] = ContextVar("ntnrt_log_context", default={})
 
 # Global configuration
-_config = {
+_config: dict[str, Any] = {
     "level": LogLevel.INFO,
     "format": "console",
     "channels": set(LogChannel.all()),
@@ -100,8 +100,8 @@ _config = {
 
 def configure_logging(
     level: LogLevel | str | None = None,
-    format: str = None,
-    channels: list[LogChannel | str] = None,
+    format: str | None = None,
+    channels: list[LogChannel | str] | None = None,
     force: bool = False,
 ) -> None:
     """
@@ -130,20 +130,20 @@ def configure_logging(
         format = os.environ.get("NTNRT_LOG_FORMAT", "console")
 
     # Parse channels from env or argument
+    parsed_channels: list[LogChannel] = []
     if channels is None:
         channels_str = os.environ.get("NTNRT_LOG_CHANNELS", "")
         if channels_str:
-            parsed_channels = []
             for ch in channels_str.split(","):
                 parsed = LogChannel.from_string(ch.strip())
                 if parsed:
                     parsed_channels.append(parsed)
-            channels = parsed_channels if parsed_channels else LogChannel.all()
+            if not parsed_channels:
+                parsed_channels = LogChannel.all()
         else:
-            channels = LogChannel.all()
+            parsed_channels = LogChannel.all()
     else:
         # Convert strings to enums
-        parsed_channels = []
         for ch in channels:
             if isinstance(ch, str):
                 parsed = LogChannel.from_string(ch)
@@ -151,11 +151,10 @@ def configure_logging(
                     parsed_channels.append(parsed)
             else:
                 parsed_channels.append(ch)
-        channels = parsed_channels
 
     _config["level"] = level
     _config["format"] = format
-    _config["channels"] = set(channels)
+    _config["channels"] = set(parsed_channels)
 
     # Set up standard library logging
     stdlib_level = {
@@ -173,7 +172,7 @@ def configure_logging(
     )
 
     # Configure structlog processors
-    shared_processors = [
+    shared_processors: list[Any] = [
         structlog.contextvars.merge_contextvars,
         structlog.stdlib.add_log_level,
         structlog.stdlib.add_logger_name,
@@ -184,17 +183,17 @@ def configure_logging(
     ]
 
     if format == "json":
-        processors = shared_processors + [
+        processors = list(shared_processors) + [
             structlog.processors.format_exc_info,
             structlog.processors.JSONRenderer(),
         ]
     else:
-        processors = shared_processors + [
+        processors = list(shared_processors) + [
             structlog.dev.ConsoleRenderer(colors=True),
         ]
 
     structlog.configure(
-        processors=processors,
+        processors=list(processors),
         wrapper_class=structlog.stdlib.BoundLogger,
         context_class=dict,
         logger_factory=structlog.stdlib.LoggerFactory(),
@@ -204,7 +203,7 @@ def configure_logging(
     _config["configured"] = True
 
 
-def _add_channel_processor(logger, method_name, event_dict):
+def _add_channel_processor(logger: Any, method_name: str, event_dict: dict[str, Any]) -> dict[str, Any]:
     """Add channel info to the event dict if present."""
     # Channel is added by ChannelLogger, just pass through
     return event_dict
@@ -229,8 +228,8 @@ class ChannelLogger:
     def __init__(
         self,
         channel: LogChannel,
-        name: str = None,
-        pass_name: str = None,
+        name: str | None = None,
+        pass_name: str | None = None,
     ):
         self.channel = channel
         self.name = name or f"ntnrt.{channel.value.lower()}"
@@ -240,13 +239,15 @@ class ChannelLogger:
     def _should_log(self, msg_level: LogLevel) -> bool:
         """Check if this message should be logged based on config."""
         # Check channel filter
-        if self.channel not in _config["channels"]:
+        channels: set[LogChannel] = _config["channels"]
+        if self.channel not in channels:
             return False
 
         # Check level
-        return _config["level"] >= msg_level
+        level: LogLevel = _config["level"]
+        return level >= msg_level
 
-    def _make_event(self, event: str, **kwargs) -> dict:
+    def _make_event(self, event: str, **kwargs: Any) -> dict[str, Any]:
         """Build the event dict with channel and pass info."""
         data = {
             "channel": self.channel.value,
@@ -262,37 +263,37 @@ class ChannelLogger:
 
         return data
 
-    def info(self, event: str, **kwargs) -> None:
+    def info(self, event: str, **kwargs: Any) -> None:
         """Log at INFO level (key milestones)."""
         if not self._should_log(LogLevel.INFO):
             return
         self._logger.info(event, **self._make_event(event, **kwargs))
 
-    def verbose(self, event: str, **kwargs) -> None:
+    def verbose(self, event: str, **kwargs: Any) -> None:
         """Log at VERBOSE level (detailed operations)."""
         if not self._should_log(LogLevel.VERBOSE):
             return
         self._logger.debug(event, **self._make_event(event, level="verbose", **kwargs))
 
-    def debug(self, event: str, **kwargs) -> None:
+    def debug(self, event: str, **kwargs: Any) -> None:
         """Log at DEBUG level (everything)."""
         if not self._should_log(LogLevel.DEBUG):
             return
         self._logger.debug(event, **self._make_event(event, level="debug", **kwargs))
 
-    def error(self, event: str, **kwargs) -> None:
+    def error(self, event: str, **kwargs: Any) -> None:
         """Log an error (always logged unless SILENT)."""
         if _config["level"] == LogLevel.SILENT:
             return
         self._logger.error(event, **self._make_event(event, **kwargs))
 
-    def warning(self, event: str, **kwargs) -> None:
+    def warning(self, event: str, **kwargs: Any) -> None:
         """Log a warning (always logged unless SILENT)."""
         if _config["level"] == LogLevel.SILENT:
             return
         self._logger.warning(event, **self._make_event(event, **kwargs))
 
-    def bind(self, **kwargs) -> ChannelLogger:
+    def bind(self, **kwargs: Any) -> ChannelLogger:
         """Create a new logger with additional bound context."""
         new_logger = ChannelLogger(
             channel=self.channel,
@@ -325,7 +326,7 @@ def get_logger(channel: LogChannel | str = LogChannel.SYSTEM) -> ChannelLogger:
     return ChannelLogger(channel=channel)
 
 
-def get_pass_logger(pass_name: str, channel: LogChannel = None) -> ChannelLogger:
+def get_pass_logger(pass_name: str, channel: LogChannel | None = None) -> ChannelLogger:
     """
     Get a logger for a specific pipeline pass.
 
@@ -373,7 +374,7 @@ def get_pass_logger(pass_name: str, channel: LogChannel = None) -> ChannelLogger
 # Request Context Management
 # =============================================================================
 
-def bind_request_context(**kwargs) -> None:
+def bind_request_context(**kwargs: Any) -> None:
     """Bind context that will be included in all log messages."""
     ctx = _request_context.get().copy()
     ctx.update(kwargs)

@@ -10,11 +10,12 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 from uuid import uuid4
 
 from ntnrt.core.patterns import compiled
 from ntnrt.ir.enums import PolicyAction
-from ntnrt.ir.schema_v0_1 import PolicyDecision
+from ntnrt.ir.schema_v0_1 import Entity, Event, PolicyDecision
 from ntnrt.nlp.accusing_words import find_accusing_words
 from ntnrt.nlp.modifiers import Fit
 from ntnrt.nlp.quotes import find_quotes
@@ -551,8 +552,8 @@ class PolicyEngine:
 
     def find_semantic_matches(
         self,
-        entities: list,  # list[Entity]
-        events: list,    # list[Event]
+        entities: list[Entity],
+        events: list[Event],
         segment_text: str = "",
     ) -> list[RuleMatch]:
         """
@@ -589,7 +590,7 @@ class PolicyEngine:
     def _match_entity_role(
         self,
         rule: PolicyRule,
-        entities: list,  # list[Entity]
+        entities: list[Entity],
         segment_text: str,
     ) -> list[RuleMatch]:
         """Match entities by their role."""
@@ -614,7 +615,7 @@ class PolicyEngine:
     def _match_entity_type(
         self,
         rule: PolicyRule,
-        entities: list,  # list[Entity]
+        entities: list[Entity],
         segment_text: str,
     ) -> list[RuleMatch]:
         """Match entities by their type."""
@@ -638,7 +639,7 @@ class PolicyEngine:
     def _match_event_type(
         self,
         rule: PolicyRule,
-        events: list,  # list[Event]
+        events: list[Event],
         segment_text: str,
     ) -> list[RuleMatch]:
         """Match events by their type."""
@@ -661,8 +662,8 @@ class PolicyEngine:
 
     def evaluate_semantic(
         self,
-        entities: list,
-        events: list,
+        entities: list[Entity],
+        events: list[Event],
         segment_text: str = "",
     ) -> list[PolicyDecision]:
         """
@@ -695,7 +696,7 @@ class PolicyEngine:
         self,
         text: str,
         atom_type: str = "event",
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         """
         Apply classification rules and return classification results.
 
@@ -714,7 +715,7 @@ class PolicyEngine:
             - confidence: How confident
             - source: Which rule triggered this
         """
-        results: list[dict] = []
+        results: list[dict[str, Any]] = []
 
         # Find all classification rule matches
         for rule in self.ruleset.get_rules_sorted():
@@ -887,7 +888,8 @@ class PolicyEngine:
 
             if rule_matches:
                 # Return the first (highest priority) group match
-                return rule.classification.value
+                value: str | None = rule.classification.value
+                return value
 
         return None
 

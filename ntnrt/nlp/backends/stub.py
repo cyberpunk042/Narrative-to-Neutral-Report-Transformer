@@ -7,6 +7,7 @@ Used to validate pipeline architecture without real NLP models.
 from __future__ import annotations
 
 from ntnrt.ir.enums import SpanLabel
+from ntnrt.ir.schema_v0_1 import Entity
 from ntnrt.nlp.interfaces import (
     EntityExtractor,
     EntityExtractResult,
@@ -44,7 +45,7 @@ class StubEntityExtractor(EntityExtractor):
     def name(self) -> str:
         return "stub"
 
-    def extract(self, text: str, existing_entities: list = None) -> list[EntityExtractResult]:
+    def extract(self, text: str, existing_entities: list[Entity] | None = None) -> list[EntityExtractResult]:
         """Return no entities."""
         return []
 
@@ -56,7 +57,7 @@ class StubEventExtractor(EventExtractor):
     def name(self) -> str:
         return "stub"
 
-    def extract(self, text: str, spans: list[SpanTagResult] = None) -> list[EventExtractResult]:
+    def extract(self, text: str, spans: list[SpanTagResult] | None = None) -> list[EventExtractResult]:
         """Return no events."""
         return []
 

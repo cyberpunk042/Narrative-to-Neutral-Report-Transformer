@@ -187,7 +187,7 @@ def extract_temporal_expressions(ctx: TransformContext) -> TransformContext:
 
     expressions: list[TemporalExpression] = []
     expr_counter = 0
-    seen_spans: set = set()  # Avoid duplicates
+    seen_spans: set[tuple[int, int]] = set()  # Avoid duplicates
 
     # =========================================================================
     # Phase 1: Extract from spaCy NER (DATE/TIME entities)
@@ -394,7 +394,7 @@ def extract_temporal_expressions(ctx: TransformContext) -> TransformContext:
     ctx.temporal_expressions = expressions
 
     # Log summary
-    by_type = {}
+    by_type: dict[str, int] = {}
     for e in expressions:
         t = e.type.value
         by_type[t] = by_type.get(t, 0) + 1

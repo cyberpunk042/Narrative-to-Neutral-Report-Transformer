@@ -25,16 +25,22 @@ def find_witnesses(ctx: TransformContext) -> TransformContext:
         entity.is_witness = entity.role == EntityRole.WITNESS
     text = ctx.normalized_text or ctx.raw_text
     for label in witnesses.find_witnesses(get_nlp()(text), [e.label for e in people if e.label]):
-        entity = _find(label, people)
-        if entity is None:
-            entity = Entity(
+        found = _find(label, people)
+        if found is None:
+            found = Entity(
                 id=f"ent_{uuid4().hex[:8]}", type=EntityType.PERSON, label=label,
                 role=EntityRole.WITNESS, participation=Participation.INCIDENT,
             )
-            ctx.entities.append(entity)
-        elif label[0].isupper() and not entity.relation and len(label.split()) > len(entity.label.split()):
-            entity.label = label  # "Priya Nair" was listed as "Nair"
-        entity.is_witness = True
+            ctx.entities.append(found)
+            people.append(found)
+        elif (
+            label[0].isupper()
+            and not found.relation
+            and found.label
+            and len(label.split()) > len(found.label.split())
+        ):
+            found.label = label  # "Priya Nair" was listed as "Nair"
+        found.is_witness = True
     count = sum(e.is_witness for e in ctx.entities)
     if count:
         ctx.add_trace(pass_name=PASS_NAME, action="find_witnesses", after=f"{count} witnesses")

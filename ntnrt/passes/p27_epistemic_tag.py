@@ -7,7 +7,7 @@ This is the core V4 fix: statements are tagged at extraction time, not
 sorted into buckets later. Every statement carries:
 - source: who is speaking
 - epistemic_type: what kind of content
-- polarity: asserted/denied/uncertain
+- polarity: asserted/denial/uncertain
 - evidence_source: what supports this
 
 Buckets like "OBSERVATIONS" and "CLAIMS" become views over tagged items.
@@ -467,12 +467,12 @@ def _classify_epistemic(text: str) -> tuple[str, str, float]:
 
 
 def _classify_polarity(text: str) -> str:
-    """Determine if statement is asserted, denied, or uncertain."""
+    """Determine if statement is asserted, a denial, or uncertain."""
     text_lower = text.lower()
 
     # Denial markers
     if re.search(r'\b(didn\'t|did not|never|wasn\'t|was not|weren\'t|were not)\b', text_lower):
-        return "denied"
+        return "denial"
 
     # Uncertainty markers (expanded)
     if re.search(r'\b(might|maybe|perhaps|probably|possibly|could have|may have)\b', text_lower):
@@ -507,7 +507,7 @@ def tag_epistemic(ctx: TransformContext) -> TransformContext:
         return ctx
 
     tagged_count = 0
-    type_counts = {}
+    type_counts: dict[str, int] = {}
 
     for stmt in ctx.atomic_statements:
         # Classify epistemic type

@@ -88,12 +88,12 @@ def format_structured_output(
     entities: list[Any],
     events: list[Any],
     identifiers: list[Any],
-    metadata: dict[str, Any] = None,
+    metadata: dict[str, Any] | None = None,
     # V6: Timeline and gap data (optional for backward compatibility)
-    timeline: list[Any] = None,
-    time_gaps: list[Any] = None,
+    timeline: list[Any] | None = None,
+    time_gaps: list[Any] | None = None,
     # V9: Segments needed for event generator
-    segments: list[Any] = None,
+    segments: list[Any] | None = None,
 ) -> str:
     """
     Format transform result as an official structured report.
@@ -219,7 +219,7 @@ def format_structured_output(
         ident_by_type = defaultdict(list)
         for ident in identifiers:
             ident_type = getattr(ident, 'type', None)
-            if hasattr(ident_type, 'value'):
+            if ident_type is not None and hasattr(ident_type, 'value'):
                 ident_type = ident_type.value
             ident_type = str(ident_type) if ident_type else 'unknown'
             value = getattr(ident, 'value', str(ident))
@@ -516,7 +516,7 @@ def format_structured_output(
         # Passed all checks
         return (True, "passed")
 
-    def is_camera_friendly(text: str, neutralized_text: str = None) -> bool:
+    def is_camera_friendly(text: str, neutralized_text: str | None = None) -> bool:
         """
         Legacy check - now wraps is_strict_camera_friendly.
         Returns just boolean for backward compatibility.
@@ -537,7 +537,7 @@ def format_structured_output(
 
     for stmt in atomic_statements:
         stmt_type = getattr(stmt, 'type_hint', None)
-        if hasattr(stmt_type, 'value'):
+        if stmt_type is not None and hasattr(stmt_type, 'value'):
             stmt_type = stmt_type.value
         stmt_type = str(stmt_type) if stmt_type else 'unknown'
         text = getattr(stmt, 'text', str(stmt))
@@ -665,7 +665,7 @@ def format_structured_output(
     if events:
         try:
             v9_strict_events = get_strict_event_sentences(
-                segments=segments,
+                segments=segments or [],
                 entities=entities,
             )
         except Exception as e:
@@ -701,7 +701,7 @@ def format_structured_output(
         if identifiers:
             for ident in identifiers:
                 ident_type = getattr(ident, 'type', None)
-                if hasattr(ident_type, 'value'):
+                if ident_type is not None and hasattr(ident_type, 'value'):
                     ident_type = ident_type.value
                 ident_type = str(ident_type) if ident_type else 'unknown'
                 value = getattr(ident, 'value', str(ident))
@@ -727,10 +727,10 @@ def format_structured_output(
         # Get officer names from entities
         officer_names = []
         if entities:
-            for e in entities:
-                label = getattr(e, 'label', '')
-                role = getattr(e, 'role', '')
-                if hasattr(role, 'value'):
+            for ent in entities:
+                label = getattr(ent, 'label', '')
+                role = getattr(ent, 'role', '')
+                if role is not None and hasattr(role, 'value'):
                     role = role.value
                 if str(role).lower() == 'subject_officer' and label:
                     officer_names.append(label)
@@ -830,7 +830,7 @@ def format_structured_output(
         'employee', 'work', 'job',
     }
 
-    discovered_items = {
+    discovered_items: dict[str, list[str]] = {
         'personal_effects': [],
         'work_items': [],
         'valuables': [],
@@ -850,7 +850,7 @@ def format_structured_output(
     full_text = ' '.join(all_statements_text)
 
     # Use sets to deduplicate
-    discovered_items_sets = {
+    discovered_items_sets: dict[str, set[str]] = {
         'personal_effects': set(),
         'work_items': set(),
         'valuables': set(),
@@ -1268,8 +1268,8 @@ def format_structured_output(
         for text in statements_by_type.get('quote', []):
             # Create a mock object for validation
             class MockQuote:
-                speaker_label = None
-                content = text
+                speaker_label: str | None = None
+                content: str = text
 
             # V8.1: Expanded list of speech verbs
             SPEECH_VERBS = [
@@ -1313,11 +1313,11 @@ def format_structured_output(
                             r'([Hh]e|[Ss]he|[Tt]hey)\s*$',  # Pronouns at end
                         ]
 
-                        extracted_speaker = None
+                        extracted_speaker: str | None = None
                         for pattern in name_patterns:
-                            match = re.search(pattern, speaker_text)
-                            if match:
-                                candidate = match.group(1).strip()
+                            found = re.search(pattern, speaker_text)
+                            if found:
+                                candidate = found.group(1).strip()
                                 # Validate: check if any word in candidate is a non-speaker word
                                 words = candidate.lower().split()
                                 if any(w in NOT_SPEAKERS for w in words):
@@ -1446,8 +1446,8 @@ def format_structured_output(
         # Validation stats
         total = len(validated_quotes) + len(quarantined_quotes)
         if total > 0:
-            passed = len(validated_quotes)
-            lines.append(f"  📊 Quote Validation: {passed}/{total} passed ({100*passed//total}%)")
+            passed_quotes = len(validated_quotes)
+            lines.append(f"  📊 Quote Validation: {passed_quotes}/{total} passed ({100*passed_quotes//total}%)")
             lines.append("")
 
     # =========================================================================
@@ -1516,10 +1516,9 @@ def format_structured_output(
 
         # Validation stats
         total = len(events)
-        passed = len(validated_events)
-        len(quarantined_events)
+        passed_events = len(validated_events)
         if total > 0:
-            lines.append(f"  📊 Event Validation: {passed}/{total} passed ({100*passed//total}%)")
+            lines.append(f"  📊 Event Validation: {passed_events}/{total} passed ({100*passed_events//total}%)")
             lines.append("  ⚠️ Validated events list disabled pending event extraction fixes")
             lines.append("")
 
@@ -1535,7 +1534,7 @@ def format_structured_output(
         lines.append("")
 
         # Group entries by day
-        entries_by_day = {}
+        entries_by_day: dict[int, list[Any]] = {}
         for entry in timeline:
             day = getattr(entry, 'day_offset', 0)
             if day not in entries_by_day:
@@ -1579,7 +1578,7 @@ def format_structured_output(
             lines.append("  │")
 
             # Track shown entries to avoid duplicates/fragments
-            shown_descriptions = set()
+            shown_descriptions: set[str] = set()
 
             for entry in day_entries:
                 # Get event description
@@ -1616,8 +1615,8 @@ def format_structured_output(
 
                 # Skip if this is a substring of another shown description
                 is_duplicate = False
-                for shown in shown_descriptions:
-                    if desc_lower in shown or shown in desc_lower:
+                for shown_desc in shown_descriptions:
+                    if desc_lower in shown_desc or shown_desc in desc_lower:
                         is_duplicate = True
                         break
                 if is_duplicate:
@@ -1764,9 +1763,9 @@ def format_structured_output(
                     time_val = entry.normalized_time
                     try:
                         import re
-                        match = re.match(r'T(\d{2}):(\d{2})', time_val)
-                        if match:
-                            h, m = int(match.group(1)), int(match.group(2))
+                        time_match = re.match(r'T(\d{2}):(\d{2})', time_val)
+                        if time_match:
+                            h, m = int(time_match.group(1)), int(time_match.group(2))
                             ampm = "AM" if h < 12 else "PM"
                             h = h % 12 or 12
                             time_info = f"[{h}:{m:02d} {ampm}] "
@@ -1817,7 +1816,7 @@ def format_structured_output(
                 if getattr(gap, 'requires_investigation', False):
                     question = getattr(gap, 'suggested_question', 'What happened during this gap?')
                     gap_type = getattr(gap, 'gap_type', None)
-                    gap_type_val = gap_type.value if hasattr(gap_type, 'value') else str(gap_type)
+                    gap_type_val = gap_type.value if gap_type is not None and hasattr(gap_type, 'value') else str(gap_type)
 
                     lines.append(f"    {gap_num}. [{gap_type_val.upper()}] {question}")
                     gap_num += 1
@@ -1850,7 +1849,7 @@ def format_structured_output(
         from ntnrt.v6.questions import generate_all_questions
 
         question_set = generate_all_questions(
-            time_gaps=time_gaps,
+            time_gaps=time_gaps or [],
             atomic_statements=atomic_statements,
             events=events,
         )
@@ -1901,7 +1900,7 @@ def format_structured_output(
             lines.append("")
     except ImportError:
         pass  # V6 questions module not available
-    except Exception as e:
+    except Exception:
         # Don't crash render if question generation fails
         pass
 
@@ -1919,12 +1918,12 @@ def format_structured_output(
     lines.append("═" * 70)
 
     # V7: Final cleanup pass for the entire output
-    result = "\n".join(lines)
+    report = "\n".join(lines)
 
     # Fix trailing spaces before punctuation
     import re
-    result = re.sub(r'\s+\.', '.', result)  # " ." -> "."
-    result = re.sub(r'\s+,', ',', result)   # " ," -> ","
-    result = re.sub(r',\s*\.', '.', result)  # ",." -> "."
+    report = re.sub(r'\s+\.', '.', report)  # " ." -> "."
+    report = re.sub(r'\s+,', ',', report)   # " ," -> ","
+    report = re.sub(r',\s*\.', '.', report)  # ",." -> "."
 
-    return result
+    return report

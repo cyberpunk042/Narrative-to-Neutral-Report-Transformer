@@ -344,7 +344,8 @@ def uses_many_capitals(doc: Doc) -> bool:
         doc.user_data["many_capitals"] = (len(doc) > 3 and doc.text.isupper()) or (
             len(ordinary) > 5 and capitals / len(ordinary) > 0.4
         )
-    return doc.user_data["many_capitals"]
+    many: bool = doc.user_data["many_capitals"]
+    return many
 
 
 @lru_cache(maxsize=1)

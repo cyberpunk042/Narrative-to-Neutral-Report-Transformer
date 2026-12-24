@@ -123,7 +123,7 @@ def _get_event_position(event: Event, ctx: TransformContext) -> int:
 
 
 def _check_pattern_between(
-    patterns: list[re.Pattern],
+    patterns: list[re.Pattern[str]],
     text: str,
     start_pos: int,
     end_pos: int,
@@ -133,7 +133,8 @@ def _check_pattern_between(
     for pattern in patterns:
         match = pattern.search(segment)
         if match:
-            return match.group()
+            found: str = match.group()
+            return found
     return None
 
 
@@ -307,7 +308,7 @@ def extract_temporal_relations(ctx: TransformContext) -> TransformContext:
     ctx.temporal_relationships = relationships
 
     # Log summary
-    by_relation = {}
+    by_relation: dict[str, int] = {}
     for r in relationships:
         rel_name = r.relation.value
         by_relation[rel_name] = by_relation.get(rel_name, 0) + 1

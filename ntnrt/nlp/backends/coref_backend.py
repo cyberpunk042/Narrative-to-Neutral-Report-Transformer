@@ -40,17 +40,17 @@ class CorefResolver:
     _model = None
     _available = None
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._ensure_model()
 
     @classmethod
-    def _ensure_model(cls):
+    def _ensure_model(cls) -> None:
         """Lazy-load the FastCoref model."""
         if cls._available is not None:
             return
 
         try:
-            from fastcoref import FCoref
+            from fastcoref import FCoref  # type: ignore[import-not-found]
             cls._model = FCoref(device='cpu')  # Use CPU for compatibility
             cls._available = True
             log.info("fastcoref_loaded", status="success")
@@ -75,7 +75,7 @@ class CorefResolver:
         - main_mention: The canonical entity name (extracted from descriptions)
         - mentions: All mentions (including pronouns) that refer to it
         """
-        if not self.available:
+        if not self.available or self._model is None:
             return []
 
         try:
@@ -153,7 +153,7 @@ class CorefResolver:
 
         return None
 
-    def resolve(self, text: str, entity_map: dict[str, str] = None) -> str:
+    def resolve(self, text: str, entity_map: dict[str, str] | None = None) -> str:
         """
         Resolve pronouns in text to their antecedents.
 

@@ -654,12 +654,12 @@ The suite now checks only the observed events and the neutralized narrative.
 
 **Decided (2026-12-23):** whether a report identifies people is a choice made with the input. The project owner's words: "it will be a choice in input for NNRT". See 5.11.
 
-These rows still need a decision, so nothing was changed.
+**Decided (2026-12-24):** the two remaining rows were settled by reading what the code does and bringing the documents in line. Neither row changes the code.
 
-| Document | Says | The code does |
-|---|---|---|
-| [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §5 | Outputs must "remain first-person" | Observed events are third-person ("Reporter"); the narrative section is first-person |
-| [`road_to_pre_alpha.md`](milestones/road_to_pre_alpha.md) | Phases marked COMPLETE | Its own exit checklist is entirely unticked |
+| Document | Says | The code does | Decision |
+|---|---|---|---|
+| [`SCOPE_AND_ETHICS.md`](SCOPE_AND_ETHICS.md) §5 | Outputs must "remain first-person" | Observed events are third-person ("Reporter"); the narrative section is first-person | The document was wrong about the intent. The narrative section stays first-person; OBSERVED EVENTS names "Reporter" because a camera could not see "I". §5 of SCOPE_AND_ETHICS.md now says so. |
+| [`road_to_pre_alpha.md`](milestones/road_to_pre_alpha.md) | Phases marked COMPLETE | Its own exit checklist is entirely unticked | The COMPLETE marks were premature. The phases stay marked COMPLETE as history; the unticked checklist at the end is the honest position, and the note at the top of the file now points here. Pre-alpha is not declared until that checklist is ticked. |
 
 ## 8. What to do next
 

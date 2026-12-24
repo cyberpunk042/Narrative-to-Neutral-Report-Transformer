@@ -7,6 +7,8 @@ without needing access to TransformContext.
 """
 
 
+from typing import Any
+
 from ntnrt.selection.models import SelectionMode, SelectionResult
 
 # Roles that indicate incident participation
@@ -28,7 +30,7 @@ BARE_ROLE_LABELS = {
 }
 
 
-def build_selection_from_result(result, mode: str = "strict") -> SelectionResult:
+def build_selection_from_result(result: Any, mode: str = "strict") -> SelectionResult:
     """
     Build SelectionResult from TransformResult.
 
@@ -76,7 +78,7 @@ def _parse_mode(mode_str: str) -> SelectionMode:
     return mode_map.get(mode_str.lower(), SelectionMode.STRICT)
 
 
-def _select_events_from_result(result, sel: SelectionResult, mode: SelectionMode) -> None:
+def _select_events_from_result(result: Any, sel: SelectionResult, mode: SelectionMode) -> None:
     """Select events based on classification."""
     events = result.events if hasattr(result, 'events') else []
 
@@ -104,7 +106,7 @@ def _select_events_from_result(result, sel: SelectionResult, mode: SelectionMode
                 sel.narrative_excerpts.append((event.id, reason))
 
 
-def _select_entities_from_result(result, sel: SelectionResult, mode: SelectionMode) -> None:
+def _select_entities_from_result(result: Any, sel: SelectionResult, mode: SelectionMode) -> None:
     """Select entities based on role."""
     entities = result.entities if hasattr(result, 'entities') else []
 
@@ -151,7 +153,7 @@ def _select_entities_from_result(result, sel: SelectionResult, mode: SelectionMo
                     sel.incident_participants.append(entity.id)
 
 
-def _select_quotes_from_result(result, sel: SelectionResult, mode: SelectionMode) -> None:
+def _select_quotes_from_result(result: Any, sel: SelectionResult, mode: SelectionMode) -> None:
     """Select quotes based on speaker resolution."""
     speech_acts = result.speech_acts if hasattr(result, 'speech_acts') else []
 
@@ -168,7 +170,7 @@ def _select_quotes_from_result(result, sel: SelectionResult, mode: SelectionMode
             sel.quarantined_quotes.append((speech_act.id, "unresolved_speaker"))
 
 
-def _select_timeline_from_result(result, sel: SelectionResult, mode: SelectionMode) -> None:
+def _select_timeline_from_result(result: Any, sel: SelectionResult, mode: SelectionMode) -> None:
     """Select timeline entries."""
     timeline = result.timeline if hasattr(result, 'timeline') else []
 

@@ -197,8 +197,8 @@ def clean_text(text: str) -> CleanText:
         words = _words(text[start:end])
         candidates = [p for p in owners[words[-1]] if set(words) <= p.words] or owners[words[-1]]
         # "Marsh" with two Marshes: say so rather than choose one
-        person = _narrow(candidates, _title_before(text, start))
-        out += [text[position:start], _stand_in(person, words)]
+        narrowed = _narrow(candidates, _title_before(text, start))
+        out += [text[position:start], _stand_in(narrowed, words)]
         position = end
     out.append(text[position:])
     stand_in = "".join(out)
@@ -227,7 +227,8 @@ def _find_names(doc: Doc) -> tuple[list[_Mention], list[str]]:
     found: list[_Mention] = []
 
     def add(start: int, end: int, title: str | None = None, *, narrator: bool = False) -> None:
-        end += len(re.match(r"\w*", text[end:]).group())  # "René", never "Ren"
+        word = re.match(r"\w*", text[end:])
+        end += len(word.group()) if word else 0  # "René", never "Ren"
         trimmed = _trim(text, start, end, titled=title is not None, alone=uses_many_capitals(doc))
         if trimmed and not any(m.start < trimmed[1] and trimmed[0] < m.end for m in found):
             found.append(_Mention(*trimmed, title, narrator))
@@ -633,4 +634,5 @@ def _relabel(result: TransformResult, label: Callable[[str], str], text: str) ->
             return value.model_copy(update=changes)
         return dataclasses.replace(value, **changes)
 
-    return visit(result, text)
+    cleaned: TransformResult = visit(result, text)
+    return cleaned

@@ -11,10 +11,7 @@ Provides REST endpoints for:
 import json
 import os
 import re
-import signal
-import subprocess
 import sys
-import time
 import logging
 import queue
 import threading
@@ -629,55 +626,28 @@ def get_examples():
         return jsonify({'error': f'Invalid examples.json: {e}'}), 500
 
 
-def kill_existing_server(port: int = 5050) -> bool:
-    """
-    Kill any existing process listening on the specified port.
-    Returns True if a process was killed, False otherwise.
-    """
-    try:
-        # Find PIDs listening on this port
-        result = subprocess.run(
-            ['lsof', '-t', '-i', f':{port}'],
-            capture_output=True,
-            text=True
-        )
-        
-        if result.returncode == 0 and result.stdout.strip():
-            pids = result.stdout.strip().split('\n')
-            current_pid = str(os.getpid())
-            
-            for pid in pids:
-                pid = pid.strip()
-                if pid and pid != current_pid:
-                    try:
-                        os.kill(int(pid), signal.SIGTERM)
-                        print(f"   Killed existing process on port {port} (PID {pid})")
-                    except (ProcessLookupError, PermissionError):
-                        pass
-            
-            # Give processes time to die
-            import time
-            time.sleep(0.5)
-            return True
-            
-    except FileNotFoundError:
-        # lsof not available, try alternative
-        pass
-    except Exception as e:
-        print(f"   Warning: Could not check for existing server: {e}")
-    
-    return False
+def port_is_free(port: int = 5050) -> bool:
+    """True if nothing is listening on the port."""
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex(("127.0.0.1", port)) != 0
 
 
 if __name__ == '__main__':
     print("NTNRT Web Interface starting...")
-    
-    # Auto-kill any existing server on this port
-    kill_existing_server(5050)
-    
-    print("   Open: http://localhost:5050")
+
+    port = int(os.environ.get("NTNRT_PORT", "5050"))
+    # Never kill another process: if the port is taken, say so and stop.
+    if not port_is_free(port):
+        print(f"   Port {port} is already in use. Close the other server, "
+              f"or run: NTNRT_PORT={port + 1} python web/server.py")
+        sys.exit(1)
+
+    print(f"   Open: http://localhost:{port}")
     if '--open' in sys.argv[1:]:
-        threading.Timer(1, webbrowser.open, ['http://localhost:5050']).start()
+        threading.Timer(1, webbrowser.open, [f'http://localhost:{port}']).start()
     # Note: use_reloader=False prevents terminal signal issues (SIGTSTP)
     # that can occur with Flask's stat reloader in some environments
-    app.run(host='127.0.0.1', port=5050, use_reloader=False)
+    app.run(host='127.0.0.1', port=port, use_reloader=False)

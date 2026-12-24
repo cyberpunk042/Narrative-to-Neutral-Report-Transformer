@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from ntnrt.ir.enums import EntityRole, EntityType, EventType
+from ntnrt.ir.schema_v0_1 import Entity
 from ntnrt.nlp.factuality import assess_factuality
 from ntnrt.nlp.interfaces import (
     EntityExtractor,
@@ -127,7 +128,7 @@ class SpacyEntityExtractor(EntityExtractor):
     def name(self) -> str:
         return "spacy_entity"
 
-    def extract(self, text: str, existing_entities: list = None) -> list[EntityExtractResult]:
+    def extract(self, text: str, existing_entities: list[Entity] | None = None) -> list[EntityExtractResult]:
         """
         Extract entities from text using spaCy.
 
@@ -316,7 +317,7 @@ class SpacyEventExtractor(EventExtractor):
     def name(self) -> str:
         return "spacy_event"
 
-    def extract(self, text: str, spans: list[SpanTagResult] = None) -> list[EventExtractResult]:
+    def extract(self, text: str, spans: list[SpanTagResult] | None = None) -> list[EventExtractResult]:
         """
         Extract events from text using spaCy dependency parsing.
 

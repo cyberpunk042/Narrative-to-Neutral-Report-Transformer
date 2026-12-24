@@ -143,7 +143,7 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
 
     # 14. V7.4 FIX: Capitalize first letter after sentence-ending punctuation
     # Pattern: ". lowercase" → ". Uppercase"
-    def capitalize_after_period(match):
+    def capitalize_after_period(match: re.Match[str]) -> str:
         return match.group(1) + match.group(2).upper()
 
     if re.search(r'([.!?]\s+)([a-z])', text):

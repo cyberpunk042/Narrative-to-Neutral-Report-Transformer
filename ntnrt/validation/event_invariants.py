@@ -7,6 +7,7 @@ Invariants for event rendering:
 - EVENT_HAS_VERB: Event has an action verb
 """
 
+from ntnrt.ir.schema_v0_1 import Event
 from ntnrt.validation.invariants import (
     Invariant,
     InvariantRegistry,
@@ -26,7 +27,7 @@ FRAGMENT_STARTERS = {
 }
 
 
-def check_event_has_actor(event) -> InvariantResult:
+def check_event_has_actor(event: Event) -> InvariantResult:
     """
     Invariant: Every event must have a resolved actor (not pronoun).
 
@@ -142,7 +143,7 @@ def check_event_has_actor(event) -> InvariantResult:
     )
 
 
-def check_event_not_fragment(event) -> InvariantResult:
+def check_event_not_fragment(event: Event) -> InvariantResult:
     """
     Invariant: Event description must be complete clause (not fragment).
 
@@ -182,7 +183,7 @@ def check_event_not_fragment(event) -> InvariantResult:
     )
 
 
-def check_event_has_verb(event) -> InvariantResult:
+def check_event_has_verb(event: Event) -> InvariantResult:
     """
     Invariant: Event must have an action verb.
 
@@ -210,7 +211,7 @@ def check_event_has_verb(event) -> InvariantResult:
 
 
 # Register all event invariants
-def _register_event_invariants():
+def _register_event_invariants() -> None:
     """Register all event invariants with the registry."""
 
     InvariantRegistry.register(Invariant(

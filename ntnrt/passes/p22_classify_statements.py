@@ -157,7 +157,7 @@ def classify_statements(ctx: TransformContext) -> TransformContext:
     )
 
     # Log summary
-    type_counts = {}
+    type_counts: dict[str, int] = {}
     for seg in ctx.segments:
         t = seg.statement_type.value
         type_counts[t] = type_counts.get(t, 0) + 1

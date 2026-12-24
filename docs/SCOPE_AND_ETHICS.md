@@ -81,7 +81,9 @@ NTNRT preserves **experience**, not judgment.
 
 Outputs must:
 
-* Remain first-person
+* Remain first-person in the narrative section. OBSERVED EVENTS names "Reporter"
+  instead of "I": a camera could not see "I", and an event list that reads as a
+  first-person account invites the reader to vouch for it.
 * Describe observable actions and statements
 * Avoid legal, moral, or psychological conclusions
 

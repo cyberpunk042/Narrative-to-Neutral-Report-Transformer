@@ -12,12 +12,17 @@ This is the foundation for proper NTNRT structural decomposition.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import StatementType
-from ntnrt.nlp.factuality import assess_denial, assess_factuality
+from ntnrt.ir.schema_v0_1 import Segment
+from ntnrt.nlp.factuality import Factuality, assess_denial, assess_factuality
 from ntnrt.nlp.spacy_loader import get_nlp
+
+if TYPE_CHECKING:
+    from spacy.tokens import Doc
 
 PASS_NAME = "p26_decompose"
 log = get_pass_logger(PASS_NAME)
@@ -34,7 +39,7 @@ class AtomicStatement:
     - source: who is speaking (reporter, witness, medical, investigator, document)
     - epistemic_type: what kind of content (event, self_report, interpretation,
                       legal_claim, quote, admin_action, medical_finding)
-    - polarity: asserted/denied/uncertain
+    - polarity: asserted/denial/uncertain
 
     V5: Added provenance tracking with source_type, source_entity_id, provenance_status
     """
@@ -67,8 +72,8 @@ class AtomicStatement:
     #         quote, admin_action, medical_finding, documented_fact
     epistemic_type: str = "unknown"
 
-    # Polarity: Is this asserted, denied, or uncertain?
-    # Values: asserted, denied, uncertain, hypothetical
+    # Polarity: Is this asserted, a denial, or uncertain?
+    # Values: asserted, denial, uncertain, hypothetical
     polarity: str = "asserted"
 
     # Denial: the narrator says this did not happen. Whose conduct is it about?
@@ -165,7 +170,7 @@ def decompose(ctx: TransformContext) -> TransformContext:
     nlp = get_nlp()
     all_statements: list[AtomicStatement] = []
     statement_counter = 0
-    clause_type_counts = {}
+    clause_type_counts: dict[str, int] = {}
 
     for segment in ctx.segments:
         # Skip segments that are pure quotes (preserve verbatim)
@@ -247,7 +252,7 @@ def decompose(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _is_complete_clause(tokens: list) -> bool:
+def _is_complete_clause(tokens: list[Any]) -> bool:
     """
     V7.5: Check if a clause is a complete sentence (has subject + verb).
 
@@ -288,7 +293,7 @@ def _is_complete_clause(tokens: list) -> bool:
     return has_subject and has_main_verb
 
 
-def _extract_clauses(doc, segment) -> list[dict]:
+def _extract_clauses(doc: Doc, segment: Segment) -> list[dict[str, Any]]:
     """
     Extract clause boundaries using dependency parsing.
 
@@ -304,17 +309,19 @@ def _extract_clauses(doc, segment) -> list[dict]:
         # Judged on the full parse: once "that I hit him" is split from
         # "he said", the clause no longer shows that it is only reported.
         head = clause.pop("head")
-        clause["polarity"] = assess_factuality(head).value.value
+        factuality = assess_factuality(head)
+        # The statement vocabulary says "denial"; the parse says "denied".
+        clause["polarity"] = "denial" if factuality.value is Factuality.DENIED else factuality.value.value
         clause["denial"] = assess_denial(head)
     return clauses
 
 
-def _split_clauses(doc) -> list[dict]:
+def _split_clauses(doc: Doc) -> list[dict[str, Any]]:
     """Split a parsed segment into clause dicts, each with its head token."""
     clauses = []
 
     # Find all clause heads
-    clause_heads = []
+    clause_heads: list[dict[str, Any]] = []
     for token in doc:
         if token.dep_ == "ROOT":
             clause_heads.append({
@@ -488,7 +495,7 @@ def _split_clauses(doc) -> list[dict]:
     return clauses
 
 
-def _infer_type_hint_from_head(head: dict) -> StatementType:
+def _infer_type_hint_from_head(head: dict[str, Any]) -> StatementType:
     """Infer statement type from clause head characteristics."""
     token = head["token"]
 
@@ -502,7 +509,7 @@ def _infer_type_hint_from_head(head: dict) -> StatementType:
     return StatementType.CLAIM
 
 
-def _infer_type_hint(text: str, doc) -> StatementType:
+def _infer_type_hint(text: str, doc: Doc) -> StatementType:
     """Infer statement type from text content."""
     text_lower = text.lower()
 

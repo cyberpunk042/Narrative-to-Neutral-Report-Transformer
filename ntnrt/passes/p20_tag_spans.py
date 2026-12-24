@@ -267,7 +267,7 @@ def tag_spans(ctx: TransformContext) -> TransformContext:
     )
 
     # Summary of labels
-    label_counts = {}
+    label_counts: dict[str, int] = {}
     for span in spans:
         label_counts[span.label.value] = label_counts.get(span.label.value, 0) + 1
 

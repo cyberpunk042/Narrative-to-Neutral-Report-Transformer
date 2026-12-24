@@ -155,9 +155,9 @@ def extract_items(ctx: TransformContext) -> TransformContext:
                 continue
 
             # Parse individual items
-            items = re.split(r',\s*(?:and\s+)?|\s+and\s+', items_text)
+            item_list = re.split(r',\s*(?:and\s+)?|\s+and\s+', items_text)
 
-            for item in items:
+            for item in item_list:
                 item = item.strip().lower()
 
                 # Skip empty or too short
@@ -227,7 +227,7 @@ def extract_items(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _classify_item(item: str) -> str:
+def _classify_item(item: str) -> str | None:
     """
     Classify an item into a category.
 

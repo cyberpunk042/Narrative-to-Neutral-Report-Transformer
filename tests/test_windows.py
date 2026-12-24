@@ -23,7 +23,7 @@ def test_redirected_report_is_utf8(pipeline):
 
 def test_server_starts_when_its_output_is_redirected():
     code = "import runpy; from flask import Flask; Flask.run = lambda *a, **k: None; " \
-           "import web.server as s; s.subprocess.run = None; " \
+           "import web.server as s; " \
            "runpy.run_module('web.server', run_name='__main__')"
     pytest.importorskip("flask")
     result = subprocess.run(

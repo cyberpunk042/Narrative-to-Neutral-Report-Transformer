@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -45,7 +46,7 @@ class AtomicStatementOutput(BaseModel):
     V4 Alpha: Includes full epistemic tagging:
     - source: who is speaking
     - epistemic_type: what kind of content
-    - polarity: asserted/denied/uncertain
+    - polarity: asserted/denial/uncertain
     - evidence_source: what supports this
 
     V4 Attribution: For non-neutral content, attributed_text contains
@@ -71,7 +72,7 @@ class AtomicStatementOutput(BaseModel):
     # V4 ALPHA: Epistemic tagging
     source: str = Field(default="reporter", description="Who is speaking: reporter|witness|medical|investigator|document")
     epistemic_type: str = Field(default="unknown", description="Content type: direct_event|self_report|interpretation|legal_claim|quote|etc")
-    polarity: str = Field(default="asserted", description="asserted|denied|uncertain|hypothetical")
+    polarity: str = Field(default="asserted", description="asserted|denial|uncertain|hypothetical")
     denial: str | None = Field(
         default=None,
         description="reporter|other: whose conduct the narrator says did not happen (null = not a denial)",
@@ -107,7 +108,7 @@ class UncertaintyOutput(BaseModel):
     segment_id: str = Field(..., description="Source segment ID")
 
     description: str = Field(..., description="Human-readable description")
-    candidates: list[dict] | None = Field(None, description="Possible interpretations")
+    candidates: list[dict[str, Any]] | None = Field(None, description="Possible interpretations")
     resolution: str | None = Field(None, description="User-provided resolution (null = unresolved)")
     requires_human_review: bool = Field(default=True)
 
@@ -135,8 +136,8 @@ class EntityOutput(BaseModel):
     label: str = Field(..., description="Human-readable label")
     role: str = Field(..., description="reporter|subject|officer|witness|other")
 
-    mentions: list[dict] = Field(default_factory=list)
-    attributes: dict = Field(default_factory=dict)
+    mentions: list[dict[str, Any]] = Field(default_factory=list)
+    attributes: dict[str, Any] = Field(default_factory=dict)
 
 
 
@@ -149,7 +150,10 @@ class EventOutput(BaseModel):
 
     actors: list[str] = Field(default_factory=list, description="Entity IDs")
     targets: list[str] = Field(default_factory=list, description="Entity IDs")
-    source_statement: str = Field(..., description="Statement ID")
+    source_statement: str = Field(
+        default="unknown",
+        description="Statement ID the event was extracted from; 'unknown' when it could not be linked",
+    )
     confidence: float = Field(default=0.8)
     factuality: str = Field(
         default="asserted",
@@ -432,7 +436,7 @@ class StructuredOutput(BaseModel):
     )
 
     # Diagnostics
-    diagnostics: list[dict] = Field(default_factory=list)
+    diagnostics: list[dict[str, Any]] = Field(default_factory=list)
 
 
     original_wording: list[OriginalWording] = Field(
@@ -639,7 +643,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             description=evt.description,
             actors=[evt.actor_id] if evt.actor_id else [],
             targets=[evt.target_id] if evt.target_id else [],
-            source_statement="unknown",  # Linking logic to be refined
+            source_statement=evt.source_statement or "unknown",
             confidence=evt.confidence,
             factuality=evt.factuality,
         ))
@@ -730,7 +734,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
         day_offset = getattr(entry, 'day_offset', 0)
         normalized_time = getattr(entry, 'normalized_time', None)
         time_source = getattr(entry, 'time_source', None)
-        time_source_str = time_source.value if hasattr(time_source, 'value') else str(time_source or 'inferred')
+        time_source_str = time_source.value if time_source is not None and hasattr(time_source, 'value') else str(time_source or 'inferred')
 
         timeline_out.append(TimelineEntryOutput(
             sequence_order=entry.sequence_order,
@@ -749,7 +753,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
     time_gaps_out = []
     for gap in getattr(result, 'time_gaps', []):
         gap_type = getattr(gap, 'gap_type', None)
-        gap_type_str = gap_type.value if hasattr(gap_type, 'value') else str(gap_type or 'unknown')
+        gap_type_str = gap_type.value if gap_type is not None and hasattr(gap_type, 'value') else str(gap_type or 'unknown')
 
         time_gaps_out.append(TimeGapOutput(
             id=gap.id,
@@ -768,9 +772,9 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
         # Get statement texts
         statement_texts = []
         for stmt_id in group.statement_ids:
-            stmt = next((s for s in result.atomic_statements if s.id == stmt_id), None)
-            if stmt:
-                statement_texts.append(stmt.text)
+            member = next((s for s in result.atomic_statements if s.id == stmt_id), None)
+            if member:
+                statement_texts.append(member.text)
 
         # Get primary entity label
         primary_entity_label = None
@@ -794,9 +798,9 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
     for ev in result.evidence_classifications:
         # Get statement text
         stmt_text = None
-        stmt = next((s for s in result.atomic_statements if s.id == ev.statement_id), None)
-        if stmt:
-            stmt_text = stmt.text
+        member = next((s for s in result.atomic_statements if s.id == ev.statement_id), None)
+        if member:
+            stmt_text = member.text
 
         # Get source entity label
         source_label = None
@@ -838,8 +842,8 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
         for badge in badges:
             # Check if badge and officer mention are in same segment
             officer_mentions = officer.mentions
-            for mention in officer_mentions:
-                mention_text = mention[5:] if isinstance(mention, str) and mention.startswith("text:") else str(mention)
+            for m in officer_mentions:
+                mention_text: str = m[5:] if isinstance(m, str) and m.startswith("text:") else str(m)
                 # Check if any name part is in the mention
                 if any(part.lower() in mention_text.lower() for part in name_parts if len(part) > 2):
                     badge_map[officer_label] = badge.value

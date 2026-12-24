@@ -1,6 +1,6 @@
 # NTNRT — Road to Pre-Alpha
 
-> **Note (2026-12-23):** the phases below are marked COMPLETE, but the exit checklist at the end is not ticked, and an audit found that "no new facts" did not hold. See [The State of NTNRT](../STATE_OF_NTNRT.md) for the current position.
+> **Note (2026-12-24):** the phases below are marked COMPLETE, but that was premature: the exit checklist at the end is the honest position and it is not ticked. Pre-alpha is declared only when that checklist is ticked. See [The State of NTNRT](../STATE_OF_NTNRT.md) §7 for the decision and the current position.
 
 ## The Promise (Recap)
 

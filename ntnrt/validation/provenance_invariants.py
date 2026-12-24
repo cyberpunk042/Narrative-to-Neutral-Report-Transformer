@@ -7,6 +7,7 @@ Invariants for provenance and source attribution:
 - PROVENANCE_NOT_CONTRADICTORY: Can't be "verified" and "needs verification"
 """
 
+from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.validation.invariants import (
     Invariant,
     InvariantRegistry,
@@ -15,7 +16,7 @@ from ntnrt.validation.invariants import (
 )
 
 
-def check_verified_has_evidence(stmt) -> InvariantResult:
+def check_verified_has_evidence(stmt: AtomicStatement) -> InvariantResult:
     """
     Invariant: "Verified" status requires non-reporter source.
 
@@ -53,7 +54,7 @@ def check_verified_has_evidence(stmt) -> InvariantResult:
     )
 
 
-def check_medical_has_attribution(stmt, target_section: str = None) -> InvariantResult:
+def check_medical_has_attribution(stmt: AtomicStatement, target_section: str | None = None) -> InvariantResult:
     """
     Invariant: Medical findings must have provider attribution.
 
@@ -90,7 +91,7 @@ def check_medical_has_attribution(stmt, target_section: str = None) -> Invariant
     )
 
 
-def check_claim_vs_action(stmt) -> InvariantResult:
+def check_claim_vs_action(stmt: AtomicStatement) -> InvariantResult:
     """
     Invariant: Distinguish claims from actions.
 
@@ -126,7 +127,7 @@ def check_claim_vs_action(stmt) -> InvariantResult:
 
 
 # Register all provenance invariants
-def _register_provenance_invariants():
+def _register_provenance_invariants() -> None:
     """Register all provenance invariants with the registry."""
 
     InvariantRegistry.register(Invariant(

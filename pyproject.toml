@@ -46,6 +46,7 @@ dev = [
     "pytest-cov>=4.0",
     "ruff>=0.1",
     "mypy>=1.0",
+    "types-PyYAML>=6.0",  # mypy stubs for the yaml import (CI type-check gate)
     "flask>=3.0",  # tests/test_web.py
 ]
 nlp = [
@@ -88,6 +89,11 @@ python_version = "3.11"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["torch", "transformers", "spacy", "spacy.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

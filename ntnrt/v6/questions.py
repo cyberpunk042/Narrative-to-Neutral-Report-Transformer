@@ -12,6 +12,7 @@ Questions are categorized by priority and type for investigator review.
 
 import re
 from enum import StrEnum
+from typing import Any
 
 import structlog
 from pydantic import BaseModel, Field
@@ -140,8 +141,8 @@ ACTION_PATTERNS = [
 
 
 def generate_questions_from_gaps(
-    time_gaps: list,
-    events: list,
+    time_gaps: list[Any],
+    events: list[Any],
 ) -> list[InvestigationQuestion]:
     """Generate questions from detected timeline gaps."""
     questions = []
@@ -163,7 +164,7 @@ def generate_questions_from_gaps(
 
         # Determine priority based on gap type
         gap_type = getattr(gap, 'gap_type', None)
-        gap_type_val = gap_type.value if hasattr(gap_type, 'value') else str(gap_type)
+        gap_type_val = gap_type.value if gap_type is not None and hasattr(gap_type, 'value') else str(gap_type)
 
         if gap_type_val == 'uncertain':
             priority = QuestionPriority.CRITICAL  # Memory gaps are critical
@@ -201,7 +202,7 @@ def generate_questions_from_gaps(
 
 
 def generate_questions_from_statements(
-    atomic_statements: list,
+    atomic_statements: list[Any],
 ) -> list[InvestigationQuestion]:
     """Generate questions from vague or incomplete statements."""
     questions = []
@@ -275,7 +276,7 @@ def generate_questions_from_statements(
 
 
 def generate_questions_from_events(
-    events: list,
+    events: list[Any],
 ) -> list[InvestigationQuestion]:
     """Generate questions from events missing key details."""
     questions = []
@@ -285,7 +286,7 @@ def generate_questions_from_events(
         desc = getattr(event, 'description', '')
         event_id = getattr(event, 'id', f"evt_{q_counter}")
         event_type = getattr(event, 'type', None)
-        event_type_val = event_type.value if hasattr(event_type, 'value') else str(event_type)
+        event_type_val = event_type.value if event_type is not None and hasattr(event_type, 'value') else str(event_type)
 
         # Check for use of force events without witness info
         if event_type_val in ('use_of_force', 'restraint', 'detention'):
@@ -311,9 +312,9 @@ def generate_questions_from_events(
 
 
 def generate_all_questions(
-    time_gaps: list = None,
-    atomic_statements: list = None,
-    events: list = None,
+    time_gaps: list[Any] | None = None,
+    atomic_statements: list[Any] | None = None,
+    events: list[Any] | None = None,
 ) -> QuestionSet:
     """
     Generate a complete set of investigation questions.

@@ -15,6 +15,10 @@ This uses research-grounded linguistic markers for epistemic status classificati
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from spacy.tokens import Doc
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
@@ -205,7 +209,7 @@ def classify_atomic(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _classify_statement(text: str, doc) -> tuple[StatementType, float, list[str]]:
+def _classify_statement(text: str, doc: Doc) -> tuple[StatementType, float, list[str]]:
     """
     Classify a single statement using linguistic markers.
 
