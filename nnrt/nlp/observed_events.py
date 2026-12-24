@@ -137,6 +137,15 @@ _SEEN_OF_THINGS = {
 _NOT_A_THING = {"chance", "score", "balance", "price", "rate", "debt", "payment", "value", "income", "truth", "news", "heart", "landing"}
 # Without a subject: "Received a statement". Often the narrator, but not always.
 _NO_PERSON = "(No person named)"
+
+# Sayings and verdicts, not acts: "they dropped the ball"
+_VERDICTS = {("drop", "ball"), ("save", "day"), ("make", "error"), ("make", "mistake")}
+# "I was contacted and billed": what was done to me, although no "was" is repeated
+_DONE_TO_SOMEONE = {"bill", "charge", "arrest", "handcuff", "fire", "evict", "detain", "search", "beat"}
+_CALENDAR = {
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march",
+    "april", "may", "june", "july", "august", "september", "october", "november", "december", "today", "yesterday",
+}
 # "The letter I received": what the relative clause was done to
 _HANDLED = _THINGS | _RECORDS | {"email", "e-mail", "message", "voicemail", "call", "text", "copy", "photo", "video", "receipt", "offer"}
 _JUDGMENTS = {
@@ -267,9 +276,14 @@ def _lacks_subject(verb: Token) -> bool:
         first = first.head
     if first.dep_ != "ROOT" or first.pos_ != "VERB" or first.tag_ not in {"VBD", "VBN"}:
         return False
-    if any(c.dep_ not in {"prep", "advmod", "npadvmod", "punct"} for c in first.lefts):
+    if any(c.dep_ not in {"prep", "advmod", "npadvmod", "punct"} and not c.is_space for c in first.lefts):
         return False
-    return verb.tag_ in {"VBD", "VBN"} and direct_object(verb) is not None
+    before = first.nbor(-1) if first.i > first.sent.start else None
+    is_date = before is not None and (before.lower_ in _CALENDAR or before.ent_type_ == "DATE" or "/" in before.text)
+    if before is not None and before.pos_ in {"NOUN", "PROPN"} and not is_date:
+        return False  # "On 1/2/2017 commerce bank sent me a letter": the bank is named
+    went = verb.lemma_ in {"go", "return", "drive", "walk"} and any(c.dep_ == "prep" and _is_place(c, alone=False) for c in verb.rights)
+    return verb.tag_ in {"VBD", "VBN"} and (went or direct_object(verb) is not None)
 
 
 def _object_is_complete(verb: Token, clause: Token) -> bool:
@@ -291,6 +305,14 @@ def _object_is_complete(verb: Token, clause: Token) -> bool:
 
 def _is_told_event(verb: Token) -> bool:
     lemma = verb.lemma_.lower()
+    thing = direct_object(verb)
+    if thing is not None and (lemma, thing.lemma_.lower()) in _VERDICTS and not _is_reporter(verb):
+        return False
+    if thing is not None and thing.i > verb.i and verb.nbor().text == ",":
+        return False  # "After the aircraft rotated, the team and I saw it"
+    if (verb.dep_ == "conj" and thing is None and lemma in _DONE_TO_SOMEONE and not _auxiliaries(verb)
+            and passive_auxiliaries(verb.head)):
+        return False
     # "seen by a doctor", "admitted to hospital"
     treated = lemma in {"see", "admit"} and passive_auxiliaries(verb)
     if lemma in _NOT_OBSERVED and not treated and not _is_own_attempt(verb):

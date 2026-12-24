@@ -1,6 +1,6 @@
 # Real narratives: the evidence
 
-This is the evidence behind the numbers in STATE_OF_NNRT.md, sections [5.12](STATE_OF_NNRT.md#512-real-narratives), [5.13](STATE_OF_NNRT.md#513-the-accusations-that-real-writers-make) and [5.14](STATE_OF_NNRT.md#514-the-events-that-real-writers-tell). The [fourth sample](#accusing-passages-in-the-fourth-sample) belongs to 5.13 and the [fifth](#events-in-the-fifth-sample) to 5.14. The rest is about the third sample and lists each line of a report that was judged wrong or garbled, so that you can check the judging.
+This is the evidence behind the numbers in STATE_OF_NNRT.md, sections [5.12](STATE_OF_NNRT.md#512-real-narratives), [5.13](STATE_OF_NNRT.md#513-the-accusations-that-real-writers-make) and [5.14](STATE_OF_NNRT.md#514-the-events-that-real-writers-tell). The [fourth sample](#accusing-passages-in-the-fourth-sample) belongs to 5.13 the [fifth](#events-in-the-fifth-sample) to 5.14, and the [sixth](#events-in-the-sixth-sample) and [seventh](#events-in-the-seventh-sample) to [5.15](STATE_OF_NNRT.md#515-the-events-that-were-still-missing). The rest is about the third sample and lists each line of a report that was judged wrong or garbled, so that you can check the judging.
 
 - **Sample:** 100 narratives (72 from the CFPB archive, 28 from NASA ASRS), drawn at random and scored once. SHA-256 of the sample file: `9ca5ea1733c69c15a888d9c57cf825ce208e0c80910ecd7b4d68c6869c6ece0d`.
 - **Not listed:** the lines judged right: 161 of today's 188 events and 35 of its 46 changed sentences. "Before" is the code at `b8e8306`, "now" the code at `86b563e`.
@@ -583,3 +583,582 @@ The acts are abbreviated.
 | asrs-1877898 | We formed a human chain | **missing** | unclear person | unclear person |
 | asrs-1877898 | Firefighters boarded | listed | listed | listed |
 | asrs-1877898 | removed items | **missing** | **missing** | **missing** |
+
+## Events in the sixth sample
+
+60 narratives (45 bank complaints, 15 aviation reports), drawn at random and unread until the code was committed. 278 acts were written down before NNRT ran on the texts.
+
+- SHA-256 of the sample: `91baa69c66e15c9ecdd4b21176a9157e60bf99948b1c50eea0c053f7eabb1643`; of the list of acts: `e30e307c31d1ad755b96fb833fd0eca436477ee01e2c3644392ac152b0ba05b2`.
+- **Before** is the code at `461964d`, **Scored** the code at `29bb76f`, committed before the sample was drawn.
+- **After** is the code once faults seen here were fixed too. It is not an independent result, and lines that are new in it are not judged in the tables.
+- What is counted is the same as in the fifth sample.
+- **Corrected after the first count.** Four acts were counted as missing only because the report spells or words them differently ("recieved"), and six garbled lines had been overlooked. The first count was 122 listed acts before and 130 now; the corrected one is 126 and 134.
+
+### Wrong lines (sixth sample)
+
+| Source | Report says | Why | Before | Scored | After |
+|---|---|---|---|---|---|
+| cfpb-1408303 | Reporter's information was sent to the States Attorney Office. | Part of a threat: "I would be arrested after my information was sent". |  | yes | yes |
+| cfpb-1827380 | "They" designed the system. | An accusation, not an act. | yes | yes | yes |
+| cfpb-2469909 | Reporter's manager continued to call saying. | The caller continued to call, not the manager. | yes | yes | yes |
+
+### Garbled lines (sixth sample)
+
+| Source | Report says | Why | Before | Scored | After |
+|---|---|---|---|---|---|
+| cfpb-1390406 | XXXX XXXX XXXX account number XXXX Experian refused to remove "this". | Two names run together. |  | yes | yes |
+| cfpb-2469680 | Reporter took "it". | "I took it upon myself". | yes | yes | yes |
+| cfpb-2785625 | Reporter followed the instructions XXXX XXXX, XXXX, XXXX and etc. | The object is lost. | yes | yes | yes |
+| cfpb-2785625 | Reporter sent the guy. | What was sent is missing. | yes | yes | yes |
+| asrs-2078132 | "We" bleed 2. | "Bleed 2" is a part of the aircraft. | yes | yes | yes |
+| asrs-2078132 | Reporter called. | "I called for the checklist". |  | yes |  |
+| asrs-2084653 | "He" instructed Reporter. | Instructed to do what? | yes | yes |  |
+| asrs-2084653 | The Captain initiated Reporter. | The rest is missing. | yes | yes | yes |
+| asrs-2084653 | The Captain instructed Reporter. | Instructed to do what? | yes | yes |  |
+| asrs-2058897 | "We" referenced. | What was referenced is missing. | yes | yes |  |
+| asrs-2027154 | "We" were waiting for the last few containers the NOTOC and doing the last briefings. | Words are missing. | yes | yes | yes |
+| asrs-2027154 | Reporter pulled the APU. | "The APU fire handle". | yes | yes | yes |
+| cfpb-1806209 | Reporter went with various loan officers from both Ditech and the previous servicer. | "Went over this with". | yes | yes | yes |
+| cfpb-1975677 | Reporter was charged for the past four months. | The amount is missing. | yes | yes | yes |
+| cfpb-1540954 | The final loan document was prepared with an incorrect mailing address XXXX XXXX for servicing. | The verb "passed to" is missing. | yes | yes | yes |
+| cfpb-2492342 | Reporter made all XXXX credit bureaus. | "Aware" is missing. | yes | yes | yes |
+| asrs-2021299 | A mechanic instructed "us". | Instructed to do what? | yes | yes |  |
+| asrs-2029352 | Reporter went the aircraft. | "Went to observe". | yes | yes | yes |
+| asrs-2031624 | "We" landed ARFF. | Runs into the next clause. | yes | yes | yes |
+| asrs-2031624 | The Captain called. | "Called for the checklist". |  | yes |  |
+| asrs-2022715 | Reporter elected. | Elected to do what? | yes | yes |  |
+| asrs-2078132 | "We" continued to run. | Continued to run the checklist. | yes | yes | yes |
+| asrs-2078132 | "We" notified Approach souls on board. | A list without its commas. | yes | yes | yes |
+| asrs-2058897 | Reporter helped. | Helped to do what? | yes | yes |  |
+| asrs-2019880 | Reporter helped. | Helped to do what? | yes | yes |  |
+| asrs-2057354 | "We" were set up. | "Got set up" means got ready. | yes | yes | yes |
+| asrs-2057354 | Reporter was set up. | "Got set up" means got ready. | yes | yes | yes |
+
+### Every act (sixth sample)
+
+| Source | Act | Before | Scored | After |
+|---|---|---|---|---|
+| cfpb-2681689 | XXXX accepted my request | listed | listed | listed |
+| cfpb-2681689 | I have submitted information | listed | listed | listed |
+| cfpb-1827380 | Capitol One has been charging me a fee | **missing** | **missing** | **missing** |
+| cfpb-1408303 | received a phone call | listed | listed | listed |
+| cfpb-1408303 | I called | **missing** | listed | listed |
+| cfpb-2469909 | received the first call | **missing** | **missing** | **missing** |
+| cfpb-2469909 | faxed the cease and desist | listed | listed | listed |
+| cfpb-2469909 | mailed it | listed | listed | listed |
+| cfpb-2320166 | I inherited 1/3 of this IRA | listed | listed | listed |
+| cfpb-2320166 | account was established | listed | listed | listed |
+| cfpb-2320166 | I moved the IRA-BDA | listed | listed | listed |
+| cfpb-2320166 | BB&T charged me a fee | listed | listed | listed |
+| cfpb-2320166 | BB&T took out the RMD | listed | listed | listed |
+| cfpb-2026006 | I returned a BMW | **missing** | **missing** | listed |
+| cfpb-2026006 | They accepted the car | unclear person | unclear person | unclear person |
+| cfpb-2026006 | we received an invoice | unclear person | unclear person | unclear person |
+| cfpb-2026006 | I called | **missing** | listed | listed |
+| cfpb-2026006 | I provided the documentations | listed | listed | listed |
+| cfpb-2026006 | mileage was checked | **missing** | **missing** | listed |
+| cfpb-2832831 | I consolidated my debt | **missing** | **missing** | listed |
+| cfpb-2832831 | I spoke to them | unclear person | unclear person | unclear person |
+| cfpb-2799267 | I paid to XXXX | listed | listed | listed |
+| cfpb-2799267 | I received a cold call | listed | listed | listed |
+| cfpb-1390406 | Experian refused to remove | **missing** | unclear person | unclear person |
+| cfpb-1390406 | I disputed this | **missing** | unclear person | unclear person |
+| cfpb-1924895 | I was contacted by AFNI | **missing** | **missing** | **missing** |
+| cfpb-1924895 | I paid the settlement amount | listed | listed | listed |
+| cfpb-1924895 | received a letter today | listed | listed | listed |
+| cfpb-1919999 | TD auto repossessed my car | **missing** | **missing** | **missing** |
+| cfpb-1919999 | tow truck came | **missing** | **missing** | **missing** |
+| cfpb-1919999 | called the police | **missing** | **missing** | **missing** |
+| cfpb-1919999 | called the finance company | **missing** | **missing** | **missing** |
+| cfpb-1919999 | someone sent me a letter of apology | **missing** | **missing** | **missing** |
+| cfpb-1919999 | tow driver brought my car back | **missing** | **missing** | **missing** |
+| cfpb-2772835 | i deposited a $100 bill | listed | listed | listed |
+| cfpb-2772835 | email receipt i received | listed | listed | listed |
+| cfpb-1779461 | Chase allowed someone to go online | **missing** | **missing** | **missing** |
+| cfpb-1779461 | $12000 was taken | **missing** | **missing** | listed |
+| cfpb-1779461 | payments were sent through EPAY | **missing** | **missing** | **missing** |
+| cfpb-1779461 | XXXX has put the money back | listed | listed | listed |
+| cfpb-1401876 | signed up for CareCredit | listed | listed | listed |
+| cfpb-1401876 | I provided private information | listed | listed | listed |
+| cfpb-1401876 | the credit was approved | **missing** | **missing** | listed |
+| cfpb-1401876 | I contacted them | unclear person | unclear person | unclear person |
+| cfpb-1806209 | I have been contacted by phone | **missing** | **missing** | **missing** |
+| cfpb-1806209 | I went over this with loan officers | listed | listed | listed |
+| cfpb-2818209 | account was removed by Equifax | **missing** | **missing** | **missing** |
+| cfpb-2818209 | account was deleted from XXXX | **missing** | **missing** | **missing** |
+| cfpb-2818209 | inquiry has been deleted | **missing** | **missing** | **missing** |
+| cfpb-1867948 | XXXX charged off my account | listed | listed | listed |
+| cfpb-1867948 | sent it to collections | unclear person | unclear person | unclear person |
+| cfpb-2005518 | I have disputed this account | listed | listed | listed |
+| cfpb-2005518 | I contacted Ally financial | listed | listed | listed |
+| cfpb-2005518 | I have attached the response | listed | listed | listed |
+| cfpb-2493129 | Navient charged off a loan | unclear person | listed | listed |
+| cfpb-2493129 | new company has received proof | listed | listed | listed |
+| cfpb-1784939 | went to the gas station | **missing** | **missing** | listed |
+| cfpb-1784939 | filled my tank | **missing** | **missing** | **missing** |
+| cfpb-1784939 | I put $30 into the tank | listed | listed | listed |
+| cfpb-1784939 | Looked into my account | **missing** | **missing** | **missing** |
+| cfpb-1784939 | I was released from the hospital | listed | listed | listed |
+| cfpb-1784939 | They had put fees on my account | unclear person | unclear person | unclear person |
+| cfpb-1784939 | I called | **missing** | **missing** | **missing** |
+| cfpb-1784939 | They have reported me to XXXX | unclear person | unclear person | unclear person |
+| cfpb-1975677 | I have been charged $100 | listed | listed | listed |
+| cfpb-1975677 | was sent a spreadsheet | listed | listed | listed |
+| cfpb-2209017 | I tried to log in | listed | listed | listed |
+| cfpb-2209017 | i called | **missing** | listed | listed |
+| cfpb-2209017 | i received a letter | listed | listed | listed |
+| cfpb-2196283 | I called Capital One | listed | listed | listed |
+| cfpb-2196283 | was given a supervisor | listed | listed | listed |
+| cfpb-2196283 | XXXX reduced my rate | listed | listed | listed |
+| cfpb-2196283 | saved me half my interest | listed | listed | listed |
+| cfpb-2726075 | case I opened | **missing** | **missing** | listed |
+| cfpb-2726075 | I have attached copies | **missing** | **missing** | **missing** |
+| cfpb-1540954 | payments were returned | listed | listed | listed |
+| cfpb-1540954 | loan document was prepared | listed | listed | listed |
+| cfpb-1540954 | passed to XXXX for servicing | **missing** | **missing** | **missing** |
+| cfpb-1540954 | XXXX was emailed a copy | listed | listed | listed |
+| cfpb-1540954 | borrower first contacted XXXX | **missing** | **missing** | **missing** |
+| cfpb-1540954 | correspondence was mailed to wrong city | **missing** | listed | listed |
+| cfpb-1540954 | statements were mailed to wrong city | listed | listed | listed |
+| cfpb-2317484 | I applied for a card | listed | listed | listed |
+| cfpb-2317484 | I was denied the card | **missing** | **missing** | **missing** |
+| cfpb-2317484 | I recieved my card | listed | listed | listed |
+| cfpb-2317484 | card they issued | **missing** | **missing** | **missing** |
+| cfpb-2317484 | added fees | **missing** | **missing** | **missing** |
+| cfpb-2317484 | I contacted them | unclear person | unclear person | unclear person |
+| cfpb-2317484 | They refused | **missing** | **missing** | **missing** |
+| cfpb-2492342 | Home Depot sold an account | listed | listed | listed |
+| cfpb-2492342 | they have been contacting me | unclear person | unclear person | unclear person |
+| cfpb-1307807 | I turned in my cable equipment | listed | listed | listed |
+| cfpb-1307807 | credit score was pulled | **missing** | **missing** | listed |
+| cfpb-2466780 | I tried to call the company | listed | listed | listed |
+| cfpb-2466780 | received several calls | listed | listed | listed |
+| cfpb-2466780 | one left a message | **missing** | **missing** | **missing** |
+| cfpb-1964322 | I submitted my mortgage payment | listed | listed | listed |
+| cfpb-1964322 | I wrote | **missing** | **missing** | listed |
+| cfpb-1964322 | received a message back | **missing** | listed | listed |
+| cfpb-2834722 | complaint filed with CFPB | **missing** | **missing** | **missing** |
+| cfpb-2834722 | Capital One has been provided with proof | listed | listed | listed |
+| cfpb-2834722 | (proof that) merchandise was returned | **missing** | listed | listed |
+| cfpb-2492083 | Capital One filed a lawsuit | listed | listed | listed |
+| cfpb-2492083 | I got an attorney | listed | listed | listed |
+| cfpb-2492083 | they dropped the suit | unclear person | unclear person | unclear person |
+| cfpb-2558925 | I checked all my reports | listed | listed | listed |
+| cfpb-2558925 | I paid it immediately | unclear person | unclear person | unclear person |
+| cfpb-2664258 | I have sent in 2 dispute letters | listed | listed | listed |
+| cfpb-2664258 | response I received | **missing** | **missing** | unclear person |
+| cfpb-2469680 | I called Convergent | **missing** | **missing** | **missing** |
+| cfpb-2469680 | I started the process of purchasing | listed | listed | listed |
+| cfpb-2469680 | I contacted the credit bureaus | **missing** | **missing** | **missing** |
+| cfpb-2418016 | I received notice | listed | listed | listed |
+| cfpb-2418016 | paid the debt in full | listed | listed | listed |
+| cfpb-2418016 | I received a form | listed | listed | listed |
+| cfpb-1963125 | I clicked on Open Account | **missing** | **missing** | **missing** |
+| cfpb-2506099 | I moved to XXXX | listed | listed | listed |
+| cfpb-2506099 | IFS began charging me | **missing** | **missing** | **missing** |
+| cfpb-2506099 | I've made several inquiries | listed | listed | listed |
+| cfpb-2506099 | I contacted the Office of Tax Revenue | listed | listed | listed |
+| cfpb-2785625 | A guy offered his services | listed | listed | listed |
+| cfpb-2785625 | I paid for the service | listed | listed | listed |
+| cfpb-2785625 | followed his instructions | listed | listed | listed |
+| cfpb-2785625 | I called my bank | listed | listed | listed |
+| cfpb-2785625 | I called the companies | listed | listed | listed |
+| cfpb-2785625 | the guy texts me | **missing** | **missing** | **missing** |
+| cfpb-2785625 | information I sent him | listed | listed | listed |
+| cfpb-2301085 | I called the company | listed | listed | listed |
+| cfpb-2301085 | I went into my loan information online | listed | listed | listed |
+| cfpb-2301085 | they had deferred my loan | **missing** | **missing** | **missing** |
+| cfpb-2718606 | I made a payment | listed | listed | listed |
+| cfpb-2718606 | he referred me back | unclear person | unclear person | unclear person |
+| cfpb-2718606 | I received a letter | listed | listed | listed |
+| cfpb-2718606 | Walmart had waived my payment | listed | listed | listed |
+| cfpb-2718606 | Walmart sent me another letter | listed | listed | listed |
+| cfpb-2718606 | I contacted them | unclear person | unclear person | unclear person |
+| cfpb-2718606 | spoke with several agents | listed | listed | listed |
+| cfpb-2718606 | I called my bank | listed | listed | listed |
+| asrs-2021299 | received status message | **missing** | **missing** | **missing** |
+| asrs-2021299 | (alerted) personnel alerted me | **missing** | listed | listed |
+| asrs-2021299 | I opened the cockpit window | listed | listed | listed |
+| asrs-2021299 | fireball exited the engine | **missing** | **missing** | **missing** |
+| asrs-2021299 | FO requested Crash Fire and Rescue | **missing** | **missing** | **missing** |
+| asrs-2021299 | who were dispatched | listed | listed | listed |
+| asrs-2021299 | CS agent moved the jetbridge | listed | listed | listed |
+| asrs-2021299 | opened door 2L | listed | listed | listed |
+| asrs-2021299 | Passengers began to deplane | listed | listed | listed |
+| asrs-2021299 | doors had been disarmed | listed | listed | listed |
+| asrs-2021299 | rescue squad arrived | **missing** | **missing** | listed |
+| asrs-2021299 | fire fighter made his way to the cockpit | **missing** | **missing** | listed |
+| asrs-2078132 | we get an emergency call | **missing** | **missing** | **missing** |
+| asrs-2078132 | we donned the oxygen masks | unclear person | unclear person | unclear person |
+| asrs-2078132 | did memory items | **missing** | **missing** | **missing** |
+| asrs-2078132 | We notified Approach | unclear person | unclear person | unclear person |
+| asrs-2078132 | We pushed out the recirculation fan | unclear person | unclear person | unclear person |
+| asrs-2078132 | We accomplished the checklists | unclear person | unclear person | unclear person |
+| asrs-2078132 | We taxi off runway | **missing** | **missing** | **missing** |
+| asrs-2078132 | We call the flight attendants | **missing** | **missing** | **missing** |
+| asrs-2078132 | we notify Dispatch | **missing** | **missing** | **missing** |
+| asrs-2078132 | I removed my mask | listed | listed | listed |
+| asrs-2078132 | opened my vent | listed | listed | listed |
+| asrs-2078132 | I make a PA | **missing** | **missing** | **missing** |
+| asrs-2029352 | we got a fire warning | unclear person | unclear person | unclear person |
+| asrs-2029352 | FO brought the aircraft to a stop | listed | listed | listed |
+| asrs-2029352 | We completed the immediate action items | unclear person | unclear person | unclear person |
+| asrs-2029352 | Fire Department responded | **missing** | **missing** | **missing** |
+| asrs-2029352 | we restarted engine 3 | unclear person | unclear person | unclear person |
+| asrs-2029352 | we switched PF/PM duties | unclear person | unclear person | unclear person |
+| asrs-2029352 | I taxied the airplane | listed | listed | listed |
+| asrs-2029352 | I spoke with the fire department | listed | listed | listed |
+| asrs-2029352 | maintenance opened the cowl | **missing** | **missing** | listed |
+| asrs-2029352 | I double checked with maintenance | listed | listed | listed |
+| asrs-2084653 | we received a warning message | **missing** | **missing** | unclear person |
+| asrs-2084653 | ATC gave us instructions | unclear person | unclear person | unclear person |
+| asrs-2084653 | Captain got a call | listed | listed | listed |
+| asrs-2084653 | I returned to the QRH | listed | listed | listed |
+| asrs-2084653 | He transferred controls | unclear person | unclear person | unclear person |
+| asrs-2084653 | he made more calls | **missing** | **missing** | **missing** |
+| asrs-2084653 | coordinated with ATC | **missing** | **missing** | **missing** |
+| asrs-2084653 | checklist triggered the evacuation | **missing** | **missing** | **missing** |
+| asrs-2031624 | Captain reduced power | listed | listed | listed |
+| asrs-2031624 | lowered the nose | listed | listed | listed |
+| asrs-2031624 | we were receiving a call | unclear person | unclear person | unclear person |
+| asrs-2031624 | I answered the call | **missing** | **missing** | **missing** |
+| asrs-2031624 | I ran the QRH | listed | listed | listed |
+| asrs-2031624 | Captain continued flying | listed | listed | listed |
+| asrs-2031624 | we landed | unclear person | unclear person | unclear person |
+| asrs-2031624 | ARFF inspected our aircraft | **missing** | **missing** | **missing** |
+| asrs-2031624 | we parked | **missing** | **missing** | **missing** |
+| asrs-2058897 | We were parked at a hard stand | unclear person | unclear person | unclear person |
+| asrs-2058897 | Engine 2 was started | listed | listed | listed |
+| asrs-2058897 | We pushed back | unclear person | unclear person | unclear person |
+| asrs-2058897 | disconnected from ground crew | **missing** | **missing** | **missing** |
+| asrs-2058897 | Engine 1 was started | listed | listed | listed |
+| asrs-2058897 | inflight crew notified us | unclear person | unclear person | unclear person |
+| asrs-2058897 | We referenced the airport company pages | unclear person | unclear person | unclear person |
+| asrs-2058897 | performed the checklist | unclear person | unclear person | unclear person |
+| asrs-2058897 | I referenced the odor guidance | listed | listed | listed |
+| asrs-2058897 | I went to the back | listed | listed | listed |
+| asrs-2058897 | customers were covering their faces | listed | listed | listed |
+| asrs-2058897 | customers coughing (witnessed) | **missing** | **missing** | **missing** |
+| asrs-2058897 | air stairs arrived | **missing** | **missing** | listed |
+| asrs-2058897 | I helped deplane customers | listed | listed | listed |
+| asrs-2058897 | opened the forward right door | **missing** | **missing** | listed |
+| asrs-2023593 | I transferred flying duties | listed | listed | listed |
+| asrs-2023593 | began running the checklist | listed | listed | listed |
+| asrs-2023593 | Relief Pilot returned | listed | listed | listed |
+| asrs-2023593 | we continued the checklist | unclear person | unclear person | unclear person |
+| asrs-2023593 | I contacted Dispatch | listed | listed | listed |
+| asrs-2023593 | FO performed a landing | listed | listed | listed |
+| asrs-2023593 | Firefighting services followed us | **missing** | **missing** | unclear person |
+| asrs-2023593 | came on board | **missing** | **missing** | listed |
+| asrs-2023593 | passengers were deplaned | listed | listed | listed |
+| asrs-2027741 | Master Warning System activated | listed | listed | listed |
+| asrs-2027741 | Memory items were completed | listed | listed | listed |
+| asrs-2027741 | APU fire switch was pressed | **missing** | **missing** | **missing** |
+| asrs-2027741 | received the APU Fire checklist | listed | listed | listed |
+| asrs-2027741 | We completed the checklist | unclear person | unclear person | unclear person |
+| asrs-2038207 | I walked through the plane | listed | listed | listed |
+| asrs-2038207 | (order) I ordered an evacuation | **missing** | **missing** | **missing** |
+| asrs-2038207 | Donned masks | **missing** | **missing** | **missing** |
+| asrs-2038207 | completed smoke evacuation | **missing** | **missing** | **missing** |
+| asrs-2019880 | lead FA called | **missing** | **missing** | **missing** |
+| asrs-2019880 | she vomited | **missing** | **missing** | **missing** |
+| asrs-2019880 | I shut off PACK 2 | listed | listed | listed |
+| asrs-2019880 | we initiated the Procedure | unclear person | unclear person | unclear person |
+| asrs-2019880 | I shut down engines | **missing** | **missing** | **missing** |
+| asrs-2019880 | We notified Maintenance Control | unclear person | unclear person | unclear person |
+| asrs-2019880 | completed the safety form | unclear person | unclear person | unclear person |
+| asrs-2019880 | notified the Chief Pilot | unclear person | unclear person | unclear person |
+| asrs-2019880 | assisted the cabin crew | unclear person | unclear person | unclear person |
+| asrs-2019880 | I worked with the Maintenance crew | **missing** | **missing** | **missing** |
+| asrs-2019880 | I got back onboard | **missing** | **missing** | **missing** |
+| asrs-2019880 | I helped them identify the smell | listed | listed | listed |
+| asrs-2019880 | I left the aircraft | listed | listed | listed |
+| asrs-2082029 | I called the Chief Pilot | listed | listed | listed |
+| asrs-2082029 | Flight Attendants had come up | listed | listed | listed |
+| asrs-2082029 | conference call was set up | **missing** | **missing** | **missing** |
+| asrs-2025594 | I stepped out of the cockpit | listed | listed | listed |
+| asrs-2025594 | I head back for my break | **missing** | **missing** | **missing** |
+| asrs-2025594 | Set up the curtain | **missing** | **missing** | **missing** |
+| asrs-2025594 | purser comes up to me | **missing** | **missing** | **missing** |
+| asrs-2025594 | I call up to the front | **missing** | **missing** | **missing** |
+| asrs-2025594 | Fire trucks followed us | unclear person | unclear person | unclear person |
+| asrs-2025594 | Landed overweight | **missing** | **missing** | **missing** |
+| asrs-2025594 | lights start flickering | **missing** | **missing** | **missing** |
+| asrs-2022715 | back lighting went dark | **missing** | **missing** | **missing** |
+| asrs-2022715 | O2 masks were donned | **missing** | **missing** | listed |
+| asrs-2022715 | checklist was completed | **missing** | **missing** | **missing** |
+| asrs-2022715 | I positioned my EVAS | listed | listed | listed |
+| asrs-2022715 | Approach briefing was completed | **missing** | listed | listed |
+| asrs-2022715 | vacated XXR | **missing** | **missing** | **missing** |
+| asrs-2022715 | Cockpit windows were opened | listed | listed | listed |
+| asrs-2022715 | we taxied to the area | unclear person | unclear person | unclear person |
+| asrs-2022715 | Emergency slides were disarmed | **missing** | **missing** | listed |
+| asrs-2022715 | left side door was opened | listed | listed | listed |
+| asrs-2022715 | Crew stairs were brought | **missing** | **missing** | listed |
+| asrs-2022715 | CFR entered | listed | listed | listed |
+| asrs-2027154 | we were waiting for the containers | unclear person | unclear person | unclear person |
+| asrs-2027154 | aircraft went down to battery power | listed | listed | listed |
+| asrs-2027154 | I went back | listed | listed | listed |
+| asrs-2027154 | looked out the L1 door | **missing** | **missing** | **missing** |
+| asrs-2027154 | the tail was smoking | **missing** | **missing** | **missing** |
+| asrs-2027154 | I ran back into the cockpit | listed | listed | listed |
+| asrs-2027154 | I pulled the APU fire handle | listed | listed | listed |
+| asrs-2027154 | We performed the checklist | unclear person | unclear person | unclear person |
+| asrs-2027154 | discharged all 3 bottles | unclear person | unclear person | unclear person |
+| asrs-2027154 | I called ZZZ ground | listed | listed | listed |
+| asrs-2027154 | I turned off the emergency power | listed | listed | listed |
+| asrs-2027154 | met in front of the nose | listed | listed | listed |
+| asrs-2057354 | we raised the landing gear | unclear person | unclear person | unclear person |
+| asrs-2057354 | The Flight Attendant called us | unclear person | unclear person | unclear person |
+| asrs-2057354 | We contacted departure | unclear person | unclear person | unclear person |
+| asrs-2057354 | FO flew the airplane | listed | listed | listed |
+| asrs-2057354 | We landed | unclear person | unclear person | unclear person |
+| asrs-2057354 | smoke stopped coming up | **missing** | **missing** | listed |
+| asrs-2057354 | We returned to the Gate | unclear person | unclear person | unclear person |
+| asrs-2057354 | deplaned the passengers | unclear person | unclear person | unclear person |
+
+## Events in the seventh sample
+
+40 narratives (30 bank complaints, 10 aviation reports), drawn at random and unread until the code was committed. 200 acts were written down before NNRT ran on the texts.
+
+- SHA-256 of the sample: `85d8e038bd62ee65a23b0e0290bd3c7838348647448a63d63d27f83141b0a69a`; of the list of acts: `1e71b32c912f65987149e30676ebca3f100c261afa243318e9c9caf9e019bd77`.
+- **Before** is the code at `461964d`, **Scored** the code at `d1ca995`, committed before the sample was drawn.
+- **After** is the code once faults seen here were fixed too. It is not an independent result, and lines that are new in it are not judged in the tables.
+- What is counted is the same as in the fifth sample.
+- **Corrected after the first count.** Six acts were matched wrongly: five counted as missing because the report words them differently ("utilized" for "used"), one counted as listed on the strength of another act. The first count was 69 listed and 47 unclear before, 75 and 50 now; the corrected one is 71 and 49, 78 and 52.
+
+### Wrong lines (seventh sample)
+
+| Source | Report says | Why | Before | Scored | After |
+|---|---|---|---|---|---|
+| cfpb-2056912 | Reporter billed. | Reporter was billed; did not bill. | yes | yes |  |
+| cfpb-2056912 | "They" made an error. | A judgment, not an act. | yes | yes |  |
+| cfpb-2799287 | (No person named) sent Reporter a letter. | The text names the bank. |  | yes |  |
+| cfpb-2799287 | "They" dropped the ball. | A judgment ("dropped the ball"). | yes | yes |  |
+| asrs-2081184 | The Tower team saved the day especially the watchful eye of Local Controller 2. | A judgment ("saved the day"). | yes | yes |  |
+| asrs-2019514 | Aircraft Y rotated the local team. | Two clauses run together: the team observed, the aircraft rotated. | yes | yes |  |
+
+### Garbled lines (seventh sample)
+
+| Source | Report says | Why | Before | Scored | After |
+|---|---|---|---|---|---|
+| cfpb-2056912 | The ARA account recovery service concerning a XXXX Bank credit card contacted Reporter. | The actor carries a long description. |  | yes | yes |
+| cfpb-1315061 | XXXX were closed. | "These accounts" is lost. |  | yes | yes |
+| cfpb-2211908 | Reporter spoke a representative XXXX at XXXX. | The text itself lacks a word. | yes | yes | yes |
+| cfpb-2211908 | Reporter faxed the request to the number effective XX/XX/XXXX. | "Effective" belongs to the cancellation. | yes | yes | yes |
+| cfpb-2211908 | Reporter was given XXXX. | The number Reporter was given. | yes | yes | yes |
+| cfpb-2478696 | "They" listed Reporter's payments. | "As delinquent" is missing. | yes | yes | yes |
+| asrs-2032687 | Reporter directed the PM. | Directed to do what? | yes | yes | yes |
+| asrs-2032687 | The aircraft accelerated to the point. | The rest is missing. | yes | yes | yes |
+| asrs-2081184 | "Them" made an unprompted 180. | "Them" as the subject. | yes | yes | yes |
+| asrs-1997702 | "We" reviewed the situation and QRH actions for loss of C HYD pressure in case. | Ends too early. | yes | yes | yes |
+| asrs-1997702 | "We" applied the direction on page. | The page is missing. |  | yes | yes |
+| asrs-2055150 | Reporter set the altitude in the Mode Control Panel and the First Officer. | The First Officer belongs to the next act. | yes | yes | yes |
+| asrs-2055150 | The FO decreased. | Decreased what? | yes | yes | yes |
+| asrs-1934551 | Reporter verified. | Verified what? | yes | yes | yes |
+| asrs-2042812 | The aircraft on the short final proceeded to land with Reporter. | The aircraft landed while Reporter stood past the line. | yes | yes | yes |
+
+### Every act (seventh sample)
+
+| Source | Act | Before | Scored | After |
+|---|---|---|---|---|
+| cfpb-2869646 | I took out a loan | listed | listed | listed |
+| cfpb-2869646 | I called today | **missing** | listed | listed |
+| cfpb-2869646 | they have taken the information off their website | **missing** | **missing** | **missing** |
+| cfpb-2869646 | they have blocked me from the information | unclear person | unclear person | unclear person |
+| cfpb-2869646 | I went on their website | listed | listed | listed |
+| cfpb-2056912 | I was contacted by ARA | **missing** | listed | listed |
+| cfpb-2056912 | I paid them off | **missing** | **missing** | **missing** |
+| cfpb-2056912 | I was just contacted this month | listed | listed | listed |
+| cfpb-2056912 | billed for the same account | **missing** | **missing** | **missing** |
+| cfpb-2056912 | I called them | unclear person | unclear person | unclear person |
+| cfpb-2056912 | they called me back | unclear person | unclear person | unclear person |
+| cfpb-2056912 | They refused to send it | unclear person | unclear person | unclear person |
+| cfpb-2056912 | they composed a new letter | unclear person | unclear person | unclear person |
+| cfpb-2799287 | commerce bank sent me a letter | **missing** | **missing** | **missing** |
+| cfpb-2799287 | I paid in XXXX | listed | listed | listed |
+| cfpb-2799287 | they disbursed XXXX | unclear person | unclear person | unclear person |
+| cfpb-2296596 | I made a lump sum payment | listed | listed | listed |
+| cfpb-2296596 | payment was only applied to one loan | listed | listed | listed |
+| cfpb-2296596 | I was contacted | **missing** | **missing** | **missing** |
+| cfpb-2296596 | representative reapplied my payment | **missing** | **missing** | **missing** |
+| cfpb-2296596 | I tried to get them removed | **missing** | **missing** | **missing** |
+| cfpb-1901997 | We were offered a FEMA loan | unclear person | unclear person | unclear person |
+| cfpb-1901997 | we made monthly payments | **missing** | **missing** | **missing** |
+| cfpb-1901997 | SBA/FEMA turned it over to a collection agency | unclear person | unclear person | unclear person |
+| cfpb-1901997 | we disputed the debt | unclear person | unclear person | unclear person |
+| cfpb-1901997 | verification came back | **missing** | **missing** | **missing** |
+| cfpb-1901997 | They have refused to honor our requests | unclear person | unclear person | unclear person |
+| cfpb-1315061 | credit report listed an item | **missing** | **missing** | **missing** |
+| cfpb-1315061 | I contacted consumer finance | listed | listed | listed |
+| cfpb-1315061 | I contacted Bank of America | listed | listed | listed |
+| cfpb-1315061 | accounts were closed | **missing** | **missing** | **missing** |
+| cfpb-2686790 | I applied for a credit card | listed | listed | listed |
+| cfpb-2686790 | I submitted confirmation, copy, bill | listed | listed | listed |
+| cfpb-2686790 | They refused to process the application | **missing** | **missing** | **missing** |
+| cfpb-1464589 | I set up a Hardship Program | listed | listed | listed |
+| cfpb-1464589 | I provided full documentation | listed | listed | listed |
+| cfpb-1464589 | account was turned over to a collection agency | listed | listed | listed |
+| cfpb-1464589 | agency began calling me | **missing** | **missing** | **missing** |
+| cfpb-2309595 | I have since paid it off | unclear person | unclear person | unclear person |
+| cfpb-2309595 | I sent numerous Certified Letters | listed | listed | listed |
+| cfpb-2309595 | I submitted a complaint | listed | listed | listed |
+| cfpb-2309595 | I missed payments | listed | listed | listed |
+| cfpb-1680224 | They have called my house | unclear person | unclear person | unclear person |
+| cfpb-2087089 | I left the cable service | listed | listed | listed |
+| cfpb-2087089 | I gave them all their equipment | listed | listed | listed |
+| cfpb-2087089 | I disputed the debt | listed | listed | listed |
+| cfpb-2087089 | I called AFNI | **missing** | **missing** | **missing** |
+| cfpb-2214005 | late payments were reported to bureaus | **missing** | **missing** | **missing** |
+| cfpb-2214005 | I called to advise them | **missing** | listed | listed |
+| cfpb-1506204 | I paid off a debt | listed | listed | listed |
+| cfpb-1506204 | I have called them | **missing** | **missing** | **missing** |
+| cfpb-2157356 | I have spoken with them numerous times | **missing** | **missing** | **missing** |
+| cfpb-2157356 | I contacted them back | unclear person | unclear person | unclear person |
+| cfpb-2157356 | i have been asked for payment | **missing** | **missing** | **missing** |
+| cfpb-2503923 | I paid off my account | listed | listed | listed |
+| cfpb-2503923 | The payment was sent through the Website | listed | listed | listed |
+| cfpb-2503923 | the bank added a late charge | **missing** | **missing** | **missing** |
+| cfpb-2503923 | I inquired about the late charge | listed | listed | listed |
+| cfpb-2503923 | went through a string of supervisors | **missing** | **missing** | **missing** |
+| cfpb-2503923 | it was refused | **missing** | **missing** | **missing** |
+| cfpb-2818955 | I made 15 phone calls | listed | listed | listed |
+| cfpb-2818955 | sent 3 emails | listed | listed | listed |
+| cfpb-2818955 | used their live chat twice | listed | listed | listed |
+| cfpb-2211908 | I sent the following letter | listed | listed | listed |
+| cfpb-2211908 | I found the charges on my credit reports | **missing** | **missing** | **missing** |
+| cfpb-2211908 | I spoke first a representative | listed | listed | listed |
+| cfpb-2211908 | requested cancellation | **missing** | **missing** | **missing** |
+| cfpb-2211908 | I spoke to XXXX | listed | listed | listed |
+| cfpb-2211908 | I faxed the request | listed | listed | listed |
+| cfpb-2211908 | I paid $99 on-line | listed | listed | listed |
+| cfpb-2211908 | the collection notice was removed | listed | listed | listed |
+| cfpb-2214026 | I have received a notice of sale | listed | listed | listed |
+| cfpb-2214026 | my wife lost her job | listed | listed | listed |
+| cfpb-2214026 | I began to default | listed | listed | listed |
+| cfpb-2214026 | Our daughter moved in | unclear person | unclear person | unclear person |
+| cfpb-2214026 | We have provided packages | unclear person | unclear person | unclear person |
+| cfpb-2214026 | We have eliminated services | unclear person | unclear person | unclear person |
+| cfpb-1413401 | I refinance(d) my house | **missing** | **missing** | **missing** |
+| cfpb-1413401 | Countrywide put me into an FHA loan | **missing** | **missing** | **missing** |
+| cfpb-2478696 | they put my payments into suspense | unclear person | unclear person | unclear person |
+| cfpb-2478696 | they listed my payments as delinquent | unclear person | unclear person | unclear person |
+| cfpb-2478696 | started the Foreclosure process | unclear person | unclear person | unclear person |
+| cfpb-2478696 | They charged attorney fees | unclear person | unclear person | unclear person |
+| cfpb-2478696 | They corrected the payments | **missing** | **missing** | **missing** |
+| cfpb-2478696 | sending me a check | **missing** | **missing** | **missing** |
+| cfpb-1928290 | I enrolled in a program | listed | listed | listed |
+| cfpb-1928290 | my parents and I applied for loans | **missing** | **missing** | **missing** |
+| cfpb-1928290 | received the student aid | unclear person | unclear person | unclear person |
+| cfpb-1928290 | we took out Signature loans | **missing** | unclear person | unclear person |
+| cfpb-1928290 | loans have been sold | **missing** | **missing** | **missing** |
+| cfpb-1928290 | I have made late payments | listed | listed | listed |
+| cfpb-2663293 | I utilized their website | listed | listed | listed |
+| cfpb-2663293 | I have paid $50 to freeze my credit | listed | listed | listed |
+| cfpb-2598010 | I submitted a dispute | listed | listed | listed |
+| cfpb-2598010 | I found a name that was incorrect | **missing** | **missing** | **missing** |
+| cfpb-2598010 | I found two addresses | **missing** | **missing** | **missing** |
+| cfpb-2544496 | After contacting the company | **missing** | **missing** | **missing** |
+| cfpb-2544496 | they sold the account to MCM | unclear person | unclear person | unclear person |
+| cfpb-2878593 | I received a copy of my reports | listed | listed | listed |
+| cfpb-1602937 | I received a trial plan offer | listed | listed | listed |
+| cfpb-1602937 | I completed the 3 months | listed | listed | listed |
+| cfpb-1602937 | I received an offer through the mail | **missing** | **missing** | **missing** |
+| cfpb-1602937 | I spoke to my loan specialist | listed | listed | listed |
+| cfpb-1602937 | I contacted Nationstar today | listed | listed | listed |
+| cfpb-1602937 | I spoke to someone else | listed | listed | listed |
+| cfpb-2550557 | Met with personal banker | **missing** | **missing** | **missing** |
+| cfpb-2550557 | Went to the bank | **missing** | **missing** | unclear person |
+| cfpb-2007479 | I was notified by Capital One | **missing** | **missing** | **missing** |
+| cfpb-2007479 | I have called twice a week | **missing** | listed | listed |
+| cfpb-2007479 | late payment has been posted | **missing** | **missing** | **missing** |
+| cfpb-2007479 | They accepted one payment | unclear person | unclear person | unclear person |
+| asrs-2032687 | Flight was vectored to base | **missing** | **missing** | **missing** |
+| asrs-2032687 | I had to manually turn the aircraft | **missing** | **missing** | **missing** |
+| asrs-2032687 | I directed the PM to go gear down | **missing** | **missing** | **missing** |
+| asrs-2032687 | I elected to discontinue | **missing** | **missing** | **missing** |
+| asrs-2032687 | the PM struggled to sequence the FMS | **missing** | **missing** | **missing** |
+| asrs-2032687 | I opted to hit TO/GA | **missing** | **missing** | **missing** |
+| asrs-2032687 | I overrode the auto throttle | listed | listed | listed |
+| asrs-2032687 | we got an EGPWS warning | unclear person | unclear person | unclear person |
+| asrs-2032687 | I climbed rapidly | listed | listed | listed |
+| asrs-2032687 | We then stabilized | unclear person | unclear person | unclear person |
+| asrs-2032687 | were vectored back around | unclear person | unclear person | unclear person |
+| asrs-2081184 | I taxied Aircraft X | listed | listed | listed |
+| asrs-2081184 | I continued their taxi | listed | listed | listed |
+| asrs-2081184 | Aircraft X deviated | **missing** | **missing** | **missing** |
+| asrs-2081184 | saw them make a 180 | unclear person | unclear person | unclear person |
+| asrs-2081184 | I issued a left on taxiway 2 | listed | listed | listed |
+| asrs-2081184 | Aircraft X had crossed the hold line | **missing** | **missing** | **missing** |
+| asrs-1997702 | arrived after break | listed | listed | listed |
+| asrs-1997702 | was briefed on the leak | listed | listed | listed |
+| asrs-1997702 | We reviewed the situation | unclear person | unclear person | unclear person |
+| asrs-1997702 | ran remaining items on the checklist | **missing** | unclear person | unclear person |
+| asrs-1997702 | configured early | **missing** | **missing** | **missing** |
+| asrs-1997702 | we got a TCAS TA | unclear person | unclear person | unclear person |
+| asrs-1997702 | elected to follow the RA | **missing** | **missing** | **missing** |
+| asrs-1997702 | accepted vectors back | unclear person | unclear person | unclear person |
+| asrs-1997702 | We reset the MCP and FMC | **missing** | **missing** | **missing** |
+| asrs-1997702 | We got clearance | unclear person | unclear person | unclear person |
+| asrs-1997702 | We applied the direction on page x | **missing** | unclear person | unclear person |
+| asrs-1997702 | we landed | unclear person | unclear person | unclear person |
+| asrs-1997702 | We cleared the runway | unclear person | unclear person | unclear person |
+| asrs-1997702 | we had fire crews examine the aircraft | **missing** | **missing** | **missing** |
+| asrs-1997702 | received tug assistance | unclear person | unclear person | unclear person |
+| asrs-1997702 | deplaned | **missing** | **missing** | **missing** |
+| asrs-1997702 | Maintenance personnel met the aircraft | **missing** | listed | listed |
+| asrs-2060625 | water was spilled on center console | **missing** | **missing** | **missing** |
+| asrs-2060625 | We attempted to clean up the spill | **missing** | **missing** | **missing** |
+| asrs-2060625 | both displays went blank | **missing** | **missing** | **missing** |
+| asrs-2060625 | ZZZ Center set up a hold for us | listed | listed | listed |
+| asrs-2060625 | ZZZ was able to contact the Company | **missing** | **missing** | **missing** |
+| asrs-2060625 | we switched PM and PF duties | **missing** | **missing** | **missing** |
+| asrs-2060625 | I landed the aircraft | listed | listed | listed |
+| asrs-2060625 | We checked the Flight Manual | unclear person | unclear person | unclear person |
+| asrs-2060625 | we reviewed the FOM diversion section | unclear person | unclear person | unclear person |
+| asrs-2060625 | We ran through the briefing with the FAs | unclear person | unclear person | unclear person |
+| asrs-2060625 | passengers were briefed | listed | listed | listed |
+| asrs-2060625 | We used Guard | unclear person | unclear person | unclear person |
+| asrs-2055150 | we leveled off at 10,000 ft | unclear person | unclear person | unclear person |
+| asrs-2055150 | we heard a loud bang | **missing** | **missing** | **missing** |
+| asrs-2055150 | ATC cleared us to a higher altitude | unclear person | unclear person | unclear person |
+| asrs-2055150 | I set the altitude in the MCP | listed | listed | listed |
+| asrs-2055150 | the FO pulled for open climb | **missing** | **missing** | **missing** |
+| asrs-2055150 | received an ECAM warning | unclear person | unclear person | unclear person |
+| asrs-2055150 | I set 10,000 ft back | listed | listed | listed |
+| asrs-2055150 | the FO decreased power | listed | listed | listed |
+| asrs-2055150 | the compressor stall ceased | **missing** | **missing** | **missing** |
+| asrs-2055150 | handed the radios over to the FO | listed | listed | listed |
+| asrs-2055150 | I ran the applicable checklist | listed | listed | listed |
+| asrs-2055150 | completed the brief with the FAs | listed | listed | listed |
+| asrs-2055150 | notified Dispatch | listed | listed | listed |
+| asrs-2055150 | made a PA | listed | listed | listed |
+| asrs-2055150 | briefed up the plan | **missing** | **missing** | **missing** |
+| asrs-2055150 | returned to ZZZ | **missing** | **missing** | **missing** |
+| asrs-1934551 | We were cleared direct ZZZZZ | unclear person | unclear person | unclear person |
+| asrs-1934551 | I set 5700 ft in the ALT window | listed | listed | listed |
+| asrs-1934551 | ATC called | **missing** | listed | listed |
+| asrs-1934551 | we went below 13000 ft | unclear person | unclear person | unclear person |
+| asrs-1934551 | We climbed back up | unclear person | unclear person | unclear person |
+| asrs-1934551 | continued the approach | unclear person | unclear person | unclear person |
+| asrs-1934551 | landed without incident | unclear person | unclear person | unclear person |
+| asrs-2019514 | I was working Ground Control 1 and 3 | **missing** | **missing** | **missing** |
+| asrs-2019514 | Aircraft X called me | listed | listed | listed |
+| asrs-2019514 | take flight strips to the north controller | **missing** | **missing** | **missing** |
+| asrs-2019514 | Local 1 was departing Aircraft Y | **missing** | **missing** | **missing** |
+| asrs-2019514 | Aircraft Y rotated | **missing** | **missing** | **missing** |
+| asrs-2019514 | data tag reappeared (observed) | **missing** | **missing** | **missing** |
+| asrs-2030139 | I was holding short of Runway XXR | listed | listed | listed |
+| asrs-2030139 | controller cleared us for takeoff | **missing** | **missing** | unclear person |
+| asrs-2030139 | my student read back | **missing** | **missing** | **missing** |
+| asrs-2030139 | We started moving across the bars | unclear person | unclear person | unclear person |
+| asrs-2030139 | another aircraft called | **missing** | **missing** | **missing** |
+| asrs-2030139 | I slammed on the brakes | listed | listed | listed |
+| asrs-2030139 | the Cessna crossed directly in front | listed | listed | listed |
+| asrs-2045362 | We taxied past the new line | unclear person | unclear person | unclear person |
+| asrs-2042812 | I was cleared for takeoff | listed | listed | listed |
+| asrs-2042812 | I added throttle | **missing** | **missing** | **missing** |
+| asrs-2042812 | my takeoff clearance was cancelled | **missing** | listed | listed |
+| asrs-2042812 | pulled power to idle | **missing** | **missing** | **missing** |
+| asrs-2042812 | The aircraft proceeded to land | listed | listed | listed |
+| asrs-2042812 | he exited the Runway | unclear person | unclear person | unclear person |

@@ -81,7 +81,7 @@ PERSON_NOUNS = _POLICE_NOUNS | _MALE_NOUNS | _FEMALE_NOUNS | {
     "neighbor", "neighbour", "friend", "partner", "cousin", "roommate", "flatmate",
     "witness", "bystander", "stranger", "driver", "passenger", "manager", "boss",
     "employee", "coworker", "co-worker", "colleague", "doctor", "nurse", "paramedic", "lawyer",
-    "attorney", "teacher", "student", "suspect", "supervisor", "guard", "teenager",
+    "attorney", "teacher", "student", "controller", "suspect", "supervisor", "guard", "teenager",
     "cyclist", "pedestrian", "clerk", "cashier", "waiter", "waitress", "customer", "tenant",
     "receptionist", "agent", "worker", "owner", "principal", "resident", "visitor", "patient",
     "firefighter", "medic", "conductor", "biker", "jogger", "runner", "protester", "client",

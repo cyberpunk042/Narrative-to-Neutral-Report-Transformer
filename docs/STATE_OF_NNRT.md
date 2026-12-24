@@ -27,8 +27,8 @@ It was also breaking its most important promise. It could turn a **denial** into
 | Question | Answer |
 |---|---|
 | Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
-| Can it state something the narrator did not say? | **Yes.** On real narratives, about 1 observed event in 20 was wrong (5.12, 5.14). It depends on a statistical parser. |
-| Does it find every event? | **No.** On real narratives it missed about 4 acts in 10 (5.14). |
+| Can it state something the narrator did not say? | **Yes.** On real narratives, between 1 and 6 of every 100 event lines were wrong (5.12, 5.14, 5.15). It depends on a statistical parser. |
+| Does it find every event? | **No.** On real narratives it misses about 1 act in 3 (5.15). |
 | Is the output fully neutral? | **No.** In real bank complaints, about 1 accusation in 4 passes through as fact without a warning (5.13). |
 | Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
 
@@ -285,7 +285,7 @@ Until now two separate extractors produced the observed events, and their result
 
 Since 5.14 the first row stands at 152 of 190, and many of the other 38 acts are listed under EVENTS WITH AN UNCLEAR PERSON.
 
-The last row is the fairest estimate for new text by the same author. Real narratives do worse (5.14). One rule was tightened because of those three stories; nothing was added to find more in them.
+The last row is the fairest estimate for new text by the same author. Real narratives do worse (5.14, 5.15). One rule was tightened because of those three stories; nothing was added to find more in them.
 
 ### 5.11 The clean report
 
@@ -493,6 +493,49 @@ Of the 56 narratives that tell an act, 11 had no observed event before and 6 hav
 - 8 wrong lines of 142 is a rough figure. It is too small to tell 5.6% from 4.9%.
 - Accusations did not get worse: 5.13's passages give the same result as before.
 
+### 5.15 The events that were still missing
+
+Section 5.14 ended with 4 acts in 10 missing. This round looked for them.
+
+**What changed.**
+
+| Reason | Example that was dropped | Now |
+|---|---|---|
+| The sentence has no subject | "Received a statement from the bank." | *(No person named) received a statement from the bank.* |
+| The act stands after another clause | "I realized it was a scam and went to my bank." | *Reporter went to Reporter's bank.* |
+| Something was done to a thing | "The mileage was checked." | *The mileage was checked.* |
+| Something happens to a thing | "The rescue squad arrived at the jet." | *The rescue squad arrived at the jet.* |
+| Shares and amounts | "I consolidated all of my debt." | *Reporter consolidated all of Reporter's debt.* |
+
+**Nobody is guessed.** English drops the subject in diaries and other short registers, which linguists call ["diary drop"](https://eprints.kingston.ac.uk/25728/1/Scott-K-25728.pdf). It is usually "I", but no source was found that says it always is. Police writing guides ask the writer to [say who acted](https://www.dcjs.virginia.gov/sites/dcjs.virginia.gov/files/training-events/5330/writing_primer_2019.pdf). So NNRT writes **(No person named)** and puts the line under EVENTS WITH AN UNCLEAR PERSON. If a name stands right before the verb and the parse does not connect them, the line is left out.
+
+**Method.** The same as in 5.14, twice. Each time the code was committed, then new narratives were drawn, read, and their acts written down before NNRT ran on them. The second time also covers what was learned from the first.
+
+**Result on new text, which played no part in the fixes:**
+
+| | Sixth sample (60 narratives, 278 acts) | | Seventh sample (40 narratives, 200 acts) | |
+|---|---|---|---|---|
+| | Before | Now | Before | Now |
+| Under OBSERVED EVENTS | 125 (45%) | **134 (48%)** | 71 (36%) | **78 (39%)** |
+| Under EVENTS WITH AN UNCLEAR PERSON | 49 (18%) | 50 (18%) | 49 (25%) | 52 (26%) |
+| **Missing from both** | 104 (37%) | **94 (34%)** | 80 (40%) | **70 (35%)** |
+| Lines in both lists | 220 | 237 | 155 | 168 |
+| **Wrong lines** | 2 (0.9%) | 3 (1.3%) | 5 (3.2%) | 6 (3.6%) |
+| Garbled lines | 24 (11%) | 27 (11%) | 12 (8%) | 15 (9%) |
+
+**What this means.** The gain is small: about 4 acts in 100 in the first sample and 5 in 100 in the second. About one act in three is still missing. The rules work on the sentences they were written for, but every new narrative brings other ones. More rules of this kind will bring less and less.
+
+One wrong line in each sample is new. In the seventh it came from this round's own feature: the text names Commerce Bank, and the report said *(No person named) sent Reporter a letter.*
+
+**After that,** the faults of the seventh sample were fixed too: all 6 wrong lines are gone, at the price of a few right ones. The sixth sample now gives 153 observed, 53 unclear and 72 missing. These figures are *not* independent. On new text, expect the table above.
+
+**Limits.**
+
+- One person wrote the lists of acts, the fixes and the scores. Every act and every wrong or garbled line is in [REAL_NARRATIVES_REVIEW.md](REAL_NARRATIVES_REVIEW.md#events-in-the-sixth-sample), with the corrections made after the first counts.
+- The numbers of wrong lines are too small to say whether that share rose.
+- Running NNRT on 547 narratives already read found a crash that the tests had not: a bracket taken for the subject. It is fixed and has a test.
+- Accusations did not get worse: the passages of 5.7 and 5.13 give the same result as before.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -518,11 +561,11 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
   - opinions about others ("They were not brutal"), which have their own section
   - sentences NNRT withholds as unattributable, for example "I was never charged with any crime, which proves…"
   - refusals and inability ("I refused to answer", "I couldn't breathe"), and "He grabbed me without warning me"
-- **True events are often missing.** In real narratives, about 4 in 10 are in neither list (5.14); in the test stories, about one in five is not under OBSERVED EVENTS. The usual reasons:
-  - the act stands inside another clause: "I realized it was a scam and **went to my bank**"
-  - the sentence has no subject: "**Received** a statement from the bank"
-  - a thing acts, and NNRT does not know it: "The fuel pump came out"
-  - the small model misreads the sentence
+- **True events are often missing.** In real narratives, about 1 in 3 is in neither list (5.15); in the test stories, about one in five is not under OBSERVED EVENTS. The usual reasons:
+  - the small model misreads the sentence, above all long ones without commas
+  - a thing acts, and NNRT does not know it: "Both displays went blank"
+  - the story is told in the present: "We notify Dispatch"
+  - the act stands inside what somebody said or found out: "I looked online and found **they had deferred my loan**"
 
   The excerpts and the narrative still have them.
 - An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
@@ -577,7 +620,7 @@ In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about police, work or housing.
-3. **Recover the events that are still missing** (5.14, 6.3), starting with sentences that have no subject.
+3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little; a larger language model is the next thing to test.
 4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
@@ -591,7 +634,7 @@ python -m spacy download en_core_web_sm
 NNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1561 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1609 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

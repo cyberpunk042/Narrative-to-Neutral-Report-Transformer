@@ -284,3 +284,35 @@ def test_stubs_are_left_out(text):
 def test_a_bracket_taken_for_the_subject_does_not_crash():
     text = "The non-alert, smoke/fire/fumes [checklist] was completed to the landing section."
     assert events(text) == []
+
+
+@pytest.mark.parametrize("text", [
+    "On XX/XX/2017 commerce bank sent me a letter.",
+    "I was contacted by the agency and billed for the same account.",
+])
+def test_no_actor_is_made_up(text):
+    found = events(text) + unclear(text)
+    assert not any(line.startswith("(No person named)") or line.startswith("Reporter billed") for line in found)
+
+
+@pytest.mark.parametrize("text", [
+    "The bank dropped the ball.",
+    "The team saved the day.",
+    "The company made an error.",
+])
+def test_verdicts_are_left_out(text):
+    assert events(text) == []
+
+
+def test_an_act_ends_at_the_comma():
+    assert events("After the aircraft rotated, the local team and I observed a truck.") == ["The aircraft rotated."]
+
+
+def test_going_somewhere_without_a_subject():
+    assert unclear("Went to the bank to get a stamp.") == ["(No person named) went to the bank."]
+    assert unclear("On Monday received a bill.") == ["(No person named) received a bill."]
+    assert unclear("On XX/XX/2016 received a bill.") == ["(No person named) received a bill."]
+
+
+def test_the_controller_is_a_person():
+    assert unclear("The controller cleared us for takeoff.") == ['The controller cleared "us".']
