@@ -425,7 +425,7 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
     ):
         # "I was hit by Smith": Smith hit Reporter
         relative = who.lower_ in {"that", "which", "who"}
-        actor, done_to = _actor(agent, referents), (_actor if relative else _person_or_thing)(who, referents)
+        actor, done_to = name_actor(agent, referents), (name_actor if relative else _person_or_thing)(who, referents)
         if who.pos_ != "PROPN" and done_to.split()[0] in {"A", "An", "The", "This", "One", "Some", "Another", "All", "Both"}:
             done_to = done_to[0].lower() + done_to[1:]
         words = [_past(verb, past_tense), done_to]
@@ -433,7 +433,7 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
     else:
         if verb.dep_ == "conj" and who.lower_ in {"which", "that"}:
             raise UnclearError  # "I drove to a branch which was far away and completed the form"
-        actor = _actor(who, referents)
+        actor = name_actor(who, referents)
         several = who.tag_ in {"NNS", "NNPS"} or actor in {'"they"', '"we"'}
         words = [_verb_phrase(verb, passive, past_tense, actor, several=several)]
         rest = _rest(verb, referents, skip=set())
@@ -637,7 +637,8 @@ def _is_person(noun: Token) -> bool:
             or noun.lemma_.lower() in PERSON_NOUNS)
 
 
-def _actor(noun: Token, referents: ReferentTracker) -> str:
+def name_actor(noun: Token, referents: ReferentTracker) -> str:
+    """Who a subject is: a name, "Reporter", or "a customer". Raises UnclearError if the text does not say."""
     if noun.lower_ in {"who", "that", "which"}:
         # "Dr. Stone, who photographed the bruise"
         clause = noun.head
@@ -647,7 +648,7 @@ def _actor(noun: Token, referents: ReferentTracker) -> str:
             raise UnclearError
         if noun.lower_ == "which" and clause.head.dep_ == "pobj":
             raise UnclearError  # "a copy of the letter which arrived": the copy or the letter?
-        return _actor(clause.head, referents)
+        return name_actor(clause.head, referents)
     if noun.lower_ == "i":
         return "Reporter"
     if noun.lower_ in {"someone", "somebody"}:

@@ -39,15 +39,6 @@ class VocabularyTerm(BaseModel):
     context: str | None = Field(None, description="Usage context hint")
 
 
-class VocabularyCategory(BaseModel):
-    """A category of vocabulary terms."""
-
-    terms: dict[str, VocabularyTerm] = Field(
-        default_factory=dict,
-        description="Map of term_id -> VocabularyTerm"
-    )
-
-
 class DomainVocabulary(BaseModel):
     """Complete vocabulary for a domain."""
 
@@ -67,21 +58,6 @@ class DomainVocabulary(BaseModel):
         default_factory=dict,
         description="Modifier terms (violent, aggressive, etc.)"
     )
-
-    def get_synonyms(self, term_id: str) -> list[str]:
-        """Get all synonyms for a term ID."""
-        for category in [self.actors, self.actions, self.locations, self.modifiers]:
-            if term_id in category:
-                term = category[term_id]
-                return term.synonyms + term.derogatory
-        return []
-
-    def get_neutral_form(self, term_id: str) -> str | None:
-        """Get the neutral form for a term ID."""
-        for category in [self.actors, self.actions, self.locations, self.modifiers]:
-            if term_id in category:
-                return category[term_id].neutral_form
-        return None
 
 
 # ============================================================================
@@ -285,25 +261,3 @@ class Domain(BaseModel):
         default_factory=DomainMetadata,
         description="Domain metadata"
     )
-
-    def get_entity_role_pattern(self, role: str) -> EntityRolePattern | None:
-        """Get entity role pattern by role name."""
-        for pattern in self.entity_roles:
-            if pattern.role == role:
-                return pattern
-        return None
-
-    def get_event_type(self, type_name: str) -> EventTypeDefinition | None:
-        """Get event type definition by type name."""
-        for evt_type in self.event_types:
-            if evt_type.type == type_name:
-                return evt_type
-        return None
-
-    def get_transformation_rules(self, priority_min: int = 0) -> list[TransformationRule]:
-        """Get transformation rules sorted by priority (descending)."""
-        return sorted(
-            [r for r in self.transformations if r.priority >= priority_min],
-            key=lambda r: r.priority,
-            reverse=True
-        )

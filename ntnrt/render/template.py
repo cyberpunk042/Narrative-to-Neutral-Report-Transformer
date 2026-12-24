@@ -33,18 +33,3 @@ class TemplateRenderer:
             return ""
 
         return " ".join(seg.text for seg in result.segments)
-
-    def render_with_annotations(self, result: TransformResult) -> str:
-        """
-        Render IR with inline annotations.
-
-        Useful for debugging and review.
-        """
-        if not result.segments:
-            return ""
-
-        lines: list[str] = []
-        for seg in result.segments:
-            lines.append(f"[{seg.id}] {seg.text}")
-
-        return "\n".join(lines)

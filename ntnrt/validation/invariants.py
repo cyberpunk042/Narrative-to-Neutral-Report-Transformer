@@ -49,11 +49,6 @@ class QuarantineItem:
     failures: list[InvariantResult]        # All failed invariant checks
     content_type: str = "unknown"          # "event", "quote", "statement", etc.
 
-    @property
-    def issue_summary(self) -> str:
-        """Single-line summary of issues."""
-        return "; ".join(f.message for f in self.failures)
-
 
 @dataclass
 class Invariant:
@@ -120,54 +115,6 @@ class InvariantRegistry:
         return [cls.check(id, content) for id in invariant_ids]
 
     @classmethod
-    def check_all_registered(cls, content: Any, content_type: str) -> list[InvariantResult]:
-        """Check all invariants applicable to a content type."""
-        results = []
-        for inv in cls._invariants.values():
-            # Check if this invariant applies to this content type
-            # Convention: invariant ID starts with content type (e.g., EVENT_HAS_ACTOR)
-            if inv.id.startswith(content_type.upper()):
-                results.append(inv.check(content))
-        return results
-
-    @classmethod
-    def list_all(cls) -> list[str]:
-        """List all registered invariant IDs."""
-        return list(cls._invariants.keys())
-
-    @classmethod
     def clear(cls) -> None:
         """Clear all registered invariants (for testing)."""
         cls._invariants.clear()
-
-
-def validate_content(
-    content: Any,
-    invariant_ids: list[str],
-    content_preview: str | None = None,
-    content_type: str = "unknown"
-) -> tuple[bool, QuarantineItem | None]:
-    """
-    Validate content against multiple invariants.
-
-    Returns:
-        (passes_all, quarantine_item)
-        - passes_all: True if content passes ALL invariants
-        - quarantine_item: None if passes, QuarantineItem if fails
-    """
-    results = InvariantRegistry.check_all(content, invariant_ids)
-    failures = [r for r in results if not r.passes]
-
-    if not failures:
-        return True, None
-
-    # Create quarantine item
-    preview = content_preview or str(content)[:100]
-    quarantine = QuarantineItem(
-        content=content,
-        content_preview=preview,
-        failures=failures,
-        content_type=content_type,
-    )
-
-    return False, quarantine

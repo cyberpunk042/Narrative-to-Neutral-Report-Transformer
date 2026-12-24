@@ -536,6 +536,55 @@ One wrong line in each sample is new. In the seventh it came from this round's o
 - Running NTNRT on 547 narratives already read found a crash that the tests had not: a bracket taken for the subject. It is fixed and has a test.
 - Accusations did not get worse: the passages of 5.7 and 5.13 give the same result as before.
 
+### 5.16 Less work for the same report
+
+**Decided (2026-12-24):** NTNRT stays on the small language model. The project owner's words: "the goal is not to consume the earth, on the contrary, OPTIMIZE".
+
+**The larger models that were tried.** 50 new narratives were drawn and 218 acts written down before any model ran on them.
+
+| | Small (in use) | Large | Transformer |
+|---|---|---|---|
+| Download | 12 MB | 382 MB | 436 MB, plus PyTorch |
+| Acts missing | 75 | 68 | 61 |
+| Accusations missed, of 35 | 10 | 8 | 8 |
+| Seconds per report, one core | 0.3 to 0.8 | 0.2 to 0.9 | 4 to 21 |
+| Memory | 0.7 GB | 1.3 GB | 3 GB |
+
+The transformer finds more, at more than ten times the work. The counts are the automatic ones. They were not corrected by reading, as those in 5.15 were, because the test was stopped. The times were taken before the savings below.
+
+**What was wasted.** Two things were done again and again:
+
+- **Parsing.** About 7 parses in 10 repeated a text already parsed for the same report. [`spacy_loader.py`](../ntnrt/nlp/spacy_loader.py) now keeps each parse until the report is done, then drops it, so no narrative stays in memory.
+- **Search patterns.** Python remembers 512 of them and NTNRT has more, so it kept rebuilding the same ones. [`patterns.py`](../ntnrt/core/patterns.py) builds each one once.
+
+| | Before | Now |
+|---|---|---|
+| Processor time for 40 real reports | 22.0 s | **7.5 s** |
+
+All 40 reports came out exactly the same.
+
+### 5.17 The new name, and code nobody used
+
+NNRT became **NTNRT** on 2026-12-24. The report text did not change. Quotes from before that date keep the old name.
+
+About 4,400 lines were removed: a backup copy of the report renderer, an unused extractor built on a 3.8-billion-parameter model, four validators and 60 functions and classes that nothing called, and two old test scripts that gave wrong answers. 40 real reports came out exactly the same before and after.
+
+### 5.18 Witnesses
+
+Someone is listed as "witness, according to Reporter" if the narrator calls them a witness, or says that they saw, heard or filmed what happened. Code: [`ntnrt/nlp/witnesses.py`](../ntnrt/nlp/witnesses.py).
+
+| The narrator says | In the report |
+|---|---|
+| "My neighbor, Marcus Johnson, … witnessed the entire horrifying assault" | *Marcus Johnson (Reporter's neighbor; witness, according to Reporter)* |
+| "A rude customer filmed him" | *a customer (witness, according to Reporter)* |
+| "Paul Whitaker says he saw the car hit me" | *Paul Whitaker (witness, according to Reporter)* |
+| "Dana Price saw the letter", "Dr. Stone saw the bruises", "Rosa saw the accident on the news" | not a witness |
+| "Marcus did not see anything", "maybe Omar saw the crash" | not a witness |
+
+**Measured.** 60 sentences were written with their answers before the code. 22 were used while writing it. On the other 38, the first run had 37 right. After the fixes, 24 new sentences were written, and 23 were right. All 84 are tests now, and all pass. The sentences and the code have the same author, so expect more misses in real text.
+
+In 683 real and invented narratives, one person was wrongly marked and one wrongly described ("the passengers" for one of them). Both are fixed; the others were read and are right. Real witnesses are rare there: the complaints are about banks and flights.
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose
@@ -574,6 +623,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 - `polarity` in the JSON can say `denied` for someone else's denial ("Officer Smith said I did not cooperate"). Use `denial` instead.
 - `p43` (actor resolution) still replaces pronouns by its own, older rules.
 - `EventOutput.source_statement` is always `"unknown"`, so an event cannot be traced to its statement in the JSON.
+- Some witnesses are not marked (5.18): "my sister saw it", because "it" may be a letter, and people another person mentions ("she said two children saw him").
 - Results depend on the parse from `en_core_web_sm`, a small model. Unusual grammar can be misread.
 
 ### 6.4 The stress suite is a floor, not proof
@@ -587,12 +637,9 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
 
 The suite now checks only the observed events and the neutralized narrative.
 
-`scripts/validate_pre_alpha.py` prints "PRE-ALPHA READY" and printed it while the bugs in section 3 were present. Do not use it as proof.
-
 ### 6.5 Engineering
 
-- `mypy ntnrt/` reports 490 errors, and CI does not run it.
-- `ntnrt/render/structured_backup_20260118.py` (2,363 lines) is a backup file kept in the source tree.
+- `mypy ntnrt/` reports 405 errors, and CI does not run it.
 - `web/server.py` kills whatever process already uses port 5050 when it starts (Linux and macOS).
 - The web UI saves narratives as plain, unencrypted files in `web/history/`. Git ignores the folder.
 
@@ -605,7 +652,7 @@ The suite now checks only the observed events and the neutralized narrative.
 
 ## 7. Where the documents and the code disagree
 
-**Decided (2026-12-23):** whether a report identifies people is a choice made with the input. The project owner's words: "it will be a choice in input for NTNRT". See 5.11.
+**Decided (2026-12-23):** whether a report identifies people is a choice made with the input. The project owner's words: "it will be a choice in input for NNRT". See 5.11.
 
 These rows still need a decision, so nothing was changed.
 
@@ -620,7 +667,7 @@ In this order, because each step protects the next:
 
 1. **Settle the rest of section 7.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Have somebody else judge real narratives** (5.12, 5.13), and test complaints about police, work or housing.
-3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little; a larger language model is the next thing to test.
+3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little, and a larger model costs too much (5.16).
 4. **Reduce the code:** remove the backup renderer, then work down the `mypy` errors.
 
 ## 9. Reproduce every number here
@@ -634,7 +681,7 @@ python -m spacy download en_core_web_sm
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **1609 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-24: **1699 passed, 10 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
 
 ```bash
 python -m stress_tests.runner

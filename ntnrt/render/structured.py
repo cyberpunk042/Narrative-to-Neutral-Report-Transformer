@@ -39,26 +39,6 @@ from collections import defaultdict
 from typing import Any
 
 
-# V6: Section Registry to prevent duplicate sections
-class SectionRegistry:
-    """Track rendered sections to prevent duplicates."""
-
-    _rendered: set[str] = set()
-
-    @classmethod
-    def can_render(cls, section_name: str) -> bool:
-        """Check if section can be rendered (not already done)."""
-        if section_name in cls._rendered:
-            return False
-        cls._rendered.add(section_name)
-        return True
-
-    @classmethod
-    def reset(cls) -> None:
-        """Reset for a new render."""
-        cls._rendered.clear()
-
-
 def _deduplicate_statements(statements: list[str]) -> list[str]:
     """
     Remove duplicate and subsument statements.
@@ -132,7 +112,6 @@ def format_structured_output(
         Plain text formatted as official report
     """
     # V6: Reset section registry for this render
-    SectionRegistry.reset()
 
     lines = []
 

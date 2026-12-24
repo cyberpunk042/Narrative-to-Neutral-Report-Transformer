@@ -179,27 +179,6 @@ class EntityType(StrEnum):
     UNKNOWN = "unknown"
 
 
-class EntitySubtype(StrEnum):
-    """
-    Subtype classification to detect invalid extractions.
-
-    V4: Used to REJECT bare titles, roles, and descriptors that
-    should not be treated as entities.
-    """
-
-    # Valid subtypes
-    NAMED_INDIVIDUAL = "named_individual"     # "Officer Jenkins", "Dr. Foster"
-    ORGANIZATION_PROPER = "organization_proper"  # "Internal Affairs Division"
-    FACILITY_PROPER = "facility_proper"       # "St. Mary's Hospital"
-
-    # INVALID - should be rejected or attached
-    BARE_TITLE = "bare_title"           # "Officer", "Detective", "sergeant"
-    BARE_ROLE = "bare_role"             # "partner", "passenger", "suspect", "manager"
-    DESCRIPTOR = "descriptor"           # "male", "person", "man", "woman"
-    PARTIAL_NAME = "partial_name"       # "Jenkins" (may need full name resolution)
-    BADGE_ONLY = "badge_only"           # Badge number without officer attachment
-
-
 class IdentifierType(StrEnum):
     """Types of identifiers that can be extracted."""
 
@@ -211,62 +190,6 @@ class IdentifierType(StrEnum):
     DATE = "date"
     TIME = "time"
     OTHER = "other"
-
-
-class TemporalMarkerType(StrEnum):
-    """
-    Classification of temporal markers.
-
-    V4: Proper typing of time references to prevent artifacts.
-    """
-
-    # Valid timestamps
-    TIMESTAMP = "timestamp"       # "11:30 PM" - specific clock time
-    DATE = "date"                 # "January 15th, 2026" - specific date
-    DATETIME = "datetime"         # Combined date and time
-
-    # Durations
-    DURATION = "duration"         # "about 20 minutes", "three hours"
-
-    # Relative markers
-    RELATIVE = "relative"         # "next day", "three months later"
-    SEQUENCE = "sequence"         # "then", "after that", "afterwards"
-
-    # Vague (low confidence)
-    VAGUE = "vague"               # "night", "hours", "later" (without specifics)
-
-    # Invalid (should be rejected)
-    ARTIFACT = "artifact"         # "30 PM" - parsing error
-    NOT_TEMPORAL = "not_temporal" # "40s" as age, not decade
-
-
-class TimeContext(StrEnum):
-    """
-    V5: When in the narrative timeline did this time reference occur?
-
-    Separates incident time from post-incident time for proper rendering.
-    """
-
-    INCIDENT = "incident"           # During the main incident
-    PRE_INCIDENT = "pre_incident"   # Before the incident (background)
-    POST_INCIDENT = "post_incident" # After the incident (follow-up)
-    ONGOING = "ongoing"             # Continuing effect (PTSD, lost job)
-    UNKNOWN = "unknown"
-
-
-class LocationType(StrEnum):
-    """
-    V5: Relevance of a location in the narrative.
-
-    Separates incident scene from other mentioned locations.
-    """
-
-    INCIDENT_SCENE = "incident"     # Where the main incident occurred
-    SECONDARY = "secondary"         # Other relevant locations
-    WORKPLACE = "workplace"         # Reporter's workplace
-    MEDICAL = "medical"             # Hospital, ER, clinic
-    OFFICIAL = "official"           # Police station, IA office
-    UNKNOWN = "unknown"
 
 
 # ============================================================================
@@ -549,22 +472,6 @@ class GroupType(StrEnum):
     UNKNOWN = "unknown"
 
 
-class TemporalRelation(StrEnum):
-    """
-    How events relate to each other in time.
-
-    Used to build the timeline DAG and determine event ordering.
-    """
-
-    BEFORE = "before"           # This happened before another event
-    AFTER = "after"             # This happened after another event
-    DURING = "during"           # Concurrent with another event
-    SIMULTANEOUS = "simultaneous"  # At exactly the same time
-    IMMEDIATELY_BEFORE = "immediately_before"  # Right before
-    IMMEDIATELY_AFTER = "immediately_after"    # Right after
-    UNKNOWN = "unknown"
-
-
 class EvidenceType(StrEnum):
     """
     Source and reliability classification of evidence.
@@ -585,128 +492,6 @@ class EvidenceType(StrEnum):
     # Interpretive (lower reliability)
     INFERENCE = "inference"            # Reporter's conclusion/interpretation
     OPINION = "opinion"                # Reporter's opinion
-
-    UNKNOWN = "unknown"
-
-
-class SourceType(StrEnum):
-    """
-    V5: Who provided the information.
-
-    Tracks the original source of each statement for provenance.
-    """
-
-    REPORTER = "reporter"           # The person filing the narrative
-    WITNESS = "witness"             # Third-party observer
-    DOCUMENT = "document"           # Official document (letter, record)
-    MEDICAL_RECORD = "medical"      # ER records, medical documentation
-    OFFICIAL = "official"           # Police, IA, official findings
-    ATTORNEY = "attorney"           # Legal counsel statement
-    RESEARCH = "research"           # Reporter's own research
-    UNKNOWN = "unknown"
-
-
-class ProvenanceStatus(StrEnum):
-    """
-    V5: Verification status of a claim's provenance.
-
-    Indicates whether the source has been verified or is missing.
-    """
-
-    VERIFIED = "verified"           # Source is documented/corroborated
-    CITED = "cited"                 # Source is named but not verified
-    MISSING = "missing"             # No source provided (NEEDS provenance)
-    INFERENCE = "inference"         # Derived by reporter, not external source
-    UNVERIFIABLE = "unverifiable"   # Cannot be independently verified
-
-
-class EpistemicType(StrEnum):
-    """
-    V4: Fine-grained epistemic classification.
-
-    This is the CRITICAL enum for fixing statement classification.
-    Every atomic statement must be tagged with its epistemic status
-    to enable proper neutralization and flagging.
-    """
-
-    # =========================================================================
-    # DIRECTLY PERCEIVABLE (High confidence, preserve)
-    # =========================================================================
-
-    DIRECT_OBSERVATION = "direct_observation"
-    # Observable external events: "He grabbed my arm"
-    # CAN be neutralized but preserved as fact
-
-    SENSORY_EXPERIENCE = "sensory_experience"
-    # Physical sensation: "I felt pain", "I heard him yell"
-    # Subjective but grounded in perception
-
-    # =========================================================================
-    # INTERNAL STATES (Medium confidence, flag as self-report)
-    # =========================================================================
-
-    EMOTIONAL_STATE = "emotional_state"
-    # "I was terrified", "I felt scared"
-    # Valid self-report but not externally verifiable
-
-    PHYSICAL_SYMPTOM = "physical_symptom"
-    # "My wrists were bleeding", "I couldn't breathe"
-    # Self-reported physical state
-
-    PSYCHOLOGICAL_CLAIM = "psychological_claim"
-    # "I now suffer from PTSD", "I have panic attacks"
-    # Medical claim requiring documentation
-
-    # =========================================================================
-    # REPORTER INTERPRETATION (Low confidence, MUST flag)
-    # =========================================================================
-
-    INFERENCE = "inference"
-    # "She wasn't going to do anything about it"
-    # Conclusion based on observation
-
-    INTENT_ATTRIBUTION = "intent_attribution"
-    # "He wanted to inflict maximum damage" ⚠️ DANGEROUS
-    # "clearly looking for trouble" ⚠️ DANGEROUS
-    # MUST be flagged - attributes mental state to another
-
-    LEGAL_CHARACTERIZATION = "legal_characterization"
-    # "This was racial profiling" ⚠️ DANGEROUS
-    # "obstruction of justice" ⚠️ DANGEROUS
-    # Legal conclusion by non-attorney
-
-    CONSPIRACY_CLAIM = "conspiracy_claim"
-    # "proves there's a cover-up" ⚠️ DANGEROUS
-    # "they were conspiring"
-    # Unfalsifiable allegation
-
-    # =========================================================================
-    # EXTERNAL SOURCES (Variable confidence)
-    # =========================================================================
-
-    REPORTED_SPEECH = "reported_speech"
-    # "He said 'You can go'"
-    # Attributed to another speaker
-
-    DOCUMENT_CLAIM = "document_claim"
-    # "The medical report shows..."
-    # Referenced to a document
-
-    WITNESS_CLAIM = "witness_claim"
-    # "Marcus said he saw..."
-    # Attributed to a witness
-
-    # =========================================================================
-    # DISCARDABLE (No semantic value)
-    # =========================================================================
-
-    NARRATIVE_GLUE = "narrative_glue"
-    # "It all started", "Out of nowhere"
-    # Transition phrases, rhetorical connectors
-
-    RHETORICAL_EMPHASIS = "rhetorical_emphasis"
-    # "which proves", "obviously", "clearly"
-    # Persuasion markers, not facts
 
     UNKNOWN = "unknown"
 
@@ -748,4 +533,3 @@ NARRATIVE_GLUE_PATTERNS = [
     r"which shows",
     r"this is (clearly|obviously)",
 ]
-

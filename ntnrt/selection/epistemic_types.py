@@ -19,35 +19,6 @@ Routing uses PREFIX MATCHING:
 
 
 # =============================================================================
-# EPISTEMIC TYPE PREFIXES (for routing)
-# =============================================================================
-
-class EpistemicPrefix:
-    """Top-level categories for routing atomic statements."""
-
-    STATE_ACUTE = "state_acute"
-    STATE_INJURY = "state_injury"
-    STATE_PSYCHOLOGICAL = "state_psychological"
-    STATE_SOCIOECONOMIC = "state_socioeconomic"
-    SELF_REPORT = "self_report"
-
-    LEGAL_CLAIM = "legal_claim"  # Matches legal_claim_*, legal_claim
-    CHARACTERIZATION = "characterization"
-    INFERENCE = "inference"
-    INTERPRETATION = "interpretation"
-    CONSPIRACY_CLAIM = "conspiracy_claim"
-
-    MEDICAL_FINDING = "medical_finding"
-    ADMIN_ACTION = "admin_action"
-
-    DIRECT_EVENT = "direct_event"
-    QUOTE = "quote"
-    THIRD_PARTY = "third_party"
-    NARRATIVE_GLUE = "narrative_glue"
-    UNKNOWN = "unknown"
-
-
-# =============================================================================
 # ROUTING TABLE: Epistemic Type → SelectionResult Field
 # =============================================================================
 

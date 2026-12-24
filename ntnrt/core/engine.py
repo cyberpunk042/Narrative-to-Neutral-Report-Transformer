@@ -42,10 +42,6 @@ class Engine:
         """Register a pipeline by ID."""
         self._pipelines[pipeline.id] = pipeline
 
-    def list_pipelines(self) -> list[str]:
-        """List registered pipeline IDs."""
-        return list(self._pipelines.keys())
-
     def transform(
         self,
         request: TransformRequest,
@@ -61,6 +57,13 @@ class Engine:
         Returns:
             TransformResult with IR, trace, and diagnostics
         """
+        from ntnrt.nlp.spacy_loader import forget_parses
+        try:
+            return self._transform(request, pipeline_id)
+        finally:
+            forget_parses()
+
+    def _transform(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
         if not request.clean_report:
             return self._run(request, pipeline_id)
 

@@ -40,6 +40,7 @@ from ntnrt.passes.p43_resolve_actors import resolve_actors
 from ntnrt.passes.p44_timeline_v6 import build_enhanced_timeline as build_timeline
 from ntnrt.passes.p46_group_statements import group_statements
 from ntnrt.passes.p48_classify_evidence import classify_evidence
+from ntnrt.passes.p54_find_witnesses import find_witnesses
 from ntnrt.passes.p55_select import select as select_atoms
 from ntnrt.passes.p72_safety_scrub import safety_scrub
 from ntnrt.passes.p90_render_structured import render_structured
@@ -82,6 +83,7 @@ def setup_default_pipeline(engine: Engine, profile: str = "law_enforcement") -> 
             group_statements,     # v3: Cluster related statements
             classify_evidence,    # v3: Classify evidence types
             evaluate_policy,
+            find_witnesses,       # Who the narrator says saw it
             select_atoms,         # V7/Stage 2: Select atoms for output sections
             augment_ir,
             render,
@@ -191,6 +193,7 @@ def setup_structured_only_pipeline(engine: Engine, profile: str = "law_enforceme
             group_statements,      # V5: Semantic grouping
             classify_evidence,     # V5: Evidence classification
             evaluate_policy,
+            find_witnesses,        # Who the narrator says saw it
             select_atoms,          # V7/Stage 2: Select atoms for output sections
             augment_ir,
             render,                # YES - render neutral output (prose)

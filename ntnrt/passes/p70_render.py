@@ -177,7 +177,6 @@ def _render_template(ctx: TransformContext) -> TransformContext:
     - Policy rules are the SINGLE source of transformation decisions
     - Context annotations (from p25_annotate_context) inform rule conditions
     - This pass ONLY applies policy decisions, no independent logic
-    - span_decisions and protected_ranges enable cross-pass communication
     - neutral_text and applied_rules stored on each segment for traceability
     - transforms[] records individual changes for diff visualization
     """
@@ -234,14 +233,6 @@ def _render_template(ctx: TransformContext) -> TransformContext:
             )
             for d in find_doubts(segment.text, edited)
         ]
-
-        # Record decisions for each affected span (for downstream traceability)
-        segment_spans = [s for s in ctx.spans if s.segment_id == segment.id]
-        for decision in decisions:
-            # Find spans that overlap with this decision
-            for span in segment_spans:
-                if span.id in decision.affected_ids:
-                    ctx.set_span_decision(span.id, decision)
 
         # Add to combined output
         if cleaned_rendered.strip():
