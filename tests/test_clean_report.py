@@ -140,13 +140,24 @@ def test_stories(engine, story):
         ("Trooper Hale spoke while Mrs. Hale waited.", "Trooper 1 spoke while Person 2 waited."),
         ("Colin Marsh and Kevin Marsh came in. Marsh hit me.",
          "Person 1 and Person 2 came in. Person 1 or Person 2 hit me."),
+        # Surnames that are also ordinary words
+        ("Officer Daniel Marsh came. Marsh is rude. Marsh and I spoke. Marsh gas is toxic.",
+         "Officer 1 came. Officer 1 is rude. Officer 1 and I spoke. Marsh gas is toxic."),
+        ("Officer Kim Banks came. Banks, still angry, left. Banks were closed.",
+         "Officer 1 came. Officer 1, still angry, left. Banks were closed."),
+        ("Officer Black hit me. Then Black left. A Black man saw it. He hates Black people.",
+         "Officer 1 hit me. Then Officer 1 left. A Black man saw it. He hates Black people."),
+        ("Officer Daniel White came. White hit me.", "Officer 1 came. Officer 1 hit me."),
+        ("Officer Daniel Park hit me. I saw Park. We met in Hyde Park.", "Officer 1 hit me. I saw Officer 1. We met in Hyde Park."),
+        ("Daniel Park hit me. Madison Park was closed.", "Person 1 hit me. Madison Park was closed."),
+        ("Sergeant Paul Street and Officer Lee Church left.", "Sergeant 1 and Officer 2 left."),
         # Numbers and addresses
-        ("His plate was KLM 4821.", "His plate was [removed]."),
-        ("Call 555-123-4567 or 07700 900123.", "Call [removed] or [removed]."),
-        ("Write to j.carter@example.com.", "Write to [removed]."),
-        ("Case number 2025-00417 was closed.", "Case number [removed] was closed."),
-        ("I live at 12 Mill Road.", "I live at [removed] Mill Road."),
-        ("My social security number is 123-45-6789.", "My social security number is [removed]."),
+        ("His plate was KLM 4821.", "His plate was [Plate 1]."),
+        ("Call 555-123-4567 or 07700 900123.", "Call [Phone 1] or [Phone 2]."),
+        ("Write to j.carter@example.com.", "Write to [Email 1]."),
+        ("Case number 2025-00417 was closed.", "Case number [Case 1] was closed."),
+        ("I live at 12 Mill Road.", "I live at [House number 1] Mill Road."),
+        ("My social security number is 123-45-6789.", "My social security number is [Social security 1]."),
     ],
 )
 def test_identifiers_are_replaced(text, clean):
@@ -233,3 +244,8 @@ def test_web_api(path, mode):
     assert not IDENTIFIERS.findall(answer)
     if path == "/api/transform":
         assert json.loads(answer)["metadata"]["clean_report"] is True
+
+
+def test_a_word_that_stays_although_it_is_a_name_here_is_listed():
+    assert clean_text("Officer Black hit me. I am Black.").unsure == ["Black"]
+    assert clean_text("Officer Lee Rose came. Rose, stop!").unsure == ["Rose"]

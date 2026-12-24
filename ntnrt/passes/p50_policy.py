@@ -12,6 +12,7 @@ This pass:
 """
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.excerpt import shorten
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.policy.engine import get_policy_engine
 
@@ -94,7 +95,7 @@ def evaluate_policy(ctx: TransformContext) -> TransformContext:
             ctx.add_diagnostic(
                 level="error",
                 code="TRANSFORMATION_REFUSED",
-                message=f"Segment cannot be transformed: {segment.text[:50]}...",
+                message=f"Segment cannot be transformed: {shorten(segment.text, 50)}",
                 source=PASS_NAME,
                 affected_ids=[segment.id],
             )

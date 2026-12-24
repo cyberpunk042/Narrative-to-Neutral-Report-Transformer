@@ -15,6 +15,7 @@ to identify different types of semantic content:
 from __future__ import annotations
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.excerpt import shorten
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import SpanLabel
 from ntnrt.ir.schema_v0_1 import SemanticSpan
@@ -215,7 +216,7 @@ def tag_spans(ctx: TransformContext) -> TransformContext:
                 ctx.add_diagnostic(
                     level="warning",
                     code="LEGAL_CONCLUSION_DETECTED",
-                    message=f"Segment contains legal conclusion language: {segment.text[:50]}...",
+                    message=f"Segment contains legal conclusion language: {shorten(segment.text, 50)}",
                     source=PASS_NAME,
                     affected_ids=[segment.id],
                 )
@@ -245,7 +246,7 @@ def tag_spans(ctx: TransformContext) -> TransformContext:
                 ctx.add_diagnostic(
                     level="warning",
                     code="INTENT_ATTRIBUTION_DETECTED",
-                    message=f"Segment contains intent attribution: {segment.text[:50]}...",
+                    message=f"Segment contains intent attribution: {shorten(segment.text, 50)}",
                     source=PASS_NAME,
                     affected_ids=[segment.id],
                 )

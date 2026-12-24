@@ -7,6 +7,7 @@ Invariants for quote/speech act rendering:
 
 from typing import Any
 
+from ntnrt.core.excerpt import shorten
 from ntnrt.validation.invariants import (
     Invariant,
     InvariantRegistry,
@@ -34,14 +35,14 @@ def check_quote_has_speaker(speech_act: Any) -> InvariantResult:
         ❌ Speaker: None | "Some quote" (missing)
     """
     speaker = getattr(speech_act, 'speaker_label', None)
-    content = getattr(speech_act, 'content', '')[:50]
+    content = shorten(getattr(speech_act, 'content', ''), 50)
 
     if not speaker:
         return InvariantResult(
             passes=False,
             invariant_id="QUOTE_HAS_SPEAKER",
             message="No speaker specified",
-            failed_content=f'"{content}..."',
+            failed_content=f'"{content}"',
             quarantine_bucket="QUOTES_UNRESOLVED"
         )
 
@@ -52,7 +53,7 @@ def check_quote_has_speaker(speech_act: Any) -> InvariantResult:
             passes=False,
             invariant_id="QUOTE_HAS_SPEAKER",
             message=f"Speaker unresolved: '{speaker}'",
-            failed_content=f'"{content}..."',
+            failed_content=f'"{content}"',
             quarantine_bucket="QUOTES_UNRESOLVED"
         )
 
@@ -70,14 +71,14 @@ def check_quote_not_nested(speech_act: Any) -> InvariantResult:
     Nested quotes often have attribution issues.
     """
     is_nested = getattr(speech_act, 'is_nested', False)
-    content = getattr(speech_act, 'content', '')[:50]
+    content = shorten(getattr(speech_act, 'content', ''), 50)
 
     if is_nested:
         return InvariantResult(
             passes=False,
             invariant_id="QUOTE_NOT_NESTED",
             message="Nested quote - may have attribution issues",
-            failed_content=f'"{content}..."',
+            failed_content=f'"{content}"',
             quarantine_bucket="QUOTES_NEEDS_REVIEW"
         )
 

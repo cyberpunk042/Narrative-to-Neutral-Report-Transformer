@@ -38,6 +38,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+from ntnrt.core.excerpt import shorten
+
 
 def _deduplicate_statements(statements: list[str]) -> list[str]:
     """
@@ -1022,7 +1024,7 @@ def format_structured_output(
             label = REASON_LABELS.get(reason_type, reason_type)
             lines.append(f"  [{label}]")
             for text in texts[:5]:  # Limit per category
-                lines.append(f"    - {text[:80]}{'...' if len(text) > 80 else ''}")
+                lines.append(f"    - {shorten(text, 80)}")
             if len(texts) > 5:
                 lines.append(f"    ... and {len(texts) - 5} more")
             lines.append("")
@@ -1041,7 +1043,7 @@ def format_structured_output(
         lines.append("")
 
         for idx, text in enumerate(source_derived[:10], 1):
-            lines.append(f"  [{idx}] CLAIM: {text[:100]}{'...' if len(text) > 100 else ''}")
+            lines.append(f"  [{idx}] CLAIM: {shorten(text, 100)}")
 
             # Get provenance from atomic_statements
             source_type = "Reporter"
@@ -1431,10 +1433,10 @@ def format_structured_output(
             lines.append("")
 
             for quote, failures in quarantined_quotes[:10]:  # Limit
-                content = getattr(quote, 'content', str(quote))[:60]
+                content = shorten(getattr(quote, 'content', str(quote)), 60)
                 issues = "; ".join(f.message for f in failures)
 
-                lines.append(f'  ❌ "{content}..."')
+                lines.append(f'  ❌ "{content}"')
                 lines.append(f"      Issues: {issues}")
                 lines.append("")
 
@@ -1502,7 +1504,7 @@ def format_structured_output(
             lines.append("")
 
             for event, failures in quarantined_events[:10]:  # Limit display
-                desc = getattr(event, 'description', str(event))[:80]
+                desc = shorten(getattr(event, 'description', str(event)), 80)
                 issues = "; ".join(f.message for f in failures)
 
                 lines.append(f"  ❌ {desc}")
@@ -1885,7 +1887,7 @@ def format_structured_output(
                 lines.append(f"  {icon} [{priority_val.upper()}] {category_val.replace('_', ' ').title()}")
                 lines.append(f"     {q.text}")
                 if q.related_text:
-                    excerpt = q.related_text[:50] + "..." if len(q.related_text) > 50 else q.related_text
+                    excerpt = shorten(q.related_text, 50)
                     lines.append(f"     Context: \"{excerpt}\"")
                 lines.append("")
                 shown += 1

@@ -62,6 +62,8 @@ class TransformRequest:
     metadata: dict[str, Any] = field(default_factory=dict)
     # Replace names, badge numbers and other identifiers (see ntnrt.nlp.clean_report)
     clean_report: bool = False
+    # With a clean report: also return what was replaced, in TransformResult.details
+    keep_details: bool = False
     # Which rules to use. None: the profile the engine was set up with
     profile: str | None = None
 

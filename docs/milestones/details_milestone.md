@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| **Status** | **Proposed.** Nothing is built. It waits for the decisions in [11](#11-decisions). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Step 1 is built: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
 | **Builds on** | The clean report ([STATE 5.11](../STATE_OF_NTNRT.md#511-the-clean-report)) and [Context metadata](../CONTEXT_METADATA_AND_REFERENCES.md) |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §2 and §6 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 Scope](#3-scope) · [4 Non-goals](#4-non-goals) · [5 Design](#5-design) · [6 Plan](#6-plan) · [7 Ethics](#7-ethical-considerations) · [8 Risks](#8-risks) · [9 Done means](#9-what-done-means) · [10 Reasons to abandon](#10-reasons-to-abandon-it) · [11 Decisions](#11-decisions) · [12 How it was measured](#12-how-it-was-measured) · [13 Sources](#13-sources)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 Scope](#3-scope) · [4 Non-goals](#4-non-goals) · [5 Design](#5-design) · [6 Plan](#6-plan) · [7 Ethics](#7-ethical-considerations) · [8 Risks](#8-risks) · [9 Done means](#9-what-done-means) · [10 Reasons to abandon](#10-reasons-to-abandon-it) · [11 Decisions](#11-decisions) · [12 How it was measured](#12-how-it-was-measured) · [13 Sources](#13-sources) · [14 Results](#14-results)
 
 ---
 
@@ -238,6 +238,46 @@ The web sources were read as search summaries, not in full.
 - Details that give a person away only in combination: [Text Anonymization Benchmark][tab]
 - Notes kept apart from the text: [STAM][stam] · [brat][brat]
 - Persons in police reports: [Metropolitan Police, Washington DC][mpdc] · [Police1][police1]
+
+## 14. Results
+
+### Step 1: the second part, for people and numbers (2026-12-24)
+
+**Built:** `Options(details=…)` with `inline`, `separate` and `drop`; `report.details` with `join` and `restore`; `--details-file` on the command line; a label for each number.
+
+| Proof | Texts | Result |
+|---|---|---|
+| Round trip: report + details = the narrative | The 23 test stories, and 44 other texts of the project | **All exact** |
+| The same | 240 public complaints (names removed by the publisher) | **All exact** |
+| The same | 350 pages of public police files, scanned, with many reading errors | **All exact** |
+| The same | 3,000 random mixes of 31 awkward sentences | **All exact** |
+| No leak: no detail in the text, JSON, record, data or printed form of the report | 66 texts of the project, full report | **None** |
+| Time per report | The 23 test stories, 7 rounds, best time each | Normal report +0.3%, clean report +1.7% |
+| `drop` | The same 66 | No details made. The text is the same as with `separate` |
+
+"Exact" means after one harmless change: accents in their usual form (Unicode NFC). Code checks it in every run with `separate`, not only in the tests. If it fails, there is no result.
+
+**What this does not show:** that every name is *found*. A name that is missed stays in the report and is no detail. Step 4 measures that.
+
+**Faults found on the way, all older than this step, all fixed:**
+
+| Fault | Before | Now |
+|---|---|---|
+| A known surname that is also an ordinary word stayed at the start of a sentence, without a warning ("Marsh is rude") | 91 of 150 invented sentences | **0 silent**, 1 listed as doubtful |
+| "Officer Black", "Officer White", "Officer Daniel Park" stayed | Always | Replaced. "A Black man" and "Hyde Park" stay |
+| No clean report at all for a scanned page, because a letter was glued to a name | 62 of 700 pages | **0** of 350 |
+| Two names in a row, two people, one label | One page of 700 | Two labels |
+| A piece of an invented name in an excerpt ("Doctor 4 La...") | Several reports | Excerpts end with a whole word |
+
+The sentences for the first two rows were written by the author of the fix, and used while fixing. They show that the fault is gone, not how often names are missed.
+
+**Different from the plan:**
+
+- Labels of numbers stand in brackets, "badge [Badge 1]", because "badge Badge 1" reads badly. "Officer 1" stays without.
+- The details are a file with a format of its own (1.0). The result format stays 1.3, because the result never contains them.
+- A person can appear with another title: "Sergeant 1" is the same person as "Officer 1" if the narrator used both titles. The number is what counts, and the details know it. Step 3 looks at this again.
+
+**Still open, for step 2:** the local web page can only choose between names and no names. Some numbers get the wrong kind (2.3).
 
 [edpb]: https://edpb.europa.eu/system/files/2025-02/edpb_summary_202501_pseudonymisation_en.pdf
 [tab]: https://arxiv.org/abs/2202.00443

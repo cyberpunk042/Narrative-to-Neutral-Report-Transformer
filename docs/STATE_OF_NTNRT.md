@@ -300,6 +300,8 @@ A choice made with the input (`clean_report`), as [`SCOPE_AND_ETHICS.md`](SCOPE_
 
 Two people never share a label on purpose: with two Marshes in the story, a bare "Marsh" becomes "Person 1 or Person 2".
 
+**What was taken out can be kept apart** (`Options(details="separate")`): who stands behind each label, and where in the text. Before it is returned, code puts it back into the labelled narrative; if that does not give the original exactly, there is no result. How it was tested: [step 1 of the details milestone](milestones/details_milestone.md#14-results).
+
 #### Which capitalized word is a person?
 
 Code: [`ntnrt/nlp/proper_names.py`](../ntnrt/nlp/proper_names.py). The language model alone misses many names it has not seen, so the question is turned around: **a capitalized word is a person unless something shows that it is a place, a company or an ordinary word.** The evidence is:
@@ -310,6 +312,8 @@ Code: [`ntnrt/nlp/proper_names.py`](../ntnrt/nlp/proper_names.py). The language 
 | What stands before or after it | "moved to **Austin**", but "gave it to **Austin**" |
 | Lists: first names, surnames, places, companies and nationalities | [`ntnrt/nlp/data/`](../ntnrt/nlp/data/); each file names its source |
 | How the text is written | in ALL CAPITALS, a capital proves nothing |
+
+A word that is also the surname of somebody in the story counts as that person wherever it acts like one: after "Officer Marsh", "Marsh is rude" is about the officer and "Marsh gas" is not.
 
 A word that stays although it could be a name is **listed at the top of the report**: "These words were kept, but could be names: Jordan, Skip." The reader checks a few words instead of everything.
 

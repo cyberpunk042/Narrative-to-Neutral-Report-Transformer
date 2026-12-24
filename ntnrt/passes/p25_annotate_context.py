@@ -23,6 +23,7 @@ import re
 from typing import Any
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.excerpt import shorten
 from ntnrt.core.ids import new_id
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.core.patterns import search
@@ -283,7 +284,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
             ctx.add_diagnostic(
                 level="warning",
                 code="SARCASM_DETECTED",
-                message=f"Possible sarcasm detected - literal meaning may differ: '{text[:50]}...'",
+                message=f"Possible sarcasm detected - literal meaning may differ: '{shorten(text, 50)}'",
                 source=PASS_NAME,
                 affected_ids=[segment.id],
             )
@@ -317,7 +318,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
                 ctx.add_diagnostic(
                     level="warning",
                     code="AMBIGUOUS_PRONOUN",
-                    message=f"Ambiguous pronoun reference - unclear who did what: '{text[:60]}...'",
+                    message=f"Ambiguous pronoun reference - unclear who did what: '{shorten(text, 60)}'",
                     source=PASS_NAME,
                     affected_ids=[segment.id],
                 )
@@ -327,7 +328,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
                     id=new_id("unc"),
                     type=UncertaintyType.AMBIGUOUS_REFERENCE,
                     text=text,
-                    description=f"Ambiguous pronoun reference - unclear who did what: '{text[:60]}...'",
+                    description=f"Ambiguous pronoun reference - unclear who did what: '{shorten(text, 60)}'",
                     affected_ids=[segment.id],
                     source=PASS_NAME,
                 ))
@@ -335,7 +336,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
                 ctx.add_diagnostic(
                     level="warning",
                     code="VAGUE_REFERENCE",
-                    message=f"Vague reference - unclear who 'they'/'someone' refers to: '{text[:60]}...'",
+                    message=f"Vague reference - unclear who 'they'/'someone' refers to: '{shorten(text, 60)}'",
                     source=PASS_NAME,
                     affected_ids=[segment.id],
                 )
@@ -345,7 +346,7 @@ def annotate_context(ctx: TransformContext) -> TransformContext:
                     id=new_id("unc"),
                     type=UncertaintyType.MISSING_CONTEXT,  # Maps to vague reference
                     text=text,
-                    description=f"Vague reference - unclear who 'they'/'someone' refers to: '{text[:60]}...'",
+                    description=f"Vague reference - unclear who 'they'/'someone' refers to: '{shorten(text, 60)}'",
                     affected_ids=[segment.id],
                     source=PASS_NAME,
                 ))
@@ -477,7 +478,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
             ctx.add_diagnostic(
                 level="warning",
                 code="PHYSICAL_CONTRADICTION",
-                message=f"Possible contradiction: Action described after being restrained: '{segment.text[:60]}...'",
+                message=f"Possible contradiction: Action described after being restrained: '{shorten(segment.text, 60)}'",
                 source=PASS_NAME,
                 affected_ids=[segment.id],
             )
@@ -487,7 +488,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
                 id=new_id("unc"),
                 type=UncertaintyType.CONTRADICTORY,
                 text=segment.text,
-                description=f"Physical contradiction: Action described after being restrained: '{segment.text[:60]}...'",
+                description=f"Physical contradiction: Action described after being restrained: '{shorten(segment.text, 60)}'",
                 affected_ids=[segment.id],
                 source=PASS_NAME,
             ))
@@ -499,7 +500,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
                 ctx.add_diagnostic(
                     level="warning",
                     code="SELF_CONTRADICTION",
-                    message=f"Possible self-contradiction: Action contradicts earlier denial: '{segment.text[:60]}...'",
+                    message=f"Possible self-contradiction: Action contradicts earlier denial: '{shorten(segment.text, 60)}'",
                     source=PASS_NAME,
                     affected_ids=[segment.id],
                 )
@@ -509,7 +510,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
                     id=new_id("unc"),
                     type=UncertaintyType.CONTRADICTORY,
                     text=segment.text,
-                    description=f"Self-contradiction: Action contradicts earlier denial: '{segment.text[:60]}...'",
+                    description=f"Self-contradiction: Action contradicts earlier denial: '{shorten(segment.text, 60)}'",
                     affected_ids=[segment.id],
                     source=PASS_NAME,
                 ))
@@ -518,7 +519,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
                 ctx.add_diagnostic(
                     level="warning",
                     code="SELF_CONTRADICTION",
-                    message=f"Possible self-contradiction: Action contradicts earlier denial: '{segment.text[:60]}...'",
+                    message=f"Possible self-contradiction: Action contradicts earlier denial: '{shorten(segment.text, 60)}'",
                     source=PASS_NAME,
                     affected_ids=[segment.id],
                 )
@@ -528,7 +529,7 @@ def _detect_contradictions(ctx: TransformContext) -> None:
                     id=new_id("unc"),
                     type=UncertaintyType.CONTRADICTORY,
                     text=segment.text,
-                    description=f"Self-contradiction: Action contradicts earlier denial: '{segment.text[:60]}...'",
+                    description=f"Self-contradiction: Action contradicts earlier denial: '{shorten(segment.text, 60)}'",
                     affected_ids=[segment.id],
                     source=PASS_NAME,
                 ))

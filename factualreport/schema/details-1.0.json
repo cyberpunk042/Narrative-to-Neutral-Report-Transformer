@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "x-details-version": "1.0",
+  "$defs": {
+    "Detail": {
+      "description": "One person or number, and the label that stands for it.",
+      "properties": {
+        "label": {
+          "description": "As printed in the report: \"Officer 1\", \"[Badge 1]\"",
+          "title": "Label",
+          "type": "string"
+        },
+        "kind": {
+          "description": "person, number, or sentence (one in another language, which the report leaves out). Later versions can add more",
+          "title": "Kind",
+          "type": "string"
+        },
+        "said": {
+          "description": "Every form the narrator used, in order",
+          "items": {
+            "type": "string"
+          },
+          "title": "Said",
+          "type": "array"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "People: the title the narrator gave them",
+          "title": "Title"
+        },
+        "number_kind": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Numbers: badge, phone, plate, case and others",
+          "title": "Number Kind"
+        }
+      },
+      "required": [
+        "label",
+        "kind",
+        "said"
+      ],
+      "title": "Detail",
+      "type": "object"
+    },
+    "Mention": {
+      "description": "One place in the labelled narrative (`Report.source`).",
+      "properties": {
+        "start": {
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "title": "End",
+          "type": "integer"
+        },
+        "said": {
+          "description": "The narrator's words that stood here",
+          "title": "Said",
+          "type": "string"
+        },
+        "labels": {
+          "description": "Two or more, if the narrative does not settle who is meant",
+          "items": {
+            "type": "string"
+          },
+          "title": "Labels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "said",
+        "labels"
+      ],
+      "title": "Mention",
+      "type": "object"
+    }
+  },
+  "description": "Everything that was taken out of one report.",
+  "properties": {
+    "details_version": {
+      "default": "1.0",
+      "title": "Details Version",
+      "type": "string"
+    },
+    "warning": {
+      "default": "This file says who and what the labels of a report stand for. Keep it apart from the report, and handle it with more care.",
+      "title": "Warning",
+      "type": "string"
+    },
+    "report_id": {
+      "description": "The `request_id` in the record of the report it belongs to",
+      "title": "Report Id",
+      "type": "string"
+    },
+    "details": {
+      "items": {
+        "$ref": "#/$defs/Detail"
+      },
+      "title": "Details",
+      "type": "array"
+    },
+    "mentions": {
+      "items": {
+        "$ref": "#/$defs/Mention"
+      },
+      "title": "Mentions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "report_id",
+    "details",
+    "mentions"
+  ],
+  "title": "Details",
+  "type": "object"
+}

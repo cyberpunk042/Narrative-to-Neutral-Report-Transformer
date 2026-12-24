@@ -46,6 +46,10 @@ _DETERMINERS = {
     "the", "a", "an", "this", "that", "these", "those", "every", "each", "some", "any", "no",
     "my", "his", "her", "their", "our", "your", "its", "'s", "’s",
 }
+COLORS = {"black", "white"}  # Written with a capital for a name and for a group of people
+_SAYS_WHAT_SOMEBODY_IS = {
+    "am", "is", "are", "was", "were", "be", "been", "being", "m", "re", "s", "'s", "’s", "as", "look", "looks", "looked",
+}
 _FAMILY = {"family", "brothers", "sisters", "kids", "children", "couple", "residence", "household"}
 _SEASONS = {"summer", "autumn"}
 MONTHS = {"april", "may", "june", "august"}  # Also first names
@@ -285,6 +289,48 @@ def is_place_name(word: str) -> bool:
 
 def starts_sentence(text: str, start: int) -> bool:
     return bool(re.search(r"(?:^|[.!?:\n\"“‘']\s*)$", text[:start]))
+
+
+def judge_known(doc: Doc, start: int, end: int) -> Verdict:
+    """
+    Like `judge`, for a word that is also the name of somebody in this text.
+
+    After "Officer Marsh", "Marsh is rude" is about the officer; "Marsh gas" is not.
+    UNSURE means that the word should stay, but that the reader should know.
+    """
+    verdict = judge(doc, start, end)
+    word = doc.text[start:end]
+    if verdict is Verdict.UNSURE and not is_place_name(word):
+        return Verdict.PERSON
+    if verdict is not Verdict.OTHER or " " in word or word.lower() in MONTHS:
+        return verdict
+    first = starts_sentence(doc.text, start)
+    before = _word_before(doc.text, start)
+    rest = doc.text[end:]
+    if not first and (word.lower() not in COLORS or _is_determiner(doc, start, before)):
+        return verdict
+    if re.match(r",? and (?:I|me)\b|['’]s\b", rest):
+        return Verdict.PERSON
+    if before in _SAYS_WHAT_SOMEBODY_IS and not first:
+        return Verdict.UNSURE  # "He is Black"
+    if first and re.match(r"[,!]", rest):
+        return Verdict.UNSURE if _is_command(doc.text, start) else Verdict.PERSON  # "Cook, still angry, left"
+    verb = _verb_after(doc.text, end)
+    if verb is not None:
+        return Verdict.OTHER if verb.lower_ in {"are", "were"} else Verdict.PERSON  # "Banks were closed"
+    return Verdict.OTHER if first or re.match(r" [a-z]+", rest) and not re.match(
+        r" (?:to|and|or|on|in|at|for|with|by|from|about|again|who|because|when|while|before|after)\b", rest
+    ) else Verdict.PERSON  # "young Black men", but "I told Black to stop"
+
+
+def judge_like_a_place(doc: Doc, start: int, end: int) -> Verdict:
+    """"Daniel Park" and "Madison Park": a first name, and a surname that is also a kind of place."""
+    if doc.text[start:end].split()[-1].lower() not in SURNAMES or _word_before(doc.text, start) in _INSIDE | {"the", "to", "of", "through"}:
+        return Verdict.OTHER
+    verb = _verb_after(doc.text, end)
+    if verb is not None and verb.lemma_ in HUMAN_ACTS:
+        return Verdict.PERSON
+    return Verdict.UNSURE if _is_labelled_person(doc, start, end) else Verdict.OTHER
 
 
 def _word_before(text: str, start: int) -> str:

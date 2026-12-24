@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any
 
+from factualreport.details import Details
 from factualreport.record import Record
 from factualreport.result import Result
 from ntnrt.ir.schema_v0_1 import Diagnostic, TransformResult
@@ -22,12 +23,15 @@ class Report:
         source: The narrative as processed. For a clean report, without the identifiers.
         record: How the report was made: versions, rules, options and models.
         metadata: Exactly what the caller sent. It never affects the report.
+        details: With ``Options(details="separate")``: who and what the labels stand for.
+            Never part of `text`, `data` or `to_json`. Save it apart, with `details.to_json()`.
     """
 
     result: TransformResult
     source: str
     record: Record
     metadata: dict[str, Any] = field(default_factory=dict)
+    details: Details | None = field(default=None, repr=False)
 
     @property
     def status(self) -> str:
