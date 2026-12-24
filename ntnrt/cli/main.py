@@ -281,14 +281,14 @@ def main() -> int:
     transform_parser.add_argument(
         "--ai-review",
         action="store_true",
-        help="Validate the generated report with an AI reviewer before showing it (off by default; suggestions only)",
+        help="Let an AI model finish the report's wording (off by default). Its version replaces the rules' report if it keeps the facts",
     )
     transform_parser.add_argument(
         "--ai-review-provider",
         type=str,
         choices=["auto", "claude", "openai", "ollama"],
         default=None,
-        help="Reviewer provider: claude (Anthropic), openai (ChatGPT), ollama (local). Default: auto",
+        help="Reviewer provider: claude (Anthropic), openai (ChatGPT), ollama (local). Default: auto (local server if it answers, else claude, else openai)",
     )
     transform_parser.add_argument(
         "--ai-review-model",

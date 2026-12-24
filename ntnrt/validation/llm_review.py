@@ -12,7 +12,7 @@ Providers (chosen with NTNRT_LLM_REVIEW_PROVIDER or ``--ai-review``):
 - ``claude``   Anthropic Messages API (``--ai-review-model`` or NTNRT_CLAUDE_MODEL)
 - ``openai``   OpenAI Chat Completions API (``--ai-review-model`` or NTNRT_OPENAI_MODEL)
 - ``ollama``   a local OpenAI-compatible endpoint (NTNRT_OLLAMA_HOST; default: the already-loaded local server)
-- ``auto``     claude if ANTHROPIC_API_KEY, else openai if OPENAI_API_KEY, else ollama if reachable, else off
+- ``auto``     ollama if reachable, else claude if ANTHROPIC_API_KEY, else openai if OPENAI_API_KEY, else off
 
 Credentials come from the environment only (ANTHROPIC_API_KEY / OPENAI_API_KEY /
 NTNRT_AI_REVIEW_API_KEY). They are never stored in the result, the trace or the logs.
@@ -29,6 +29,8 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Literal
+
+from ntnrt.validation.completion_guard import NEUTRAL_WORDS, completion_problems, note_is_supported
 
 ProviderName = Literal["off", "claude", "openai", "ollama", "auto"]
 
@@ -82,6 +84,13 @@ reads as neutral, attributed report language:
   drawing, section rules); finish the report content, keeping its section
   structure and wording
 
+Code checks your version and discards all of it if it breaks one of these:
+- keep the draft's own word for every act ("slammed" stays "slammed"), who did
+  it and to whom
+- keep every "not", "never" and "no"; keep every number and quotation as it is
+- keep words such as "accidentally", "maybe" and "almost"
+- add no words of your own except reporting words: {neutral}
+
 You must never:
 - invent facts, names, dates or details that are not in the draft
 - decide what actually happened, or resolve contradictions
@@ -99,6 +108,8 @@ already neutral, "concerns"/"issues" if you had to rewrite passages.
 "findings" lists the meaningful rewrites you made (at most 10), each with
 the draft quote it came from.
 """
+
+SYSTEM_PROMPT = SYSTEM_PROMPT.replace("{neutral}", ", ".join(sorted(NEUTRAL_WORDS)))
 
 USER_TEMPLATE = """\
 Draft report to finish neutralizing (deterministic output; treat as draft):
@@ -132,6 +143,8 @@ class ReviewResult:
     # The "finish" part: the model's completed neutralization of the draft.
     # Marked as proposed, never merged into rendered_text automatically.
     proposed_completion: str = ""
+    # Why the completion was not used, one line each. Empty: nothing was wrong with it.
+    rejected: list[str] = field(default_factory=list)
 
 
 # ============================================================================
@@ -142,7 +155,7 @@ def resolve_provider(name: str | None = None) -> ProviderName:
     """Pick the provider to use. Default: off, or 'auto' when NTNRT_AI_REVIEW_AUTO=1."""
     if name:
         return name  # type: ignore[return-value]
-    if os.environ.get("NTNRT_AI_REVIEW_PROVIDER"):
+    if os.environ.get("NTNRT_LLM_REVIEW_PROVIDER"):
         return os.environ["NTNRT_LLM_REVIEW_PROVIDER"]  # type: ignore[return-value]
     if os.environ.get("NTNRT_AI_REVIEW_AUTO") == "1":
         return "auto"
@@ -150,12 +163,13 @@ def resolve_provider(name: str | None = None) -> ProviderName:
 
 
 def _auto_provider() -> ProviderName:
+    """The local server first: with it, the report does not leave the machine."""
+    if _ollama_reachable():
+        return "ollama"
     if os.environ.get("ANTHROPIC_API_KEY"):
         return "claude"
     if os.environ.get("OPENAI_API_KEY"):
         return "openai"
-    if _ollama_reachable():
-        return "ollama"
     return OFF
 
 
@@ -163,10 +177,16 @@ def _api_key(explicit: str | None = None) -> str:
     return explicit or os.environ.get("NTNRT_AI_REVIEW_API_KEY", "")
 
 
+def _local_base_url(host: str | None = None) -> str:
+    base = (host or os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)).rstrip("/")
+    # Ollama and most local servers expose the OpenAI-compatible API under /v1
+    return base if base.endswith(("/v1", "/chat/completions")) else base + "/v1"
+
+
 def _ollama_reachable(host: str | None = None) -> bool:
-    base = host or os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)
+    """Does a local server answer? ``/v1/models`` exists on Ollama and on OpenAI-compatible servers."""
     try:
-        req = urllib.request.Request(base.rstrip("/") + "/api/tags", method="GET")
+        req = urllib.request.Request(_local_base_url(host) + "/models", method="GET")
         with urllib.request.urlopen(req, timeout=3) as resp:
             return bool(resp.status == 200)
     except Exception:
@@ -323,11 +343,7 @@ def review_report(report: str, provider: ProviderName | None = None, model: str 
             return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], key)
     elif resolved == "ollama":
         active_model = model or os.environ.get("NTNRT_OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL)
-        host = os.environ.get("NTNRT_OLLAMA_HOST", DEFAULT_OLLAMA_HOST)
-
-        base = host.rstrip("/")
-        if not base.endswith("/v1") and not base.endswith("/chat/completions"):
-            base += "/v1"  # Ollama and most local servers expose the API under /v1
+        base = _local_base_url()
 
         def call() -> str:  # noqa: F811
             return _call_openai_compat(active_model, report[:MAX_REPORT_CHARS], "", base_url=base, local_review=True)
@@ -488,5 +504,10 @@ def apply_completion(result: ReviewResult, draft: str) -> str:
     # Safety net: the completion must keep the draft's content (policy:
     # never drop facts). Enforced in code, not by trust.
     if not _content_preserved(draft, completion):
+        result.rejected = ["parts of the report are missing"]
         return draft
+    result.rejected = completion_problems(draft, completion)
+    if result.rejected:
+        return draft
+    result.findings = [f for f in result.findings if note_is_supported(draft, f.quote, f.suggestion)]
     return completion

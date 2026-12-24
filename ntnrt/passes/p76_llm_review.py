@@ -82,6 +82,20 @@ def llm_review(ctx: TransformContext) -> TransformContext:
         return ctx
 
     finished = apply_completion(result, draft)
+    if result.rejected:
+        shown = "; ".join(result.rejected[:3])
+        more = f" (and {len(result.rejected) - 3} more)" if len(result.rejected) > 3 else ""
+        ctx.add_diagnostic(
+            level="warning",
+            code="AI_FINISH_REJECTED",
+            message=(
+                f"The version from {result.provider} was not used because it changed the facts: {shown}{more}. "
+                "The rules-only report is shown unchanged."
+            ),
+            source=PASS_NAME,
+        )
+        log.warning("finish_rejected", provider=result.provider, problems=len(result.rejected))
+        return ctx
     changed = finished != draft
     ctx.rendered_text = finished
 

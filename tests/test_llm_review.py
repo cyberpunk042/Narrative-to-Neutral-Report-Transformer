@@ -7,6 +7,8 @@ and the --ai-review CLI flags).
 """
 
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
@@ -168,7 +170,39 @@ def test_auto_falls_back_to_off_without_anything(monkeypatch):
     assert mod._auto_provider() == "off"
 
 
+@pytest.fixture
+def local_server(monkeypatch):
+    """An OpenAI-compatible server: it knows /v1/models, not Ollama's own /api/tags."""
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200 if self.path == "/v1/models" else 404)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("no_proxy", "127.0.0.1")
+    yield f"http://127.0.0.1:{server.server_port}"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.mark.parametrize("suffix", ["", "/", "/v1", "/v1/"])
+def test_auto_prefers_a_running_local_server(monkeypatch, local_server, suffix):
+    monkeypatch.setenv("NTNRT_OLLAMA_HOST", local_server + suffix)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    assert mod._auto_provider() == "ollama"
+
+
+def test_provider_can_be_set_in_the_environment(monkeypatch):
+    monkeypatch.setenv("NTNRT_LLM_REVIEW_PROVIDER", "openai")
+    assert mod.resolve_provider() == "openai"
+
+
 def test_auto_picks_claude_when_key_present(monkeypatch):
+    monkeypatch.setattr(mod, "_ollama_reachable", lambda host=None: False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     assert mod._auto_provider() == "claude"
 
@@ -248,6 +282,42 @@ def test_gate_makes_the_completion_the_production_report(engine, monkeypatch):
     assert "finished by" in next(d.message for d in reviewed.diagnostics if d.code == "AI_FINISH_APPLIED")
     # The un-reviewed run still shows the rules-only draft
     assert plain.rendered_text != reviewed.rendered_text
+
+
+def test_gate_says_why_it_rejected_a_version(engine, monkeypatch):
+    plain = engine.transform(TransformRequest(text=STORY), "default").rendered_text
+    flipped = plain.replace("did not hit", "did hit")
+    assert flipped != plain
+    _fake_review(monkeypatch, ReviewResult(
+        enabled=True, provider="claude", verdict="ok", proposed_completion=flipped,
+        findings=[ReviewFinding(issue="x", suggestion="y")],
+    ))
+    reviewed = engine.transform(TransformRequest(text=STORY, metadata={"ai_review": "claude"}), "default")
+    assert reviewed.rendered_text == plain
+    [message] = [d.message for d in reviewed.diagnostics if d.code == "AI_FINISH_REJECTED"]
+    assert "denial changed or missing" in message
+    assert not any(d.code in {"AI_FINISH_APPLIED", "AI_FINISH_NO_CHANGE"} for d in reviewed.diagnostics)
+
+
+def test_notes_with_new_facts_are_dropped():
+    draft = "Officer Greg Hanson grabbed Reporter's arm."
+    good = ReviewFinding(issue="wording", suggestion="attribute it", quote="grabbed Reporter's arm")
+    result = ReviewResult(
+        enabled=True, provider="claude", verdict="ok",
+        proposed_completion="Reporter states that Officer Greg Hanson grabbed Reporter's arm.",
+        findings=[
+            good,
+            ReviewFinding(issue="wording", suggestion="Reporter had a knife", quote=""),
+            ReviewFinding(issue="wording", suggestion="attribute it", quote="punched Reporter"),
+        ],
+    )
+    assert apply_completion(result, draft) == result.proposed_completion
+    assert result.findings == [good]
+
+
+def test_the_model_is_told_which_words_it_may_add():
+    assert "{neutral}" not in mod.SYSTEM_PROMPT
+    assert "characterize" in mod.SYSTEM_PROMPT
 
 
 def test_gate_falls_back_to_the_draft_when_no_completion(engine, monkeypatch):

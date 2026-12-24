@@ -797,7 +797,7 @@ function showOutcome(result) {
     const diagnostics = result.diagnostics || [];
     let problem = '';
     if (meta.ai_review) {
-        const failure = diagnostics.find(d => d.code === 'AI_FINISH_ERROR');
+        const failure = diagnostics.find(d => ['AI_FINISH_ERROR', 'AI_FINISH_REJECTED'].includes(d.code));
         if (failure) {
             problem = failure.message;
         } else if (!diagnostics.some(d => d.code.startsWith('AI_FINISH_'))) {
