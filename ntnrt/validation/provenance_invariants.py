@@ -7,6 +7,7 @@ Invariants for provenance and source attribution:
 - PROVENANCE_NOT_CONTRADICTORY: Can't be "verified" and "needs verification"
 """
 
+from ntnrt.core.excerpt import shorten
 from ntnrt.passes.p26_decompose import AtomicStatement
 from ntnrt.validation.invariants import (
     Invariant,
@@ -27,7 +28,7 @@ def check_verified_has_evidence(stmt: AtomicStatement) -> InvariantResult:
     """
     status = getattr(stmt, 'provenance_status', 'unknown')
     source = getattr(stmt, 'source_type', 'reporter')
-    text = getattr(stmt, 'text', str(stmt))[:80]
+    text = shorten(getattr(stmt, 'text', str(stmt)), 80)
 
     # Only check if status is "verified"
     if status != 'verified':
@@ -80,7 +81,7 @@ def check_medical_has_attribution(stmt: AtomicStatement, target_section: str | N
             passes=False,
             invariant_id="MEDICAL_HAS_ATTRIBUTION",
             message="Medical finding without provider attribution",
-            failed_content=text[:80],
+            failed_content=shorten(text, 80),
             quarantine_bucket="ATTRIBUTION_NEEDED"
         )
 
@@ -115,7 +116,7 @@ def check_claim_vs_action(stmt: AtomicStatement) -> InvariantResult:
             passes=False,
             invariant_id="CLAIM_VS_ACTION",
             message="Tagged as claim but appears to be reporter action",
-            failed_content=text[:80],
+            failed_content=shorten(text, 80),
             quarantine_bucket="CLASSIFICATION_REVIEW"
         )
 

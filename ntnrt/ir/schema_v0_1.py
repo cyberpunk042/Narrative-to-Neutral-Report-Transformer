@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from ntnrt.ir.details import SeparatedDetails
 from ntnrt.ir.enums import (
     AllenRelation,
     DiagnosticLevel,
@@ -996,6 +997,9 @@ class TransformResult(BaseModel):
     )
     cleaned_input: str | None = Field(
         None, description="With clean_report: the narrative as processed, without identifiers"
+    )
+    details: SeparatedDetails | None = Field(
+        None, exclude=True, repr=False, description="With keep_details: what was replaced. Never part of a dump"
     )
     status: TransformStatus = Field(..., description="Transformation status")
     processing_duration_ms: float = Field(

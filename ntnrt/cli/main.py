@@ -115,7 +115,12 @@ def main() -> int:
     transform_parser.add_argument(
         "--clean-report",
         action="store_true",
-        help='Replace names, badge numbers and other identifiers ("Officer 1", "[removed]")',
+        help='Replace names, badge numbers and other identifiers with labels ("Officer 1", "[Badge 1]")',
+    )
+    transform_parser.add_argument(
+        "--details-file",
+        metavar="FILE",
+        help="Like --clean-report, and write who and what the labels stand for to FILE. Keep it apart from the report",
     )
     transform_parser.add_argument(
         "--mode",
@@ -239,6 +244,10 @@ def run_transform(args: argparse.Namespace) -> int:
     else:
         text = args.input
 
+    if args.details_file and args.output and Path(args.details_file).resolve() == Path(args.output).resolve():
+        print("ntnrt: --details-file and --output must be two files.", file=sys.stderr)
+        return 1
+
     use_llm = args.llm and not args.raw and not args.no_prose
     if use_llm:
         from factualreport.ai.rephrase import is_available
@@ -257,6 +266,7 @@ def run_transform(args: argparse.Namespace) -> int:
         mode={"default": "report", "structured_only": "structured"}.get(pipeline_id, pipeline_id),
         selection=args.mode,
         clean_report=args.clean_report,
+        details="separate" if args.details_file else "inline",
         # Without --llm, NTNRT_USE_LLM still decides
         rephrase=True if use_llm else None,
         ai_review=(args.ai_review_provider or "auto") if ai_review else "off",
@@ -289,6 +299,9 @@ def run_transform(args: argparse.Namespace) -> int:
             output += "\n\n--- Diagnostics ---\n"
             for diag in result.diagnostics:
                 output += f"[{diag.level.value}] {diag.code}: {diag.message}\n"
+
+    if report.details:
+        Path(args.details_file).write_text(report.details.to_json() + "\n", encoding="utf-8")
 
     # Write output
     if args.output:

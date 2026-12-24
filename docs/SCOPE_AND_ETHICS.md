@@ -110,7 +110,7 @@ This is not denial of harm — it is refusal to adjudicate.
 Explicit identifiers (e.g. names, badge numbers, employee IDs):
 
 * Are removed from the whole output when the person submitting the narrative asks for a **clean report** (see the README). This is their choice, made with the input; it is off by default
-* May be extracted into optional, non-narrative metadata
+* May be extracted into optional, non-narrative metadata: the **details**, a separate part that says who stands behind a label. It is made only on request, never stored by NTNRT, and never part of the report, its record or the logs. The report does not become anonymous by it
 * Must not be associated with conclusions or claims
 * Must not alter the meaning of the narrative
 

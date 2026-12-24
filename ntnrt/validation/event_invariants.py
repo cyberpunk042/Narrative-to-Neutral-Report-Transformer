@@ -7,6 +7,7 @@ Invariants for event rendering:
 - EVENT_HAS_VERB: Event has an action verb
 """
 
+from ntnrt.core.excerpt import shorten
 from ntnrt.ir.schema_v0_1 import Event
 from ntnrt.validation.invariants import (
     Invariant,
@@ -38,7 +39,7 @@ def check_event_has_actor(event: Event) -> InvariantResult:
         ❌ "the brutal cops attacked" (characterization, not proper noun)
     """
     actor = getattr(event, 'actor_label', None)
-    desc = getattr(event, 'description', str(event))[:100]
+    desc = shorten(getattr(event, 'description', str(event)), 100)
 
     if not actor:
         return InvariantResult(
@@ -161,7 +162,7 @@ def check_event_not_fragment(event: Event) -> InvariantResult:
             passes=False,
             invariant_id="EVENT_NOT_FRAGMENT",
             message=f"Too short ({len(words)} words)",
-            failed_content=desc[:100],
+            failed_content=shorten(desc, 100),
             quarantine_bucket="EVENTS_UNRESOLVED"
         )
 
@@ -172,7 +173,7 @@ def check_event_not_fragment(event: Event) -> InvariantResult:
             passes=False,
             invariant_id="EVENT_NOT_FRAGMENT",
             message=f"Starts with dependent marker: '{first_word}'",
-            failed_content=desc[:100],
+            failed_content=shorten(desc, 100),
             quarantine_bucket="EVENTS_UNRESOLVED"
         )
 
@@ -192,7 +193,7 @@ def check_event_has_verb(event: Event) -> InvariantResult:
         ❌ "Officer Jenkins with a weapon" (no verb)
     """
     verb = getattr(event, 'action_verb', None)
-    desc = getattr(event, 'description', str(event))[:100]
+    desc = shorten(getattr(event, 'description', str(event)), 100)
 
     if not verb:
         return InvariantResult(

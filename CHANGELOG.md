@@ -9,8 +9,15 @@ Two numbers matter:
 
 ## [Unreleased]
 
+### Added
+
+- **The names can be kept apart instead of lost.** `Options(details="separate")` gives a report with labels and, in `report.details`, who and what the labels stand for. Both together give the narrative back exactly; the report alone never contains a name that was found. On the command line: `--details-file`. The file has its own format, 1.0, with a JSON Schema.
+
 ### Changed
 
+- **Numbers in a clean report have labels:** "badge [Badge 1]" instead of "badge [removed]". The same number always gets the same label. Programs that look for `[removed]` must change.
+- `Options(clean_report=True)` is now short for `details="drop"`. The options in the record have the new entry `details`.
+- Excerpts end with a whole word, in all reports.
 - **No section repeats an accusation as the report's own.** The timeline uses the neutral wording, and the reporter's exact words stand in quotation marks. Programs that compare the text of timeline items will see other words.
 - **"Allegedly" is explained** at the top of every report that uses it.
 - "Started harassing me" is no longer an observed event, and "a harassing letter" is listed as "an allegedly harassing letter".
@@ -21,6 +28,8 @@ Two numbers matter:
 
 ### Fixed
 
+- **A clean report kept a surname that is also an ordinary word:** after "Officer Daniel Marsh", the name stayed in "Marsh is rude", without a warning. "Officer Black", "Officer White" and "Officer Daniel Park" stayed as well.
+- **A clean report of scanned pages often failed** with no result, for example when a letter was glued to a name. It also could show a piece of an invented name ("Doctor 4 La...").
 - The last clean-up of the page no longer edits the reporter's exact words.
 
 ## [0.4.0] - 2026-12-24

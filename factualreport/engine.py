@@ -12,6 +12,7 @@ from factualreport.analysis import (
     make_questions,
 )
 from factualreport.checks import MAX_CHARACTERS, refusal, warn_if_unclear, why_not
+from factualreport.details import Details
 from factualreport.options import MODES, Options
 from factualreport.record import code_fingerprint, make_record
 from factualreport.report import Report
@@ -90,6 +91,7 @@ class Engine:
                     request_id=request_id,
                     metadata={"selection_mode": options.selection},
                     clean_report=options.clean_report,
+                    keep_details=options.details == "separate",
                     profile=options.adapter.rules,
                 ),
                 pipeline.id,
@@ -103,6 +105,7 @@ class Engine:
             source=source,
             record=make_record(result, options, source, writing_models),
             metadata=dict(metadata or {}),
+            details=Details.from_result(result.request_id, result.details) if result.details else None,
         )
 
     def questions(self, report: Report) -> QuestionSet:

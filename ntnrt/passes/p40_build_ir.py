@@ -18,6 +18,7 @@ import re
 from typing import TYPE_CHECKING
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.excerpt import shorten
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import SpeechActType
 from ntnrt.ir.schema_v0_1 import Entity, Event, SpeechAct
@@ -163,7 +164,7 @@ def build_ir(ctx: TransformContext) -> TransformContext:
                         speaker_label=speaker_label,
                         speech_verb=speech_verb,
                         is_nested=is_nested,
-                        raw_text=segment.text[:200],  # Store original for context
+                        raw_text=shorten(segment.text, 200),  # Store original for context
                         # V7 / Stage 0: Classification fields
                         speaker_resolved=speaker_id is not None or speaker_label == "Reporter",
                         speaker_resolution_confidence=0.85 if speaker_id else (0.7 if speaker_label else 0.0),

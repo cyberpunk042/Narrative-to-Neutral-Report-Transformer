@@ -11,6 +11,7 @@ import re
 from collections import Counter, defaultdict
 from typing import TYPE_CHECKING, Any
 
+from ntnrt.core.excerpt import shorten
 from ntnrt.ir.enums import EntityRole
 from ntnrt.ir.schema_v0_1 import ReportSection
 from ntnrt.nlp.observed_events import is_told
@@ -1169,7 +1170,7 @@ def _render_investigation_questions(
                 lines.append(f"  {icon} [{priority_val.upper()}] {category_val.replace('_', ' ').title()}")
                 lines.append(f"     {q.text}")
                 if q.related_text:
-                    excerpt = q.related_text[:50] + "..." if len(q.related_text) > 50 else q.related_text
+                    excerpt = shorten(q.related_text, 50)
                     lines.append(f"     Context: \"{excerpt}\"")
                 lines.append("")
                 shown += 1

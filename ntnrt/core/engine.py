@@ -86,7 +86,7 @@ class Engine:
         # Imported here: a plain transformation does not need it
         from ntnrt.nlp.clean_report import clean_text
         try:
-            clean = clean_text(request.text)
+            clean = clean_text(request.text, keep_details=request.keep_details)
             result = self._run(replace(request, text=clean.text), pipeline_id)
             return clean.finish(result)
         except Exception as e:

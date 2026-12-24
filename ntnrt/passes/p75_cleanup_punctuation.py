@@ -14,6 +14,7 @@ import re
 from collections.abc import Iterable
 
 from ntnrt.core.context import TransformContext
+from ntnrt.core.excerpt import shorten
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.render.page import edit_sections
 from ntnrt.render.verbatim import NARRATIVE_NOTE, mask_verbatim, unmask_verbatim
@@ -270,7 +271,7 @@ def cleanup_punctuation(ctx: TransformContext) -> TransformContext:
         ctx.add_trace(
             pass_name=PASS_NAME,
             action="cleanup_punctuation",
-            before=original[:100] + "..." if len(original) > 100 else original,
+            before=shorten(original, 100),
             after=f"Applied fixes: {', '.join(changes_made)}",
         )
     else:

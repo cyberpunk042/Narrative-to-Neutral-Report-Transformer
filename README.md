@@ -192,14 +192,41 @@ Whoever submits the narrative chooses whether the report may identify people. It
 |---|---|
 | Web UI | Set **Strip names** to **On** |
 | Command line | `ntnrt transform narrative.txt --clean-report` |
-| Python | `Options(clean_report=True)` |
+| Python | `Options(details="drop")`, or `Options(clean_report=True)` |
 | Web API | `"clean_report": true` |
 
 | Narrative | Clean report |
 |---|---|
-| Officer Greg Hanson, badge number 4821, grabbed me. Hanson laughed. | Officer 1, badge number [removed], grabbed me. Officer 1 laughed. |
+| Officer Greg Hanson, badge number 4821, grabbed me. Hanson laughed. | Officer 1, badge number [Badge 1], grabbed me. Officer 1 laughed. |
 
-Names inside quotes are replaced too. Dates, places and organizations stay. **Detection is automatic and misses some names.** Words that stayed but could be names are listed at the top of the report; check those first, then read the rest before you share it.
+The same number always gets the same label. Names inside quotes are replaced too. Dates, places and organizations stay. **Detection is automatic and misses some names.** Words that stayed but could be names are listed at the top of the report; check those first, then read the rest before you share it.
+
+#### Keep the names, but apart
+
+The clean report forgets who "Officer 1" is. If somebody will need to know, ask for the **details** as a second part:
+
+```python
+from factualreport import Details, Engine, Options
+
+report = Engine().run(text, Options(details="separate"))
+report.text                            # "Officer 1, badge number [Badge 1], grabbed me."
+report.details.to_json()               # Who Officer 1 is. Save it in a file of its own
+report.details.join(report.text)       # The report with names
+report.details.restore(report.source)  # The narrative exactly as told
+```
+
+On the command line: `ntnrt transform narrative.txt --details-file details.json`.
+
+| `details=` | Report | Second part |
+|---|---|---|
+| `"inline"` (default) | Names and numbers, as told | None |
+| `"separate"` | Labels | Who and what they stand for |
+| `"drop"` | Labels | **None. Nobody can bring the names back** |
+
+- The report, its JSON, the record and the logs never contain the details.
+- They say who, never what somebody is accused of.
+- **The details are a short list of names: protect them better than the report.** A report without them is not anonymous either, because the events can give a person away.
+- For now they cover people and numbers. Places, organizations and dates [follow](docs/milestones/details_milestone.md).
 
 ### AI review (optional)
 
