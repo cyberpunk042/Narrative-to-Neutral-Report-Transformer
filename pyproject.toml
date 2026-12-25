@@ -83,6 +83,7 @@ all = [
 
 [project.scripts]
 ntnrt = "ntnrt.cli.main:main"
+fr = "factualexec.cli:main"
 
 [project.urls]
 Repository = "https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer"
