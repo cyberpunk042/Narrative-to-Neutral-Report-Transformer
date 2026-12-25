@@ -157,8 +157,8 @@ added without redesign. But v1 ships no OTel dependency — sovereignty-clean
 means no collector requirement.
 
 **Retention**: events are kept (they are the audit trail); reports kept per
-existing `web/history` conventions; a `fr gc` command ages out reports after
-configurable days, never events.
+existing `web/history` conventions; a `fr gc` command deletes reports, and
+the narratives of jobs that ended, after configurable days, never events.
 
 ## 8. Headless (and why it is primary, not fallback)
 
@@ -183,7 +183,7 @@ fr history [-n]                  # recent jobs from the event log
 fr cancel <job-id>
 fr models                        # LLM availability: probe configured providers
 fr config get|set                # settings (§9.1); hot-swap for LLM keys
-fr gc [--days]                   # age out old reports, never events
+fr gc [--days]                   # age out old reports and narratives, never events
 ```
 
 ### 9.1 Config (`~/.config/fr/config.toml`)

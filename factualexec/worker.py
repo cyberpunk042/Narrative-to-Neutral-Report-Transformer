@@ -21,7 +21,7 @@ from typing import Any
 
 from factualexec.config import Config
 from factualexec.queue import QueuedJob, RedisQueue
-from factualexec.store import JobStore
+from factualexec.store import JobStore, StoreError
 
 # The Engine and its options are imported lazily inside run_job so that
 # importing this module (and testing the worker's bookkeeping) does not pay
@@ -75,7 +75,8 @@ def run_job(
     marks it running, runs the Engine with a progress hook, writes the report,
     records the outcome, and acknowledges the queue entry. It never raises: a
     job that explodes is ``failed``, with the trace in the event log — the
-    queue must keep moving.
+    queue must keep moving. A job cancelled while it runs stays ``cancelled``:
+    its report is thrown away.
     """
     job_record = store.get_job(job.job_id)
     if job_record is None:
@@ -89,10 +90,10 @@ def run_job(
         queue.acknowledge(job.stream_id)
         return job_record.status
 
-    store.set_status(job.job_id, "running", started=True)
     started = time.monotonic()
     status = "failed"
     try:
+        store.set_status(job.job_id, "running", started=True)
         # Lazy: loading the Engine and the language model happens here, once
         # per worker process, not at import.
 
@@ -109,6 +110,9 @@ def run_job(
             metadata=job_record.metadata,
             request_id=job_record.request_id,
         )
+        now = store.get_job(job.job_id)
+        if now is not None and now.terminal:
+            return now.status  # cancelled meanwhile: no report is written
         # Progress for the LLM phase: the Engine's run() completes NTNRT, then
         # the AI steps run inside it. Record what models were used.
         writing = getattr(report.record, "writing_models", None) or []
@@ -131,7 +135,12 @@ def run_job(
         })
     except Exception as e:
         status = "failed"
-        store.set_status(job.job_id, "failed", error=f"{type(e).__name__}: {e}")
+        try:
+            store.set_status(job.job_id, "failed", error=f"{type(e).__name__}: {e}")
+        except StoreError:
+            # Cancelled while it ran. That is final, and no reason to stop the worker
+            (reports_dir / f"{job.job_id}.json").unlink(missing_ok=True)
+            return "cancelled"
         store.append_event(job.job_id, "error", {
             "error": f"{type(e).__name__}: {e}",
             "traceback": traceback.format_exc(limit=8),
