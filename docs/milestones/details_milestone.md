@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). On new text two goals were missed, one of them narrowly; a run on a second new set is still to be made ([corrected results](#step-4-corrected-2026-12-25)). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). On a [second new set](#step-4-a-second-new-set-2026-12-25) every goal for the quality was met except one that is not proven yet; the goal for the time was missed. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
@@ -527,9 +527,42 @@ In 217 other texts, 150 of them public complaints, the new rules changed only a 
 
 **Still open:**
 
-- **A second new set.** `python scripts/eval_details_step4.py --set second --write` asks the local model for new narratives and scores them once. It never overwrites a set.
+- **A second new set:** done, see [below](#step-4-a-second-new-set-2026-12-25).
 - A user name without a hint ("the buyer, QuickFlip22, lied") can stay.
 - The time.
+
+### Step 4, a second new set (2026-12-25)
+
+The project owner had the local model write 30 more narratives (`data/eval/step4/second.json`). They were scored with the rules as they were; **nothing was changed because of them.** This column says how good the rules are on new text:
+
+| Goal (§9) | First set, first run | **Second set, first run** |
+|---|---|---|
+| Named people replaced (at least 95%) | 47/50 = 94% ✗ | **32/32** ✓ |
+| Nicknames and single first names replaced (no goal; **not counted before**) | 9/14 = 64% | **30/32 = 94%** |
+| Both together | 56/64 = 88% | **62/64 = 97%** |
+| Two people under one label (at most 1 in 100) | 0 of 69 | **0 of 70** |
+| Details with a wrong kind (at most 5%), all but numbers | 8/229 = 3.5% ✓ | **4/221 by the script, 7 by reading = 3.2%** ✓ |
+| The same, numbers | 0/70 ✓ | **0/89 by reading** ✓ (the script says 3) |
+| Identifier numbers kept apart (no goal) | 70/98 = 71% | **90/95 = 95%** |
+| Report + details = the narrative | 27/27 ✓ | **30/30** ✓ |
+
+**How sure is this?** 32 names without a miss fit a true rate of about 90% or more, so the goal is met here, not proven for good. The same holds for the labels: 0 of 139 in both sets, where some 300 are needed. Both sets come from the same model and the same request; real narratives are less tidy.
+
+**What went wrong:**
+
+| Fault | Example |
+|---|---|
+| Two nicknames stay, without a warning | "her name tag said "Dolly"", "who everyone in the department calls "Quantum"" |
+| Five numbers stay | "My lease number with Gill Property Management is GPM-4492", "an employee badge number of 5512", "department number AW-2201", "my case number with TechZone corporate, TZC-2024-7712", "patient chart number is CGH-2024-8843" |
+| Five labels for people are none | "Hargis Trucking", "Kia Sedona", "5th and Main", "Supervisor of Rentals", a "Southern accent" |
+| One person is also a place | "I spoke to Maintenance Manager Gerald Pike" |
+| One description is none | "I was lying with my eyes closed" |
+
+One person has two labels, because the narrative spells the name in two ways ("Yolanda Pratt", "Yolena Pratt"). That is right by the rules: only the reader can know that it is a slip.
+
+**The script** changed again while the results were read, in how it counts, not in what it is given: it read "Officer Marsh's partner" as a second name (34 names became 32), did not look at nicknames at all, and did not see a person listed as a place. The first set was scored again with it. The three number kinds that it calls wrong are right; "insurance claim reference number" was listed as a claim, for example.
+
+These 30 narratives count as seen as soon as a rule is changed because of them. After that, a further set is needed: `python scripts/eval_details_step4.py --set third --write`.
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 

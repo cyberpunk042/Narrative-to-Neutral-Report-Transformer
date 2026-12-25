@@ -113,9 +113,18 @@ def _truth_people(truth: str) -> list[str]:
     people = []
     for line in re.findall(r"^person:\s*([^—(;]+)", truth, re.MULTILINE):
         name = re.match(r"(?:[A-Z][a-z]*\. )*([A-Z][\w'’-]+(?: [A-Z][\w'’.-]+)+)", line.strip())
-        if name:
+        if name and not re.search(r"['’]s\b", name[1]):  # "Officer Marsh's partner" is not Marsh
             people.append(name[1])
     return people
+
+
+def _truth_short_names(truth: str, text: str) -> list[str]:
+    """Nicknames, and first names of people without a surname: "Spike", "Dolly", "Sheila"."""
+    lines = re.findall(r"^(?:person|nickname/description):.*$", truth, re.MULTILINE)
+    found = set(re.findall(r"^person:\s*([A-Z][a-z]+) —", truth, re.MULTILINE))
+    found |= {w for line in lines for w in re.findall(r"[\"'“‘]([A-Z][\w-]+)[\"'”’,]", line)}
+    in_a_name = {w for name in _truth_people(truth) for w in name.split()}
+    return sorted(w for w in found - in_a_name - {"Manager", "Officer", "Doctor"} if re.search(rf"\b{re.escape(w)}\b", text))
 
 
 def _truth_items(truth: str) -> dict[str, str]:
@@ -160,9 +169,12 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
     report: dict[str, Any] = {"narratives": len(dataset)}
     people_total = 0
     names_left: list[str] = []
+    short_total = 0
+    short_left: list[str] = []
     labels = 0
     details_checked = 0
     details_wrong: list[str] = []
+    people_unlisted: list[str] = []
     nums_total = nums_found = 0
     kinds_checked = kinds_wrong = 0
     leaks: list[str] = []
@@ -192,6 +204,10 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             if re.search(rf"\b{last}\b", run.text):
                 is_listed = warned is not None and re.search(rf"\b{last}\b", warned[1])
                 names_left.append(f"{item['id']}: {name} ({'listed as doubtful' if is_listed else 'without a warning'})")
+        for name in _truth_short_names(truth, text):
+            short_total += 1
+            if re.search(rf"\b{re.escape(name)}\b", run.text):
+                short_left.append(f"{item['id']}: {name}")
         # 2. Numbers replaced, and the kind the writer said is the kind recorded
         kinds = _truth_numbers(truth)
         by_value = {s.lower(): d for d in details.details if d.kind == "number" for s in d.said}
@@ -244,18 +260,24 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             if d.kind not in items or d.label == "Reporter":
                 continue
             details_checked += 1
-            if _wrong_kind(d.kind, d.said, items):
+            is_a_person = d.kind != "person" and any(n in s for n in names for s in d.said)
+            if is_a_person or _wrong_kind(d.kind, d.said, items):
                 details_wrong.append(f"{item['id']}: {d.said[0]} is no {d.kind}")
+            elif d.kind == "person" and not any(_norm(s) in items["person"] for s in d.said):
+                people_unlisted.append(f"{item['id']}: {d.said[0]}")
 
     report["round_trip_exact"] = f"{round_trip}/{len(dataset)}"
     report["named_people_replaced"] = f"{people_total - len(names_left)}/{people_total}"
     report["names_left_in_report"] = names_left
+    report["nicknames_and_first_names_replaced"] = f"{short_total - len(short_left)}/{short_total}"
+    report["nicknames_left_in_report"] = short_left
     report["numbers_replaced"] = f"{nums_found}/{nums_total}"
     report["numbers_left_in_report"] = nums_leaked
     report["wrong_number_kind"] = f"{kinds_wrong}/{kinds_checked}"
     report["accusation_leaks"] = leaks
     report["wrong_kind_of_the_rest"] = f"{len(details_wrong)}/{details_checked}"
     report["wrong_kinds"] = details_wrong
+    report["people_the_writer_did_not_list"] = people_unlisted  # To be read: some are no people
     report["labels_for_people"] = labels
     report["one_label_two_people"] = two_people
     report["one_person_two_labels"] = two_labels
