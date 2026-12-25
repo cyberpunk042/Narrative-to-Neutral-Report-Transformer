@@ -103,7 +103,7 @@ def run_job(
         setter = getattr(engine, "set_progress_hook", None)
         if setter is not None:
             setter(hook)
-        options = _options_for(job_record.options)
+        options = _options_for(job_record.options, config)
         report = engine.run(
             text=_text_of(store, job.job_id),
             options=options,
@@ -164,12 +164,22 @@ def _engine_for(worker_id: str) -> Any:
     return _ENGINES[worker_id]
 
 
-def _options_for(snapshot: dict[str, Any]) -> Any:
-    """Rebuild Options from the submitted snapshot. Unknown keys are errors."""
+def _options_for(snapshot: dict[str, Any], config: Config | None = None) -> Any:
+    """Rebuild Options from the submitted snapshot. Unknown keys are errors.
+
+    The daemon's ``[llm]`` config is the default when the request does not say:
+    ``provider = "ollama"`` turns on the local reviewer (the Logic tier by
+    default, SDD-001 decision 4), and ``model`` names it. A request that sets
+    ``ai_review`` itself wins; the config never overrides an explicit request.
+    """
     from factualreport import Options
 
     known = set(Options.__dataclass_fields__)
     kwargs = {k: v for k, v in snapshot.items() if k in known}
+    if config is not None and config.llm.provider != "off" and "ai_review" not in kwargs:
+        kwargs["ai_review"] = config.llm.provider
+        if config.llm.model and "ai_review_model" not in kwargs:
+            kwargs["ai_review_model"] = config.llm.model
     return Options(**kwargs)
 
 

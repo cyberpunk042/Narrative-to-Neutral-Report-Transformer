@@ -239,3 +239,34 @@ def test_real_engine_end_to_end(store: JobStore, config: Config, tmp_path: Path)
     stages = [e for e in store.events("job_real") if e.kind == "stage"]
     assert len(stages) > 5  # the default pipeline has many passes
     assert q.acked == ["1-1"]
+
+
+def test_llm_config_is_the_daemon_default_for_ai_review() -> None:
+    """[llm] provider/model is the daemon default; an explicit request wins."""
+    from factualexec.worker import _options_for
+
+    # Config off: nothing is turned on.
+    cfg_off = Config(
+        queue=QueueConfig(workers=1, redis_url="redis://unused", poll_ms=0),
+        llm=LLMConfig(provider="off"),
+        store=StoreConfig(data_dir="~/.local/share/fr"),
+        auth=AuthConfig(),
+        telemetry=TelemetryConfig(),
+    )
+    assert _options_for({"mode": "report"}, cfg_off).ai_review == "off"
+
+    # Config on: the daemon default turns the local reviewer on, with its model.
+    cfg_on = Config(
+        queue=QueueConfig(workers=1, redis_url="redis://unused", poll_ms=0),
+        llm=LLMConfig(provider="ollama", model="gpu-logic"),
+        store=StoreConfig(data_dir="~/.local/share/fr"),
+        auth=AuthConfig(),
+        telemetry=TelemetryConfig(),
+    )
+    options = _options_for({"mode": "report"}, cfg_on)
+    assert options.ai_review == "ollama"
+    assert options.ai_review_model == "gpu-logic"
+
+    # An explicit request wins over the config.
+    explicit = _options_for({"mode": "report", "ai_review": "off"}, cfg_on)
+    assert explicit.ai_review == "off"
