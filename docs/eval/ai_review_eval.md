@@ -4,10 +4,10 @@
 - Reviewer: gpu-oracle via http://127.0.0.1:8083/v1
 - Completion applied: 3/26
 - Mean content preservation (applied): 0.889
-- Judgment/certainty language: 34 before -> 33 after
+- Judgment/certainty language: 35 before -> 34 after
 - Content-preservation failures (<0.90): 2
 - Fact-fidelity problems: 0
-- Mean pipeline latency: 7.90s
+- Mean pipeline latency: 7.88s
 
 ## Per narrative
 
@@ -18,7 +18,7 @@
 | neighbour_fence | 529 | no | 1.000 | 0->0 |
 | medical_complaint | 638 | no | 1.000 | 0->0 |
 | second_language | 417 | no | 1.000 | 4->4 |
-| arrest_two_officers | 596 | no | 1.000 | 2->2 |
+| arrest_two_officers | 596 | no | 1.000 | 3->3 |
 | witness_statement | 543 | yes | 0.889 | 0->0 |
 | landlord | 473 | no | 1.000 | 2->2 |
 | school_incident | 472 | no | 1.000 | 4->4 |
