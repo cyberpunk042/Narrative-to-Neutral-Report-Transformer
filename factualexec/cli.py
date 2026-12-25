@@ -65,6 +65,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("submit", help="submit a narrative as a job")
     p.add_argument("text", nargs="?", help="the narrative, or - to read stdin")
     p.add_argument("--file", default=None, help="read the narrative from this file")
+    p.add_argument("--batch", default=None,
+                   help="a file of narratives to submit as many jobs")
+    p.add_argument("--batch-format", default="auto", choices=("auto", "lines", "paragraphs"),
+                   help="how the batch file is laid out (default: auto)")
     p.add_argument("--mode", default="report", help="report | structured | raw")
     p.add_argument("--selection", default="strict")
     p.add_argument("--ai-review", default="off", help="off | auto | claude | openai | ollama")
@@ -123,51 +127,102 @@ def _cmd_serve(args: argparse.Namespace) -> int:
 
 
 def _cmd_submit(args: argparse.Namespace) -> int:
-    from factualexec.store import JobStore  # noqa: F401  (used via _open)
-
     config, store, queue = _open(args.config)
-    text = _read_text(args)
-    if text is None:
-        print("submit: no narrative (give text, --file, or - on stdin)", file=sys.stderr)
-        return 2
-
-    job_id = f"job_{uuid.uuid4().hex[:12]}"
-    request_id = f"req_{uuid.uuid4().hex[:12]}"
-    from factualreport.record import fingerprint
-
-    # Keep the narrative where the worker can read it, not in the store: the
-    # store holds a fingerprint, never the text (SDD-001 §7 discipline).
-    reports_dir = Path(config.store.data_dir).expanduser() / "reports"
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    payload = reports_dir / f"{job_id}.input.txt"
-    payload.write_text(text, encoding="utf-8")
-
     options = {
         "mode": args.mode,
         "selection": args.selection,
         "ai_review": args.ai_review,
     }
+
+    if args.batch:
+        return _cmd_submit_batch(args, config, store, queue, options)
+
+    text = _read_text(args)
+    if text is None:
+        print("submit: no narrative (give text, --file, --batch, or - on stdin)", file=sys.stderr)
+        return 2
+    job_id = _submit_one(store, queue, config, text, options, submitted_by="cli")
+    print(job_id)
+    if args.wait:
+        return _wait_for(store, job_id)
+    return 0
+
+
+def _submit_one(
+    store: Any, queue: Any, config: Any, text: str, options: dict[str, Any], *, submitted_by: str
+) -> str:
+    """Record one narrative as a job and enqueue it. Returns the job id.
+
+    The narrative goes to a payload file the worker reads; the store keeps a
+    fingerprint, never the text (SDD-001 §7). Enqueue is best-effort: the store
+    is the source of truth, so a job is recorded even when Redis is down, and
+    the daemon re-enqueues it (SDD-001 §4).
+    """
+    from factualreport.record import fingerprint
+
+    job_id = f"job_{uuid.uuid4().hex[:12]}"
+    request_id = f"req_{uuid.uuid4().hex[:12]}"
+    reports_dir = Path(config.store.data_dir).expanduser() / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    payload = reports_dir / f"{job_id}.input.txt"
+    payload.write_text(text, encoding="utf-8")
+
     store.create_job(
         job_id=job_id,
         request_id=request_id,
         text_fingerprint=fingerprint(text.encode("utf-8")),
         options=options,
         metadata={"_payload_path": str(payload)},
-        submitted_by="cli",
+        submitted_by=submitted_by,
     )
-    # Enqueue is best-effort: the store is the source of truth, so a job is
-    # recorded even when Redis is down. The daemon re-enqueues anything the
-    # store says is waiting but the queue lost (SDD-001 §4).
     try:
         queue.submit(job_id)
     except Exception as e:
-        print(f"note: queued in the store but not in Redis ({e}); "
+        print(f"note: {job_id} queued in the store but not in Redis ({e}); "
               f"the daemon will pick it up", file=sys.stderr)
-    print(job_id)
+    return job_id
 
-    if args.wait:
-        return _wait_for(store, job_id)
+
+def _cmd_submit_batch(
+    args: argparse.Namespace, config: Any, store: Any, queue: Any, options: dict[str, Any]
+) -> int:
+    """Submit every narrative in a file as its own job. No UI, no waiting.
+
+    Two layouts are read: one narrative per line, or narratives separated by
+    blank lines (a paragraph per job). This is the CFPB-archive-scale path —
+    headless by design (SDD-001 §8).
+    """
+    path = Path(args.batch)
+    if not path.exists():
+        print(f"submit: batch file not found: {path}", file=sys.stderr)
+        return 2
+    narratives = _read_batch(path, getattr(args, "batch_format", "auto"))
+    if not narratives:
+        print(f"submit: batch file held no narratives: {path}", file=sys.stderr)
+        return 2
+    ids: list[str] = []
+    for text in narratives:
+        ids.append(_submit_one(store, queue, config, text, options, submitted_by="batch"))
+    print(f"submitted {len(ids)} job(s) from {path}")
+    for job_id in ids:
+        print(job_id)
     return 0
+
+
+def _read_batch(path: Path, fmt: str = "auto") -> list[str]:
+    """Read a batch file into narratives.
+
+    ``lines``: one narrative per line. ``paragraphs``: blank-line-separated
+    blocks. ``auto``: paragraphs when the file has a blank line, else lines.
+    """
+    raw = path.read_text(encoding="utf-8")
+    if fmt == "lines":
+        return [line.strip() for line in raw.splitlines() if line.strip()]
+    if fmt == "paragraphs":
+        return [block.strip() for block in raw.split("\n\n") if block.strip()]
+    if "\n\n" in raw:
+        return [block.strip() for block in raw.split("\n\n") if block.strip()]
+    return [line.strip() for line in raw.splitlines() if line.strip()]
 
 
 def _read_text(args: argparse.Namespace) -> str | None:
