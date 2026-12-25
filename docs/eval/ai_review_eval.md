@@ -7,7 +7,7 @@
 - Judgment/certainty language: 38 before -> 38 after
 - Content-preservation failures (<0.90): 0
 - Fact-fidelity problems: 0
-- Mean pipeline latency: 8.63s
+- Mean pipeline latency: 17.41s
 
 ## Per narrative
 
