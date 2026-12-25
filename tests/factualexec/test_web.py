@@ -106,7 +106,7 @@ def test_state_changing_routes_are_exactly_submission(app: Any) -> None:
     Bit 1 was read-only; bit 2 adds POST /api/jobs. The IdP bit (B8f) adds
     POST/DELETE /api/auth, which mint and revoke a *credential* — they change no
     platform state (no job, no event), so the guard counts them separately and
-    keeps POST /api/jobs the only route that touches the job store.
+    keeps submission, here and in /api/v1, the only thing that touches the job store.
     """
     mutating: set[str] = set()
     for rule in app.url_map.iter_rules():
@@ -116,7 +116,7 @@ def test_state_changing_routes_are_exactly_submission(app: Any) -> None:
     credential_routes = {"POST /api/auth", "DELETE /api/auth"}
     assert credential_routes.issubset(mutating), f"IdP routes missing: {mutating}"
     state_changing = mutating - credential_routes
-    assert state_changing == {"POST /api/jobs"}, f"unexpected state-changing routes: {state_changing}"
+    assert state_changing == {"POST /api/jobs", "POST /api/v1/jobs"}, f"unexpected state-changing routes: {state_changing}"
 
 
 def test_jobs_limit_and_status_filter(app: Any, tmp_path: Path) -> None:
@@ -222,7 +222,7 @@ def test_stream_does_not_change_state(app: Any) -> None:
             if m in ("POST", "PUT", "PATCH", "DELETE"):
                 mutating.add(f"{m} {rule.rule}")
     credential_routes = {"POST /api/auth", "DELETE /api/auth"}
-    assert (mutating - credential_routes) == {"POST /api/jobs"}
+    assert (mutating - credential_routes) == {"POST /api/jobs", "POST /api/v1/jobs"}
 
 
 # -- access gate (bit 4) -----------------------------------------------------------------
@@ -297,18 +297,21 @@ def test_submit_with_correct_token_is_202(tmp_path: Path) -> None:
             close()
 
 
-def test_reads_stay_open_when_auth_on(tmp_path: Path) -> None:
-    """The gate covers the state-changing route only; the dashboard is read-mostly."""
+def test_reads_need_the_token_when_auth_on(tmp_path: Path) -> None:
+    """Whoever could list the jobs could read everybody's. Only the page and health stay open."""
     application = _auth_app(tmp_path)
     try:
         client = application.test_client()
         assert client.get("/api/health").status_code == 200
-        assert client.get("/api/jobs").status_code == 200
         assert client.get("/").status_code == 200
+        for path in ("/api/jobs", "/api/jobs/job_x", "/api/jobs/job_x/stream"):
+            assert client.get(path).status_code == 401, path
+            assert client.head(path).status_code == 401, path
+        signed_in = {"Authorization": "Bearer s3cret"}
+        assert client.get("/api/jobs", headers=signed_in).status_code == 200
+        assert client.get("/api/jobs/job_x", headers=signed_in).status_code == 404
     finally:
-        close = getattr(application, "_fr_close", None)
-        if close is not None:
-            close()
+        application._fr_close()
 
 
 def test_auth_off_submit_still_works(app: Any) -> None:

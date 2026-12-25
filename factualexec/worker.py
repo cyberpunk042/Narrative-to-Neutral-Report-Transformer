@@ -22,6 +22,7 @@ from typing import Any
 from factualexec.config import Config
 from factualexec.queue import QueuedJob, RedisQueue
 from factualexec.store import JobStore, StoreError
+from factualexec.submit import details_path, write_private
 
 # The Engine and its options are imported lazily inside run_job so that
 # importing this module (and testing the worker's bookkeeping) does not pay
@@ -107,7 +108,8 @@ def run_job(
         report = engine.run(
             text=_text_of(store, job.job_id),
             options=options,
-            metadata=job_record.metadata,
+            # "_payload_path" and the like are the platform's own, not for the report
+            metadata={k: v for k, v in job_record.metadata.items() if not k.startswith("_")},
             request_id=job_record.request_id,
         )
         now = store.get_job(job.job_id)
@@ -140,6 +142,7 @@ def run_job(
         except StoreError:
             # Cancelled while it ran. That is final, and no reason to stop the worker
             (reports_dir / f"{job.job_id}.json").unlink(missing_ok=True)
+            details_path(reports_dir, job.job_id).unlink(missing_ok=True)
             return "cancelled"
         store.append_event(job.job_id, "error", {
             "error": f"{type(e).__name__}: {e}",
@@ -204,7 +207,10 @@ def _write_report(reports_dir: Path, job_id: str, report: Any) -> Path:
     """Write the report as JSON next to the job, for ``fr history`` to find."""
     reports_dir.mkdir(parents=True, exist_ok=True)
     path = reports_dir / f"{job_id}.json"
-    path.write_text(report.to_json(), encoding="utf-8")
+    write_private(path, report.to_json())
+    details = getattr(report, "details", None)
+    if details is not None:  # In a file of their own: the report must never hold them
+        write_private(details_path(reports_dir, job_id), details.to_json())
     return path
 
 
