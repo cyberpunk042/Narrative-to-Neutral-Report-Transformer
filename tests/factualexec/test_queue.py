@@ -134,3 +134,24 @@ def test_queued_job_shape(queue: RedisQueue) -> None:
     got = queue.claim("w1", block_ms=0)
     assert isinstance(got[0], QueuedJob)
     assert got[0].job_id == "job_x"
+
+
+@requires_redis
+def test_claim_survives_a_lost_group(queue: RedisQueue) -> None:
+    """A Redis restart (or flush) takes the stream and its group with it.
+
+    The first claim then answers NOGROUP. The queue recreates the group and
+    retries, so the daemon keeps moving instead of dying on a transient Redis
+    state (the store is the source of truth; the queue is rebuildable).
+    """
+    queue.submit("job_1")
+    assert queue.claim("w1", block_ms=0)[0].job_id == "job_1"
+    # Simulate the loss: delete the stream AND its consumer group.
+    queue.client.delete(QUEUE_KEY)
+    # The next claim must not raise NOGROUP; it recreates the group and returns
+    # empty (the job is gone with the stream — the daemon's rebuild re-enqueues
+    # it from the store, which is the contract).
+    assert queue.claim("w1", block_ms=50) == []
+    # And the queue works again afterwards.
+    queue.submit("job_2")
+    assert queue.claim("w1", block_ms=0)[0].job_id == "job_2"
