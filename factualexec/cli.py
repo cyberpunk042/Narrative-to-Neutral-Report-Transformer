@@ -87,6 +87,23 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("job_id")
     p.set_defaults(handler=_cmd_cancel)
 
+    p = sub.add_parser("models", help="probe the configured LLM providers")
+    p.set_defaults(handler=_cmd_models)
+
+    p = sub.add_parser("config", help="read or change settings")
+    config_sub = p.add_subparsers(dest="config_command")
+    g = config_sub.add_parser("get", help="print a setting, or all of them")
+    g.add_argument("key", nargs="?", default=None, help="e.g. queue.workers")
+    g.set_defaults(handler=_cmd_config_get)
+    s = config_sub.add_parser("set", help="change a setting")
+    s.add_argument("key")
+    s.add_argument("value")
+    s.set_defaults(handler=_cmd_config_set)
+
+    p = sub.add_parser("gc", help="age out old reports; events never expire")
+    p.add_argument("--days", type=int, default=None, help="override retention")
+    p.set_defaults(handler=_cmd_gc)
+
     return parser
 
 
@@ -234,9 +251,12 @@ def _print_event(event: Any) -> None:
 
 
 def _cmd_history(args: argparse.Namespace) -> int:
-    _, store, _ = _open(args.config)
+    config, store, _ = _open(args.config)
     for job in store.list_jobs(limit=args.limit):
-        print(f"{job.job_id}  {job.status}  {job.created_at}")
+        line = f"{job.job_id}  {job.status}  {job.created_at}"
+        if job.error:
+            line += f"  ({job.error.splitlines()[0][:60]})"
+        print(line)
     return 0
 
 
@@ -248,6 +268,152 @@ def _cmd_cancel(args: argparse.Namespace) -> int:
         print(f"cancel: {e}", file=sys.stderr)
         return 1
     print(f"{job.job_id} -> {job.status}")
+    return 0
+
+
+def _cmd_models(args: argparse.Namespace) -> int:
+    from factualexec.models import probe
+
+    config, _, _ = _open(args.config)
+    print(f"configured provider: {config.llm.provider}")
+    if config.llm.model:
+        print(f"configured model:     {config.llm.model}")
+    for status in probe(config.llm):
+        mark = "+" if status.configured else "-"
+        reach = "" if not status.configured else (" reachable" if status.reachable else " not reachable")
+        print(f"  [{mark}] {status.name:<10}{reach}  {status.detail}")
+    return 0
+
+
+def _cmd_config_get(args: argparse.Namespace) -> int:
+    import tomllib
+
+    config, _, _ = _open(args.config)
+    path = args.config or _default_config_path()
+    data: dict[str, Any] = {}
+    if path and Path(path).exists():
+        data = tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    if args.key:
+        section, _, key = args.key.partition(".")
+        value = data.get(section, {}).get(key)
+        if value is None:
+            print(f"{args.key} is not set (using the default)")
+        else:
+            print(f"{args.key} = {value}")
+        return 0
+    # Print the effective config as TOML-ish lines.
+    print(f"queue.workers = {config.queue.workers}")
+    print(f"queue.redis_url = {config.queue.redis_url}")
+    print(f"queue.poll_ms = {config.queue.poll_ms}")
+    print(f"llm.provider = {config.llm.provider}")
+    if config.llm.model:
+        print(f"llm.model = {config.llm.model}")
+    if config.llm.temperature is not None:
+        print(f"llm.temperature = {config.llm.temperature}")
+    print(f"store.data_dir = {config.store.data_dir}")
+    print(f"store.report_retention_days = {config.store.report_retention_days}")
+    return 0
+
+
+def _cmd_config_set(args: argparse.Namespace) -> int:
+    """Change a setting in the config file, creating it if needed.
+
+    Only keys the platform knows are accepted — the same rule as load_config —
+    so a typo is caught here, not silently ignored until the daemon reads it.
+    """
+    from factualexec.config import _SECTIONS
+
+    path = Path(args.config) if args.config else _default_config_path()
+    if path is None:
+        print("config set: no config file to write (pass --config)", file=sys.stderr)
+        return 2
+    section, _, key = args.key.partition(".")
+    if section not in _SECTIONS or key not in _SECTIONS[section]:
+        print(f"config set: unknown setting {args.key}", file=sys.stderr)
+        return 2
+    # Coerce to the section's declared type.
+    expected = _SECTIONS[section][key]
+    value = _coerce(args.value, expected, args.key)
+    if value is _BAD:
+        return 2
+    data: dict[str, Any] = {}
+    if path.exists():
+        import tomllib
+
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    data.setdefault(section, {})[key] = value
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_dump_toml(data), encoding="utf-8")
+    print(f"{args.key} = {value}")
+    return 0
+
+
+def _default_config_path() -> Path | None:
+    from factualexec.config import DEFAULT_CONFIG_PATH
+
+    return DEFAULT_CONFIG_PATH if DEFAULT_CONFIG_PATH.exists() else None
+
+
+def _coerce(value: str, expected: tuple[type, ...], key: str) -> Any:
+    """Parse a CLI value into the type the setting expects."""
+    if int in expected and float not in expected:
+        try:
+            return int(value)
+        except ValueError:
+            print(f"config set: {key} needs a whole number, got {value!r}", file=sys.stderr)
+            return _BAD
+    if float in expected:
+        try:
+            return float(value)
+        except ValueError:
+            print(f"config set: {key} needs a number, got {value!r}", file=sys.stderr)
+            return _BAD
+    return value
+
+
+_BAD = object()
+
+
+def _dump_toml(data: dict[str, Any]) -> str:
+    """Minimal TOML writer for the flat sections the platform uses."""
+    lines: list[str] = []
+    for section, values in data.items():
+        lines.append(f"[{section}]")
+        for key, value in values.items():
+            lines.append(f"{_toml_key(key)} = {_toml_value(value)}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def _toml_key(key: str) -> str:
+    return key if key.isidentifier() else f'"{key}"'
+
+
+def _toml_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    escaped = str(value).replace('\\', "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _cmd_gc(args: argparse.Namespace) -> int:
+    """Age out old report files. The event log is never touched."""
+    config, _, _ = _open(args.config)
+    days = args.days if args.days is not None else config.store.report_retention_days
+    reports_dir = Path(config.store.data_dir).expanduser() / "reports"
+    if not reports_dir.exists():
+        print("nothing to collect")
+        return 0
+    cutoff = time.time() - days * 86400
+    removed = 0
+    for path in reports_dir.glob("*.json"):
+        # Only report files, never the .input.txt payloads of live jobs.
+        if path.stat().st_mtime < cutoff:
+            path.unlink()
+            removed += 1
+    print(f"removed {removed} report file(s) older than {days} day(s)")
     return 0
 
 
