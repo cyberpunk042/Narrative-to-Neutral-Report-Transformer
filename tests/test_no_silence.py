@@ -22,6 +22,20 @@ def _listed(text):
     ("I will dispute this illegal bill.", "illegal"),
     ("They acted in violation of state law.", "violation"),
     ("The statement was untrue.", "untrue"),
+    # The words and phrases the two-judge measurement found missed on new text
+    # (docs/milestones/two_judges.md): ordinary accusing words in an unexpected form,
+    # and phrases with no accusing word in them.
+    ("It was a scheme to take my money.", "scheme"),
+    ("The whole thing was a con.", "con"),
+    ("It was a trick to get my signature.", "trick"),
+    ("He antagonized me at every turn.", "antagonized"),
+    ("He flouted the rules openly.", "flouted"),
+    ("She gaslit me about what happened.", "gaslit"),
+    ("He stonewalled every request.", "stonewalled"),
+    ("They blacklisted me in the industry.", "blacklisted"),
+    ("He set me up to fail from the start.", "set me up to"),
+    ("They swept it under the rug.", "swept it under the rug"),
+    ("She was unlicensed to practice.", "unlicensed"),
 ])
 def test_an_accusation_in_passing_is_listed(text, word):
     assert (word, ACCUSATION) in _listed(text)

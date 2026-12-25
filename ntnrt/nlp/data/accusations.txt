@@ -41,6 +41,7 @@
 abduct
 abet
 abuse
+antagonize
 aggrieve
 asperse
 assassinate
@@ -57,6 +58,7 @@ besmirch
 betray
 bilk
 black market
+blacklist
 blackmail
 breach
 bribe
@@ -133,11 +135,13 @@ filch
 finagle
 fleece
 flim-flam
+flout
 fob
 fob off
 foist off
 fool
 fudge
+gaslight
 garble
 gazump
 gerrymander
@@ -231,6 +235,7 @@ sin
 slander
 smuggle
 snarf
+stonewall
 stalk
 steal
 stick up
@@ -255,6 +260,7 @@ vandalise
 vandalize
 victimise
 victimize
+vilify
 violate
 vitiate
 wangle
@@ -319,6 +325,7 @@ commercial bribery
 con game
 confidence game
 confidence trick
+con
 conspiracy
 conspiracy of silence
 constructive fraud
@@ -535,6 +542,7 @@ sabotage
 sacrilege
 savageness
 scam
+scheme
 scandalmongering
 scandalousness
 sedition
@@ -588,6 +596,7 @@ trespass de bonis asportatis
 trespass on the case
 trespass quare clausum fregit
 trespass viet armis
+trick
 trickery
 turpitude
 unfairness
