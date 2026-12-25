@@ -42,6 +42,10 @@ dependencies = [
     "pyyaml>=6.0",
     # Tells whether a text is English (ntnrt/nlp/language.py). 4.5 MB, works offline.
     "py3langid>=0.4,<0.5",
+    # The platform queue (factualexec, SDD-001). The store is SQLite (stdlib);
+    # redis-py is the only network dependency, and it is lazy — importing the
+    # platform never connects.
+    "redis>=5",
     # Heavy / optional (local-LLM event extraction) stay in the `nlp` extra:
     # transformers, torch, sentencepiece.
 ]
@@ -65,10 +69,16 @@ nlp = [
 web = [
     "flask>=3.0",
 ]
+platform = [
+    # The FactualReport Platform daemon's queue (SDD-001). redis-py is already
+    # a core dependency; this extra names the platform's own surface so an
+    # install can ask for it explicitly.
+    "redis>=5",
+]
 all = [
     # structlog, pyyaml and spaCy are now core dependencies; `all` adds the
     # dev tooling plus the heavy local-LLM stack.
-    "ntnrt[dev,nlp,web]",
+    "ntnrt[dev,nlp,web,platform]",
 ]
 
 [project.scripts]
@@ -85,10 +95,10 @@ path = "ntnrt/__init__.py"
 allow-direct-references = true  # The language model
 
 [tool.hatch.build.targets.sdist]
-include = ["/ntnrt", "/factualreport", "/README.md", "/CHANGELOG.md", "/LICENSE.md"]
+include = ["/ntnrt", "/factualreport", "/factualexec", "/README.md", "/CHANGELOG.md", "/LICENSE.md"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["ntnrt", "factualreport"]
+packages = ["ntnrt", "factualreport", "factualexec"]
 
 [tool.ruff]
 line-length = 100
