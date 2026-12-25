@@ -54,6 +54,11 @@ SECOND_LEARN_SAMPLE = FOLDER / "learn2.json"
 THIRD_SAMPLE = FOLDER / "sample3.json"
 STORIES = FOLDER / "stories.json"
 FROZEN_FOR_THIRD = ["618e938", "f6f9b66"]
+# Events milestone, step 2: the act-marking sample and its own instruction. The marks
+# are of ACTS (what happened), not accusations, so this sample has its own rules file
+# and is not scored against the accusation code.
+EVENTS_SAMPLE = FOLDER / "events_sample.json"
+EVENTS_RULES = FOLDER / "events_instruction.html"
 
 Span = tuple[int, int]
 
@@ -318,6 +323,9 @@ if __name__ == "__main__":
     if "--learn2" in paths:
         paths.remove("--learn2")
         SAMPLE, SEED, SIZE, FROZEN = SECOND_LEARN_SAMPLE, 20261227, 960, []
+    if "--events" in paths:
+        paths.remove("--events")
+        SAMPLE, RULES, SEED, SIZE, FROZEN = EVENTS_SAMPLE, EVENTS_RULES, 20261225, 720, []
     commands: dict[str, tuple[Callable[..., None], int]] = {
         "draw": (draw, 2), "page": (write_page, 2), "parts": (write_parts, 2),
         "collect": (collect, 3), "score": (score, 3),
