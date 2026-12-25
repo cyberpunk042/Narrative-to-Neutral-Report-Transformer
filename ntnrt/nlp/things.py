@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 ORGANIZATION, PLACE, DATE, VEHICLE, DESCRIPTION = "organization", "place", "date", "vehicle", "description"
 
-_CAP = r"(?:(?:St|Mt|Ft|Dr|(?:[A-Z]\.)*[A-Z])\.|[A-Z][\w'’&-]*)"
+_CAP = r"(?:(?:St|Mt|Ft|Dr|Bros|(?:[A-Z]\.)*[A-Z])\.|[A-Z][\w'’&-]*)"
 _NAME = rf"{_CAP}(?:[ ](?:(?:of|and|&|the|for)[ ])?{_CAP}){{0,5}}"
 
 # What kind of organization, by its last words. The label says it: "Hospital 1"
@@ -59,6 +59,7 @@ _ORGANIZATIONS = {
     "Bar": r"Bar|Pub|Tavern|Nightclub",
     "Store": r"Store|Supermarket|Pharmacy|Grocery|Shop|Market",
     "Company": (
+        r"(?:(?:&|and)[ ])?Co(?![\w-])\.?(?:,?[ ](?:Inc|Ltd)\b\.?)?|Bros\.?|LLP|PLLC|"
         r"Inc\.?|LLC|Ltd\.?|Corp\.?|Corporation|Company|Logistics|Industries|Services|Solutions|Holdings|Systems|"
         r"Enterprises|Partners|Motors|Insurance|Airlines|Properties|Management|Realty|Apartments|Construction|Renovations?|Remodeling|Contractors|Contracting|Builders|"
         r"Security|Consulting|Technologies|Group|Associates|Finance|Financial|"
@@ -70,6 +71,11 @@ _ORGANIZATIONS = {
 }
 _ORGANIZATION_WORDS = "|".join(_ORGANIZATIONS.values())
 _ORGANIZATION = re.compile(rf"\b(?:[Tt]he[ ])?(?P<name>{_NAME})[ ](?P<what>{_ORGANIZATION_WORDS})(?!\w)")
+# "I called Acme Co. He hung up": here the period ends the sentence too
+_ENDS_SENTENCE = re.compile(
+    r"\.(?=[\"”']?(?:\s*$|\s*\n|[ ](?:I|He|She|They|We|It|You|The|A|An|My|His|Her|Their|Our|This|That|These|Those|There|When|Then|"
+    r"After|Before|But|And|So|On|In|At|If|Later|Now)\b))"
+)
 _OF = re.compile(rf"\b(?:[Tt]he[ ])?(?P<what>University|College|Bank|Church|School|Hospital|City|Town|County)[ ]of[ ](?P<name>{_CAP}(?:[ ]{_CAP}){{0,3}})")
 _BOARD = re.compile(
     rf"\b(?:[Tt]he[ ])?(?P<name>(?:{_CAP}[ ]){{0,3}}?)(?P<what>Board|Department|Bureau|Office|Ministry)[ ]of[ ]{_CAP}(?:[ ](?:and[ ])?{_CAP}){{0,3}}"
@@ -223,7 +229,12 @@ def find_named(doc: Doc) -> list[Thing]:
                 # The article goes with the name: "of the Dayton Police" -> "of Police department 1"
                 if start == match.start("name"):
                     start = match.start()
-            add(start, match.end(), ORGANIZATION, noun.lower(), text[start : match.end()], noun, what if pattern is _ORGANIZATION else noun)
+            end, called = match.end(), text[start : match.end()]
+            if re.search(r"\bCo\b[^&]*$", what):  # One company with "Riverside Furniture Company"
+                called, what = f"{called.removesuffix(what)}Company", "Company"
+            if text[end - 1] == "." and _ENDS_SENTENCE.match(text, end - 1):
+                end, what = end - 1, what.removesuffix(".")
+            add(start, end, ORGANIZATION, noun.lower(), called, noun, what if pattern is _ORGANIZATION else noun)
     for match in _BOARD.finditer(text):
         add(*match.span(), ORGANIZATION, "organization", match.group(), "Organization", "Agency")
     for match in _GLUED.finditer(text):
@@ -419,7 +430,9 @@ def _without_last_word(company: Thing) -> list[str]:
     words = name.split()
     if (
         name == company.key or len(words) != 2 or set(words) & _GENERIC or words[0] in FIRST_NAMES
-        or is_place_name(name) or is_place_name(words[0]) or re.fullmatch(rf"{_STREET}|{_AREA}", words[1], re.IGNORECASE)
+        or is_place_name(name)
+        # "Riverside Furniture" is no place, although "Riverside" is one
+        or (is_place_name(words[0]) and (not is_english(words[1]) or words[1] in SURNAMES)) or re.fullmatch(rf"{_STREET}|{_AREA}", words[1], re.IGNORECASE)
     ):
         return []
     return [name]

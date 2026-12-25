@@ -23,6 +23,8 @@ Two numbers matter:
 
 ### Fixed
 
+- **With labels, companies like "Riverside Furniture Co." kept their real name.** Now "Co.", "& Co.", "Bros.", "LLP" and "PLLC" mark a company too. "Riverside Furniture Company" and "Riverside Furniture" get the same label.
+- **"I called Acme Inc. He hung up."** keeps its period when the name becomes a label.
 - **No organization or place among the people.** "Franklin Public Library" was listed as a person if spaCy took it for one. Nobody is listed twice any more because of "Ruth Steinman's".
 - **With labels, "Dunphy" is Robert Dunphy**, and not his "Dunphy Properties". Before, sentences about the man had the label of the company. "SoleQuest" and "SoleQuest Inc." have one label.
 - **Reported claims are only what others told.** "I asked Tull what was happening" and "emails proving I reported the heat" stood there too. An event told before "it clearly said March 5th" is listed again.
