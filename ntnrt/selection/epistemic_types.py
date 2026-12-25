@@ -12,7 +12,7 @@ The taxonomy uses a hierarchical naming convention:
 - Sub-types: "legal_claim_attorney", "state_injury", etc.
 
 Routing uses PREFIX MATCHING:
-- "legal_claim_*" → routes to legal_allegations
+- "legal_claim_*" → routes to legal_allegations, except "legal_claim_admin"
 - "state_*" → routes to appropriate state bucket
 """
 
@@ -34,6 +34,7 @@ EPISTEMIC_TO_SELECTION_FIELD: dict[str, str | None] = {
     "self_report": "general_self_report",
 
     # Legal/claims (prefix-matched)
+    "legal_claim_admin": "admin_actions",  # "I filed a complaint" claims nothing
     "legal_claim": "legal_allegations",  # Catches legal_claim_attorney, legal_claim_direct, etc.
 
     # Reporter opinions/inferences

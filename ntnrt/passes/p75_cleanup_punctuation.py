@@ -138,8 +138,10 @@ def _tidy(text: str, untouched: Iterable[str]) -> tuple[str, list[str]]:
     def capitalize_after_period(match: re.Match[str]) -> str:
         return match.group(1) + match.group(2).upper()
 
-    if re.search(r'([.!?]\s+)([a-z])', text):
-        text = re.sub(r'([.!?]\s+)([a-z])', capitalize_after_period, text)
+    # "SoleQuest Inc. is" is no new sentence
+    sentence_start = r'(?<!\bInc)(?<!\bLtd)(?<!\bCorp)(?<!\bCo)([.!?]\s+)([a-z])'
+    if re.search(sentence_start, text):
+        text = re.sub(sentence_start, capitalize_after_period, text)
         changes_made.append("sentence_capitalization")
 
     # 16. V7.4 FIX: Fix broken attribution patterns

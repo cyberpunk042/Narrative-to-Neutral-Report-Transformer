@@ -33,6 +33,7 @@ from ntnrt.nlp.proper_names import (
     starts_sentence,
     verb_after,
 )
+from ntnrt.nlp.spacy_loader import get_nlp
 
 if TYPE_CHECKING:
     from spacy.tokens import Doc
@@ -235,6 +236,10 @@ def find_named(doc: Doc) -> list[Thing]:
                 break
             last = match.start("rest") + word.end()
         company = re.sub(r"['’]s$", "", text[match.start() : last])
+        whole = next((t for t in found if t.kind == ORGANIZATION and t.key.startswith(f"{company.lower()} ")), None)
+        if whole:  # "SoleQuest" after "SoleQuest Inc."
+            add(match.start(), match.start() + len(company), ORGANIZATION, whole.type, whole.key, whole.noun, whole.tail)
+            continue
         # "HomeNest" and "HomeNest Deliveries" are one company
         add(match.start(), match.start() + len(company), ORGANIZATION, "company", match["name"], "Company", "Company")
     for match in _ADDRESS.finditer(text):
@@ -420,6 +425,31 @@ def _without_last_word(company: Thing) -> list[str]:
     return [name]
 
 
+def _is_somebodys_name(text: str, word: str) -> bool:
+    """"Dunphy" is Robert Dunphy, and not his Dunphy Properties, unless the text says so."""
+    return any(
+        before[1].lower() in FIRST_NAMES or _TITLE_BEFORE.search(f"{before[1]} ")
+        for before in re.finditer(rf"\b([A-Z][\w'’.-]*) (?i:{re.escape(word)})\b(?! (?:{_ORGANIZATION_WORDS})\b| (?:&|and) )", text)
+    )
+
+
+# "Herman Miller's online store": a company with somebody's name
+_OF_A_COMPANY = re.compile(r"['’]s? (?:online (?:store|shop)|website|web site|customer (?:line|service|support)|corporate)\b")
+
+
+def not_people(text: str, names: list[str]) -> set[str]:
+    """The ``names`` that the text uses only for organizations and places, or for a part of them."""
+    things = find_named(get_nlp()(text)) if names else []
+    result = set()
+    for name in names:
+        uses = [m.span() for m in re.finditer(rf"\b{re.escape(name)}\b", text)]
+        if uses and all(
+            any(t.start <= start and end <= t.end for t in things) or _OF_A_COMPANY.match(text, end) for start, end in uses
+        ):
+            result.add(name)
+    return result
+
+
 def _add_known_again(text: str, found: list[Thing], add: Callable[..., None], *, people_known: bool = True) -> None:
     """"Brightwell" after "Brightwell Logistics", "the Mustang" after "a red Ford Mustang"."""
     for thing in list(found):
@@ -435,6 +465,8 @@ def _add_known_again(text: str, found: list[Thing], add: Callable[..., None], *,
             short = [thing.key, thing.key.removesuffix(" city")]
         else:
             continue
+        if thing.kind == ORGANIZATION:
+            short = [w for w in short if not _is_somebodys_name(text, w)]
         for word in short:
             article = r"(?:[Tt]he )?" if thing.kind == VEHICLE else ""
             for match in re.finditer(rf"\b{article}(?i:{re.escape(word)})\b(?!['’]?[a-z])", text):
