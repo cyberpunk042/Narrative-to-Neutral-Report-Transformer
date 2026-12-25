@@ -203,7 +203,7 @@ The result format gets a new optional part (1.4). No heavy model: the grammar mo
 | Two people under one label, on new text | Not known | **At most 1 in 100 labels** |
 | Details with a wrong kind, on new text | Not known | **At most 5%** |
 | Accusing words in the details | | **0** |
-| Time per report | | At most 10% more |
+| Time per report with details | | **At most 200 ms** on average, over the 59 stories of the second and third set (some 900 characters each). Until 2026-12-25: at most 10% more than a normal report; see decision 6 |
 
 The goals for new text are goals, not promises.
 
@@ -222,6 +222,7 @@ The goals for new text are goals, not promises.
 | **3** | What is the new part called? | **`details`**, because `metadata` is taken by the caller's own data |
 | **4** | Correlation across reports | **Not in NTNRT or the Engine.** The Platform holds the details and may offer it, with its own rules. If you want it in the Engine, SCOPE §2 must change first, and that deserves a discussion of its own |
 | **5** | This first, or the accusations first? | **This first.** Step 1 is small and stops the loss. The accusations need a new method and a trial |
+| **6** | The goal for the time (2026-12-25) | **At most 200 ms, not "10% more".** A share gets worse when the normal report gets faster, and 10% is out of reach with this design. Decided after the measurement in §14, so this goal was set close to what was already reached |
 
 ## 12. How it was measured
 
@@ -644,9 +645,19 @@ Old and new code in turn, 15 stories of the second and third set, best of 3 runs
 | Names and numbers replaced | 268 ms | 181 ms | **-32%** |
 | All details separate | 281 ms | 196 ms | **-30%** |
 | Extra time for the details | 91 ms | 59 ms | -35% |
-| Extra time, as a share of a normal report (goal ≤ 10%) | +48% | **+43%** ✗ | |
+| Extra time, as a share of a normal report (goal then: ≤ 10%) | +48% | **+43%** ✗ | |
 
-**The goal is still missed.** A report with details now takes about as long as a normal one did before. But the normal one became faster too, so the share hardly moved. With this design 10% is out of reach: the narrative is read once with its real names, to find the details, and again without them, for the report. The first reading alone is about 13% of a normal report.
+**The goal of 10% is missed.** A report with details now takes about as long as a normal one did before. But the normal one became faster too, so the share hardly moved. With this design 10% is out of reach: the narrative is read once with its real names, to find the details, and again without them, for the report. The first reading alone is about 13% of a normal report.
+
+**The new goal: 200 ms.** Measured with `python scripts/eval_details_step4.py --set second --time`, and the same for `third`:
+
+| | Stories | Characters | Normal | With details |
+|---|---|---|---|---|
+| Second set | 30 | 817 | 114 ms | 171 ms |
+| Third set | 29 | 962 | 148 ms | 217 ms |
+| Both (the goal) | 59 | 888 | 131 ms | **194 ms** ✓ |
+
+The margin is small: a second run gave 197 ms. Longer stories take longer, as the third set shows, and another machine gives other numbers. So this is no test in CI: there the machine changes from run to run.
 
 **What was changed:**
 

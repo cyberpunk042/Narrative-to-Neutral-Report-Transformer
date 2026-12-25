@@ -9,6 +9,7 @@ truth block. The goals are in docs/milestones/details_milestone.md §9.
 
     python scripts/eval_details_step4.py                      # score the first set
     python scripts/eval_details_step4.py --set second --write  # ask the model for a new set, and score it
+    python scripts/eval_details_step4.py --set third --time    # only the time per report
 
 A set is a pair of files in data/eval/step4: the narratives and their truth
 blocks, exactly as the writer produced them. Never edit one by hand, and never
@@ -22,6 +23,7 @@ import argparse
 import json
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -306,16 +308,37 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
     return report
 
 
+def measure_time(dataset: list[dict[str, Any]], rounds: int = 3) -> dict[str, Any]:
+    """Milliseconds per report, normal and with details in turn. The best round of each story counts."""
+    engine = Engine()
+    options = {"normal": Options(), "details": Options(details=dict.fromkeys(KINDS, "separate"))}
+    for option in options.values():
+        engine.run(dataset[0]["text"], option)  # The first report also loads word lists
+    best = {name: [float("inf")] * len(dataset) for name in options}
+    for _ in range(rounds):
+        for i, item in enumerate(dataset):
+            for name, option in options.items():
+                start = time.perf_counter()
+                engine.run(item["text"], option)
+                best[name][i] = min(best[name][i], time.perf_counter() - start)
+    return {
+        "stories": len(dataset),
+        "characters_per_story": sum(len(item["text"]) for item in dataset) // len(dataset),
+        **{f"ms_{name}": round(sum(times) / len(times) * 1000) for name, times in best.items()},
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--set", default=FIRST_SET, help="Name of the set in data/eval/step4")
     parser.add_argument("--write", action="store_true", help="Ask the model for new narratives first")
+    parser.add_argument("--time", action="store_true", help="Measure only the time per report")
     args = parser.parse_args()
     dataset_file = SETS / f"{args.set}.json"
     if args.write:
         write_new(dataset_file)
     dataset = json.loads(dataset_file.read_text(encoding="utf-8"))
-    report = measure(dataset)
+    report = measure_time(dataset) if args.time else measure(dataset)
     print(yaml.safe_dump(report, sort_keys=False, allow_unicode=True))
     return 0
 
