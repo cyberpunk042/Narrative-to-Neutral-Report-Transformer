@@ -10,7 +10,8 @@ the positions of the marks.
     python scripts/two_judges.py collect ARCHIVE.zip marks.txt judge.json
     python scripts/two_judges.py score ARCHIVE.zip judge_a.json judge_b.json
 
-Put "--second" at the end for the second sample.
+Put "--second" at the end for the second sample, "--learn" for the complaints that
+scripts/accusation_table.py learns from.
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ FROZEN_FOR_SECOND = ["1269070", "bad157b"]
 # Complaints of the sample that were read before it was drawn. They are not scored
 READ_BEFORE: set[str] = set()
 READ_BEFORE_IN_SECOND = {"2888941"}
+LEARN_SAMPLE = FOLDER / "learn.json"
 
 Span = tuple[int, int]
 
@@ -280,6 +282,9 @@ if __name__ == "__main__":
     if "--second" in paths:
         paths.remove("--second")
         SAMPLE, FROZEN, READ_BEFORE = SECOND_SAMPLE, FROZEN_FOR_SECOND, READ_BEFORE_IN_SECOND
+    if "--learn" in paths:
+        paths.remove("--learn")
+        SAMPLE, SEED, SIZE, FROZEN = LEARN_SAMPLE, 20261226, 960, []
     commands: dict[str, tuple[Callable[..., None], int]] = {
         "draw": (draw, 2), "page": (write_page, 2), "parts": (write_parts, 2),
         "collect": (collect, 3), "score": (score, 3),

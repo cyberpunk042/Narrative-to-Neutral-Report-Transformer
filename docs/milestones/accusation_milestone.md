@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | **Proposed.** Waits for the project owner's decisions in [12](#12-decisions). Nothing is built. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active, step 1.** Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). NTNRT itself is unchanged. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-25: "Plan a new method" |
 | **Stage** | NTNRT, the list PLEASE CHECK |
 | **Builds on** | [Two judges](two_judges.md) · [Two judges again](two_judges_again.md) · [Quality milestone](quality_milestone.md) |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §4 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [14 Step 1](#14-step-1-does-it-grow)
 
 ---
 
@@ -189,7 +189,17 @@ The web sources were read as search summaries, not in full.
 - Learning from an AI's marks: [Knowledge Distillation in Automated Annotation][distil] · [Feeding LLM Annotations to BERT Classifiers at Your Own Risk][risk]
 - Models that can be read: [Rudin 2019][rudin]
 - Agreement of readers as a limit: [Boguslav and Cohen][iaa]
-- The script of the trial is not in the repository. Step 1 brings it, so that the figures can be repeated.
+- The script of the trial: [`accusation_table.py`](../../scripts/accusation_table.py), since step 1.
+
+## 14. Step 1: does it grow?
+
+**Fixed before any AI read a new complaint:**
+
+- **960 new complaints** ([`learn.json`](../../data/judging/learn.json)), drawn like the samples before. All 981 that were read earlier are left out ([list](../../data/judging/read_before_learn.txt)).
+- **The marks:** the same instruction, and the same model as the second judge of both tests. Four separate readers take 240 complaints each. Their marks are used as they are.
+- **The method is that of the trial,** with nothing adjusted. Each of the 479 judged complaints is scored by a table made from the other judged ones and all 960 new ones, together 1,343.
+- **The figure that decides:** missed passages that both judges marked, at 0.80 entries per report, the mean of three random divisions. **22% or less: go. More: stop.**
+- **Where it starts:** without the new complaints the script gives 26.8% (26.1, 26.3 and 28.2%).
 
 [linear]: https://arxiv.org/abs/2211.02563
 [linear2]: https://arxiv.org/pdf/2306.07111
