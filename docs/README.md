@@ -85,7 +85,7 @@ Sequenced delivery targets. The current focus is Milestone 3.
 | [`milestones/quality_milestone.md`](milestones/quality_milestone.md) | Report quality, accusations first (active) |
 | [`milestones/two_judges.md`](milestones/two_judges.md) | How the quality milestone is measured: sample, instruction, scoring (fixed in advance), and the result |
 | [`milestones/two_judges_again.md`](milestones/two_judges_again.md) | The same test on a second sample: the accusation rules added since then change nothing on new text |
-| [`milestones/accusation_milestone.md`](milestones/accusation_milestone.md) | **Proposed:** a small table of word weights, learned once from an AI's marks, to list more accusations under PLEASE CHECK |
+| [`milestones/accusation_milestone.md`](milestones/accusation_milestone.md) | **Active, step 1 of 3 done:** a small table of word weights, learned once from an AI's marks, to list more accusations under PLEASE CHECK |
 | [`milestones/details_milestone.md`](milestones/details_milestone.md) | **Complete:** the report and the details (people, places, numbers) as two linked parts |
 | [`milestones/v5_blocking_issues.md`](milestones/v5_blocking_issues.md) | V5 blocking issues — historical |
 | [`milestones/v6_verification_platform.md`](milestones/v6_verification_platform.md) | V6 verification platform plan |
