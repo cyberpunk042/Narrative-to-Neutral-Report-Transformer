@@ -58,7 +58,7 @@ from ntnrt.nlp.proper_names import (
 from ntnrt.nlp.referents import FEMALE_FIRST_NAMES, MALE_FIRST_NAMES, introduced_as
 from ntnrt.nlp.relations import LOWER, RELATIONS, UPPER, find_relations
 from ntnrt.nlp.spacy_loader import get_nlp
-from ntnrt.nlp.things import Labels, Thing, assign, find_named, find_things
+from ntnrt.nlp.things import COLOR, MAKE, Labels, Thing, assign, find_named, find_things
 
 if TYPE_CHECKING:
     from spacy.tokens import Doc
@@ -134,6 +134,12 @@ _NEVER_A_NAME = {
     "the", "a", "an", "my", "his", "her", "their", "our", "he", "she", "they", "it", "we", "you",
     "then", "when", "and", "but", "on", "in", "at", "after", "before", "because",
 } | set(ROLE_TITLES) | set(PLURAL_TITLES) | _POLITE_TITLES
+# What somebody does, said with a capital: "Manager Felix Grant" is Felix Grant. None of them is a surname
+_JOBS = {
+    "manager", "supervisor", "receptionist", "cashier", "technician", "coordinator", "assistant", "representative",
+    "administrator", "specialist", "instructor", "librarian", "secretary", "dispatcher", "landlord", "landlady",
+    "superintendent", "counselor", "counsellor", "therapist", "paramedic", "investigator",
+}
 # Stand-ins for the analysis: common as names, no other meaning. A first name can be
 # the only sign of who "she" is, so a woman's name gets a woman's name.
 _MALE_FIRST = ["Douglas", "Keith", "Walter", "Raymond", "Philip", "Roger", "Timothy", "Gregory", "Kenneth", "Larry"]
@@ -151,6 +157,14 @@ _NICKNAMED = re.compile(
     rf"\b(?i:(?:they|we|people|everyone|everybody) (?:all )?calls?(?: him| her)?|known as|goes by|went by|nicknamed|alias|a\.?k\.?a\.?|"
     rf"calls? (?:him|her)self)[ ][\"“']?(?P<name>{_NAME})"
 )
+# In quotation marks: "who everyone in the department calls "Quantum"", "her name tag said "Dolly""
+_NICKNAMED_IN_QUOTES = re.compile(
+    r"\b(?:[Ww]hom? (?:[\w'’-]+ ){1,8}?calls?|(?i:go|going|known) by(?: the (?:nick)?name(?: of)?)?|"
+    r"(?P<tag>(?i:name ?(?:tag|plate|badge)) (?:\w+ )?(?:said|says|read|reads))),?[ ]"
+    rf"[\"“'‘](?P<name>{_NAME})(?=[.,]?[\"”'’])"
+)
+_USER_NAME = re.compile(r"\b(?i:user ?name|screen name|handle),?[ ](?:(?:is|was|of)[ ])?[\"“'‘](?P<name>[A-Z][\w.-]*\w)(?=[.,]?[\"”'’])")
+_IS_A_CAR = re.compile(rf"\b(?:(?:19|20)\d\d|{COLOR})[ ](?=(?:{MAKE})\b)")
 
 
 @dataclass
@@ -506,10 +520,17 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
         add(relation.start, relation.end)
     for match in _INTRODUCED.finditer(text):
         add(*match.span("names"))
-    for match in _NICKNAMED.finditer(text):
-        add(*match.span("name"))
+    for pattern in (_NICKNAMED, _NICKNAMED_IN_QUOTES, _USER_NAME):
+        for match in pattern.finditer(text):
+            first = match["name"].split()[0].lower()
+            if match.groupdict().get("tag") and first not in FIRST_NAMES and is_english(first):
+                continue  # A name tag that says "Trainee"
+            add(*match.span("name"))
     unsure: list[str] = []
+    cars = {match.end() for match in _IS_A_CAR.finditer(text)}  # "A silver 2015 Kia Sedona" is no Kia
     for part in (p for match in _CAPITALIZED.finditer(text) for p in _name_parts(doc, *match.span())):
+        if part[0] in cars:
+            continue
         span = _without_ordinary_start(text, *part)
         trimmed = _trim(text, *span, alone=uses_many_capitals(doc))
         if trimmed is None and _is_first_and_last(text[slice(*span)]):
@@ -527,6 +548,10 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
                 found.append(_Mention(*tail))
             continue
         if any(m.start < trimmed[1] and trimmed[0] < m.end for m in found):
+            continue
+        whole = trimmed[1] + len(re.match(r"\w*", text[trimmed[1] :]).group())  # type: ignore[union-attr]
+        if whole > trimmed[1] and text[trimmed[0] : whole] in {text[m.start : m.end] for m in found}:
+            found.append(_Mention(trimmed[0], whole))  # "QuickFlip22" again, not a new "QuickFlip"
             continue
         verdict = judge(doc, *trimmed)
         if verdict is Verdict.PERSON:
@@ -675,10 +700,13 @@ def _trim(
         return start + words[0].start(), start + words[-1].end()
     if words and words[0].group() in {"AM", "PM"} and re.search(r"\d ?$", text[: start + words[0].start()]):
         words.pop(0)
-    # "In Dayton, Ohio Daniel Marsh left"
+    # "Maintenance Manager Gerald Pike" is Gerald Pike
+    job = max((i for i, w in enumerate(words) if w.group().lower() in _JOBS), default=-1)
+    words = words[job + 1 :]
+    # "In Dayton, Ohio Daniel Marsh left", "Supervisor of Rentals Thomas Peck"
     if (
         len(words) > 2 and words[1].group().lower() in FIRST_NAMES and (word := words[0].group().lower()) not in FIRST_NAMES
-        and (is_company(word) or is_place_name(word))
+        and (is_company(word) or is_place_name(word) or (is_english(word) and word not in SURNAMES))
     ):
         words.pop(0)
     while words and words[0].group().lower().rstrip(".") in _NEVER_A_NAME:
@@ -906,6 +934,12 @@ _AMOUNT = r"[ ]?%|[ ](?:(?!is\b|was\b|has\b|says\b)[a-z]+s|yen|percent|people|me
 _OFTEN_ORDINARY = {"order", "log", "filing", "statement", "intake", "ticket", "fleet", "tracking", "reference", "confirmation"}
 _NUMBER_WORD = r"(?:number|no\.?|id|code|reference)"
 _CODE = r"(?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{2,}(?:[ ]\d{2,4}[A-Z]?)?"
+_LONG_CODE = r"(?=(?:[A-Z-]*\d){3})(?=[\d-]*[A-Z])[A-Z0-9-]{6,}"
+# Only with "number" or "ID" after it: "customer 150" and "a loan of 12000" are none
+_KINDS_OF_NUMBER = (
+    r"lease|chart|patient|member|membership|customer|client|department|invoice|booking|reservation|loan|receipt|permit|"
+    r"docket|contract|card|meter|request|application|appointment|transaction|payment|shipment|delivery|personnel|user"
+)
 # What kind of number each pattern finds. None: the narrator's own word for it, "badge"
 _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")),
@@ -919,7 +953,7 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
         r"(?P<value>(?=[A-Z -]*\d)[A-Z0-9]{1,4}[ -]?[A-Z0-9]{2,5})\b"
     )),
     (None, re.compile(
-        rf"\b(?P<kind>(?i:{_KINDS}))(?P<numbered>[ ](?i:{_NUMBER_WORD}))?(?P<is>[ ](?i:is|was)|:)?[ ]?#?[ ]?(?P<value>{_CODE})\b"
+        rf"\b(?P<kind>(?i:{_KINDS}))(?P<numbered>[ ](?i:{_NUMBER_WORD})(?:[ ]of)?)?(?P<is>[ ](?i:is|was)|:)?[ ]?#?[ ]?(?P<value>{_CODE})\b"
     )),
     # The kind word far from the value: "my complaint reference number with the district
     # is NBE-2023-0991", "her employee ID at Dunphy Properties LLC is DPL-0088". The gap
@@ -932,7 +966,19 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     # Without "number", only what cannot be an amount: "my complaint with the city is OL-2023-0447"
     (None, re.compile(
         rf"\b(?P<kind>(?i:{_KINDS}))(?:(?!\b(?i:is|was|{_KINDS})\b)[^.\n]){{1,60}}[ ](?i:is|was)[ ]#?"
-        r"(?P<value>(?=(?:[A-Z-]*\d){3})(?=[\d-]*[A-Z])[A-Z0-9-]{6,}|\d{2}-\d{4,})\b(?!-)"
+        rf"(?P<value>{_LONG_CODE}|\d{{2}}-\d{{4,}})\b(?!-)"
+    )),
+    # "My case number with TechZone corporate, TZC-2024-7712"
+    (None, re.compile(
+        rf"\b(?P<kind>(?i:{_KINDS}|{_KINDS_OF_NUMBER}))[ ](?i:{_NUMBER_WORD})"
+        rf"(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b)[^.\n]){{0,60}}?,[ ]#?(?P<value>{_LONG_CODE})\b(?!-)"
+    )),
+    # "My lease number is GPM-4492", "department number AW-2201", "my lease number with the landlord is GPM-4492"
+    (None, re.compile(
+        rf"\b(?P<kind>(?i:{_KINDS_OF_NUMBER}))[ ](?i:{_NUMBER_WORD})"
+        rf"(?:(?:[ ](?i:is|was|of)|:)?[ ]?#?[ ]?"
+        rf"|(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b)[^.\n]){{1,60}}[ ](?i:is|was)[ ]#?)(?P<value>{_CODE})\b"
+        rf"(?!{_AMOUNT})"
     )),
     ("account", re.compile(
         r"\b(?i:user ?name|account name|screen name|login|handle)(?:[ ](?i:is|was)|:)[ ]@?(?P<value>\w[\w.-]+\w)"

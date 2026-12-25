@@ -121,10 +121,10 @@ def _truth_people(truth: str) -> list[str]:
 def _truth_short_names(truth: str, text: str) -> list[str]:
     """Nicknames, and first names of people without a surname: "Spike", "Dolly", "Sheila"."""
     lines = re.findall(r"^(?:person|nickname/description):.*$", truth, re.MULTILINE)
-    found = set(re.findall(r"^person:\s*([A-Z][a-z]+) —", truth, re.MULTILINE))
+    found = set(re.findall(r"^person:\s*([A-Z][a-z]+) (?:—|\()", truth, re.MULTILINE))
     found |= {w for line in lines for w in re.findall(r"[\"'“‘]([A-Z][\w-]+)[\"'”’,]", line)}
     in_a_name = {w for name in _truth_people(truth) for w in name.split()}
-    return sorted(w for w in found - in_a_name - {"Manager", "Officer", "Doctor"} if re.search(rf"\b{re.escape(w)}\b", text))
+    return sorted(w for w in found - in_a_name - {"Manager", "Officer", "Doctor", "She", "He", "My"} if re.search(rf"\b{re.escape(w)}\b", text))
 
 
 def _truth_items(truth: str) -> dict[str, str]:
@@ -153,15 +153,31 @@ def _truth_numbers(truth: str) -> dict[str, str]:
     """value -> kind, from the writer's own truth block."""
     out: dict[str, str] = {}
     for line in truth.splitlines():
-        m = re.match(r"number:\s*([\w-]+)\s*—\s*([a-z/ ]+?) number", line, re.IGNORECASE)
-        if m:
-            val, kind = m.group(1).lower(), m.group(2).strip()
-            out[val] = next((k for w, k in KIND_WORDS.items() if w in kind), "number")
+        # "4471 — badge number — Officer Marsh's", "4471 (badge number, Officer Marsh's)"
+        m = re.match(r"number:\s*([\w-]*\d[\w-]*)(?:\s*(?:—|\()\s*([^,;)—]+)|\s*$)", line)
+        if m and (m[2] or "").strip() != "other":  # "14 — other — number of documented nights" is no identifier
+            val, kind = m[1].lower(), (m[2] or "").lower()
+            out[val] = next((k for w, k in KIND_WORDS.items() if re.search(rf"\b{re.escape(w)}\b", kind)), "number")
     return out
 
 
+def _unread(truth: str) -> list[str]:
+    """
+    Lines about numbers and accusations that say something the functions here do not find.
+
+    Without this, a writer with another layout gives "0 faults" for things nobody checked.
+    """
+    lines = re.findall(r"^(?:number|accusations?):.*$", truth, re.MULTILINE)
+    return [
+        line for line in lines
+        if not re.match(r"\w+:\s*(?:none\b.*)?$", line, re.IGNORECASE) and " other " not in line
+        and not (_truth_numbers(line) if line.startswith("number") else _truth_accusations(line))
+    ]
+
+
 def _truth_accusations(truth: str) -> list[str]:
-    return re.findall(r'accusation:\s*"([^"]+)"', truth)
+    lines = re.findall(r"^accusations?:.*$", truth, re.MULTILINE)
+    return [said for line in lines for said in re.findall(r'"([^"]+)"', line)]
 
 
 def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
@@ -228,13 +244,13 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             # A specific member of the family is correct, not wrong.
             case_family = {"case", "reference", "citation", "complaint", "hotline", "statement",
                            "grievance", "incident", "ticket", "chargeback", "intake", "filing",
-                           "order", "confirmation", "tracking", "log"}
+                           "order", "confirmation", "tracking", "log", "claim", "report"}
             # want == "number" means the writer used a kind word the canonical list
             # does not know ("order confirmation", "tracking", "fleet"); the engine's
             # specific kind is then correct, not wrong.
             ok = got == want or want == "number" or (want in {"case", "reference"} and got in case_family) \
                 or ("license" in want and "license" in got) \
-                or (want == "employee" and got in {"employee", "staff", "id"})
+                or (want in {"employee", "staff"} and got in {"employee", "staff", "id"})
             kinds_wrong += not ok
         # 3. Accusing words never stand in the details
         for accusation in _truth_accusations(truth):
@@ -266,6 +282,7 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             elif d.kind == "person" and not any(_norm(s) in items["person"] for s in d.said):
                 people_unlisted.append(f"{item['id']}: {d.said[0]}")
 
+    report["lines_of_the_writer_not_read"] = [f"{i['id']}: {line}" for i in dataset for line in _unread(i["truth"])]
     report["round_trip_exact"] = f"{round_trip}/{len(dataset)}"
     report["named_people_replaced"] = f"{people_total - len(names_left)}/{people_total}"
     report["names_left_in_report"] = names_left

@@ -334,3 +334,51 @@ def test_a_user_name_is_not_cut_in_two():
     """"QuickFlip" is no company inside "QuickFlip22"."""
     text = 'I sold it and the buyer — username "QuickFlip22" — received it, then opened a dispute claiming it never arrived.'
     assert "Company" not in clean_text(text, ALL_NAMED, keep_details=True).labelled
+
+
+ALL_KINDS = dict.fromkeys(clean_report.KINDS, "separate")
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ('Her name tag said "Dolly" and she left.', 'Her name tag said "Person 1" and she left.'),
+    ('A woman who everyone in the department calls "Quantum" left.', 'A woman who everyone in the department calls "Person 1" left.'),
+    ('A man whom the other neighbors call "Brick," left.', 'A man whom the other neighbors call "Person 1," left.'),
+    ('A man going by "Tank" left.', 'A man going by "Person 1" left.'),
+    ('The buyer — username "QuickFlip22" — left. QuickFlip22 lied.', 'The buyer — username "Person 1" — left. Person 1 lied.'),
+    ('His name tag read "Staff Only".', 'His name tag read "Staff Only".'),
+    ('The manager who calls "Closing Time" every night left.', 'The manager who calls "Closing Time" every night left.'),
+    ('My boss, who calls me "Lazy", left.', 'My boss, who calls me "Lazy", left.'),
+])
+def test_a_nickname_in_quotation_marks(text, labelled):
+    assert clean_text(text).labelled == labelled
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ("My lease number with the landlord is GPM-4492.", "My lease number with the landlord is [Lease 1]."),
+    ("My patient chart number is CGH-2024-8843.", "My patient chart number is [Chart 1]."),
+    ("He gave his department number AW-2201.", "He gave his department number [Department 1]."),
+    ("She gave me an employee badge number of 5512.", "She gave me an employee badge number of [Badge 1]."),
+    ("I kept my case number with the shop, TZC-2024-7712.", "I kept my case number with the shop, [Case 1]."),
+    ("My customer number was 150 dollars.", "My customer number was 150 dollars."),
+    ("The loan of 12000 dollars and a case of 1200 bottles.", "The loan of 12000 dollars and a case of 1200 bottles."),
+])
+def test_more_kinds_of_numbers(text, labelled):
+    assert clean_text(text).labelled == labelled
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    # A person was lost in the name of the company
+    ("Daniel Marsh of Brightwell Security came.", "Person 1 of Company 1 came."),
+    ("Sal Moretti of Moretti & Sons Plumbing came. Sal lied.", "Person 1 of Company 1 came. Person 1 lied."),
+    ("I spoke to Maintenance Manager Gerald Pike.", "I spoke to Maintenance Manager Person 1."),
+    ("My landlord, Supervisor of Rentals Thomas Peck, lied.", "My landlord, Supervisor of Rentals Person 1, lied."),
+    ("The store manager, Assistant Manager, left.", "The store manager, Assistant Manager, left."),
+    ("I work for Hargis Trucking.", "I work for Company 1."),
+    ("I drive a silver 2015 Kia Sedona.", "I drive Vehicle 1."),
+    ("Kia Johnson hit me.", "Person 1 hit me."),
+    ("On the corner of 5th and Main a car hit me.", "On the corner of Place 1 a car hit me."),
+    ("I was lying with my eyes closed.", "I was lying with my eyes closed."),
+    ("A nurse with a thick Southern accent left.", "A nurse with [Description 1] left."),
+])
+def test_who_and_what_is_a_person(text, labelled):
+    assert clean_text(text, ALL_KINDS, keep_details=True).labelled == labelled

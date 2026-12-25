@@ -127,6 +127,8 @@ def judge(doc: Doc, start: int, end: int) -> Verdict:
         if words[0] not in FIRST_NAMES or is_english(words[0]):
             return Verdict.UNSURE if uses_many_capitals(doc) and len(name) > 3 else Verdict.OTHER
         return Verdict.PERSON
+    if following in {"accent", "drawl", "dialect"}:
+        return Verdict.OTHER  # "A Southern accent"
     if re.match(r" #?\d", text[end:]) or re.search(
         r"\b(?:intersection|corner|junction) of (?:[A-Z]\w+ (?:and|&) )?$", text[:start]
     ):
