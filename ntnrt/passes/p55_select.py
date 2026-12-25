@@ -28,7 +28,7 @@ log = get_pass_logger(PASS_NAME)
 
 # Roles that indicate incident participation
 INCIDENT_ROLES = {
-    'reporter', 'subject_officer', 'supervisor',
+    'reporter', 'officer', 'supervisor',
     'witness_civilian', 'witness_official', 'bystander'
 }
 
@@ -40,8 +40,8 @@ POST_INCIDENT_ROLES = {
 # Bare role labels that should be EXCLUDED (not properly named entities)
 BARE_ROLE_LABELS = {
     'partner', 'passenger', 'suspect', 'manager', 'driver',
-    'victim', 'witness', 'officer', 'the partner', 'his partner',
-    'the suspect', 'a suspect', 'the manager', 'my manager'
+    'victim', 'witness', 'officer', 'his partner',
+    'the suspect', 'a suspect', 'my manager'
 }
 
 
@@ -307,7 +307,7 @@ def _select_entities(
             # Include all entities using same categorization
             if label.lower().strip() in BARE_ROLE_LABELS:
                 result.excluded_entities.append(entity.id)
-            elif role_lower in INCIDENT_ROLES or role_lower in {'reporter', 'subject_officer'}:
+            elif role_lower in INCIDENT_ROLES or role_lower in {'reporter', 'officer'}:
                 result.incident_participants.append(entity.id)
             elif role_lower in POST_INCIDENT_ROLES:
                 result.post_incident_pros.append(entity.id)

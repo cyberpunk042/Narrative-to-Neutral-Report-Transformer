@@ -10,7 +10,7 @@ from ntnrt.pipelines import setup_default_pipeline
 CASES = [
     ("My neighbor, Marcus Johnson, happened to be walking his dog and witnessed the entire horrifying assault.", ['Marcus Johnson']),
     ("Patricia Chen, who lives across the street, came out onto her porch and also saw everything.", ['Patricia Chen']),
-    ("A customer recorded everything.", ['a customer']),
+    ("A customer recorded everything.", ['the customer']),
     ("Two people saw him hit me.", ['two people']),
     ("Ana Ruiz and Tom Hale watched the whole thing.", ['Ana Ruiz', 'Tom Hale']),
     ("Marcus Johnson came outside. He saw the officer push me.", ['Marcus Johnson']),
@@ -119,7 +119,7 @@ def test_report_says_whose_word_it_is(engine):
     text = "My neighbor, Marcus Johnson, came out. My neighbor saw everything. A rude customer filmed him."
     result = engine.transform(TransformRequest(text=text), "default")
     assert "• Marcus Johnson (Reporter's neighbor; witness, according to Reporter)" in result.rendered_text
-    assert "• a customer (witness, according to Reporter)" in result.rendered_text
+    assert "• the customer (not named; witness, according to Reporter)" in result.rendered_text
 
 
 def test_clean_report_keeps_the_witness_but_not_the_name(engine):

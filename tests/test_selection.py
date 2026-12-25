@@ -286,7 +286,7 @@ class TestEntitySelection:
         """Entities with incident roles should go to incident_participants."""
         result = SelectionResult(mode="strict")
         ctx = MockContext(entities=[
-            MockEntity(id="ent1", label="Officer Rodriguez", role="subject_officer"),
+            MockEntity(id="ent1", label="Officer Rodriguez", role="officer"),
         ])
 
         result = _select_entities(ctx, result, SelectionMode.STRICT)

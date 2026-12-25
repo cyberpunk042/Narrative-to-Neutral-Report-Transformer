@@ -111,7 +111,7 @@ class EntityRole(StrEnum):
     REPORTER = "reporter"                # The person telling the narrative (I/me/my)
 
     # Law enforcement involved in incident
-    SUBJECT_OFFICER = "subject_officer"  # Officer(s) being described/complained about
+    OFFICER = "officer"  # Officer(s) being described/complained about
     SUPERVISOR = "supervisor"            # Sergeants, commanding officers
     WITNESS_OFFICIAL = "witness_official"  # Other officers present but not subjects
 
@@ -130,7 +130,7 @@ class EntityRole(StrEnum):
     INSTITUTION = "institution"           # Organizations (use EntityType.ORGANIZATION)
 
     # Backward compatibility aliases (DEPRECATED - use specific roles)
-    AUTHORITY = "authority"               # DEPRECATED: Use SUBJECT_OFFICER/SUPERVISOR/INVESTIGATOR
+    AUTHORITY = "authority"               # DEPRECATED: Use OFFICER/SUPERVISOR/INVESTIGATOR
     WITNESS = "witness"                   # DEPRECATED: Use WITNESS_CIVILIAN/WITNESS_OFFICIAL
     OBJECT = "object"                     # DEPRECATED
 

@@ -6,6 +6,7 @@ This avoids loading the model multiple times and provides a single
 point of configuration.
 """
 
+import re
 from collections import OrderedDict
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -82,6 +83,18 @@ def _load(model_name: str) -> Any:
         attrs={"TAG": "VBN", "POS": "VERB"}, index=1,
     )
     return nlp
+
+
+_BADGE = re.compile(r"\b(?:badge|shield)\s?(?:#|no\.?\s?#?)\s?(?=\d)", re.IGNORECASE)
+
+
+def spell_out_badges(text: str) -> str:
+    """
+    "Officer Marsh, badge #4471, hit me" with "number" for "badge #". Every position stays the same.
+
+    The parser takes "badge #" for a verb, and then finds no other act in the sentence.
+    """
+    return _BADGE.sub(lambda m: "number".ljust(len(m.group())), text)
 
 
 def get_nlp(model_name: str = DEFAULT_MODEL) -> _RememberingLanguage:

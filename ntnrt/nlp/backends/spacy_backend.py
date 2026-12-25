@@ -27,7 +27,7 @@ from ntnrt.nlp.phrases import (
 )
 from ntnrt.nlp.quotes import find_quotes, straighten_quotes
 from ntnrt.nlp.relations import find_relations
-from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.spacy_loader import get_nlp, spell_out_badges
 from ntnrt.nlp.voice import passive_agent, passive_auxiliaries, subject
 
 # =============================================================================
@@ -136,7 +136,7 @@ class SpacyEntityExtractor(EntityExtractor):
         V4: Uses doc.ents for proper multi-token entity extraction.
         """
         nlp = get_nlp()
-        doc = nlp(text)
+        doc = nlp(spell_out_badges(text))
 
         results = []
         processed_spans = set()  # Track processed character spans
@@ -355,7 +355,7 @@ class SpacyEventExtractor(EventExtractor):
         - All connecting words
         """
         nlp = get_nlp()
-        doc = nlp(text)
+        doc = nlp(spell_out_badges(text))
 
         results = []
         processed_verbs = set()
@@ -436,6 +436,7 @@ class SpacyEventExtractor(EventExtractor):
             ):
                 nsubj = None
             actor_mention = None
+            actor = nsubj
             if nsubj:
                 actor_mention = noun_phrase(nsubj)
             elif token.dep_ == "conj":
@@ -444,6 +445,7 @@ class SpacyEventExtractor(EventExtractor):
                 if head_verb and head_verb.pos_ == "VERB":
                     head_nsubj = next((c for c in head_verb.children if c.dep_ in ("nsubj", "nsubjpass")), None)
                     if head_nsubj:
+                        actor = head_nsubj
                         actor_mention = noun_phrase(head_nsubj)
 
             # V5: Extract action verb (may include particle)
@@ -455,6 +457,7 @@ class SpacyEventExtractor(EventExtractor):
             # V5: Extract target with full noun phrase
             dobj = direct_object(token)
             target_mention = None
+            target = dobj
             if dobj:
                 target_mention = noun_phrase(dobj)
 
@@ -462,8 +465,8 @@ class SpacyEventExtractor(EventExtractor):
 
             # "I was hit by Smith": the subject is who it was done to, not who did it
             if passive_auxiliaries(token):
-                target_mention = actor_mention
-                agent = passive_agent(token)
+                target_mention, target = actor_mention, actor
+                actor = agent = passive_agent(token)
                 actor_mention = noun_phrase(agent) if agent else None
                 if dobj and target_mention:  # "I was given an injection": to whom and what
                     receiver = "me" if target_mention.lower() == "i" else target_mention
@@ -492,6 +495,8 @@ class SpacyEventExtractor(EventExtractor):
                 action_verb=action_verb,
                 target_mention=target_mention,
                 complement=complement,
+                actor_start=actor.idx if actor is not None else None,
+                target_start=target.idx if target is not None else None,
                 source_sentence=source_sentence,
                 factuality=factuality.value.value,
                 factuality_cue=factuality.cue,

@@ -132,7 +132,7 @@ def format_structured_output(
 
         # Roles that indicate incident participation
         INCIDENT_ROLES = {
-            'reporter', 'subject_officer', 'supervisor',
+            'reporter', 'officer', 'supervisor',
             'witness_civilian', 'witness_official', 'bystander'
         }
 
@@ -145,8 +145,8 @@ def format_structured_output(
         # These are not properly named entities
         BARE_ROLE_LABELS = {
             'partner', 'passenger', 'suspect', 'manager', 'driver',
-            'victim', 'witness', 'officer', 'the partner', 'his partner',
-            'the suspect', 'a suspect', 'the manager', 'my manager'
+            'victim', 'witness', 'officer', 'his partner',
+            'the suspect', 'a suspect', 'my manager'
         }
 
         for e in entities:
@@ -282,7 +282,7 @@ def format_structured_output(
                 for line in officer_lines:
                     lines.append(line)
                 for badge in unlinked_badges:
-                    lines.append(f"    • Badge #{badge} (officer unknown)")
+                    lines.append(f"    • Badge #{badge} (whose is not certain)")
                 lines.append("")
 
             # V5: Other identifiers (vehicle, employee ID, etc.)
@@ -734,7 +734,7 @@ def format_structured_output(
                 role = getattr(ent, 'role', '')
                 if role is not None and hasattr(role, 'value'):
                     role = role.value
-                if str(role).lower() == 'subject_officer' and label:
+                if str(role).lower() == 'officer' and label:
                     officer_names.append(label)
 
         # Build context summary

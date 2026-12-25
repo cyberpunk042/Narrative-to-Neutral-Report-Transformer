@@ -827,7 +827,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
 
     # Get all officer entities
     officers = [e for e in result.entities if
-                getattr(e.role, 'value', str(e.role)) in ('subject_officer', 'supervisor', 'investigator', 'authority')]
+                getattr(e.role, 'value', str(e.role)) in ('officer', 'supervisor', 'investigator', 'authority')]
 
     # Get all badge numbers
     badges = [i for i in result.identifiers if i.type.value == 'badge_number']

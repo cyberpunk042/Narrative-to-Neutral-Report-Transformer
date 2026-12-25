@@ -48,6 +48,19 @@
           "default": null,
           "description": "All but people: badge, phone, hospital, street, time, age and others",
           "title": "Type"
+        },
+        "of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A badge: the label of the person who wears it, if the narrative says so",
+          "title": "Of"
         }
       },
       "required": [

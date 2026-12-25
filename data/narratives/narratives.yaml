@@ -55,7 +55,7 @@
     - "(Officer )?(Dana )?Reyes returned.*"
     - "(Officer )?(Dana )?Reyes handed (Reporter )?a ticket.*"
   denials: ["I was not searched and I was not asked to leave the car."]
-  parties: ["Dana Reyes (Officer)"]
+  parties: ["Officer Dana Reyes"]
   dates: ["June 12th, 2025"]
   keep: ["June 12th, 2025", "4:15 PM", "Route 9", "48 in a 35 zone", "She was polite the whole time", "I was not searched"]
   avoid: ["allegedly"]
@@ -105,7 +105,7 @@
     - "(Dr\\. )?(Priya )?Raman was called"
     - "(Dr\\. )?(Priya )?Raman gave Reporter adrenaline"
   denials: ["Nobody asked me about allergies.", "I was not told who gave the order."]
-  parties: ["Priya Raman (Medical Provider)", "Tom Becker (Medical Provider)", "Peter (Reporter's husband)"]
+  parties: ["Dr. Priya Raman", "Nurse Tom Becker", "the nurse (not named)", "Peter (Reporter's husband)"]
   dates: ["October 2nd, 2025"]
   keep: ["Lakeside Hospital", "9:40 PM", "allergic to penicillin", "I am not accusing Dr. Raman", "was not allowed to see me"]
   avoid: ["Raman gave me penicillin"]
@@ -126,9 +126,9 @@
     - "(Mr\\. )?Novak opened (it|the bag|Reporter's bag).*"  # "it" is not resolved
     - "Reporter cried.*"  # "I cry" could be a habit
   unclear:
-    - "Novak opened \"it\" in front of everybody."
+    - "Mr. Novak opened \"it\" in front of everybody."
   denials: ["He did not find money.", "I did not get my last salary."]
-  parties: ["Novak", "Ana Silva (Reporter's friend; witness, according to Reporter)"]
+  parties: ["Mr. Novak", "Ana Silva (Reporter's friend; witness, according to Reporter)"]
   dates: ["2019", "5 May"]
   keep: ["room 214", "I not steal nothing", "He did not find money", "Ana Silva", "I never take money from guest"]
   avoid: ["I stole", "I took money"]
@@ -153,7 +153,7 @@
     - "Reporter was released.*"
     - "(Officer )?(Maria )?Lopez apologised to Reporter"
   denials: ["He did not let go.", "Officer Lopez never touched me."]
-  parties: ["Maria Lopez (Officer)", "Greg Hanson (Officer)"]
+  parties: ["Officer Maria Lopez", "Officer Greg Hanson"]
   dates: ["August 8th, 2025"]
   keep: ["Officer Lopez never touched me", "hit Officer Lopez in the shoulder", "I was not charged"]
   avoid: ["I had made physical contact"]
@@ -178,7 +178,7 @@
     - "(Hassan )?Ali brought.* a bandage"
     - "[Tt]he police arrived.*"
   denials: ["I did not see how the argument started."]
-  parties: ["Hassan Ali", "Sergeant Beth Cole"]
+  parties: ["Hassan Ali", "Sergeant Beth Cole", "the man (not named)", "the cyclist (not named)"]
   dates: ["November 20th, 2025"]
   keep: ["in a red jacket", "Hassan Ali", "I do not know either of them", "Sergeant Beth Cole"]
   avoid: ["the cyclist spat"]
@@ -220,7 +220,7 @@
     - "Reporter took Mia to Dr\\. Stone"
     - "(Dr\\. )?Stone photographed the bruise"
   denials: ["I was not there."]
-  parties: ["Mia (Reporter's daughter)", "Alan Pike", "Joan Webb", "Stone (Medical Provider)"]
+  parties: ["Mia (Reporter's daughter)", "Alan Pike", "Joan Webb", "Dr. Stone"]
   dates: ["April 14th, 2025"]
   keep: ["Mia told me that her teacher, Mr. Alan Pike, grabbed her", "I was not there", "Mr. Pike denied it", "I am not saying he meant to hurt her"]
   avoid: []
@@ -358,7 +358,7 @@
     - "\"He\" grabbed the steering wheel."
     - "Tim Boyle pulled \"him\" away from Reporter."
   denials: ["I did not touch him."]
-  parties: ["Tim Boyle", "Grant (Officer)", "Helen Voss (Reporter's manager)"]
+  parties: ["Tim Boyle", "Officer Grant", "Helen Voss (Reporter's manager)"]
   dates: ["June 1st, 2025"]
   keep: ["Tim Boyle, pulled him away from me", "I did not touch him", "I should have stayed in the cabin"]
   avoid: ["Tim Boyle grabbed"]
@@ -415,7 +415,7 @@
     - "[Aa] security guard followed Reporter.*"
     - "Reporter wrote a letter.*"
   denials: ["He never spoke to me."]
-  parties: ["Dennis Ford", "Carla Ruiz"]
+  parties: ["Dennis Ford", "Carla Ruiz", "the security guard (not named)"]
   dates: ["March 9th, 2025", "April"]
   keep: ["I was shocked", "He never spoke to me", "customer there for ten years"]
   avoid: ["frightened"]
@@ -437,7 +437,7 @@
     - "Sofia drove to the hospital"
     - "Sofia took photos of Reporter's foot"
   denials: []
-  parties: ["Colin Marsh", "Sofia (Reporter's wife)"]
+  parties: ["Colin Marsh", "Sofia (Reporter's wife)", "the woman (not named)"]
   dates: ["September 4th, 2025"]
   keep: ["Colin nearly hit me again"]
   avoid: []
@@ -459,19 +459,15 @@
     - "Reporter slapped (Greta )?Holm back"
     - "(Mrs\\. )?(Greta )?Holm returned Reporter's keys.*"
   missing:
-    - "(Holm's|The) son carried Reporter's chairs.*"  # "her son" cannot be named yet, so "he" is not resolved
-    - "A neighbour filmed (Holm's|the) son"  # same
-    - "(Holm's|The) son pushed Reporter against the wall"  # same
+    - "(Holm's|The) son pushed Reporter against the wall"  # "he" could be the neighbour
     - "Reporter slapped (Greta )?Holm back"  # "her" could be the neighbour
     - "(Mrs\\. )?(Greta )?Holm returned Reporter's keys.*"  # same
   unclear:
-    - "\"He\" carried Reporter's chairs into the street."
-    - "A neighbour filmed \"him\"."
     - "\"He\" pushed Reporter against the wall."
     - "Reporter slapped \"her\" back."
     - "\"She\" returned Reporter's keys to Reporter."
   denials: []
-  parties: ["Greta Holm (Reporter's landlady)", "a neighbour (witness, according to Reporter)"]
+  parties: ["Greta Holm (Reporter's landlady)", "the son (not named; Greta Holm's son)", "the neighbour (not named; witness, according to Reporter)"]
   dates: ["May 2nd, 2025", "May 5th"]
   keep: ["I slapped her back", "my phone was dead"]
   avoid: ["called the police"]
@@ -507,7 +503,7 @@
     - "A man in a truck helped \"him\"."
     - "\"He\" drove off."
   denials: []
-  parties: ["Ethan Cole"]
+  parties: ["Ethan Cole", "the girl (not named)", "the man (not named)"]
   dates: []
   keep: ["He fell on the road", "One of the boys, Ethan Cole, bit the driver"]
   avoid: []
@@ -521,10 +517,10 @@
     - "Officer Ruth Adler stopped Reporter"
     - "(Officer )?(Ruth )?Adler grabbed Reporter's jacket"
     - "Reporter turned around"
-    - "Reporter's dog bit (Ruth )?Adler"
-    - "Officer Adler kicked Reporter's dog"
-    - "Sam Doyle ran over"
-    - "Sam Doyle tackled Reporter"
+    - "Reporter's dog bit (Officer )?(Ruth )?Adler"
+    - "Officer (Ruth )?Adler kicked Reporter's dog"
+    - "(Officer )?Sam Doyle ran over"
+    - "(Officer )?Sam Doyle tackled Reporter"
     - "The officers handcuffed Reporter"
     - "The officers searched Reporter's bag"
     - "Reporter was put in a car"
@@ -540,7 +536,7 @@
     - "\"They\" searched Reporter's bag."
     - "\"He\" apologised to Reporter."
   denials: []
-  parties: ["Ruth Adler (Officer)", "Sam Doyle", "Sergeant Blake"]
+  parties: ["Officer Ruth Adler", "Officer Sam Doyle", "Sergeant Blake"]
   dates: []
   keep: ["I barely touched Officer Adler", "I kept walking"]
   avoid: ["I touched Officer Adler"]
@@ -566,8 +562,8 @@
     - "A customer recorded everything"
     - "(Mrs\\. )?(Paula )?Finch left"
     - "The police came"
-    - "Joel Stone wrote down Reporter's name"
-    - "Joel Stone gave Reporter a paper"
+    - "(Officer )?Joel Stone wrote down Reporter's name"
+    - "(Officer )?Joel Stone gave Reporter a paper"
   missing:
     - "Paula Finch took the permit"
     - "Paula Finch put the permit in the bag"
@@ -581,7 +577,7 @@
     - "Reporter kicked \"him\"."
     - "\"They\" pushed Reporter's brother away."
   denials: []
-  parties: ["Paula Finch", "Joel Stone", "a customer (witness, according to Reporter)"]
+  parties: ["Paula Finch", "Officer Joel Stone", "the customer (not named; witness, according to Reporter)"]
   dates: ["October 11th, 2025"]
   keep: ["I kicked him"]
   avoid: []
@@ -602,12 +598,10 @@
     - "The doctor cleaned the wound"
     - "The staff moved Reporter's father to another room"
   missing:
-    - "Reporter lifted Reporter's father into the bed"
     - "The doctor examined Reporter's father"
     - "The doctor cleaned the wound"
     - "The staff moved Reporter's father to another room"
   unclear:
-    - "Reporter lifted \"him\" into the bed."
     - "\"He\" examined Reporter's father."
     - "\"He\" cleaned the wound."
     - "\"They\" moved Reporter's father to another room."
@@ -636,11 +630,9 @@
     - "Reporter reported the driver to the police"
   missing:
     - "The window cracked"
-    - "The woman walked Reporter home"
-  unclear:
-    - "\"She\" walked Reporter home."
+  unclear: []
   denials: []
-  parties: []
+  parties: ["the driver (not named)", "the woman (not named)"]
   dates: ["June"]
   keep: ["I had been drinking that evening"]
   avoid: []
@@ -673,7 +665,7 @@
     - "Reporter stepped out.*"
     - "Officer Priya Nair told Reporter.*"
     - "Reporter put (Reporter's|his|her|their) hands.*"
-    - "Priya Nair grabbed Reporter's arm.*"
+    - "Officer Priya Nair grabbed Reporter's arm.*"
     - "Officer Priya Nair called for a second unit"
     - "Officer Mark Bell arrived"
     - "Officer Mark Bell handcuffed Reporter"
@@ -687,9 +679,9 @@
     - "Reporter put (Reporter's|his|her|their) hands.*"  # "I did so" is not expanded
     - "Officer Priya Nair called for a second unit"  # "called" not camera-friendly
   unclear:
-    - "Priya Nair twisted \"it\" behind Reporter's back."
+    - "Officer Priya Nair twisted \"it\" behind Reporter's back."
   denials: ["I was not resisting."]
-  parties: ["Priya Nair (Officer)", "Mark Bell (Officer)"]
+  parties: ["Officer Priya Nair", "Officer Mark Bell"]
   dates: ["March 14th, 2025"]
   keep: ["I was not resisting", "my shoulder hurt", "without a charge"]
   avoid: ["I resisted"]
@@ -751,39 +743,39 @@
   true_events:
     - "Reporter rent(s|ed) an apartment.*"
     - "The heater broke"
-    - "Reporter called Mr. Hale"
-    - "Mr. Hale said.*"
+    - "Reporter called (Mr. Hale|Victor Hale)"
+    - "(Mr. Hale|Victor Hale) said.*"
     - "Nobody came"
     - "Reporter called him again.*"
-    - "Mr. Hale told Reporter to buy a space heater"
+    - "(Mr. Hale|Victor Hale) told Reporter to buy a space heater"
     - "The apartment got cold"
     - "Rosa Diaz saw the technician's van.*"
-    - "Reporter sent Mr. Hale an email.*"
-    - "Mr. Hale did not reply"
+    - "Reporter sent (Mr. Hale|Victor Hale) an email.*"
+    - "(Mr. Hale|Victor Hale) did not reply"
     - "Reporter stopped paying rent.*"
-    - "Mr. Hale said.*"
+    - "(Mr. Hale|Victor Hale) said.*"
   events:
     - "Reporter rent(s|ed) an apartment.*"
     - "The heater broke"
-    - "Reporter called Mr. Hale"
-    - "Mr. Hale said.*"
+    - "Reporter called (Mr. Hale|Victor Hale)"
+    - "(Mr. Hale|Victor Hale) said.*"
     - "Nobody came"
     - "Reporter called him again.*"
-    - "Mr. Hale told Reporter to buy a space heater"
+    - "(Mr. Hale|Victor Hale) told Reporter to buy a space heater"
     - "The apartment got cold"
     - "Rosa Diaz saw the technician's van.*"
-    - "Reporter sent Mr. Hale an email.*"
-    - "Mr. Hale did not reply"
+    - "Reporter sent (Mr. Hale|Victor Hale) an email.*"
+    - "(Mr. Hale|Victor Hale) did not reply"
     - "Reporter stopped paying rent.*"
   missing:
     - "Reporter rent(s|ed) an apartment.*"  # stative, not an event
-    - "Mr. Hale said.*"  # reported speech ("he would send someone", "I was violating the lease")
+    - "(Mr. Hale|Victor Hale) said.*"  # reported speech ("he would send someone", "I was violating the lease")
     - "Nobody came"  # "nobody" has no actor; shown as a denial instead
     - "Reporter called him again.*"  # pronoun-only antecedent; shown without the pronoun
-    - "Mr. Hale told Reporter to buy a space heater"  # "he" pronoun start
+    - "(Mr. Hale|Victor Hale) told Reporter to buy a space heater"  # "he" pronoun start
     - "The apartment got cold"  # "got cold" is not an action
     - "Rosa Diaz saw the technician's van.*"  # "saw" is not camera-friendly
-    - "Mr. Hale did not reply"  # denial-shaped; shown as a denial instead
+    - "(Mr. Hale|Victor Hale) did not reply"  # denial-shaped; shown as a denial instead
   unclear:
     - "Reporter called \"him\"."
   denials: ["I did not buy one.", "I was not violating the lease.", "Nobody came.", "He did not reply."]

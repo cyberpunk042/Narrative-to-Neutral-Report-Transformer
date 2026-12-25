@@ -50,6 +50,7 @@ class Detail(BaseModel):
     said: list[str] = Field(description="Every form the narrator used, in order")
     title: str | None = Field(None, description="People: the title the narrator gave them")
     type: str | None = Field(None, description="All but people: badge, phone, hospital, street, time, age and others")
+    of: str | None = Field(None, description="A badge: the label of the person who wears it, if the narrative says so")
 
 
 class Mention(BaseModel):
@@ -82,7 +83,7 @@ class Details(BaseModel):
         return cls(
             report_id=report_id,
             details=[Detail(
-                label=d.label, kind=d.kind, said=list(d.said), title=d.title, type=d.type,
+                label=d.label, kind=d.kind, said=list(d.said), title=d.title, type=d.type, of=d.of,
             ) for d in found.details],
             mentions=[Mention(start=m.start, end=m.end, said=m.said, labels=list(m.labels)) for m in found.mentions],
         )

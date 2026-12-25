@@ -63,7 +63,7 @@ def test_no_internal_code_is_printed(engine, text):
 
 def test_a_quote_without_a_speaker_says_why(engine):
     report = engine.run('The clerk yelled "let go of it now" at my sister.')
-    assert '• "let go of it now" (speaker given only as "clerk")' in report.text
+    assert '• "let go of it now" (speaker given only as "the clerk")' in report.text
     assert "no_speaker" not in report.text
 
 

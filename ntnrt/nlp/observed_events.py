@@ -28,8 +28,8 @@ from ntnrt.nlp.phrases import (
     is_job_title_misparse,
     noun_phrase,
 )
-from ntnrt.nlp.referents import PERSON_NOUNS, ReferentTracker
-from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.referents import PERSON_NOUNS, PLURAL_POLICE, ReferentTracker, role_word
+from ntnrt.nlp.spacy_loader import get_nlp, spell_out_badges
 from ntnrt.nlp.voice import passive_agent, passive_auxiliaries, subject
 
 if TYPE_CHECKING:
@@ -209,6 +209,15 @@ def _hides_wrongdoing(verb: Token) -> bool:
                and c.lower_ not in {"me", "him", "her", "us", "them"} for c in covered)
 
 
+def prepare(text: str) -> tuple[Doc, Callable[[int], int]]:
+    """The narrative as the parser reads it best, and where a position in it stands in ``text``."""
+    commas = [m.end() for m in _YEAR_WITHOUT_COMMA.finditer(text)]
+    ready = _READ_AS_VERB.sub(r"\1-\2", _YEAR_WITHOUT_COMMA.sub(r"\1,", spell_out_badges(text)))
+    return get_nlp()(ready), lambda position: position - sum(
+        comma + number < position for number, comma in enumerate(commas)
+    )
+
+
 def observed_events(
     text: str, names: list[str], past_tense: Callable[[str], str], unclear: list[str] | None = None,
     told: list[Token] | None = None, hedges: dict[tuple[str, int], str] | None = None,
@@ -221,8 +230,7 @@ def observed_events(
         told: Receives the verb of every event in either list
         hedges: Words to mark as the narrator's claim: see `ntnrt.render.neutral.hedged_words`
     """
-    text = _YEAR_WITHOUT_COMMA.sub(r"\1,", text)
-    doc = get_nlp()(_READ_AS_VERB.sub(r"\1-\2", text))
+    doc, _ = prepare(text)
     # "XXXX" stands for anybody
     referents = ReferentTracker([n for n in names if not re.search(r"X{2,}", n)])
     referents.hedges = _find_hedged(doc, hedges or {})
@@ -234,7 +242,7 @@ def observed_events(
             referents.finish_sentence(previous)
         previous = sent
         for token in sent:
-            if token.pos_ != "VERB" or not _is_told_event(token):
+            if token.pos_ != "VERB" or not is_told_event(token):
                 continue
             who = subject(token)
             if following is not None and who is not None and taken_back(noun_phrase(who), following.text):
@@ -342,7 +350,7 @@ def _object_is_complete(verb: Token, clause: Token) -> bool:
     return marked or any(c.dep_ in {"nsubj", "nsubjpass"} and c.i > thing.i for c in clause.children)
 
 
-def _is_told_event(verb: Token) -> bool:
+def is_told_event(verb: Token) -> bool:
     lemma = verb.lemma_.lower()
     thing = direct_object(verb)
     if thing is not None and (lemma, thing.lemma_.lower()) in _VERDICTS and not _is_reporter(verb):
@@ -764,6 +772,8 @@ def name_actor(noun: Token, referents: ReferentTracker) -> str:
         if noun.dep_ == "nsubjpass" and any(c.text == "$" for c in noun.children):
             return "$" + noun.text  # "$12,000 was taken"
         raise UnclearError
+    if referents.is_bare_name(noun):
+        return _one_label(noun.text, referents)
     act = noun.head
     done_to = noun.dep_ == "nsubjpass" and (noun.lemma_.lower() in _RECORDS or act.lemma_.lower() in _RECORDED)
     if noun.dep_ == "nsubj":
@@ -776,6 +786,24 @@ def name_actor(noun: Token, referents: ReferentTracker) -> str:
     return _person_or_thing(noun, referents)
 
 
+def _without_description(noun: Token) -> list[Token]:
+    """ "His partner, a tall blond woman" acts as "the partner"."""
+    kept = core_tokens(noun)
+    if noun.pos_ != "NOUN" or noun.lemma_.lower() not in PERSON_NOUNS:
+        return kept
+    aside = {t.i for c in noun.rights if c.dep_ == "appos" and not any(t.pos_ == "PROPN" for t in c.subtree) for t in c.subtree}
+    kept = [t for t in kept if t.i not in aside]
+    while aside and kept and kept[-1].is_punct:
+        kept.pop()
+    return kept
+
+
+def _one_label(name: str, referents: ReferentTracker) -> str:
+    """ "Marsh" and "Mr. Marsh" are "Officer Daniel Marsh" everywhere."""
+    known = referents.full_name(name)
+    return known if known and known not in name else name
+
+
 def _person_or_thing(noun: Token, referents: ReferentTracker) -> str:
     if noun.pos_ == "PRON":
         return _pronoun(noun, referents)
@@ -783,8 +811,12 @@ def _person_or_thing(noun: Token, referents: ReferentTracker) -> str:
         name = _RELATION_BEFORE_NAME.sub("", noun_phrase(noun).split(" (")[0])
         shared = bool(set(name.split()) & {"my", "his", "her", "their", "our"})  # "Dr. Lee and her nurse"
         if not shared and name.split()[0].lower() not in {"i", "the", "a", "an", "my", "his", "her", "another", "our"}:
-            return (referents.full_name(name) or name) if " " not in name else name
-    if not (words := _words(core_tokens(noun), referents)):
+            return _one_label(name, referents)
+    if noun.pos_ == "NOUN" and len(core_tokens(noun)) == 2:
+        person = referents.person_at(noun)
+        if person and person[0].isupper() and not person.startswith("Reporter's "):
+            return person  # "My manager" is Tom Reese
+    if not (words := _words(_without_description(noun), referents)):
         raise UnclearError  # Everything was a judgment or a mark
     return " ".join(words)
 
@@ -890,7 +922,20 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
                 if words and words[-1].lower() == "a":
                     words[-1] += "n"
                 words.append(hedge)
-            words.append(token.text)
+            if words and words[-1].lower() == "a" and role_word(token) != token.text:
+                words[-1] += "n"
+            if token.pos_ == "PROPN" and referents.person_at(token):
+                # "Mr. Hale" is Victor Hale. The words before it belong to the name
+                name = [token.text]
+                for before in reversed(token.doc[:token.i]):
+                    if before.pos_ != "PROPN" or before.i not in inside or not words or words[-1] != before.text:
+                        break
+                    name.insert(0, words.pop())
+                written = " ".join(name)
+                together = any(t.lower_ in PLURAL_POLICE for t in tokens)  # "Officers Lopez and Hanson"
+                words.append(written if together else _one_label(written, referents))
+                continue
+            words.append(role_word(token))
     if words and words[-1] in {"and", "or"}:
         words.pop()
     return words

@@ -389,8 +389,8 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
         for entity in entities:
             label = getattr(entity, 'label', None)
             role = getattr(entity, 'role', None)
-            is_officer = role in {EntityRole.SUBJECT_OFFICER, EntityRole.WITNESS_OFFICIAL}
-            if label and (is_officer or any(t in label.lower() for t in officer_titles)):
+            is_officer = role in {EntityRole.OFFICER, EntityRole.WITNESS_OFFICIAL}
+            if label and (not is_unnamed(entity) or getattr(entity, "badge_number", None)) and (is_officer or any(t in label.lower() for t in officer_titles)):
                 badge = getattr(entity, 'badge_number', None)
                 if badge:
                     officers.append((label, f"Badge #{badge}"))
@@ -408,7 +408,7 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
             shown = f"    • {label} ({badge_note})" if badge_note else f"    • {label}"
             lines.item(label, shown, group="officer", note=badge_note)
         for badge in unlinked_badges:
-            lines.item(str(badge), f"    • Badge #{badge} (officer unknown)", group="badge", note="officer unknown")
+            lines.item(str(badge), f"    • Badge #{badge} (whose is not certain)", group="badge", note="whose is not certain")
         lines.append("")
 
     # Other identifiers (vehicle, employee ID, etc.)
@@ -1428,7 +1428,7 @@ def _get_role_display(entity: Any) -> str:
         role = role.value
     if role in {'unknown', 'subject', 'authority', 'other', 'witness'}:
         return ""
-    if role == 'subject_officer':
+    if role == 'officer':
         return "Officer"  # "Subject" would say that the complaint is about them
     return str(role).replace('_', ' ').title()
 
@@ -1440,14 +1440,23 @@ def _date_vagueness(value: str) -> int:
     return 1 if re.search(r"\b\d{1,2}(?:st|nd|rd|th)?\b", value) else 2
 
 
-_TITLES = {"Officer", "Deputy", "Sergeant", "Detective", "Lieutenant", "Captain", "Constable",
-           "Trooper", "Nurse", "Doctor", "Dr.", "Reporter"}
+_TITLES = {"officer", "deputy", "sergeant", "sgt", "detective", "lieutenant", "lt", "captain", "constable", "corporal",
+           "trooper", "inspector", "sheriff", "chief", "agent", "nurse", "doctor", "dr", "reporter"}
+
+
+def is_unnamed(entity: Any) -> bool:
+    """ "The security guard", "Reporter's brother"."""
+    label = entity.label or ""
+    return label.startswith("Reporter's ") or label[:1].islower()
 
 
 def _party(lines: Page, entity: Any, group: str) -> None:
     role = _get_role_display(entity)
-    if (entity.label or "").split(" ")[0] in _TITLES:
+    if (entity.label or "").split(" ")[0].lower().strip(".") in _TITLES and not getattr(entity, "relation", None):
         role = ""  # "Officer Trent" says it already
+    if is_unnamed(entity):
+        owner = getattr(entity, "of", None)
+        role = "; ".join(filter(None, ["not named", owner and f"{owner}'s {entity.label.removeprefix('the ')}"]))
     if getattr(entity, 'is_witness', False):
         role = "; ".join(filter(None, [role, "witness, according to Reporter"]))
     line = f"    • {entity.label} ({role})" if role else f"    • {entity.label}"

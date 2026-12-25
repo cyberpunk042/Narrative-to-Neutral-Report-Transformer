@@ -57,6 +57,10 @@ class EventExtractResult:
     target_mention: str | None = None     # Raw text mention
     complement: str | None = None         # What completes a verb without object ("over to me")
 
+    # Where the word for each person stands, to look up who is meant
+    actor_start: int | None = None
+    target_start: int | None = None
+
     # V5: Source sentence for context-aware pronoun resolution
     source_sentence: str | None = None
 

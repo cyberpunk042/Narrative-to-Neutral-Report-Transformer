@@ -29,6 +29,7 @@ from uuid import uuid4
 
 from ntnrt.core.ids import new_id
 from ntnrt.ir.enums import TransformStatus
+from ntnrt.ir.people import People
 from ntnrt.ir.schema_v0_1 import (
     CoreferenceChain,
     Diagnostic,
@@ -94,6 +95,7 @@ class TransformContext:
     spans: list[SemanticSpan] = field(default_factory=list)
     identifiers: list[Identifier] = field(default_factory=list)
     entities: list[Entity] = field(default_factory=list)
+    people: People = field(default_factory=People)  # Who each "he" is, settled once
     events: list[Event] = field(default_factory=list)
     speech_acts: list[SpeechAct] = field(default_factory=list)
     uncertainty: list[UncertaintyMarker] = field(default_factory=list)

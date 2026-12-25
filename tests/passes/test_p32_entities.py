@@ -88,9 +88,8 @@ class TestInterfaceSwapping:
 
             extract_entities(ctx)
 
-            # Stub returns no extraction results, so only Reporter exists
-            assert len(ctx.entities) == 1
-            assert ctx.entities[0].label == "Reporter"
+            # The stub finds nobody. "The officer" is not extracted, but found by who acts
+            assert [e.label for e in ctx.entities] == ["Reporter", "the officer"]
         finally:
             # Reset to default
             reset_extractor()

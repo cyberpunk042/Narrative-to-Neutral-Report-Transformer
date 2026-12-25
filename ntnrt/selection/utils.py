@@ -13,7 +13,7 @@ from ntnrt.selection.models import SelectionMode, SelectionResult
 
 # Roles that indicate incident participation
 INCIDENT_ROLES = {
-    'reporter', 'subject_officer', 'supervisor',
+    'reporter', 'officer', 'supervisor',
     'witness_civilian', 'witness_official', 'bystander'
 }
 
@@ -25,8 +25,8 @@ POST_INCIDENT_ROLES = {
 # Bare role labels to exclude
 BARE_ROLE_LABELS = {
     'partner', 'passenger', 'suspect', 'manager', 'driver',
-    'victim', 'witness', 'officer', 'the partner', 'his partner',
-    'the suspect', 'a suspect', 'the manager', 'my manager'
+    'victim', 'witness', 'officer', 'his partner',
+    'the suspect', 'a suspect', 'my manager'
 }
 
 

@@ -20,9 +20,9 @@ Algorithm:
    - Use spaCy POS tagging (reliable) not NER
    - Classify by gender/number
 
-4. UNIFIED TIMELINE RESOLUTION
-   - Merge all mentions into position-sorted timeline
-   - Pronouns resolve to most recent gender-matching entity
+4. RESOLUTION
+   - "He" is the person that `ntnrt.nlp.people` settled on, the same as in the report
+   - An open pronoun belongs to nobody
    - First person always resolves to REPORTER
 
 5. CHAIN ASSEMBLY
@@ -32,7 +32,7 @@ Algorithm:
 Design principles:
 - Never rely solely on spaCy NER for mention detection
 - Use word boundaries for accurate matching
-- Position-based recency is the primary resolution signal
+- The nearest person is not evidence: naming the wrong one is worse than naming nobody
 - V9: Use FastCoref when available for neural-based resolution
 """
 
@@ -45,6 +45,8 @@ from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import EntityRole, MentionType
 from ntnrt.ir.schema_v0_1 import CoreferenceChain, Entity, Mention
+from ntnrt.nlp.people import settle
+from ntnrt.nlp.referents import ReferentTracker
 from ntnrt.nlp.spacy_loader import get_nlp
 
 log = get_pass_logger("p42_coreference")
@@ -73,18 +75,6 @@ FEMALE_PRONOUNS = {"she", "her", "hers", "herself"}
 NEUTRAL_PRONOUNS = {"they", "them", "their", "theirs", "themselves"}
 
 ALL_PRONOUNS = FIRST_PERSON | MALE_PRONOUNS | FEMALE_PRONOUNS | NEUTRAL_PRONOUNS
-
-# Gender inference from names (expandable)
-MALE_INDICATORS = {
-    "officer", "sergeant", "detective", "captain", "mr", "sir",
-    "james", "john", "robert", "michael", "william", "david", "marcus"
-}
-FEMALE_INDICATORS = {
-    "ms", "mrs", "miss", "madam",
-    "mary", "patricia", "jennifer", "linda", "sarah", "amanda",
-    "lisa", "nancy"
-}
-
 
 def resolve_coreference(ctx: TransformContext) -> TransformContext:
     """
@@ -151,7 +141,9 @@ def resolve_coreference(ctx: TransformContext) -> TransformContext:
     # =========================================================================
     # For each entity, search for all occurrences in text
 
-    for segment in ctx.segments:
+    people = settle(ctx)
+    by_label = {e.label: e.id for e in ctx.entities}
+    for number_of, segment in enumerate(ctx.segments):
         # Always use original text for mention detection
         # (resolved_text is for event extraction in p34)
         text = segment.text
@@ -164,6 +156,8 @@ def resolve_coreference(ctx: TransformContext) -> TransformContext:
         for entity in ctx.entities:
             if not entity.label:
                 continue
+            if entity.label[0].islower() or entity.label.startswith("Reporter's "):
+                continue  # "The guard": found with the pronouns, by who is meant
 
             # Search for full label
             positions = _find_all_occurrences(text, entity.label)
@@ -267,6 +261,8 @@ def resolve_coreference(ctx: TransformContext) -> TransformContext:
                     mention_type=MentionType.PRONOUN,
                     gender=gender,
                     number=number,
+                    resolved_entity_id=by_label.get(people.at(number_of, token.idx) or ""),
+                    resolution_confidence=0.9 if by_label.get(people.at(number_of, token.idx) or "") else 0.0,
                 )
                 all_mentions.append(mention)
                 covered_ranges.append((token.idx, token.idx + len(token.text)))
@@ -279,51 +275,10 @@ def resolve_coreference(ctx: TransformContext) -> TransformContext:
     # Find reporter entity (for first-person pronouns)
     reporter = next((e for e in ctx.entities if e.role == EntityRole.REPORTER), None)
 
-    # Build unified timeline: all mentions sorted by position
-    # For proper names, we already have resolved_entity_id
-    timeline: list[tuple[int, Mention]] = [
-        (m.start_char, m) for m in all_mentions
-    ]
-    timeline.sort(key=lambda x: x[0])
-
-    # Track the most recent entity mention at each point
-    # As we iterate through timeline, we know which entity was last mentioned
-    recent_entity_by_gender: dict[str, str] = {}  # gender -> entity_id
-    recent_entity_any: str | None = None  # Most recent entity regardless of gender
-
-    for pos, mention in timeline:
-        if mention.mention_type == MentionType.PRONOUN:
-            # This is a pronoun - resolve it
-            if mention.gender == "first_person":
-                if reporter:
-                    mention.resolved_entity_id = reporter.id
-                    mention.resolution_confidence = 0.95
-            else:
-                # Third-person pronoun - use recency
-                if mention.gender == "neutral":
-                    # "They" can refer to any entity
-                    if recent_entity_any:
-                        mention.resolved_entity_id = recent_entity_any
-                        mention.resolution_confidence = 0.7
-                else:
-                    # Gender-specific pronoun
-                    if mention.gender in recent_entity_by_gender:
-                        mention.resolved_entity_id = recent_entity_by_gender[mention.gender]
-                        mention.resolution_confidence = 0.8
-                    elif recent_entity_any:
-                        # Fallback to most recent if no gender match
-                        mention.resolved_entity_id = recent_entity_any
-                        mention.resolution_confidence = 0.5
-        else:
-            # This is a proper name or title - update recency tracking
-            if mention.resolved_entity_id:
-                resolved_entity: Entity | None = next((e for e in ctx.entities if e.id == mention.resolved_entity_id), None)
-                if resolved_entity:
-                    recent_entity_any = resolved_entity.id
-                    # Infer gender and update gender-specific tracker
-                    inferred_gender = _infer_entity_gender(resolved_entity)
-                    if inferred_gender:
-                        recent_entity_by_gender[inferred_gender] = entity.id
+    for mention in all_mentions:
+        if mention.gender == "first_person" and reporter:
+            mention.resolved_entity_id = reporter.id
+            mention.resolution_confidence = 0.95
 
     # =========================================================================
     # PHASE 4: Chain Assembly
@@ -423,51 +378,6 @@ def _overlaps_any(start: int, end: int, ranges: list[tuple[int, int]]) -> bool:
 
 
 def _match_entity_by_name(name_text: str, entities: list[Entity]) -> Entity | None:
-    """Try to match a name mention to an existing entity."""
-    name_lower = name_text.lower()
-
-    for entity in entities:
-        if not entity.label:
-            continue
-        label_lower = entity.label.lower()
-
-        # Exact match
-        if name_lower == label_lower:
-            return entity
-
-        # Name is part of label
-        if name_lower in label_lower:
-            return entity
-
-        # Label is part of name
-        if label_lower in name_lower:
-            return entity
-
-        # Check individual words
-        name_words = set(name_lower.split())
-        label_words = set(label_lower.split())
-        if name_words & label_words:
-            return entity
-
-    return None
-
-
-def _infer_entity_gender(entity: Entity) -> str | None:
-    """
-    Infer gender from entity label.
-
-    Returns "male", "female", or None if unknown.
-    """
-    if not entity.label:
-        return None
-
-    label_lower = entity.label.lower()
-    words = label_lower.split()
-
-    for word in words:
-        if word in MALE_INDICATORS:
-            return "male"
-        if word in FEMALE_INDICATORS:
-            return "female"
-
-    return None
+    """The one person with this name. "Officer Smith" is not Officer Jones."""
+    label = ReferentTracker([e.label for e in entities if e.label]).full_name(name_text)
+    return next((e for e in entities if e.label == label), None) if label else None

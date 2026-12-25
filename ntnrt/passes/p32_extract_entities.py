@@ -14,16 +14,19 @@ This pass:
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.ids import new_id
 from ntnrt.core.logging import get_pass_logger
-from ntnrt.ir.enums import EntityRole, EntityType, IdentifierType, UncertaintyType
+from ntnrt.ir.enums import EntityRole, EntityType, IdentifierType, Participation, UncertaintyType
+from ntnrt.ir.people import People
 from ntnrt.ir.schema_v0_1 import Entity, Identifier, SemanticSpan, UncertaintyMarker
 from ntnrt.nlp.backends.spacy_backend import get_entity_extractor
 from ntnrt.nlp.interfaces import EntityExtractor, EntityExtractResult
+from ntnrt.nlp.people import owner_of_badge, settle
+from ntnrt.nlp.referents import POLICE_NOUNS, are_two_people, introduced_as
 from ntnrt.nlp.relations import find_relations
 
 PASS_NAME = "p32_extract_entities"
@@ -232,75 +235,143 @@ def _classify_role(label: str, current_role: EntityRole) -> EntityRole:
 
     # Subject officers (default for "Officer X" patterns)
     if first_word == "officer" or first_word == "deputy":
-        return EntityRole.SUBJECT_OFFICER
+        return EntityRole.OFFICER
 
     # Keep current role if no upgrade found
     return current_role
 
 
-def _link_badges_to_officers(
-    entities: list[Entity],
-    identifiers: list[Identifier],
-    source_text: str
-) -> list[Entity]:
+def _link_badges_to_owners(ctx: TransformContext, entities: list[Entity], source_text: str) -> None:
+    """Every badge belongs to one person at most, and only if the narrative says whose it is."""
+    by_label = {e.label: e for e in entities if e.label and e.role != EntityRole.REPORTER}
+    for badge in ctx.identifiers:
+        if badge.type != IdentifierType.BADGE_NUMBER:
+            continue
+        owner = by_label.get(owner_of_badge(badge.value, source_text, list(by_label), ctx.people) or "")
+        if owner and not owner.badge_number:
+            owner.badge_number = badge.value
+
+
+_OFFICER_TITLES = {"officer", "deputy", "sergeant", "detective", "lieutenant", "captain", "corporal",
+                   "constable", "trooper", "inspector", "sheriff", "chief", "agent"}
+_TITLE_WORDS = "|".join(sorted(
+    (rf"{word}\.?" for word in _OFFICER_TITLES | set(_RANKS) | {"dr", "doctor", "nurse", "judge", "professor", "attorney"}
+     if "." not in word),
+    key=len, reverse=True,
+))
+
+
+def _add_titles(entities: list[Entity], text: str) -> None:
     """
-    V6: Link badge numbers to their corresponding officer entities.
+    One label for one person: "Officer Maria Lopez", with the first title that the narrator gives.
 
-    Uses text proximity: "Officer Jenkins, badge number 4821" links 4821 to Jenkins.
-
-    Invariant: Each badge should link to exactly one officer.
+    A bare surname can carry the title too ("Officer Lopez"), if only one person has that name.
     """
-    import re
+    people = [e for e in entities if e.label and e.label[0].isupper() and e.role != EntityRole.REPORTER]
+    surnames = Counter((e.label or "").split()[-1] for e in people)
+    for entity in people:
+        name = entity.label or ""
+        if re.match(rf"(?:{_TITLE_WORDS}|mr|mrs|ms|miss)\.?\s", name, re.IGNORECASE) or "(" in name:
+            continue
+        titles = _TITLE_WORDS if " " in name else rf"{_TITLE_WORDS}|(?:mr|mrs|ms)\.?|miss"  # "Mrs. Holm", if that is all
+        forms = [name] + ([name.split()[-1]] if surnames[name.split()[-1]] == 1 else [])
+        said = re.search(rf"\b({titles})[ ](?:{'|'.join(map(re.escape, forms))})\b", text, re.IGNORECASE)
+        if said and said.group(1)[0].isupper():
+            entity.label = f"{said.group(1)} {name}"
+        elif apart := next(filter(None, (introduced_as(text, m.start()) for m in re.finditer(re.escape(name), text))), None):
+            entity.label = f"{apart.capitalize()} {name}"
+            if apart in POLICE_NOUNS and entity.role == EntityRole.UNKNOWN:
+                entity.role = EntityRole.OFFICER
+        elif entity.role == EntityRole.OFFICER:
+            entity.label = f"Officer {name}"  # "Officers Lopez and Hanson"
 
-    # Collect badge identifiers
-    badge_identifiers = []
-    for ident in identifiers:
-        if hasattr(ident, 'type') and hasattr(ident.type, 'value'):
-            if ident.type.value == 'badge_number':
-                badge_identifiers.append(ident)
-        elif hasattr(ident, 'type') and str(ident.type) == 'badge_number':
-            badge_identifiers.append(ident)
 
-    if not badge_identifiers:
-        return entities
+def _split_couples(entities: list[Entity], text: str, ctx: TransformContext) -> None:
+    """"Mr. Webb and Mrs. Webb" are two people, though both were read as "Webb"."""
+    segments = {s.id: s.text for s in ctx.segments}
+    spans = {s.id: s for s in ctx.spans}
+    for said in re.finditer(r"\b(?:Mr|Mrs|Ms|Miss)\b\.?[ ]([A-Z][\w'’-]+)", text):
+        name, surname = said.group(), said.group(1)
+        namesakes = [e for e in entities if e.label and e.label.split()[-1] == surname and e.role != EntityRole.REPORTER]
+        if not namesakes or not all(are_two_people(name, e.label or "") for e in namesakes):
+            continue
+        other = Entity(id=new_id("ent"), type=EntityType.PERSON, label=name, role=EntityRole.UNKNOWN,
+                       participation=namesakes[0].participation)
+        for entity in namesakes:
+            for mention in list(entity.mentions):
+                span = spans.get(mention)
+                before = segments.get(span.segment_id, "")[: span.start_char].split() if span else []
+                if before and are_two_people(f"{before[-1]} {surname}", entity.label or ""):
+                    entity.mentions.remove(mention)
+                    other.mentions.append(mention)
+        entities.append(other)
 
-    # Find officers (entities with officer titles)
-    officer_titles = {'officer', 'sergeant', 'deputy', 'detective', 'lieutenant', 'captain'}
-    officers = [e for e in entities if e.label and
-                any(t in e.label.lower() for t in officer_titles)]
 
-    # Try to link badges to officers using text patterns
-    # Pattern: "Officer Jenkins, badge number 4821" or "Officer Jenkins (badge 4821)"
-    for badge in badge_identifiers:
-        badge_value = badge.value
+def _has_title(label: str, noun: str) -> bool:
+    title = label.split()[0].lower().strip(".") if label[:1].isupper() else ""
+    title = {**_RANKS, "dr": "doctor"}.get(title, title)
+    return title == noun or noun == "officer" and title in _OFFICER_TITLES
 
-        # Find nearby officer mention in text
-        # Look for patterns like "Officer X, badge number 4821" or "Officer X badge 4821"
-        patterns = [
-            rf"(Officer\s+\w+)[,\s]+badge\s*(?:number\s*)?\s*{re.escape(badge_value)}",
-            rf"(Sergeant\s+\w+)[,\s]+badge\s*(?:number\s*)?\s*{re.escape(badge_value)}",
-            rf"(Deputy\s+\w+)[,\s]+badge\s*(?:number\s*)?\s*{re.escape(badge_value)}",
-            rf"(Detective\s+\w+)[,\s]+badge\s*(?:number\s*)?\s*{re.escape(badge_value)}",
-        ]
 
-        for pattern in patterns:
-            match = re.search(pattern, source_text, re.IGNORECASE)
-            if match:
-                officer_name = match.group(1).strip()
+def _add_people_without_a_name(entities: list[Entity], people: People, text: str) -> None:
+    """
+    "The security guard" and "Reporter's brother", if they act.
 
-                # Find the corresponding entity
-                for entity in officers:
-                    if entity.label and officer_name.lower() in entity.label.lower():
-                        entity.badge_number = badge_value
-                        log.debug(
-                            "linked_badge_to_officer",
-                            badge=badge_value,
-                            officer=entity.label,
-                        )
-                        break
-                break  # Move to next badge
+    "The officer" after "Officer Lopez" is probably her. So somebody who was never
+    introduced ("a guard", "his partner") counts only if nobody has a name. And "a
+    sergeant arrived. Sergeant Cole asked ..." is often one sergeant, so that he has
+    no second line.
+    """
+    known = {e.label for e in entities}
+    relations = {e.relation for e in entities if e.relation}
+    named = any(e.label and e.label[0].isupper() and e.role != EntityRole.REPORTER for e in entities)
+    for person in people.unnamed.values():
+        mine = person.label.startswith("Reporter's ")
+        if person.label in known or (mine and person.noun in relations) or not (mine or person.introduced or not named):
+            continue
+        if any(
+            _has_title(e.label or "", person.noun) and text.find((e.label or "").split()[-1]) > person.first for e in entities
+        ):
+            continue
+        entities.append(Entity(
+            id=new_id("ent"), type=EntityType.PERSON, label=person.label,
+            role=EntityRole.OFFICER if person.noun in POLICE_NOUNS else EntityRole.UNKNOWN,
+            of=person.owner, participation=Participation.INCIDENT,
+        ))
 
-    return entities
+
+def _mark_open_pronouns(ctx: TransformContext) -> None:
+    """A "he" that fits several people is a question for the reader, not for a guess."""
+    for number, segment in enumerate(ctx.segments):
+        start = ctx.people.starts[number]
+        for position, people in ctx.people.open.items():
+            if not start <= position < start + len(segment.text):
+                continue
+            word = re.match(r"\w+", segment.text[position - start:])
+            if word is None:
+                continue
+            ctx.uncertainty.append(UncertaintyMarker(
+                id=new_id("unc"), type=UncertaintyType.AMBIGUOUS_REFERENCE, text=word.group(),
+                description=f"Ambiguous pronoun '{word.group()}' could refer to: {', '.join(people[:3])}",
+                affected_ids=[segment.id], source=PASS_NAME,
+            ))
+
+
+def _attach_mentions(entities: list[Entity], ctx: TransformContext) -> None:
+    """Record each "he" and each "the guard" with the person it stands for. An open one stays with nobody."""
+    by_label = {e.label: e for e in entities}
+    for number, segment in enumerate(ctx.segments):
+        for match in re.finditer(r"[\w'’-]+", segment.text):
+            owner = by_label.get(ctx.people.at(number, match.start()) or "")
+            is_name = owner is not None and owner.label not in ctx.people.unnamed
+            if owner is None or is_name and match.group().lower() not in {"he", "him", "his", "she", "her"}:
+                continue
+            span = _find_overlapping_span(
+                segment.id, match.start(), match.end(), {segment.id: [s for s in ctx.spans if s.segment_id == segment.id]}
+            )
+            mention = span.id if span else f"text:{match.group()}"
+            if mention not in owner.mentions:
+                owner.mentions.append(mention)
 
 
 @dataclass
@@ -382,8 +453,15 @@ def extract_entities(ctx: TransformContext) -> TransformContext:
     entities = [e for e in entities if not _is_patrol_unit(e.label, source_text)]
     entities = _refine_entity_roles(entities, source_text)
 
-    # V6: Link badge numbers to officers
-    entities = _link_badges_to_officers(entities, ctx.identifiers, source_text)
+    _add_titles(entities, source_text)
+    _split_couples(entities, source_text, ctx)
+    ctx.entities = entities
+    ctx.people = People()
+    settle(ctx)
+    _add_people_without_a_name(entities, ctx.people, source_text)
+    _attach_mentions(entities, ctx)
+    _link_badges_to_owners(ctx, entities, source_text)
+    _mark_open_pronouns(ctx)
 
     # V7 / Stage 0: Populate Entity classification fields
     _populate_entity_classification_fields(entities)
@@ -595,7 +673,7 @@ def _refine_entity_roles(entities: list[Entity], source_text: str) -> list[Entit
             r"lieutenant\s+{name}",
             r"captain\s+{name}",
         ],
-        EntityRole.SUBJECT_OFFICER: [
+        EntityRole.OFFICER: [
             r"officer\s+{name}",
             r"deputy\s+{name}",
         ],
@@ -619,8 +697,8 @@ def _refine_entity_roles(entities: list[Entity], source_text: str) -> list[Entit
 
     # Title prefixes that indicate roles (for labels that already have them)
     title_role_map: dict[str, EntityRole] = {
-        "officer ": EntityRole.SUBJECT_OFFICER,
-        "deputy ": EntityRole.SUBJECT_OFFICER,
+        "officer ": EntityRole.OFFICER,
+        "deputy ": EntityRole.OFFICER,
         "sergeant ": EntityRole.SUPERVISOR,
         "sgt. ": EntityRole.SUPERVISOR,
         "detective ": EntityRole.INVESTIGATOR,
@@ -819,7 +897,7 @@ def _populate_entity_classification_fields(entities: list[Entity]) -> None:
         # 4. domain_role: Map EntityRole to domain-specific role string
         # =====================================================================
         role_map = {
-            EntityRole.SUBJECT_OFFICER: ("subject_officer", 0.9),
+            EntityRole.OFFICER: ("officer", 0.9),
             EntityRole.SUPERVISOR: ("supervisor_officer", 0.9),
             EntityRole.INVESTIGATOR: ("investigator", 0.9),
             EntityRole.MEDICAL_PROVIDER: ("medical_provider", 0.9),
@@ -945,15 +1023,6 @@ def _process_extraction_result(
             )
             return None  # Skip this extraction
 
-        # V4: Contextual references (partner, manager) become unidentified entities
-        if entity_category == "contextual":
-            log.debug(
-                "contextual_entity",
-                pass_name=PASS_NAME,
-                original_label=result.label,
-                will_mark_as="Individual (Unidentified)",
-            )
-
     # ==========================================================================
     # V4: Classify role using new taxonomy
     # ==========================================================================
@@ -963,49 +1032,17 @@ def _process_extraction_result(
     }:
         classified_role = _classify_role(result.label, result.role)
 
+    if result.label and (result.label == "Individual (Unidentified)" or entity_category == "contextual"
+                         or result.label[0].islower()):
+        return None  # "He" and "the driver": see who_is_meant
+
     # Check if this is a Reporter mention
     if result.role == EntityRole.REPORTER:
         match_entity = reporter
 
-    # Check if this needs resolution (pronoun or unidentified)
-    elif result.label == "Individual (Unidentified)" and result.confidence < 0.7:
-        # This is a resolvable pronoun - try to resolve
-        candidates = [
-            e for e in reversed(recent_entities)
-            if e != reporter and e.type == EntityType.PERSON
-        ]
-
-        if candidates:
-            # Check for ambiguity
-            if len(candidates) > 1:
-                lbls = [c.label or "Unknown" for c in candidates[:3]]
-                mention_text = result.mentions[0][2] if result.mentions else "pronoun"
-
-                marker = UncertaintyMarker(
-                    id=new_id("unc"),
-                    type=UncertaintyType.AMBIGUOUS_REFERENCE,
-                    text=mention_text,
-                    description=f"Ambiguous pronoun '{mention_text}' could refer to: {', '.join(lbls)}",
-                    affected_ids=[segment_id],
-                    source=PASS_NAME,
-                )
-                ctx.uncertainty.append(marker)
-
-            match_entity = candidates[0]
-        else:
-            # No candidates - create new unidentified entity
-            match_entity = Entity(
-                id=new_id("ent"),
-                type=result.type,
-                role=EntityRole.SUBJECT,
-                label="Individual (Unidentified)",
-                mentions=[]
-            )
-            entities.append(match_entity)
-
     # Check for authority titles that might link to existing
     elif result.role == EntityRole.AUTHORITY or classified_role in {
-        EntityRole.SUBJECT_OFFICER, EntityRole.SUPERVISOR,
+        EntityRole.OFFICER, EntityRole.SUPERVISOR,
         EntityRole.INVESTIGATOR, EntityRole.MEDICAL_PROVIDER,
         EntityRole.LEGAL_COUNSEL
     }:

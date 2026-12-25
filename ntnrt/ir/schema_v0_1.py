@@ -175,6 +175,7 @@ class Entity(BaseModel):
     relation: str | None = Field(
         None, description="What the narrator calls this person to them ('supervisor')"
     )
+    of: str | None = Field(None, description="Somebody without a name: whose partner, son or neighbor, if that is certain")
     is_witness: bool = Field(
         False, description="The narrator says that this person saw, heard or filmed what happened"
     )
@@ -241,7 +242,7 @@ class Entity(BaseModel):
 
     domain_role: str | None = Field(
         None,
-        description="Domain-specific role (e.g., 'subject_officer', 'medical_provider')"
+        description="Domain-specific role (e.g., 'officer', 'medical_provider')"
     )
     domain_role_confidence: float = Field(
         0.0,
