@@ -110,6 +110,18 @@ def write_new(dataset_file: Path) -> None:
     print(f"wrote {len(dataset)} narratives to {dataset_file}")
 
 
+def read_set(dataset_file: Path) -> list[dict[str, str]]:
+    """
+    The narratives of a set, each once.
+
+    A writer can stop ("Let me redo this") and write a narrative again. Its last version counts.
+    """
+    last: dict[str, dict[str, str]] = {}
+    for item in json.loads(dataset_file.read_text(encoding="utf-8")):
+        last[item["id"]] = {**item, "truth": re.sub(r"(?m)^[-*•][ ]+", "", item["truth"])}
+    return list(last.values())
+
+
 def _truth_people(truth: str) -> list[str]:
     """First and last name of everybody who has both: "Dr. Harlan Steep" is Harlan Steep."""
     people = []
@@ -124,7 +136,8 @@ def _truth_short_names(truth: str, text: str) -> list[str]:
     """Nicknames, and first names of people without a surname: "Spike", "Dolly", "Sheila"."""
     lines = re.findall(r"^(?:person|nickname/description):.*$", truth, re.MULTILINE)
     found = set(re.findall(r"^person:\s*([A-Z][a-z]+) (?:—|\()", truth, re.MULTILINE))
-    found |= {w for line in lines for w in re.findall(r"[\"'“‘]([A-Z][\w-]+)[\"'”’,]", line)}
+    found |= {w for line in lines for w in re.findall(r"[\"'“‘](?:The )?([A-Z][\w-]+)[\"'”’,]", line)}
+    found |= {w for line in lines for w in re.findall(r"\bgoes by ([A-Z][\w-]+)", line)}
     in_a_name = {w for name in _truth_people(truth) for w in name.split()}
     return sorted(w for w in found - in_a_name - {"Manager", "Officer", "Doctor", "She", "He", "My"} if re.search(rf"\b{re.escape(w)}\b", text))
 
@@ -155,8 +168,8 @@ def _truth_numbers(truth: str) -> dict[str, str]:
     """value -> kind, from the writer's own truth block."""
     out: dict[str, str] = {}
     for line in truth.splitlines():
-        # "4471 — badge number — Officer Marsh's", "4471 (badge number, Officer Marsh's)"
-        m = re.match(r"number:\s*([\w-]*\d[\w-]*)(?:\s*(?:—|\()\s*([^,;)—]+)|\s*$)", line)
+        # "4471 — badge number — Officer Marsh's", "4471 (badge number, Officer Marsh's)", "4471, badge number, Marsh's"
+        m = re.match(r"number:\s*([\w-]*\d[\w-]*)(?:\s*(?:—|\(|,)\s*([^,;)—]+)|\s*$)", line)
         if m and (m[2] or "").strip() != "other":  # "14 — other — number of documented nights" is no identifier
             val, kind = m[1].lower(), (m[2] or "").lower()
             out[val] = next((k for w, k in KIND_WORDS.items() if re.search(rf"\b{re.escape(w)}\b", kind)), "number")
@@ -170,7 +183,8 @@ def _unread(truth: str) -> list[str]:
     Without this, a writer with another layout gives "0 faults" for things nobody checked.
     """
     lines = re.findall(r"^(?:number|accusations?):.*$", truth, re.MULTILINE)
-    return [
+    missing = [f"nothing read about {what}" for what, read in (("people", _truth_people), ("numbers", _truth_numbers)) if not read(truth)]
+    return missing + [
         line for line in lines
         if not re.match(r"\w+:\s*(?:none\b.*)?$", line, re.IGNORECASE) and " other " not in line
         and not (_truth_numbers(line) if line.startswith("number") else _truth_accusations(line))
@@ -337,7 +351,7 @@ def main() -> int:
     dataset_file = SETS / f"{args.set}.json"
     if args.write:
         write_new(dataset_file)
-    dataset = json.loads(dataset_file.read_text(encoding="utf-8"))
+    dataset = read_set(dataset_file)
     report = measure_time(dataset) if args.time else measure(dataset)
     print(yaml.safe_dump(report, sort_keys=False, allow_unicode=True))
     return 0
