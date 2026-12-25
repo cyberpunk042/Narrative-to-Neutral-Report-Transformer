@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). On a second and a [third new set](#step-4-a-third-new-set-2026-12-25) every goal for the quality was met except one that is not proven yet; the goal for the time was missed. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). On the [fifth new set](#step-4-a-fifth-new-set-2026-12-25), the last one, every goal for the quality is met. The goal for the time (200 ms) is reached in some runs and missed in others: [the time](#the-time-2026-12-25). Nicknames have no goal, and remain the weakest part. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
@@ -697,6 +697,37 @@ The script counts only "Block" as a fault. It lists "ID" as a person the writer 
 
 In 303 older texts four entries changed, all for the better: the two false people are gone, a store is found again under its short name, and a company is no longer read as two. The first run of the fourth set stays the last honest number for new text.
 
+### Step 4, a fifth new set (2026-12-25)
+
+The last set (`data/eval/step4/fifth.json`), written after the fixes above and scored once. The writer stopped in the middle of 13 narratives ("Let me redo this") and wrote them again, so its 35 entries are **18 narratives**. The last version of each counts.
+
+**The script had to be changed first, the rules were not.** The writer used another layout, and the script read nothing: "0 of 0", without a warning. It now reads this layout, takes each narrative once, and says so if it finds no people or no numbers. It also finds nicknames it had overlooked: "The Bull" in the first set, "The Hammer" and "The Professor" in the second. All three stay in the report today, so the nickname scores of these two sets above are too good.
+
+| Goal (§9) | Fourth set, first run | **Fifth set, first run** |
+|---|---|---|
+| Named people replaced (at least 95%) | 42/42 | **25/26 = 96%** ✓ |
+| Nicknames and single first names (no goal) | 11/16 | **10/14** |
+| Two people under one label (at most 1 in 100) | 0 of 58 | **0 of 42** |
+| Details with a wrong kind (at most 5%), all but numbers | 5/212 | **4/161 = 2.5%** ✓ |
+| The same, numbers | 2/98 | **0/60** ✓ |
+| Identifier numbers kept apart (no goal) | 98/101 | **60/61** |
+| Accusing words in the details | 0 | **0** ✓ |
+| Report + details = the narrative | 30/30 | **18/18** ✓ |
+
+- **Two people under one label is now shown:** 0 of 317 in the first runs of all five sets. With none in 300, the true rate is below 1 in 100 with 95% confidence. Some ten of the 317 were no people, which leaves just over 300. The rules changed between the sets, and one model wrote them all.
+- **The fixes for the fourth set gained nothing here.** The rules from before them give the same score. It was the same the time before. A rule for each wording seen no longer helps on new text.
+- **Nicknames are the weak part:** 21 of 30 in the last two sets. The person's real name is taken out, but "Bricks" can still give somebody away.
+
+**What went wrong, and stays open:**
+
+| Fault | Example |
+|---|---|
+| Four nicknames stay | "The other tenants call Trevor "The Bull"", "man the other guards call "Bricks"", "introduces himself as "Duke"", "goes by "G-Holt"" |
+| One first name stays, with a warning | "Gregory — goes by "G-Holt" — lied" |
+| Three companies and a truck are people | "Meijer", "Herman Miller", "Ashley Furniture", "Isuzu NQR" |
+| One number stays | "the title number TM-884221" |
+| Places stay (no goal, seen by reading) | "715 Main Street", "4500 Hospital Drive", "from Phoenix" |
+
 ### Every mix of choices (2026-12-25)
 
 While we read the fourth set, `number=separate` alone was refused: "DetailsLostError". That is the safety check, so no wrong report came out, but no report either. It happened in 57 of the 117 narratives of the four sets, and had been so since each kind has its own choice. The tests always gave all kinds the same choice, or people and numbers.
@@ -730,7 +761,7 @@ Old and new code in turn, 15 stories of the second and third set, best of 3 runs
 | Third set | 29 | 962 | 148 ms | 217 ms |
 | Both (the goal) | 59 | 888 | 131 ms | **194 ms** ✓ |
 
-**There is no margin.** Four runs over the day gave 194, 197, 203 and 205 ms. The code of the last two differs by 0.2 ms per report (more search patterns); the rest is the machine. So the goal is reached in one run and missed in the next. Longer stories take longer, as the third set shows, and another machine gives other numbers. So this is no test in CI: there the machine changes from run to run.
+**There is no margin.** Five runs over the day gave 194, 197, 203, 205 and 220 ms. In the last one the normal reports were slower too (144 ms, not 131). New and old code measured in turn take the same time, so most of this is the machine. So the goal is reached in one run and missed in the next. Longer stories take longer, as the third set shows, and another machine gives other numbers. So this is no test in CI: there the machine changes from run to run.
 
 **What was changed:**
 
