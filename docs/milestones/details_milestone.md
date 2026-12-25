@@ -635,6 +635,22 @@ The model years of cars and words like "months" are not in the two "Date" rows f
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 
+### Step 4, the leftovers of the third set, fixed (2026-12-25)
+
+| Third set, now **seen** text | First run | Now |
+|---|---|---|
+| Identifier numbers kept apart | 90/97 | **97/97** |
+| Nicknames and single first names | 15/16 | **16/16** |
+| Details with a wrong kind, all but numbers | 1/235 (2 at first, "HonestTom" was fixed with the nicknames) | **0/236** |
+
+- **Short numbers** count only after "badge", "shield", "employee" or "staff" and "number", and not in "badge number 22 times" or "badge number 3 of the list".
+- **A code after its kind** needs no "number": "parking permit NP-2024-0087".
+- **"St.", "Dr.", "Mr." and "Mrs."** no longer end the search for a number.
+- **"Goes by Coach":** a title is a nickname if no name follows. "Coach Miller" stays Coach 1, and "the coach" stays.
+- **Renovations, Remodeling, Contracting, Contractors, Builders** are words for a company.
+
+In all 303 texts exactly these nine details changed, and nothing else. So the rules break nothing there, but these numbers say nothing about new text. The last ones that do are those of the first run. Three sets are now used up; the next honest measurement needs a fourth.
+
 ### The time (2026-12-25)
 
 Old and new code in turn, 15 stories of the second and third set, best of 3 runs each:
@@ -657,7 +673,7 @@ Old and new code in turn, 15 stories of the second and third set, best of 3 runs
 | Third set | 29 | 962 | 148 ms | 217 ms |
 | Both (the goal) | 59 | 888 | 131 ms | **194 ms** ✓ |
 
-The margin is small: a second run gave 197 ms. Longer stories take longer, as the third set shows, and another machine gives other numbers. So this is no test in CI: there the machine changes from run to run.
+**There is no margin.** Four runs over the day gave 194, 197, 203 and 205 ms. The code of the last two differs by 0.2 ms per report (more search patterns); the rest is the machine. So the goal is reached in one run and missed in the next. Longer stories take longer, as the third set shows, and another machine gives other numbers. So this is no test in CI: there the machine changes from run to run.
 
 **What was changed:**
 

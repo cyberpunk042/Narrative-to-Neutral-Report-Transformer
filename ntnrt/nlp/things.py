@@ -59,7 +59,7 @@ _ORGANIZATIONS = {
     "Store": r"Store|Supermarket|Pharmacy|Grocery|Shop|Market",
     "Company": (
         r"Inc\.?|LLC|Ltd\.?|Corp\.?|Corporation|Company|Logistics|Industries|Services|Solutions|Holdings|Systems|"
-        r"Enterprises|Partners|Motors|Insurance|Airlines|Properties|Management|Realty|Apartments|Construction|"
+        r"Enterprises|Partners|Motors|Insurance|Airlines|Properties|Management|Realty|Apartments|Construction|Renovations?|Remodeling|Contractors|Contracting|Builders|"
         r"Security|Consulting|Technologies|Group|Associates|Finance|Financial|"
         r"Trucking|Freight|Towing|Plumbing|Roofing|Landscaping|Electronics|Optics|Rentals|Staffing|Wireless|Telecom|"
         r"(?:(?<=Honda )|(?<=Toyota )|(?<=Volkswagen )|(?<=Ford )|(?<=Motor ))Credit"

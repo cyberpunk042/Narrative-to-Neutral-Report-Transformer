@@ -165,6 +165,11 @@ _NICKNAMED_IN_QUOTES = re.compile(
     rf"[\"“'‘](?P<name>{_NAME})(?=[.,]?[\"”'’])"
 )
 _USER_NAME = re.compile(r"\b(?i:user ?name|screen name|handle),?[ ](?:(?:is|was|of)[ ])?[\"“'‘](?P<name>[A-Z][\w.-]*\w)(?=[.,]?[\"”'’])")
+# "A man who goes by Coach": a title, and no name after it
+_TITLE_AS_NAME = re.compile(
+    rf"\b(?i:goes by|went by|known as|nicknamed|calls? (?:him|her)self|(?:everyone|everybody|people|they) calls? (?:him|her))"
+    rf"[ ][\"“'‘]?(?P<name>(?=[A-Z])(?i:{'|'.join(t for t in ROLE_TITLES if len(t) > 3)}))\b(?![ ][{UPPER}])"
+)
 _NICKNAMES = (_NICKNAMED, _NICKNAMED_IN_QUOTES, _USER_NAME)
 # What says that a nickname and a name are one person. The words from the one to the other, with nobody else in between
 _IS = r"(?:is|was|appears to be|seems to be|turned out to be|(?:is|was) (?:listed|given|shown|written)\b[^.\n]{0,50}? as)"
@@ -551,6 +556,10 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
         add(relation.start, relation.end)
     for match in _INTRODUCED.finditer(text):
         add(*match.span("names"))
+    found += [
+        _Mention(*match.span("name")) for match in _TITLE_AS_NAME.finditer(text)
+        if not any(m.start < match.end("name") and match.start("name") < m.end for m in found)
+    ]
     for pattern in _NICKNAMES:
         for match in pattern.finditer(text):
             first = match["name"].split()[0].lower()
@@ -924,6 +933,12 @@ def _all_mentions(
                 titled=_title_before(text, match.start()) is not None or not _in_a_longer_name(text, match.start()),
             ):
                 spans.append(match.span())
+        # "Coach left", if somebody goes by Coach. Not "Coach Miller"
+        for word in (w for w in owners if w.lower() in ROLE_TITLES):
+            spans += [
+                match.span() for match in re.finditer(rf"\b{word}\b(?![ ][{UPPER}])", text)
+                if not any(s < match.end() and match.start() < e for s, e in spans)
+            ]
         # "MARCUS!" in a shout
         for match in re.finditer(rf"\b(?:{known.upper()})\b", text):
             if len(match.group()) > 2 and not any(s < match.end() and match.start() < e for s, e in spans):
@@ -1044,8 +1059,13 @@ _LONG_CODE = r"(?=(?:[A-Z-]*\d){3})(?=[\d-]*[A-Z])[A-Z0-9-]{6,}"
 # Only with "number" or "ID" after it: "customer 150" and "a loan of 12000" are none
 _KINDS_OF_NUMBER = (
     r"lease|chart|patient|member|membership|customer|client|department|invoice|booking|reservation|loan|receipt|permit|"
-    r"docket|contract|card|meter|request|application|appointment|transaction|payment|shipment|delivery|personnel|user"
+    r"docket|contract|card|meter|request|application|appointment|transaction|payment|shipment|delivery|personnel|user|"
+    r"dispute|vest"
 )
+# "My case number with St. Mary's is": the period in "St." ends no sentence
+_ON = r"(?:[^.\n]|(?<=\bSt)\.|(?<=\bDr)\.|(?<=\bM[rst])\.|(?<=\bMrs)\.)"
+# "Badge or vest number", "appointment slip number"
+_WIDER = r"(?:[ ](?:or|and)[ ][a-z]+|[ ](?:slip|form|card|sheet|record|file|receipt|confirmation|reference))?"
 # What kind of number each pattern finds. None: the narrator's own word for it, "badge"
 _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")),
@@ -1066,7 +1086,7 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     # ends at a period, at another "is" and at the next word of this kind.
     (None, re.compile(
         rf"\b(?P<kind>(?i:{_KINDS}))[ ](?i:{_NUMBER_WORD})"
-        rf"(?:(?!\b(?i:is|was|(?:{_KINDS})[ ]{_NUMBER_WORD})\b)[^.\n]){{1,60}}[ ](?i:is|was)[ ]#?(?P<value>{_CODE})\b"
+        rf"(?:(?!\b(?i:is|was|(?:{_KINDS})[ ]{_NUMBER_WORD})\b){_ON}){{1,60}}[ ](?i:is|was)[ ]#?(?P<value>{_CODE})\b"
         rf"(?!{_AMOUNT})"
     )),
     # Without "number", only what cannot be an amount: "my complaint with the city is OL-2023-0447"
@@ -1077,15 +1097,22 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     # "My case number with TechZone corporate, TZC-2024-7712"
     (None, re.compile(
         rf"\b(?P<kind>(?i:{_KINDS}|{_KINDS_OF_NUMBER}))[ ](?i:{_NUMBER_WORD})"
-        rf"(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b)[^.\n]){{0,60}}?,[ ]#?(?P<value>{_LONG_CODE})\b(?!-)"
+        rf"(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b){_ON}){{0,60}}?,[ ]#?(?P<value>{_LONG_CODE}|\d{{2}}-\d{{4,}})\b(?!-)"
     )),
     # "My lease number is GPM-4492", "department number AW-2201", "my lease number with the landlord is GPM-4492"
     (None, re.compile(
-        rf"\b(?P<kind>(?i:{_KINDS_OF_NUMBER}))[ ](?i:{_NUMBER_WORD})"
+        rf"\b(?P<kind>(?i:{_KINDS_OF_NUMBER})){_WIDER}[ ](?i:{_NUMBER_WORD})"
         rf"(?:(?:[ ](?i:is|was|of)|:)?[ ]?#?[ ]?"
-        rf"|(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b)[^.\n]){{1,60}}[ ](?i:is|was)[ ]#?)(?P<value>{_CODE})\b"
+        rf"|(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b){_ON}){{1,60}}[ ](?i:is|was)[ ]#?)(?P<value>{_CODE})\b"
         rf"(?!{_AMOUNT})"
     )),
+    # "Badge or vest number is 114", "employee badge number 22". Other short numbers can be an amount
+    (None, re.compile(
+        rf"\b(?P<kind>(?i:badge|shield|employee|staff)){_WIDER}[ ](?i:number|no\.?|id)(?:[ ](?i:is|was)|:)?[ ]#?(?P<value>\d{{1,8}})\b"
+        rf"(?![.,:/-]\d|[ ]of\b|{_AMOUNT})"
+    )),
+    # "My parking permit NP-2024-0087"
+    (None, re.compile(rf"\b(?P<kind>(?i:{_KINDS_OF_NUMBER}))[ ]#?(?P<value>{_LONG_CODE})\b(?!-)")),
     ("account", re.compile(
         r"\b(?i:user ?name|account name|screen name|login|handle)(?:[ ](?i:is|was)|:)[ ]@?(?P<value>\w[\w.-]+\w)"
     )),
@@ -1101,7 +1128,7 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     ("apartment", re.compile(r"\b(?i:apartment|apt\.?|flat)[ ]#?(?P<value>\d+[A-Za-z]?|[A-Z]\d*)\b")),
 ]
 _SAME_KIND = {
-    "shield": "badge",
+    "shield": "badge", "vest": "badge",
     "license plate": "plate", "licence plate": "plate", "registration": "plate", "licence": "license",
     "driver's license": "license", "id": "ID",
 }
