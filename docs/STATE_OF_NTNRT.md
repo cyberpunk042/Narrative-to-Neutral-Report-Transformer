@@ -218,7 +218,7 @@ The new test takes its accusing words from [FrameNet](https://framenet.icsi.berk
 - After scoring, the 3 changed harmless sentences ("I am not a bully") were fixed, so the locked half now keeps 191 of 191. The 77% did not move.
 - **Limits of this test.** The sentences are short and built from templates. The author saw FrameNet's word lists while building the test, and saw which working-half words failed before choosing the dictionary's word families. Real narratives are harder (5.12).
 
-**PLEASE CHECK.** Some judgments hang on a weaker word, or on no single word at all. NTNRT leaves those as written and lists them above the narrative, with the narrator's whole sentence (`ntnrt/nlp/doubtful.py`; in the JSON, `wording_to_check`):
+**PLEASE CHECK.** Some judgments hang on a weaker word, or on no single word at all. NTNRT leaves those as written and lists them above the narrative, with the narrator's whole sentence (`ntnrt/nlp/doubtful.py`; in the JSON, `wording_to_check`). A table of word weights adds more, and says which words counted (`ntnrt/nlp/accusation_table.py`):
 
 | Narrative | Listed as |
 |---|---|
@@ -689,6 +689,8 @@ The goal was 15%. Before the quality milestone the figures were 44% and 39%, so 
 About half of what is missed are ordinary words in an unexpected form. The other half are phrases without any accusing word, which word lists cannot catch. Everything about the method: [two judges](milestones/two_judges.md).
 
 **Measured again on 2026-12-25,** on 239 other complaints: **39%** (90 of 233, range 33 to 45%), and 30% of the passages both judges marked. The words and idioms added since the first test changed nothing: the code from before them gives the same result. Useless entries under PLEASE CHECK: 48 of 98 (49%). [Two judges again](milestones/two_judges_again.md).
+
+**Since then,** a table of 33,036 word weights, learned from 2,399 complaints, adds entries to PLEASE CHECK. On the same complaints, each scored with a table that had not seen it, 24.7% of the second judge's passages are missed instead of 38.8%, and 18.4% instead of 31.1% of those both judges marked. Entries per report: 0.81 instead of 0.42, 48.3% of them useless. A test on new text is still to come ([accusation milestone](milestones/accusation_milestone.md)).
 
 ## 6. Known gaps
 

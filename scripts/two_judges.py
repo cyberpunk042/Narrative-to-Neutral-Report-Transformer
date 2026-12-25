@@ -206,7 +206,10 @@ def what_ntnrt_did(engine: Any, text: str) -> tuple[list[Span], list[Span]]:
         before, inside = (sum(c.isalnum() for c in part) for part in (words[: span[0]], words[span[0]:span[1]]))
         return (places[first + before], places[first + before + inside - 1] + 1) if inside else None
 
-    for segment in engine.run(text).result.segments:
+    result = engine.run(text).result
+    if not result.segments or not result.rendered_text:
+        raise SystemExit("NTNRT gave no report.")
+    for segment in result.segments:
         own = "".join(c for c in segment.text if c.isalnum())
         start = letters.find(own, at)
         if start < 0:

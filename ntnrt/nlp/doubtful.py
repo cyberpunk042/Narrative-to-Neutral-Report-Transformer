@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -37,6 +37,8 @@ from ntnrt.nlp.voice import passive_agent, passive_auxiliaries, subject
 
 if TYPE_CHECKING:
     from spacy.tokens import Doc, Token
+
+    from ntnrt.nlp.accusation_table import Passage
 
 ACCUSATION = "accusation or judgment"
 MOTIVE = "motive or state of mind"
@@ -131,14 +133,19 @@ class Doubt:
     start: int
     end: int
     kind: str
+    because: tuple[str, ...] = ()  # The words that counted, if the table of weights found it
 
 
-def find_doubts(text: str, handled: Iterable[tuple[int, int]] = ()) -> list[Doubt]:
+def find_doubts(
+    text: str, handled: Iterable[tuple[int, int]] = (), pointed_out: Iterable[Passage] = ()
+) -> list[Doubt]:
     """
     Judgments the narrator states about someone else, in order.
 
     Args:
         handled: Spans the narrative already rewords or attributes
+        pointed_out: Passages the table of weights found. They are listed unless a rule
+            did so already, or the sentence shows that they accuse nobody
     """
     doc = get_nlp()(text)
     taken = []
@@ -149,10 +156,10 @@ def find_doubts(text: str, handled: Iterable[tuple[int, int]] = ()) -> list[Doub
             taken.append((start, end))
     found: list[Doubt] = []
 
-    def add(start: int, end: int, kind: str) -> None:
+    def add(start: int, end: int, kind: str, because: tuple[str, ...] = ()) -> None:
         if not any(s < end and start < e for s, e in taken):
             taken.append((start, end))
-            found.append(Doubt(start, end, kind))
+            found.append(Doubt(start, end, kind, because))
 
     for kind, pattern in _PHRASES.items():
         for match in pattern.finditer(text):
@@ -186,10 +193,15 @@ def find_doubts(text: str, handled: Iterable[tuple[int, int]] = ()) -> list[Doub
         if token is not None and _passes_in_silence(token, kind, text[start:end].lower()):
             add(start, end, ACCUSATION)
 
+    for passage in pointed_out:
+        inside = doc.char_span(passage.start, passage.end, alignment_mode="expand")
+        if inside is not None and not _accuses_nobody(next(filter(_is_accusing_word, inside), inside.root)):
+            add(passage.start, passage.end, ACCUSATION, passage.because)
+
     for i, doubt in enumerate(found):
         judged = _token_at(doc, doubt.start, doubt.end)
         if doubt.kind == ACCUSATION and judged is not None and _is_opinion(judged):
-            found[i] = Doubt(doubt.start, doubt.end, OPINION)
+            found[i] = replace(doubt, kind=OPINION)
     return sorted(found, key=lambda d: d.start)
 
 
@@ -390,6 +402,48 @@ def _passes_in_silence(token: Token, kind: str, word: str) -> bool:
             for noun in (token, *above) if noun.pos_ in {"NOUN", "PROPN"} for c in noun.children
         )
     return True
+
+
+def _accuses_nobody(token: Token) -> bool:
+    """
+    A passage the table of weights found, but which states nothing about somebody else.
+
+    "Not" alone proves nothing: "I did not agree to this" accuses. Only an accusing word
+    can be denied: "There was no violation."
+    """
+    if is_quoted(token) or token.sent.text.rstrip().endswith("?"):
+        return True
+    if any(_is_said_by_others(t) for t in token.ancestors):
+        return True
+    if token.lemma_.lower() == "violation" and any(c.lower_ in {"parking", "traffic"} for c in token.children):
+        return True
+    verb = token
+    while verb.pos_ not in {"VERB", "AUX"} and verb.head.i != verb.i:
+        verb = verb.head
+    actor = subject(verb)
+    if actor is not None and actor.lower_ == "nobody":
+        return True
+    if not _is_accusing_word(token):
+        return False
+    if token.lower_ == "false" and token.head.lemma_ in _HARMLESS_FALSE:
+        return True
+    if token is verb and by_narrator(verb) and not passive_auxiliaries(verb):
+        return True  # What the narrator did, or did not do
+    if any(c.dep_ == "det" and c.lower_ == "no" for t in (token, *token.ancestors) for c in t.children):
+        return True
+    states = verb.head if verb.dep_ in {"attr", "acomp", "oprd"} else verb
+    return any(c.dep_ == "neg" for t in (token, verb, states) for c in t.children) or (
+        assess_factuality(verb).value is Factuality.DENIED
+    )
+
+
+def _is_accusing_word(token: Token) -> bool:
+    if token.lower_ in _done_by_deceit():
+        return True
+    words = [(start, end) for start, end, _ in find_strong_words(token.doc.text)]
+    for kind in _WEAKER_KINDS:
+        words += find_accusing_words(token.doc.text, "check-" + kind)
+    return any(start <= token.idx < end for start, end in words)
 
 
 def _is_said_by_others(verb: Token) -> bool:

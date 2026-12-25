@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | **Active, step 1 of 3 done: go.** With more complaints the table misses 19.0%, the limit was 22% ([14](#14-step-1-does-it-grow)). Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). NTNRT itself is unchanged. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active, steps 1 and 2 of 3 done.** The table is part of NTNRT ([15](#15-step-2-built)). Step 3 measures it on new text. Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-25: "Plan a new method" |
 | **Stage** | NTNRT, the list PLEASE CHECK |
 | **Builds on** | [Two judges](two_judges.md) · [Two judges again](two_judges_again.md) · [Quality milestone](quality_milestone.md) |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §4 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [14 Step 1](#14-step-1-does-it-grow)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [14 Step 1](#14-step-1-does-it-grow) · [15 Step 2](#15-step-2-built)
 
 ---
 
@@ -240,6 +240,74 @@ Step 3 has none of the first two, and looks at the third.
 - **Cost:** about 620,000 tokens, as estimated, and at most 97 seconds for each of the four readers, who worked at the same time.
 
 **For step 2:** the curve still falls and the margin is small, so another 960 complaints are worth their price. They go into the table that is built.
+
+## 15. Step 2: built
+
+**What was added:**
+
+| What | Where |
+|---|---|
+| The table: 33,036 weights, one per line, 520 KB | [`accusation_weights.txt`](../../ntnrt/nlp/data/accusation_weights.txt) |
+| The code that adds up. No new dependency | [`accusation_table.py`](../../ntnrt/nlp/accusation_table.py) |
+| The filters for its entries | `_accuses_nobody` in [`doubtful.py`](../../ntnrt/nlp/doubtful.py) |
+| The script that makes and tests the table | [`scripts/accusation_table.py`](../../scripts/accusation_table.py) |
+
+An entry of the table names the words that counted most:
+
+```
+• "have my permission" (accusation or judgment; because of: they, did, permission)
+```
+
+**960 more complaints.** The curve still fell, so four readers marked another 960, with the same instruction and model as before: 998 marks ([`learn2_marks.json`](../../data/judging/learn2_marks.json)). The table learned from 2,399 complaints.
+
+### Replace the rules' list, or join it?
+
+At 0.80 entries per report, before the filters, mean of three divisions:
+
+| | Missed, both judges | Missed, second judge | Useless entries |
+|---|---|---|---|
+| Replace | 17.5% | 23.1% | 46.0% |
+| Keep only the strong accusing words | 16.7% | 22.5% | 44.4% |
+| **Join** | **16.8%** | **23.2%** | **45.5%** |
+
+**It joins.** The figures are nearly equal, and every entry that the rules make today stays. So the promise that no strong accusing word passes in silence still holds.
+
+### The filters
+
+The table does not know who speaks. Its entries are left out in quotes, in questions, in other people's words ("he said they ..."), and when an accusing word is denied or is the narrator's own act ("there was no violation").
+
+"Not" alone is no reason: "I did **not** authorize this" is itself the accusation. A first version that left out every denial lost 25 real entries to remove 6 useless ones.
+
+### What the table may not know
+
+- **Names.** Words that are mostly written with a capital inside a sentence are left out, so it cannot learn that a certain bank is often accused.
+- **Groups of people.** The 220 strongest weights on the accusing side were read, and all weights of 0.4 or more were searched for words about groups. Two were found: "him" (+0.78) and "she" (+0.40). These and about 70 similar words (sex, origin, religion, age, disability) are now left out. A test keeps it so.
+
+One thing remains: the letter groups come from all words, and a group like `<sh` stands in "she" too.
+
+### Result, with the finished program
+
+NTNRT itself ran on the 479 judged complaints, each with a table that had not learned from it:
+
+| | Rules alone | **With the table** | Goal |
+|---|---|---|---|
+| Missed, both judges | 31.1% | **18.4%** | 20% or less |
+| Missed, second judge (the old main figure) | 38.8% | **24.7%** | |
+| Useless entries | 45.5% | **48.3%** | 50% or less |
+| Entries per report | 0.42 | **0.81** | 1 or fewer |
+| More time per report | | **1 to 2 ms** | 5 ms or less |
+| Sentences changed | | **0** (tested) | 0 |
+
+**These are not the final figures.** The three reasons of section 14 still hold. The filters and the length were also chosen on these same complaints. A result a few points worse on new text would be no surprise, and then a goal could be missed.
+
+### Doubts for step 3
+
+On the 26 sample stories of this project, which are about police, work and housing, the table adds **two entries, and both are useless**: "I think the sign is **hidden** behind a tree" and "Officer Lopez never **touched** me". Two are too few to judge by, but they point at the risk of section 10: the table knows banks. They were left as they are, because repairing two known examples would hide the problem. Step 3 decides with other stories whether the table stays switched on.
+
+### Two mistakes on the way
+
+- The first table was made while NTNRT gave no report at all, because two imports were missing. The script printed "missed 100%" for the rules alone, which gave it away. Now the script stops when NTNRT gives no report.
+- The first version needed 5.7 ms for 220 words. It now needs 1.3 ms for the same sums, and a test compares both ways.
 
 [linear]: https://arxiv.org/abs/2211.02563
 [linear2]: https://arxiv.org/pdf/2306.07111

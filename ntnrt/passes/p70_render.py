@@ -8,9 +8,12 @@ here: rewording by a model is an optional step of the Engine (factualreport/ai).
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
+from dataclasses import replace
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
+from ntnrt.nlp.accusation_table import Passage, find_passages
 from ntnrt.nlp.claims import fit_claim, fit_offence
 from ntnrt.nlp.doubtful import find_doubts
 from ntnrt.nlp.modifiers import Edit, Fit, fit_modifiers
@@ -100,6 +103,8 @@ def _render_template(ctx: TransformContext) -> TransformContext:
     rendered_segments: list[str] = []
     total_transforms = 0
 
+    pointed_out = _pointed_out([segment.text for segment in ctx.segments])
+
     for index, segment in enumerate(ctx.segments):
         # Apply policy rules WITH segment context
         # The policy engine will:
@@ -142,9 +147,10 @@ def _render_template(ctx: TransformContext) -> TransformContext:
         edited = [(td.start_offset, td.end_offset) for td in transform_details]
         segment.doubts = [
             SegmentDoubt(
-                text=segment.text[d.start:d.end], kind=d.kind, start_offset=d.start, end_offset=d.end
+                text=segment.text[d.start:d.end], kind=d.kind, start_offset=d.start, end_offset=d.end,
+                because=list(d.because),
             )
-            for d in find_doubts(segment.text, edited)
+            for d in find_doubts(segment.text, edited, pointed_out[index])
         ]
 
         # Add to combined output
@@ -171,6 +177,19 @@ def _render_template(ctx: TransformContext) -> TransformContext:
     )
 
     return ctx
+
+
+def _pointed_out(sentences: list[str]) -> list[list[Passage]]:
+    """What the table of weights finds in each sentence. It reads them together: neighbours count."""
+    found: list[list[Passage]] = [[] for _ in sentences]
+    starts = [0]
+    for sentence in sentences:
+        starts.append(starts[-1] + len(sentence) + 1)
+    for passage in find_passages(" ".join(sentences)):
+        index = bisect_right(starts, passage.start) - 1
+        end = min(passage.end - starts[index], len(sentences[index]))
+        found[index].append(replace(passage, start=passage.start - starts[index], end=end))
+    return found
 
 
 def _continues(ctx: TransformContext, index: int) -> bool:
