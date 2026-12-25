@@ -65,7 +65,7 @@ class Daemon:
     def _worker(self, worker_id: str) -> None:
         self._states[worker_id] = worker_loop(
             self.store, self.queue, self.config, worker_id, self.reports_dir,
-            stop=self.running,
+            running=self.running,
         )
 
     def install_signal_handlers(self) -> None:

@@ -195,16 +195,17 @@ def worker_loop(
     config: Config,
     worker_id: str,
     reports_dir: Path,
-    stop: Any = None,
+    running: Any = None,
 ) -> WorkerState:
     """
     Pull and run jobs until stopped. One job at a time, then back to the queue.
 
-    ``stop`` is a callable returning True when the worker should exit (checked
-    between jobs, not during one — a running report always finishes).
+    ``running`` is a callable returning True while the worker should keep going
+    (checked between jobs, not during one — a running report always finishes).
+    The daemon passes ``Daemon.running``; ``None`` means run forever.
     """
     state = WorkerState(worker_id=worker_id)
-    while stop is None or not stop():
+    while running is None or running():
         claimed = queue.claim(worker_id, block_ms=config.queue.poll_ms, count=1)
         if not claimed:
             continue
