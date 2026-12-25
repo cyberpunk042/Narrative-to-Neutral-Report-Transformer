@@ -46,6 +46,8 @@ Two numbers matter:
 - **A clean report could lose a person in the name of a company:** "Daniel Marsh of Brightwell Security came" became "Company 1 came".
 - **A clean report finds more nicknames and numbers:** "her name tag said "Dolly"", "lease number", "patient chart number", "badge number of 5512".
 - **Every mix of choices works.** `--details number=separate` alone was refused with an error if the narrative had an address. So was a separated date if it was moved to April and somebody called April stayed in the report.
+- **A title ends with its sentence.** "They sent an inspector. Frank Osera lied" made Frank Osera an inspector in a clean report, and one sentence of two.
+- **More nicknames are found:** "a woman with glasses everyone in the class calls "Bookworm"". "ID" and "600 Block" are no longer people.
 - **More identifiers are found:** "badge number 22", "parking permit NP-2024-0087", "appointment slip number is", "case number with St. Mary's is", and a man "who goes by Coach".
 - **Numbers are listed as what the narrator calls them:** "Case number: RIAG-2024-1220", "Employee Id: PR-2204". They stood under "Date" and "Vehicle Plate". In the data, such an identifier has the type `other` and the narrator's word in `label`. No speeds, ZIP codes, ages, model years or "months" as dates any more.
 - **A name and its nickname are one person** in a clean report, if the narrative says so: "goes by "Sparks," whose real name is Angela Drew".

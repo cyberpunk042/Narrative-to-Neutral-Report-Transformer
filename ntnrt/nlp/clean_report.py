@@ -106,14 +106,18 @@ _NO_CAPITALS = re.compile(r"[\u0590-\u1dff\u2e80-\ud7ff]+")  # Arabic, Chinese a
 _TITLE = r"(?:" + "|".join(
     sorted(ROLE_TITLES | PLURAL_TITLES | dict.fromkeys(_POLITE_TITLES), key=len, reverse=True)
 ) + r")"
+# "Dr. Prescott", but "They sent an inspector. Prescott lied" has two sentences
+_DOT = r"(?i:" + "|".join(
+    rf"(?<=\b{t})\." for t in ("sgt", "sgts", "lt", "lts", "dr", "drs", "cpl", "cpls", "rn", "mr", "mrs", "ms", "mx")
+) + r")?"
 _TITLED = re.compile(
-    rf"\b(?P<title>(?i:{_TITLE}))\b\.?[ ](?P<names>{_NAME}(?:(?:,[ ]|,?[ ]and[ ])(?!(?i:{_TITLE})\b){_NAME})*)"
+    rf"\b(?P<title>(?i:{_TITLE}))\b{_DOT}[ ](?P<names>{_NAME}(?:(?:,[ ]|,?[ ]and[ ])(?!(?i:{_TITLE})\b){_NAME})*)"
 )
 _NUMBERED_OFFICER = re.compile(r"\b(?P<title>[Oo]fficer|[Dd]eputy|[Tt]rooper)[ ]#?(?P<names>\d{3,8})\b")
 _INTRODUCED = re.compile(rf"\b(?:named|name (?:is|was)|(?:is|was) called|goes by|known as)[ ](?P<names>{_NAME})")
 _NARRATOR = re.compile(
     rf"\b(?:(?:[Mm]y name(?: is|['’]s)[ ]|I,[ ])(?P<names>{_NAME})"
-    rf"|I(?:['’]m| am)[ ](?:(?P<title>(?i:{_TITLE}))\b\.?[ ])?(?P<full>{_WORD}[ ]{_WORD}))"
+    rf"|I(?:['’]m| am)[ ](?:(?P<title>(?i:{_TITLE}))\b{_DOT}[ ])?(?P<full>{_WORD}[ ]{_WORD}))"
 )
 
 # A capitalized phrase with one of these is a place or an organization
@@ -133,7 +137,7 @@ _NEVER_A_NAME = {
     "november", "december", "christmas", "thanksgiving", "easter", "english", "spanish", "french",
     "black", "white", "hispanic", "asian", "american", "god", "jesus", "i", "reporter", "ptsd",
     "the", "a", "an", "my", "his", "her", "their", "our", "he", "she", "they", "it", "we", "you",
-    "then", "when", "and", "but", "on", "in", "at", "after", "before", "because",
+    "id", "then", "when", "and", "but", "on", "in", "at", "after", "before", "because",
 } | set(ROLE_TITLES) | set(PLURAL_TITLES) | _POLITE_TITLES
 # What somebody does, said with a capital: "Manager Felix Grant" is Felix Grant. None of them is a surname
 _JOBS = {
@@ -159,9 +163,19 @@ _NICKNAMED = re.compile(
     rf"calls? (?:him|her)self)[ ][\"“']?(?P<name>{_NAME})"
 )
 # In quotation marks: "who everyone in the department calls "Quantum"", "her name tag said "Dolly""
+_NOT_BY_PHONE = "".join(rf"(?<!{word} )" for word in ("should", "would", "could", "will", "must", "can", "to", "not"))
 _NICKNAMED_IN_QUOTES = re.compile(
-    r"\b(?:[Ww]hom? (?:[\w'’-]+ ){1,8}?calls?|(?i:go|going|known) by(?: the (?:nick)?name(?: of)?)?|"
+    rf"\b(?:[Ww]hom? (?:[\w'’-]+ ){{1,8}}?{_NOT_BY_PHONE}calls?|"
+    r"(?i:go|going|known) by(?: the (?:nick)?name(?: of)?)?|"
     r"(?P<tag>(?i:name ?(?:tag|plate|badge)) (?:\w+ )?(?:said|says|read|reads))),?[ ]"
+    rf"[\"“'‘](?P<name>{_NAME})(?=[.,]?[\"”'’])"
+)
+# "A woman with a mullet that neighbors call "Tank"", "a man everyone in the class calls "Bookworm"".
+# Only of a person: "a room that guards call "Paradise"" is none
+_NICKNAMED_BY_MANY = re.compile(
+    rf"\b(?i:{WHO}|{RELATIONS})(?:[ ](?:with|in|wearing)[ ](?:[\w'’-]+[ ]){{0,6}}?[\w'’-]+)?,?[ ]"
+    r"(?:(?:that|whom?)[ ](?:[\w'’-]+[ ]){1,5}?" + _NOT_BY_PHONE + r"call|(?:that[ ]|whom?[ ])?(?:everyone|everybody)[ ](?:[\w'’-]+[ ]){0,4}?calls"
+    rf"|(?:people|they|we|neighbou?rs|co-?workers|colleagues|tenants|residents|students|kids|locals|friends)[ ](?:[\w'’-]+[ ]){{0,3}}?{_NOT_BY_PHONE}call),?[ ]"
     rf"[\"“'‘](?P<name>{_NAME})(?=[.,]?[\"”'’])"
 )
 _USER_NAME = re.compile(r"\b(?i:user ?name|screen name|handle),?[ ](?:(?:is|was|of)[ ])?[\"“'‘](?P<name>[A-Z][\w.-]*\w)(?=[.,]?[\"”'’])")
@@ -170,7 +184,7 @@ _TITLE_AS_NAME = re.compile(
     rf"\b(?i:goes by|went by|known as|nicknamed|calls? (?:him|her)self|(?:everyone|everybody|people|they) calls? (?:him|her))"
     rf"[ ][\"“'‘]?(?P<name>(?=[A-Z])(?i:{'|'.join(t for t in ROLE_TITLES if len(t) > 3)}))\b(?![ ][{UPPER}])"
 )
-_NICKNAMES = (_NICKNAMED, _NICKNAMED_IN_QUOTES, _USER_NAME)
+_NICKNAMES = (_NICKNAMED, _NICKNAMED_IN_QUOTES, _NICKNAMED_BY_MANY, _USER_NAME)
 # What says that a nickname and a name are one person. The words from the one to the other, with nobody else in between
 _IS = r"(?:is|was|appears to be|seems to be|turned out to be|(?:is|was) (?:listed|given|shown|written)\b[^.\n]{0,50}? as)"
 # What can stand after a nickname and is still about it: "because she's always smiling", "(not actually a doctor)"
@@ -579,7 +593,7 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
     unsure: list[str] = []
     cars = {match.end() for match in _IS_A_CAR.finditer(text)}  # "A silver 2015 Kia Sedona" is no Kia
     for part in (p for match in _CAPITALIZED.finditer(text) for p in _name_parts(doc, *match.span())):
-        if part[0] in cars:
+        if part[0] in cars or _is_a_block(text, *part):
             continue
         span = _without_ordinary_start(text, *part)
         trimmed = _trim(text, *span, alone=uses_many_capitals(doc))
@@ -924,9 +938,19 @@ def _all_mentions(
     spans = [(m.start, m.end) for m in mentions]
     known = "|".join(re.escape(w) for w in sorted(owners, key=len, reverse=True))
 
+    nicknames = {match["name"] for pattern in _NICKNAMES for match in pattern.finditer(text)}
+    capitals_say_something = not uses_many_capitals(doc)
+
     def is_kept(start: int, end: int) -> bool:
         """"in May" and "Mark my words" stay, also in a story about May and Mark."""
+        if _is_a_block(text, start, end):
+            return True
         word = text[start:end].lower()
+        if (
+            text[start:end] in nicknames and capitals_say_something and not starts_sentence(text, start)
+            and re.search(r"[a-z,;] $", text[:start]) and not re.match(rf"[ ][{UPPER}]", text[end:])
+        ):
+            return False  # "And Brick is his attack dog", after "everyone calls him Brick"
         if not (word in MONTHS or is_place_name(word) or is_english(word)) or _title_before(text, start):
             return False
         verdict = judge_known(doc, start, end)
@@ -958,13 +982,18 @@ def _all_mentions(
     return sorted(s for s in spans if not _is_part(*s, named) and _words(text[s[0] : s[1]]) and _words(text[s[0] : s[1]])[-1] in owners)
 
 
+def _is_a_block(text: str, start: int, end: int) -> bool:
+    """"600 Block, Pine Avenue"."""
+    return text[start:end] == "Block" and re.search(r"\d $", text[:start]) is not None
+
+
 def _in_a_longer_name(text: str, start: int) -> bool:
     before = re.search(rf"\b([{UPPER}]\w+) $", text[:start])
     return before is not None and before.group(1).lower() not in _NEVER_A_NAME | {"if", "so", "while", "later", "that", "once"}
 
 
 def _title_before(text: str, start: int) -> str | None:
-    before = re.search(rf"\b({_TITLE})\.?[ ]$", text[:start], re.IGNORECASE)
+    before = re.search(rf"\b({_TITLE}){_DOT}[ ]$", text[:start], re.IGNORECASE)
     return before.group(1).lower() if before else None
 
 
@@ -989,7 +1018,7 @@ def _stand_in(candidates: list[_Person], words: list[str]) -> str:
     return person.first if is_first_name else person.last
 
 
-_ENDS_WITH_TITLE = re.compile(rf"\b{_TITLE}\.?\s+$", re.IGNORECASE)
+_ENDS_WITH_TITLE = re.compile(rf"\b{_TITLE}{_DOT}[ \t]*(?:\n?[ \t]+|\n)$", re.IGNORECASE)
 
 
 def _with_title(text: str, start: int) -> int:
@@ -1070,7 +1099,7 @@ _LONG_CODE = r"(?=(?:[A-Z-]*\d){3})(?=[\d-]*[A-Z])[A-Z0-9-]{6,}"
 _KINDS_OF_NUMBER = (
     r"lease|chart|patient|member|membership|customer|client|department|invoice|booking|reservation|loan|receipt|permit|"
     r"docket|contract|card|meter|request|application|appointment|transaction|payment|shipment|delivery|personnel|user|"
-    r"dispute|vest"
+    r"dispute|vest|appeal"
 )
 # "My case number with St. Mary's is": the period in "St." ends no sentence
 _ON = r"(?:[^.\n]|(?<=\bSt)\.|(?<=\bDr)\.|(?<=\bM[rst])\.|(?<=\bMrs)\.)"
@@ -1107,7 +1136,8 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     # "My case number with TechZone corporate, TZC-2024-7712"
     (None, re.compile(
         rf"\b(?P<kind>(?i:{_KINDS}|{_KINDS_OF_NUMBER}))[ ](?i:{_NUMBER_WORD})"
-        rf"(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b){_ON}){{0,60}}?,[ ]#?(?P<value>{_LONG_CODE}|\d{{2}}-\d{{4,}})\b(?!-)"
+        rf"(?:(?!\b(?i:is|was|(?:{_KINDS}|{_KINDS_OF_NUMBER})[ ]{_NUMBER_WORD})\b){_ON}){{0,60}}?[,:][ ]#?"
+        rf"(?P<value>{_LONG_CODE}|(?!(?:19|20)\d\d-(?:19|20)\d\d\b)\d{{2,4}}-\d{{4,}})\b(?!-)"
     )),
     # "My lease number is GPM-4492", "department number AW-2201", "my lease number with the landlord is GPM-4492"
     (None, re.compile(

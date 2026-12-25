@@ -69,7 +69,7 @@ def test_a_clean_report_leaves_no_identifier_in_what_history_saves(client, tmp_p
     import re
     story = ("Officer Greg Hanson, badge number 48213, stopped me on Mill Road. "
              "Hanson grabbed my arm. My friend Jamal Price filmed it. I did not hit Officer Hanson.")
-    identifiers = re.compile(r"greg|hanson|jamal|\bprice\b|48213", re.IGNORECASE)
+    identifiers = re.compile(r"greg|hanson|jamal|\bprice\b|\b48213\b", re.IGNORECASE)
     body = client.post("/api/transform", json={"text": story, "clean_report": True}).get_json()
     saved = json.dumps(body)
     assert not identifiers.findall(saved), identifiers.findall(saved)

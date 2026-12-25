@@ -291,11 +291,17 @@ def _without_generic_start(text: str, start: int, end: int, *, numbered: bool = 
             start += owner.end()  # "Sal Moretti of Moretti & Sons Plumbing"
     words = list(re.finditer(r"\S+", text[start:end]))
     while words and not text.startswith(" &", start + words[0].end()) and (words[0].group().lower().rstrip(".") in _GENERIC - {"north", "south", "east", "west", "new", "old", "st"}
-                     or (len(words) > 1 and starts_sentence(text, start + words[0].start()) and _only_starts(words[0].group()))):
+                     or (len(words) > 1 and starts_sentence(text, start + words[0].start()) and _only_starts(words[0].group())
+                         and not _said_elsewhere(text, f"{words[0].group()} {words[1].group()}"))):
         words.pop(0)
     if not words or (not numbered and all(w.group().lower().rstrip(".") in _GENERIC for w in words)):
         return None
     return start + words[0].start()
+
+
+def _said_elsewhere(text: str, words: str) -> bool:
+    """"Lone Star Towing came", and later "I called Lone Star": the capital is a part of the name."""
+    return any(not starts_sentence(text, m.start()) for m in re.finditer(rf"\b{re.escape(words)}\b", text))
 
 
 def _only_starts(word: str) -> bool:
@@ -402,6 +408,18 @@ def _add_place(doc: Doc, match: re.Match[str], add: Callable[..., None]) -> None
     add(start, whole, PLACE, "city or region", name.lower().removesuffix(" city"), "Place")
 
 
+def _without_last_word(company: Thing) -> list[str]:
+    """"Lone Star" for "Lone Star Towing", but not "Daniel Marsh" or "Elm Street"."""
+    name = company.key.removesuffix(f" {company.tail.lower()}")
+    words = name.split()
+    if (
+        name == company.key or len(words) != 2 or set(words) & _GENERIC or words[0] in FIRST_NAMES
+        or is_place_name(name) or is_place_name(words[0]) or re.fullmatch(rf"{_STREET}|{_AREA}", words[1], re.IGNORECASE)
+    ):
+        return []
+    return [name]
+
+
 def _add_known_again(text: str, found: list[Thing], add: Callable[..., None], *, people_known: bool = True) -> None:
     """"Brightwell" after "Brightwell Logistics", "the Mustang" after "a red Ford Mustang"."""
     for thing in list(found):
@@ -410,6 +428,7 @@ def _add_known_again(text: str, found: list[Thing], add: Callable[..., None], *,
             short = [w for w in words if len(w) > 2 and w not in _BODY.split("|")]
         elif thing.kind == ORGANIZATION and thing.type != "branch":
             short = [w for w in words[:1] if not is_english(w) and w not in FIRST_NAMES | SURNAMES and not is_place_name(w) and not re.fullmatch(MAKE, w, re.IGNORECASE)]
+            short = short or _without_last_word(thing)
         elif thing.kind == PLACE and thing.type == "city or region":
             if not people_known and thing.key in FIRST_NAMES | SURNAMES:
                 continue  # "Charlotte pushed me", after "Charlotte, NC"

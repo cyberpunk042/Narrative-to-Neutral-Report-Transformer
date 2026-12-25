@@ -670,7 +670,7 @@ In all 303 texts exactly these nine details changed, and nothing else. So the ru
 - **The last fixes had nothing to do here.** The rules from before them give exactly the same score. So 97% is not their merit.
 - **Two people under one label:** 0 of 275 in the first runs of all four sets. Some 300 are needed.
 
-**What went wrong, not fixed yet:**
+**What went wrong** (fixed since, see [below](#step-4-the-faults-of-the-fourth-set-fixed-2026-12-25)):
 
 | Fault | Example |
 |---|---|
@@ -680,6 +680,22 @@ In all 303 texts exactly these nine details changed, and nothing else. So the ru
 | Three numbers stay | "student number, 2024-0387", "appeal number PPA-2024-12045", "confirmation number for cancellation: FB-CXL-2024-0099" |
 
 The script counts only "Block" as a fault. It lists "ID" as a person the writer did not name, and sees neither the landlord nor "Lone Star"; reading the 30 narratives showed them. The two wrong kinds of number are a matter of words: "badge/ID number" and "student ID".
+
+### Step 4, the faults of the fourth set, fixed (2026-12-25)
+
+| Fourth set, now **seen** text | First run | Now |
+|---|---|---|
+| Nicknames and single first names | 11/16 | **16/16** |
+| Identifier numbers kept apart | 98/101 | **101/101** |
+| Details with a wrong kind, all but numbers, with those found by reading | 5/212 | **0/213** |
+
+- **A title ends with its sentence.** Only "Dr.", "Sgt.", "Lt.", "Cpl.", "Mr.", "Mrs." and "Ms." can have a period before the name. This was the worst fault: it gave somebody a role they do not have. It also hit two of 157 public complaints, where "principal. There" and "agents. First" were people.
+- **What many call somebody** is a nickname: "that neighbors call", "everyone in the class calls". Only after a person, and not after "should", "would" or "to": "she would call "Security"" stays.
+- **A nickname that is also a word** ("Brick") is replaced again wherever it has a capital in the middle of a sentence.
+- **"ID" and "600 Block"** are no names. **"Lone Star"** is Lone Star Towing, but "Elm Street" is not Elm Street Clinic. At the start of a sentence, "Lone" is a part of the name if "Lone Star" also stands inside a sentence.
+- **Numbers:** "appeal number"; a value after a colon; "2024-0387" after "student number,". Two years, "2019-2024", are none.
+
+In 303 older texts four entries changed, all for the better: the two false people are gone, a store is found again under its short name, and a company is no longer read as two. The first run of the fourth set stays the last honest number for new text.
 
 ### Every mix of choices (2026-12-25)
 
