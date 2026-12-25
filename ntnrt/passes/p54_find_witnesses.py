@@ -15,6 +15,8 @@ from ntnrt.ir.schema_v0_1 import Entity
 from ntnrt.nlp import witnesses
 from ntnrt.nlp.spacy_loader import get_nlp
 
+_ARTICLE = re.compile(r"^(?:the|an?|one) ")
+
 PASS_NAME = "p54_find_witnesses"
 
 
@@ -51,7 +53,7 @@ def _find(label: str, people: list[Entity]) -> Entity | None:
     """The listed person: by name, by part of it, or as the only "Reporter's neighbor"."""
     words = set(re.findall(r"[\w'’-]+", label.lower()))
     same = [e for e in people if e.label and (
-        e.label.lower() == label.lower()
+        _ARTICLE.sub("", e.label.lower()) == _ARTICLE.sub("", label.lower())
         or label[0].isupper() and e.label[0].isupper() and set(re.findall(r"[\w'’-]+", e.label.lower())) <= words
         or e.relation and label == f"Reporter's {e.relation}"
     )]

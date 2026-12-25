@@ -15,8 +15,14 @@ Two numbers matter:
 - **Not only names:** organizations, places, dates and times, vehicles and descriptions of people can be separated or dropped too, each kind by its own choice: `Options(details={"person": "separate", "date": "drop"})`, `--details person=separate,date=drop`. One word covers people, numbers, organizations and places.
 - **The web page offers the same choices** and saves the details as a file. "Strip names" is now "Names and places".
 
+- **People without a name are listed:** "the partner (not named; Officer Daniel Marsh's partner)". They replace "Individual (Unidentified)". In the data, such an entity has `of`.
+- **The details say whose badge it is:** `"of": "Officer 1"`.
+
 ### Changed
 
+- **One person has one label, in every section:** "Officer Daniel Marsh", also where the narrator says "Marsh". The list of people no longer adds "(Officer)". Programs that compare names will see other words.
+- **The report and its data agree on who acted.** The data no longer names the nearest person for a "he" that the report leaves open; it lists the people it could mean.
+- **No blame in a label:** "the suspect" and "the attacker" are "the individual" in events. The role `subject_officer` is now `officer`.
 - **Numbers in a clean report have labels:** "badge [Badge 1]" instead of "badge [removed]". The same number always gets the same label. Programs that look for `[removed]` must change.
 - `Options(clean_report=True)` is now short for `details="person=drop,number=drop"`. The options in the record have the new entry `details`.
 - Excerpts end with a whole word, in all reports.
@@ -30,6 +36,9 @@ Two numbers matter:
 
 ### Fixed
 
+- **An act could disappear** in sentences such as "Officer Marsh, badge #4471, grabbed my arm".
+- **A badge is no longer "officer unknown"** when the narrative says whose it is. "Shield no. 2231" and "Officer Marsh (#4471)" are recognized.
+- Mr. Webb and Mrs. Webb are two people, and "the baker" is not Officer Baker.
 - **A clean report kept a surname that is also an ordinary word:** after "Officer Daniel Marsh", the name stayed in "Marsh is rude", without a warning. "Officer Black", "Officer White" and "Officer Daniel Park" stayed as well.
 - **A clean report of scanned pages often failed** with no result, for example when a letter was glued to a name. It also could show a piece of an invented name ("Doctor 4 La...").
 - **A clean report lost the word in front of a title:** "At 9:15 PM Officer Marsh" became "At 9:15 Officer 1", and "At Walmart Officer Marsh" became "At Officer 1".

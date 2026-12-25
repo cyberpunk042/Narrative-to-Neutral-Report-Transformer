@@ -223,7 +223,7 @@ class TestShouldPassCriteria:
         authority_roles = {
             "authority",        # Legacy
             "officer",          # Legacy
-            "subject_officer",  # V4: Officers being described
+            "officer",  # V4: Officers being described
             "supervisor",       # V4: Sergeants, lieutenants
             "investigator",     # V4: Detectives, IA
         }

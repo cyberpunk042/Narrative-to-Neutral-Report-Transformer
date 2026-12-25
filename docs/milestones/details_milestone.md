@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 and 2 are built: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 3 are built: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
@@ -333,8 +333,77 @@ The normal report no longer has the four wrong entries either.
 
 **The categories are not our own invention.** A public benchmark for hiding identities uses eight kinds that match ours closely: person, code, location, organization, demographic, date and time, quantity, other ([Text Anonymization Benchmark][tab]). A label of kind and number is also what others use ([Anoppi][anoppi], for Finnish court decisions).
 
-**Still open, for step 3:** the actors of 2.4. "Badge 4471 (officer unknown)" is still wrong, and people without a name have no label.
+**Left open for step 3:** the actors of 2.4. "Badge 4471 (officer unknown)" was still wrong, and people without a name had no label.
 
+### Step 3: actors (2026-12-25)
+
+**Built:** one place decides who is meant, once per report ([`ntnrt/nlp/people.py`](../../ntnrt/nlp/people.py)). The list of people, the events, the quotes and the data all ask it. Before, four parts of the code each had their own rules.
+
+#### The faults of 2.4
+
+| Before | Now |
+|---|---|
+| "Badge #4471 (officer unknown)" | "Officer Daniel Marsh (Badge #4471)". The details say it too: `"of": "Officer 1"` |
+| His partner is not among the parties | "the partner (not named; Officer Daniel Marsh's partner)" |
+| The report leaves "He" open, the data names Marsh | Both use the same answer, or both leave it open. In the data, an open pronoun lists the people it could mean |
+| The role "subject officer" | "officer" |
+
+#### The rules of 5.3
+
+| Rule | Example |
+|---|---|
+| One label per person | "Officer Greg Hanson" in every section, also where the narrator says "Hanson". With labels, "Sergeant Marsh" stays "Officer 1" |
+| No label for two people | "The tall officer" and "the short officer" stay as told. Neither is listed as "the officer". Mr. Webb and Mrs. Webb are two people |
+| No blame in a label | "The attacker" and "the suspect" are "the individual" in events and parties |
+| Looks name nobody | "A tall blond woman" is not the actor of an event. Looks stay only when nothing else tells two people apart |
+| When in doubt, open | "Another guard", "their client", and "he" when two people fit |
+
+#### The proofs
+
+| Proof | Texts | Result |
+|---|---|---|
+| No person with two labels, no label for two people | The 26 test stories, with names and with labels | **None**. A test checks it |
+| Report and data agree on who acted | The same | **All agree**. A test checks it |
+| Nothing lost | 67 texts of the project and 150 public complaints, before and after | 673 observed events before, 677 now. Unclear ones 172, now 168. No act disappeared; the differences are fuller names and pronouns that are now settled |
+| "Individual (Unidentified)" in the list of people | The same 217 | Gone. It said nothing about anybody |
+| Round trip | 307 texts, 350 scanned pages, 3,000 random mixes | **All exact** |
+| No leak | 66 texts of the project, full report | **None** |
+| Time per report | The 26 test stories, compared with step 2 | +2.7%. With names replaced +2.2% |
+
+The test stories were in view while the rules were written, so these are checks and **not** rates for new text. Step 4 measures that.
+
+#### Faults found on the way, all fixed
+
+A further 20 invented stories were written to break the rules. They did:
+
+| Fault | Since |
+|---|---|
+| **An act disappeared without a word** in "Officer Marsh, badge #4471, grabbed my arm". The parser took "badge #" for a verb. Of 165 combinations of badge wording and act, 126 were right, now all 165 | Before this milestone |
+| Mr. and Mrs. Webb were one person, and her push was put on him | Before this milestone |
+| "The baker gave me bread" was put on Officer Baker, in the data | Before this milestone |
+| Two officers, told apart only by their looks, had one label | This step |
+| "He took my wallet and she filmed him": "she" became the same person as "he" | This step |
+| "Their client" became the person who spoke | This step |
+
+#### Different from the plan
+
+| Plan | Built | Why |
+|---|---|---|
+| "Officer 2" or "Person 2" for somebody without a name | The narrator's word: "the partner (not named)" | A number promises a name in the details, and there is none. "The partner" names nobody and says more |
+| Everybody who acts gets a label | Not somebody who appears without an introduction while others have names, and not one of several who fit | "The officer" after "Officer Lopez" is probably Lopez. A second line would invent a person |
+
+#### Still open
+
+- "Suspect" and "attacker" stay in the narrator's own text. Only labels and events are changed.
+- "Sergeant Blake and Officer Marsh, badge 4471, stopped me" can still lose the act that the two did together.
+- ITEMS DISCOVERED lists wrong things ("arm"). Older than this milestone.
+- A narrative all in capitals is still read badly.
+- **The recorded AI replies no longer fit** 24 of the 26 test drafts, because the wording changed. One test stays red until they are recorded again.
+
+**Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
+
+[cogniac]: https://aclanthology.org/W97-1306.pdf
+[abq]: https://www.cabq.gov/police/documents/2-17-offense-or-incident-report-form-p-p-draft-04-20-22.pdf/@@download/file/2-17%20Offense%20or%20Incident%20Report%20Form%20P&P%20Draft%2004-20-22.pdf
 [edpb]: https://edpb.europa.eu/system/files/2025-02/edpb_summary_202501_pseudonymisation_en.pdf
 [tab]: https://arxiv.org/abs/2202.00443
 [anoppi]: https://seco.cs.aalto.fi/publications/2019/oksanen-et-al-anoppi-2019.pdf

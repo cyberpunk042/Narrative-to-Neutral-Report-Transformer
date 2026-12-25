@@ -19,6 +19,7 @@ class Detail:
     said: tuple[str, ...]     # Every form the narrator used, in order
     title: str | None = None  # People: "Officer"
     type: str | None = None  # All but people: badge, hospital, street, age, ...
+    of: str | None = None  # A badge: the label of the person who wears it, if the narrative says so
 
 
 @dataclass(frozen=True)

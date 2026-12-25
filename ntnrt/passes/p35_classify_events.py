@@ -154,10 +154,10 @@ def classify_events(ctx: TransformContext) -> TransformContext:
     camera_friendly_count = 0
     disqualified_count = 0
 
-    named_people = {
+    listed_people = {
         entity.label
         for entity in ctx.entities
-        if entity.type == EntityType.PERSON and entity.label and entity.label[0].isupper()
+        if entity.type == EntityType.PERSON and entity.label
     }
 
     for event in ctx.events:
@@ -272,7 +272,8 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                 # inanimate subject of a state/change verb ("The apartment got
                 # cold", "the heater broke"). Same lists as Check 4 below.
                 elif re.match(
-                    r'^(my|his|her|their|our|your)\s+(father|mother|dad|mom|ma|son|daughter|boy|girl|'
+                    r"^(my|his|her|their|our|your|reporter's)\s+"
+                    r'(father|mother|dad|mom|ma|son|daughter|boy|girl|'
                     r'brother|sister|husband|wife|partner|ex-husband|ex-wife|child|kids|grandfather|'
                     r'grandmother|grandson|granddaughter|uncle|aunt|boss|manager|driver|landlord|'
                     r'neighbour|neighbor|supervisor|coworker|colleague|roommate|friend)\b',
@@ -441,7 +442,8 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                     actor, re.IGNORECASE,
                 ) or re.match(
                     # Possessive + kin/role: "My father", "her son", "his wife".
-                    r'^(my|his|her|their|our|your)\s+(father|mother|dad|mom|ma|son|daughter|boy|girl|'
+                    r"^(my|his|her|their|our|your|reporter's)\s+"
+                    r'(father|mother|dad|mom|ma|son|daughter|boy|girl|'
                     r'brother|sister|husband|wife|partner|ex-husband|ex-wife|child|kids|grandfather|'
                     r'grandmother|grandson|granddaughter|uncle|aunt|boss|manager|driver|landlord|'
                     r'neighbour|neighbor|supervisor|coworker|colleague|roommate|friend)\b',
@@ -457,7 +459,7 @@ def classify_events(ctx: TransformContext) -> TransformContext:
                     r'package|bag|box|camera|recording|video|audio)\b',
                     actor, re.IGNORECASE,
                 )
-                if not title_match and not proper_name and actor not in named_people and not generic_actor:
+                if not title_match and not proper_name and actor not in listed_people and not generic_actor:
                     event.is_camera_friendly = False
                     event.camera_friendly_confidence = 0.70
                     event.camera_friendly_reason = f"invalid_actor_label:{actor[:30]}"

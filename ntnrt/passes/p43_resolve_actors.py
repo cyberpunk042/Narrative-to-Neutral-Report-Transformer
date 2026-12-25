@@ -26,6 +26,7 @@ import re
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import MentionType
+from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.passes.p26_decompose import AtomicStatement
 
 PASS_NAME = "p43_resolve_actors"
@@ -84,6 +85,11 @@ def resolve_actors(ctx: TransformContext) -> TransformContext:
 
     # Build pronoun → entity mapping from coreference data
     pronoun_map = _build_pronoun_map(ctx)
+    segment_starts = {s.id: s.start_char for s in ctx.segments}
+    owning = frozenset(
+        (s.id, t.idx) for s in ctx.segments if re.search(r"\bher\b", s.text, re.IGNORECASE)
+        for t in get_nlp()(s.text) if t.tag_ == "PRP$"
+    )
 
     resolved_count = 0
     unresolved_count = 0
@@ -125,7 +131,9 @@ def resolve_actors(ctx: TransformContext) -> TransformContext:
         resolved_text, resolution_success = _resolve_pronouns_in_text(
             stmt.text,
             pronoun_map,
-            stmt.segment_id
+            stmt.segment_id,
+            stmt.span_start - segment_starts.get(stmt.segment_id, 0),
+            owning,
         )
 
         # Store resolved text (even if unchanged)
@@ -207,57 +215,33 @@ def _build_pronoun_map(ctx: TransformContext) -> dict[tuple[str, int, str], str]
 def _resolve_pronouns_in_text(
     text: str,
     pronoun_map: dict[tuple[str, int, str], str],
-    segment_id: str
+    segment_id: str,
+    offset: int = 0,
+    owning: frozenset[tuple[str, int]] = frozenset(),
 ) -> tuple[str, bool]:
     """
     Replace pronouns in text with their resolved entity labels.
 
+    Args:
+        offset: Where the text begins in its segment
+        owning: Segment and position of every "her" that says whose something is
+
     Returns (resolved_text, all_resolved_success).
     """
-    result = text
     all_resolved = True
 
-    # Find all third-person pronouns in the text
-    for match in re.finditer(r'\b([Hh]e|[Ss]he|[Tt]hey|[Hh]im|[Hh]er|[Tt]hem|[Hh]is|[Tt]heir)\b', text):
-        pronoun = match.group(1)
-        pronoun_lower = pronoun.lower()
-        start = match.start()
-
-        # Look up in pronoun map
-        key = (segment_id, start, pronoun_lower)
-
-        # Try exact position match first
-        label = pronoun_map.get(key)
-
-        # If not found, try fuzzy match (within segment)
+    def name(match: re.Match[str]) -> str:
+        nonlocal all_resolved
+        pronoun = match.group().lower()
+        label = pronoun_map.get((segment_id, offset + match.start(), pronoun))
         if not label:
-            for (seg_id, pos, pron), ent_label in pronoun_map.items():
-                if seg_id == segment_id and pron == pronoun_lower:
-                    # Use first match in same segment
-                    label = ent_label
-                    break
-
-        if label:
-            # Determine correct form based on pronoun type
-            if pronoun_lower in SUBJECT_PRONOUNS or pronoun_lower in OBJECT_PRONOUNS:
-                replacement = label
-            elif pronoun_lower in POSSESSIVE_PRONOUNS:
-                replacement = f"{label}'s"
-            else:
-                replacement = label
-
-            # Preserve capitalization
-            if pronoun[0].isupper():
-                replacement = replacement[0].upper() + replacement[1:]
-
-            result = result[:match.start()] + replacement + result[match.end():]
-            # Adjust for length difference in subsequent matches
-            # (Note: this simple approach works for single pass;
-            #  for production, use offset tracking)
-        else:
             all_resolved = False
+            return match.group()
+        owns = pronoun in POSSESSIVE_PRONOUNS - {"her"} or (segment_id, offset + match.start()) in owning
+        label = f"{label}'s" if owns else label
+        return label[0].upper() + label[1:] if match.group()[0].isupper() else label
 
-    return result, all_resolved
+    return re.sub(rf"\b(?:{'|'.join(sorted(ALL_THIRD_PERSON))})\b", name, text, flags=re.IGNORECASE), all_resolved
 
 
 def _is_fragment(text: str) -> bool:

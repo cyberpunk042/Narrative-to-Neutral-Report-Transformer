@@ -28,7 +28,7 @@ import re
 import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from itertools import count, product
 from typing import TYPE_CHECKING, Any
@@ -55,7 +55,7 @@ from ntnrt.nlp.proper_names import (
     starts_sentence,
     uses_many_capitals,
 )
-from ntnrt.nlp.referents import FEMALE_FIRST_NAMES, MALE_FIRST_NAMES
+from ntnrt.nlp.referents import FEMALE_FIRST_NAMES, MALE_FIRST_NAMES, introduced_as
 from ntnrt.nlp.relations import LOWER, RELATIONS, UPPER, find_relations
 from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.nlp.things import Labels, Thing, assign, find_named, find_things
@@ -63,7 +63,7 @@ from ntnrt.nlp.things import Labels, Thing, assign, find_named, find_things
 if TYPE_CHECKING:
     from spacy.tokens import Doc
 
-    from ntnrt.ir.schema_v0_1 import TransformResult
+    from ntnrt.ir.schema_v0_1 import Entity, TransformResult
 
 # What can be kept in the report, kept apart or dropped
 KINDS = ("person", "number", "organization", "place", "date", "vehicle", "description")
@@ -231,7 +231,7 @@ class CleanText:
         """Turn stand-ins into labels in every part of the result."""
         finished = _relabel(result, self._label, self.text)
         finished.cleaned_input = self.labelled
-        finished.details = self.details
+        finished.details = self.details and _with_owners(self.details, finished.entities)
         if not self.replaced:
             return finished  # Everything stays in the report; the details are only listed
         what = " and ".join(filter(None, [", ".join(self.replaced[:-1]), self.replaced[-1]]))
@@ -247,6 +247,23 @@ class CleanText:
         if finished.rendered_text:
             finished.rendered_text = f"{notice}\n\n{finished.rendered_text}"
         return finished
+
+
+def _with_owners(found: SeparatedDetails, people: list[Entity]) -> SeparatedDetails:
+    """Say whose badge it is, as the report does. A person who was dropped is not mentioned."""
+    of: dict[str, str] = {}
+    for person in people:
+        if not person.badge_number:
+            continue
+        # "Officer 1" in a clean report, else "Officer Daniel Marsh"
+        fitting = {
+            len(said): d.label for d in found.details if d.kind == "person"
+            for said in (d.label, *d.said) if re.search(rf"\b{re.escape(said)}(?!\w)", person.label or "")
+        }
+        if fitting:
+            owner = fitting[max(fitting)]
+            of |= {d.label: owner for d in found.details if d.type == "badge" and person.badge_number in (d.label, *d.said)}
+    return replace(found, details=tuple(replace(d, of=of.get(d.label)) for d in found.details))
 
 
 @dataclass
@@ -662,8 +679,9 @@ def _group(text: str, mentions: list[_Mention]) -> list[_Person]:
         person = same[0] if same else _Person(words=words)
         if not same:
             people.append(person)
-        if mention.title in ROLE_TITLES and not person.title:
-            person.title = ROLE_TITLES[mention.title]
+        said = mention.title if mention.title in ROLE_TITLES else introduced_as(text, mention.start)
+        if said and not person.title:
+            person.title = ROLE_TITLES[said]
         person.polite = person.polite or polite
         person.is_narrator |= mention.is_narrator
         person.is_relative |= relation is not None
@@ -812,11 +830,8 @@ def _labeller(people: list[_Person], numbers: dict[str, str], things: Labels) ->
     removed = re.compile("|".join(re.escape(n) for n in numbers) or r"(?!)", re.IGNORECASE)
 
     def one(match: re.Match[str]) -> str:
-        label = labels[match["name"].split()[0].lower()]
-        said = (match["title"] or "").lower()
-        if said in ROLE_TITLES and label != "Reporter":
-            return f"{ROLE_TITLES[said]} {label.split()[-1]}"
-        return label
+        # The title goes too: "Sergeant Blake" is "Officer 3" if the narrator first said "Officer Blake"
+        return labels[match["name"].split()[0].lower()]
 
     def several(match: re.Match[str]) -> str:
         only_numbers = re.sub(
@@ -844,7 +859,7 @@ def _labeller(people: list[_Person], numbers: dict[str, str], things: Labels) ->
 # =============================================================================
 
 _KINDS = (
-    r"badge|employee|staff|student|case|file|complaint|report|incident|license|licence|passport|"
+    r"badge|shield|employee|staff|student|case|file|complaint|report|incident|license|licence|passport|"
     r"account|policy|social security|registration|plate|license plate|licence plate|medical record|"
     r"driver['’]s license|serial|unit|warrant|claim|id"
 )
@@ -867,6 +882,7 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     ("account", re.compile(
         r"\b(?i:user ?name|account name|screen name|login|handle)(?:[ ](?i:is|was)|:)[ ]@?(?P<value>\w[\w.-]+\w)"
     )),
+    ("badge", re.compile(rf"\b(?i:{_TITLE})\.?[ ](?:{_WORD}[ ]){{1,2}}\(#?(?P<value>\d{{3,8}})\)")),
     ("number", re.compile(r"\b(?i:number|no\.)[ ]#?(?P<value>\d{5,})\b")),
     ("birth date", re.compile(
         r"\b(?i:date of birth|dob|born on)(?:[ ](?i:is|was)|:)?[ ](?P<value>[\d/-]{6,10}|[A-Z][a-z]+ \d{1,2}(?:, \d{4})?)"
@@ -878,6 +894,7 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     ("apartment", re.compile(r"\b(?i:apartment|apt\.?|flat)[ ]#?(?P<value>\d+[A-Za-z]?|[A-Z]\d*)\b")),
 ]
 _SAME_KIND = {
+    "shield": "badge",
     "license plate": "plate", "licence plate": "plate", "registration": "plate", "licence": "license",
     "driver's license": "license", "id": "ID",
 }

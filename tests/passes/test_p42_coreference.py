@@ -151,14 +151,13 @@ class TestCoreferenceChains:
         assert jenkins_chain.has_proper_name is True
 
 
-class TestRecencyResolution:
-    """Tests for recency-based pronoun resolution."""
+class TestOpenPronouns:
+    """A pronoun that fits two people belongs to neither."""
 
-    def test_pronoun_resolves_to_nearest_entity(self):
-        """Pronouns should prefer the most recently mentioned entity."""
+    def test_the_nearest_person_is_not_evidence(self):
+        """Naming the wrong officer is worse than naming nobody."""
         from ntnrt.passes.p42_coreference import resolve_coreference
 
-        # Two officers mentioned, "He" after Rodriguez should resolve to Rodriguez
         ctx = _make_context("Officer Jenkins spoke first. Officer Rodriguez arrived later. He approached.")
         ctx.entities = [
             Entity(id="ent_jenkins", type=EntityType.PERSON, role=EntityRole.AUTHORITY, label="Officer Jenkins"),
@@ -169,8 +168,7 @@ class TestRecencyResolution:
 
         he_mention = next((m for m in ctx.mentions if m.text == "He"), None)
         assert he_mention is not None
-        # Should resolve to Rodriguez (most recent)
-        assert he_mention.resolved_entity_id == "ent_rodriguez"
+        assert he_mention.resolved_entity_id is None
 
 
 class TestEdgeCases:

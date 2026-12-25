@@ -71,12 +71,43 @@ def test_what_a_detail_says(engine):
     assert [d.model_dump(exclude_none=True) for d in report.details.details] == [
         {"label": "Officer 1", "kind": "person", "said": ["Daniel Marsh", "Marsh"], "title": "Officer"},
         {"label": "Person 2", "kind": "person", "said": ["Jamal Price"]},
-        {"label": "[Badge 1]", "kind": "number", "said": ["4471"], "type": "badge"},
+        {"label": "[Badge 1]", "kind": "number", "said": ["4471"], "type": "badge", "of": "Officer 1"},
         {"label": "[Phone 1]", "kind": "number", "said": ["937-555-0142"], "type": "phone"},
     ]
     assert report.details.report_id == report.record.request_id
     # Never what somebody is accused of
     assert not re.search("thug|liar", report.details.to_json())
+
+
+@pytest.mark.parametrize(("choices", "owner"), [
+    ("separate", "Officer 1"),
+    ({"number": "separate"}, "Officer 1"),
+    ({"person": "separate"}, "Officer 1"),
+    ({"person": "drop", "number": "separate"}, None),
+])
+def test_whose_badge_it_is(engine, choices, owner):
+    report = engine.run("Officer Daniel Marsh and Officer Kim Cole came. Marsh, badge 4471, hit me.", Options(details=choices))
+    badge = next(d for d in report.details.details if d.type == "badge")
+    assert badge.of == owner
+
+
+@pytest.mark.parametrize("choice", ["inline", "separate"])
+@pytest.mark.parametrize("badge", [
+    ", badge 4471,", ", badge #4471,", ", badge no. 4471,", ", Badge number 4471,", " (badge #4471)", " (#4471)",
+    ", shield #4471,", ", shield no. 4471,", ", shield number 4471,",
+])
+def test_a_badge_in_any_words_hides_no_act(engine, badge, choice):
+    """Read as a verb, "badge #" once swallowed the only act of the sentence."""
+    report = engine.run(f"Sergeant Blake{badge} grabbed my arm.", Options(details=choice))
+    who = "Sergeant Blake" if choice == "inline" else "Sergeant 1"
+    assert f"• {who} grabbed Reporter's arm." in report.text
+    assert [(e.actor_label, e.action_verb) for e in report.result.events] == [(who, "grab")]
+    assert [e.badge_number for e in report.result.entities if e.label == who][0]
+
+
+def test_one_person_has_one_label(engine):
+    report = engine.run("Officer Daniel Marsh stopped me. Sergeant Marsh hit me.", Options(details="separate"))
+    assert report.source == "Officer 1 stopped me. Officer 1 hit me."
 
 
 def test_inline_and_drop_make_no_details(engine):

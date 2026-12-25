@@ -103,7 +103,7 @@ def test_quotes_survive(reports, case):
 def test_parties_are_what_the_story_says(reports, case):
     report = reports[case["id"]]
     parties = section(report, "PARTIES")
-    assert set(parties) - {"Reporter", "Individual (Unidentified)"} == set(case["parties"])
+    assert set(parties) - {"Reporter"} == set(case["parties"])
 
 
 @for_each()

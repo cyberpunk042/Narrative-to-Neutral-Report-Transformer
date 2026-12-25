@@ -24,8 +24,8 @@ def test_no_hallucination(engine, hard_cases):
                 continue
 
             # Skip generated labels
-            if ent.label == "Individual (Unidentified)":
-                continue
+            if ent.label in {"the individual", "the officer"}:
+                continue  # For "the suspect" and "the brutal cop"
 
             # Check label (if not "Unknown")
             if ent.label and ent.label != "Unknown":

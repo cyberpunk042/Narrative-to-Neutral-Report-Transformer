@@ -23,6 +23,7 @@ from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import SpeechActType
 from ntnrt.ir.schema_v0_1 import Entity, Event, SpeechAct
 from ntnrt.nlp.factuality import is_quoted
+from ntnrt.nlp.people import settle
 from ntnrt.nlp.spacy_loader import get_nlp
 
 if TYPE_CHECKING:
@@ -105,7 +106,10 @@ def build_ir(ctx: TransformContext) -> TransformContext:
     nlp = get_nlp()
     speech_act_counter = len(speech_acts)
 
-    for segment in ctx.segments:
+    people = settle(ctx)
+    by_label = {e.label: e for e in entities}
+
+    for number, segment in enumerate(ctx.segments):
         doc = nlp(segment.text)
         segment_spans = [s for s in ctx.spans if s.segment_id == segment.id]
         span_ids = [s.id for s in segment_spans]
@@ -133,7 +137,10 @@ def build_ir(ctx: TransformContext) -> TransformContext:
                                     break
                         else:
                             # Try to match to existing entity
-                            speaker_id = _resolve_speaker(child.text, entities)
+                            who = people.at(number, child.idx)
+                            known = by_label.get(who)
+                            speaker_id = known.id if known else _resolve_speaker(child.text, entities)
+                            speaker_label = who
                             if speaker_id:
                                 # Get the label from the resolved entity
                                 for ent in entities:

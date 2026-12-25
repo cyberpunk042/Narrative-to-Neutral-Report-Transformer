@@ -30,9 +30,11 @@ log = get_pass_logger(PASS_NAME)
 # Regex patterns for common identifiers
 IDENTIFIER_PATTERNS = {
     IdentifierType.BADGE_NUMBER: [
-        r'\b[Bb]adge\s*#?\s*(\d{3,8})\b',
-        r'\b[Bb]adge\s+(?:number|no\.?)\s*:?\s*(\d{3,8})\b',
+        r'\b(?:[Bb]adge|[Ss]hield)\s*#?\s*(\d{3,8})\b',
+        r'\b(?:[Bb]adge|[Ss]hield)\s+(?:number|no\.?)\s*(?::|(?:is|was)\s)?\s*#?(\d{3,8})\b',
         r'\b[Oo]fficer\s+#?\s*(\d{3,8})\b',
+        # "Officer Marsh (#4471)"
+        r"\b(?:Officer|Deputy|Sergeant|Detective|Trooper|Constable|Sgt\.?|Det\.?)\s+(?:[A-Z][\w'’-]+\s+){1,2}\(#?(\d{3,8})\)",
         r'\b[Uu]nit\s*#?\s*(\d{2,6})\b',
     ],
     IdentifierType.EMPLOYEE_ID: [

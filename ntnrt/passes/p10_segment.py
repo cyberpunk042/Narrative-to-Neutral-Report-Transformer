@@ -11,7 +11,7 @@ from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.schema_v0_1 import Segment
 from ntnrt.nlp.quotes import find_quotes
-from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.spacy_loader import get_nlp, spell_out_badges
 from ntnrt.passes.other_language import set_aside
 
 PASS_NAME = "p10_segment"
@@ -55,9 +55,10 @@ def segment(ctx: TransformContext) -> TransformContext:
     # Build initial segments from sentences, on each side of a sentence set aside
     raw_segments: list[tuple[str, int, int]] = []
     for start, end in _between(len(text), [(s.start, s.end) for s in ctx.set_aside]):
-        for sent in nlp(text[start:end]).sents:
-            if sent.text.strip():
-                raw_segments.append((sent.text.strip(), start + sent.start_char, start + sent.end_char))
+        for sent in nlp(spell_out_badges(text[start:end])).sents:
+            said = text[start + sent.start_char : start + sent.end_char].strip()
+            if said:
+                raw_segments.append((said, start + sent.start_char, start + sent.end_char))
 
     log.debug("spacy_segments", raw_count=len(raw_segments))
 

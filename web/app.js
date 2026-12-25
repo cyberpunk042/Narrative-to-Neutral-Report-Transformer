@@ -1312,7 +1312,7 @@ function renderEntities(entities) {
         { value: 'all', label: 'All', row: 1 },
         // Row 1: Primary roles
         { value: 'reporter', label: '📝 Reporter', color: 'self-report', row: 1 },
-        { value: 'subject_officer', label: '👮 Officers', color: 'legal', row: 1 },
+        { value: 'officer', label: '👮 Officers', color: 'legal', row: 1 },
         { value: 'supervisor', label: '⭐ Supervisor', color: 'admin', row: 1 },
         { value: 'witness_civilian', label: '👁️ Witnesses', color: 'quote', row: 1 },
         // Row 2: Professional roles
