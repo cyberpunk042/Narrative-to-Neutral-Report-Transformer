@@ -21,6 +21,7 @@ Stdlib + Flask only; Flask is already a dev/web dependency of the project.
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict
 from typing import Any
 
@@ -29,9 +30,15 @@ from factualexec.queue import RedisQueue
 from factualexec.store import Event, Job, JobStore
 
 try:
-    from flask import Flask, jsonify, request
+    from flask import Flask, Response, jsonify, request
 except ImportError as e:  # pragma: no cover - dependency guard
     raise ImportError("The platform web surface needs Flask: pip install flask") from e
+
+
+def _sse(payload: dict[str, Any]) -> str:
+    """One server-sent event: a JSON payload line, then the blank separator."""
+    return f"data: {json.dumps(payload)}\n\n"
+
 
 # The page is served from here, so there is no cross-origin access and CORS
 # stays off — the same discipline as web/server.py.
@@ -131,13 +138,13 @@ async function refreshJobs() {
   box.scrollTop = prev;
 }
 
-async function refreshDetail() {
-  if (!selected) return;
-  const d = await j("/api/jobs/" + encodeURIComponent(selected));
+let stream = null;
+let streamJob = null;
+
+function renderDetail(job, events) {
   const box = $("detail");
-  if (!d.job) { box.innerHTML = '<p class="muted">Job not found.</p>'; return; }
-  const job = d.job;
-  const stages = d.events.filter(e => e.kind === "stage");
+  if (!job) { box.innerHTML = '<p class="muted">Job not found.</p>'; return; }
+  const stages = events.filter(e => e.kind === "stage");
   let pct = 0, bar = "";
   if (stages.length) {
     const last = stages[stages.length - 1].data;
@@ -151,6 +158,33 @@ async function refreshDetail() {
   box.innerHTML = `<h2>${job.job_id} — <span class="${statusClass(job.status)}">${job.status}</span></h2>` +
     bar + recent + err +
     `<div class="muted">created ${job.created_at}${job.finished_at ? " · finished " + job.finished_at : ""}</div>`;
+}
+
+function openStream(jobId) {
+  if (stream) { stream.close(); stream = null; }
+  if (streamJob === jobId && stream) return;
+  streamJob = jobId;
+  const es = new EventSource("/api/jobs/" + encodeURIComponent(jobId) + "/stream");
+  stream = es;
+  es.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.kind === "event") {
+      // Re-render from the fetched detail so status + events stay consistent.
+      j("/api/jobs/" + encodeURIComponent(jobId)).then(d => renderDetail(d.job, d.events));
+    } else if (msg.kind === "end" || msg.kind === "gone") {
+      es.close(); stream = null;
+      refreshJobs();
+    }
+  };
+  es.onerror = () => { /* the poll below covers gaps; EventSource retries */ };
+}
+
+async function refreshDetail() {
+  if (!selected) return;
+  const d = await j("/api/jobs/" + encodeURIComponent(selected));
+  renderDetail(d.job, d.events);
+  openStream(selected);
 }
 
 async function tick() {
@@ -227,6 +261,44 @@ def create_app(config_path: str | None = None) -> Any:
         after = int(request.args.get("after", 0))
         events = store.events(job_id, after_seq=after)
         return jsonify({"job": _job_dict(job), "events": [_event_dict(e) for e in events]})
+
+    @app.route("/api/jobs/<job_id>/stream")
+    def job_stream(job_id: str) -> Any:
+        """Server-sent events: a job's timeline as it happens.
+
+        Streams the job's events from the store as they are appended, so a
+        watching page sees stage i/n move without polling. Ends when the job
+        reaches a terminal status. The store is the source of truth, so this
+        reads the same log the CLI's ``fr watch`` reads — no new plumbing.
+        """
+        import time as _time
+
+        def generate() -> Any:
+            last_seq = 0
+            idle = 0
+            while True:
+                job = store.get_job(job_id)
+                if job is None:
+                    yield _sse({"kind": "gone", "job_id": job_id})
+                    return
+                for event in store.events(job_id, after_seq=last_seq):
+                    last_seq = event.seq
+                    idle = 0
+                    yield _sse({"kind": "event", **_event_dict(event)})
+                if job.terminal:
+                    yield _sse({"kind": "end", "status": job.status})
+                    return
+                _time.sleep(0.4)
+                idle += 1
+                # Keep the connection alive with a comment line every few idle
+                # ticks so proxies do not close it.
+                if idle % 5 == 0:
+                    yield ": keep-alive\n\n"
+
+        response = Response(generate(), mimetype="text/event-stream")
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["X-Accel-Buffering"] = "no"  # do not buffer through nginx
+        return response
 
     @app.route("/api/jobs", methods=["POST"])
     def submit_job() -> Any:
