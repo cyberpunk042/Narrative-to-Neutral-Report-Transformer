@@ -434,3 +434,41 @@ def test_the_title_goes_with_the_name(said, labelled):
     intro = "Officer Greg Hanson and Officer Dana Price came. "
     clean = clean_text(intro + said, {"person": "drop"})
     assert clean.labelled == "Officer 1 and Officer 2 came. " + labelled
+
+
+@pytest.mark.parametrize(("said", "labelled"), [
+    ("My parking permit NP-2024-0087 was ignored.", "My parking permit [Permit 1] was ignored."),
+    ("The clerk's employee badge number 22 was old.", "The clerk's employee badge number [Badge 1] was old."),
+    ("His badge or vest number is 114.", "His badge or vest number is [Badge 1]."),
+    ("Her appointment slip number is CGH-PA-55201.", "Her appointment slip number is [Appointment 1]."),
+    ("The billing dispute number for me is SLD-24-0998.", "The billing dispute number for me is [Dispute 1]."),
+    ("I have the school ID number, 11-099821, here.", "I have the school ID number, [ID 1], here."),
+    ("My case number with St. Mary's is SM-PR-23-0844.", "My case number with St. Mary's is [Case 1]."),
+])
+def test_numbers_the_third_set_showed(said, labelled):
+    assert clean_text(said, {"number": "drop"}).labelled == labelled
+
+
+@pytest.mark.parametrize("text", [
+    "He showed me badge number 22 times.",
+    "The staff number is 40 people now.",
+    "Badge number 3 of the list was wrong.",
+    "My case number was lost. The bus was BX-2024-11.",
+])
+def test_these_are_no_identifying_numbers(text):
+    assert clean_text(text, {"number": "drop"}).labelled == text
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ("A tall man who goes by Coach says so. Later Coach left. The coach lied.",
+     "A tall man who goes by Person 1 says so. Later Person 1 left. The coach lied."),
+    ('A man who goes by "Captain" hit me. Captain Doris Wen came.', 'A man who goes by "Person 1" hit me. Captain 2 came.'),
+    ("He went by Coach Miller. Coach Miller hit me.", "He went by Coach 1. Coach 1 hit me."),
+])
+def test_a_title_can_be_a_nickname(text, labelled):
+    assert clean_text(text, {"person": "drop"}).labelled == labelled
+
+
+def test_renovations_is_a_company():
+    details = clean_text("I hired Renwick Home Renovations. Renwick never came.", {"organization": "separate"}, keep_details=True).details
+    assert [(d.label, d.kind) for d in details.details] == [("Company 1", "organization")]
