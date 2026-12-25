@@ -158,7 +158,7 @@ def build_ir(ctx: TransformContext) -> TransformContext:
                 # V5: Detect nested quotes
                 is_nested = segment.text.count('"') > 2 or segment.text.count("'") > 2
 
-                if content:
+                if content and not _only_names(segment.text, content):
                     speech_act = SpeechAct(
                         id=f"speech_{speech_act_counter:03d}",
                         type=speech_type,
@@ -215,6 +215,22 @@ def _speech_verb_subjects(verb: Token) -> list[Token]:
             break
         verb = verb.head
     return list(verb.children)
+
+
+# "A man who goes by "Spike,"", "a woman named "Deb"", "his name tag says "Mouse""
+_NAMES = re.compile(
+    r"\b(?:go(?:es|ing)? by|went by|named|called|known as|nicknamed|name(?: tag)?(?: only)? (?:is|was|says|said|read|reads)|"
+    r"calls?|sounded like|(?:calls|called|call) (?:him|her|them)(?:self|selves)?)(?: (?:just|only|simply))?,? [\"'“‘]$", re.IGNORECASE
+)
+
+
+def _only_names(text: str, content: str) -> bool:
+    """The marks stand around somebody's name. Nobody said these words."""
+    words = re.findall(r"[^\W\d_][\w'’.-]*", content)
+    return (
+        0 < len(words) <= 3 and all(w[0].isupper() for w in words) and content.rstrip()[-1:] not in {"!", "?"}
+        and _NAMES.search(text[: text.find(content)]) is not None
+    )
 
 
 def _resolve_speaker(text: str, entities: list[Entity]) -> str | None:

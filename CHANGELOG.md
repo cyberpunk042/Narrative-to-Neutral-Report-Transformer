@@ -9,6 +9,28 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+**Still pre-alpha: a person must compare every report with the original narrative.**
+
+### Check before you update
+
+- **Some entries stand in other sections of the report and of the JSON.** "I filed a complaint" moved from `legal_allegations` to `administrative_actions`. What the narrator told somebody moved from `reported_claims` to `reservations`, if no other section shows it. See "Fixed".
+
+### Added
+
+- **Every changed word.** `changes` in the JSON lists each place where the neutral narrative has other words than the narrator: the words before and after, and the sentence. It is found by comparing the two texts, so a rule cannot change a word unnoticed. Before, only some of the changes were in the JSON, under `original_wording`. The result format is now 1.5; the printed report has no such list.
+
+### Fixed
+
+- **No organization or place among the people.** "Franklin Public Library" was listed as a person if spaCy took it for one. Nobody is listed twice any more because of "Ruth Steinman's".
+- **With labels, "Dunphy" is Robert Dunphy**, and not his "Dunphy Properties". Before, sentences about the man had the label of the company. "SoleQuest" and "SoleQuest Inc." have one label.
+- **Reported claims are only what others told.** "I asked Tull what was happening" and "emails proving I reported the heat" stood there too. An event told before "it clearly said March 5th" is listed again.
+- **"I can be reached at 614-555-0289" is no reservation**, and "not just arrogant but negligent" is no denial.
+- **Legal allegations and source-derived information** no longer repeat a clause next to its whole sentence.
+- **A nickname is no quote.** A driver "who goes by "Spike,"" said nothing. A quote is no longer said to be from "day" or "tag".
+- "SoleQuest Inc. Is": the abbreviation ends no sentence.
+
 ## [0.7.0] - 2026-12-25
 
 **Still pre-alpha: a person must compare every report with the original narrative.**

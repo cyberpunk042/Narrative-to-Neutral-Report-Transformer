@@ -14,7 +14,10 @@ from typing import TYPE_CHECKING, Any
 from ntnrt.core.excerpt import shorten
 from ntnrt.ir.enums import EntityRole
 from ntnrt.ir.schema_v0_1 import ReportSection
+from ntnrt.nlp.factuality import is_told_by_another, is_told_by_narrator
 from ntnrt.nlp.observed_events import is_told
+from ntnrt.nlp.referents import PERSON_NOUNS
+from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.render.neutral import in_neutral_words, quoted, with_hedges
 from ntnrt.render.page import Page
 from ntnrt.render.verbatim import (
@@ -512,6 +515,12 @@ def _render_observed_events(
     return told
 
 
+def _without_parts(texts: list[str]) -> list[str]:
+    """Each text once, and no clause next to the sentence it was taken from."""
+    keys = {" ".join(text.lower().split()).rstrip(".!?"): text for text in reversed(texts)}
+    return [text for key, text in reversed(keys.items()) if not any(key != other and key in other for other in keys)]
+
+
 def _render_original_wording(lines: Page, segments: list[Any] | None) -> None:
     """Pair each neutral word in the narrative with the word Reporter used."""
     body = []
@@ -704,9 +713,11 @@ def _render_source_derived(lines: Page, sel: "SelectionResult", event_lookup: di
     lines.append("ℹ️ The following statements are derived from research, comparisons, or conclusions, in Reporter's own words:")
     lines.append("")
 
-    for event_id in sel.source_derived_events:
-        event = event_lookup.get(event_id)
-        if event:
+    found = [event for event_id in sel.source_derived_events if (event := event_lookup.get(event_id))]
+    whole = _without_parts([event.description for event in found])
+    for event in found:
+        if event.description in whole:
+            whole.remove(event.description)
             lines.item(event.description, f"  • {quoted(event.description)}", certainty=event.certainty)
 
     lines.append("")
@@ -937,7 +948,9 @@ def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities:
                     speaker = "Reporter"
 
                 if speaker.lower() in UNNAMED_SPEAKERS or len(speaker) < 2 or speaker[0].islower():
-                    unresolved_quotes.append((content, f'speaker given only as "{speaker}"'))
+                    # "The next day a man said": the day is no speaker
+                    known = speaker.lower() in UNNAMED_SPEAKERS or speaker.lower().split()[-1] in PERSON_NOUNS
+                    unresolved_quotes.append((content, f'speaker given only as "{speaker}"' if known else "no_speaker_attribution"))
                     continue
 
                 resolved_quotes.append((speaker, verb, content))
@@ -1002,13 +1015,6 @@ def _render_reported_claims(
     if not events:
         return set()
 
-    SPEECH_VERB = re.compile(
-        r"\b(said|says|told|tells|asked|admitted|admits|claimed|alleged|alleges|"
-        r"stated|states|remarked|replied|answered|explained|insisted|warned|"
-        r"mentioned|confessed|reported)\b",
-        re.IGNORECASE,
-    )
-
     shown: list[str] = []
     seen_sentences: set[str] = set()
     body: list[str] = []
@@ -1025,8 +1031,8 @@ def _render_reported_claims(
         # her") belongs to "Karen later told HR that I had shouted at her".
         sentence = (getattr(event, "source_sentence", "") or "").strip()
         words = sentence or (getattr(event, "description", "") or "").strip()
-        if not words or not SPEECH_VERB.search(words):
-            continue  # no speaker anywhere: a fragment, stays quarantined
+        if not words or not is_told_by_another(get_nlp()(words)):
+            continue  # no speaker anywhere, or only the narrator: stays quarantined
         if is_told(words, told):
             continue
         key = " ".join(words.lower().split())
@@ -1062,6 +1068,9 @@ _RESERVATIONS = {
     "unclear": "NOT CLEAR HOW IT IS MEANT",
 }
 _NEEDS_ITS_SENTENCE = re.compile(r"(?:to|who|whom|whose|which)\b", re.IGNORECASE)
+# "You can reach me at 555-0173": an offer, not an event that is only possible
+_CONTACT = re.compile(r"(?:you|they|anyone|anybody) (?:can|may) (?:reach|contact|call|email|phone) me\b"
+                      r"|I (?:can|may) be (?:reached|contacted|called)\b", re.IGNORECASE)
 _WORTH_SHOWING = {"uncertain", "believed", "reported"}  # Their deciding word helps a reader
 
 
@@ -1089,10 +1098,16 @@ def _render_reservations(
             or event.id in shown_reported
             or _is_shown_denial(event, denied_segments)
             or is_told(event.description, told)
+            or _CONTACT.match(event.description)
         ):
             continue
         # "who pushed me", "to open my bag" say too little without their sentence
-        whole = _NEEDS_ITS_SENTENCE.match(event.description) and event.source_sentence
+        # So does "that my shoulder hurt", when the narrator is the one who said it
+        own = (
+            event.factuality == "reported" and event.certainty != "believed" and event.source_sentence
+            and is_told_by_narrator(get_nlp()(event.source_sentence))
+        )
+        whole = (own or _NEEDS_ITS_SENTENCE.match(event.description)) and event.source_sentence
         whole = " ".join((whole or "").split()).rstrip(".")
         # A long sentence would be cut short, and hide the very words it is shown for
         text = whole if 0 < len(whole) <= _SHORT else event.description
@@ -1376,18 +1391,9 @@ def _render_legal_allegations(lines: Page, sel: "SelectionResult", statement_loo
     lines.append("  ⚠️ These are legal claims made by the Reporter, not established facts:")
     lines.append("")
 
-    seen = set()  # V7.3: Dedupe
-    for stmt_id in sel.legal_allegations:
-        stmt = statement_lookup.get(stmt_id)
-        if stmt:
-            text = getattr(stmt, 'text', str(stmt))
-            if not _is_meaningful_text(text, stmt):
-                continue
-            key = _dedupe_key(text)
-            if key in seen:
-                continue
-            seen.add(key)
-            lines.item(text)
+    claims = [stmt for stmt_id in sel.legal_allegations if (stmt := statement_lookup.get(stmt_id))]
+    for text in _without_parts([stmt.text for stmt in claims if _is_meaningful_text(stmt.text, stmt)]):
+        lines.item(text)
 
     lines.append("")
 
@@ -1472,18 +1478,21 @@ def _render_medical_findings_v2(lines: Page, sel: "SelectionResult", statement_l
 
 def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render ADMINISTRATIVE ACTIONS section."""
-    if not sel.admin_actions:
+    actions = [stmt for stmt_id in sel.admin_actions if (stmt := statement_lookup.get(stmt_id))]
+    texts = _without_parts([
+        re.sub(r"\s+(?=[.!?]$)", "", stmt.text) for stmt in actions
+        # "to file a formal complaint" is only a part of what was done
+        if stmt.epistemic_type != "legal_claim_admin" or _is_meaningful_text(stmt.text, stmt)
+    ])
+    if not texts:
         return
 
     lines.section("administrative_actions", ADMINISTRATIVE_HEADER)
     lines.append("  ℹ️ Administrative or procedural actions, in Reporter's own words:")
     lines.append("")
 
-    for stmt_id in sel.admin_actions:
-        stmt = statement_lookup.get(stmt_id)
-        if stmt:
-            text = getattr(stmt, 'text', str(stmt))
-            lines.item(text, f"  • {quoted(text)}")
+    for text in texts:
+        lines.item(text, f"  • {quoted(text)}")
 
     lines.append("")
 

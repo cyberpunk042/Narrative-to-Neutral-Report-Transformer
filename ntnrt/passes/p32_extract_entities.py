@@ -28,6 +28,7 @@ from ntnrt.nlp.interfaces import EntityExtractor, EntityExtractResult
 from ntnrt.nlp.people import owner_of_badge, settle
 from ntnrt.nlp.referents import POLICE_NOUNS, are_two_people, introduced_as
 from ntnrt.nlp.relations import find_relations
+from ntnrt.nlp.things import not_people
 
 PASS_NAME = "p32_extract_entities"
 log = get_pass_logger(PASS_NAME)
@@ -450,7 +451,11 @@ def extract_entities(ctx: TransformContext) -> TransformContext:
 
     # V4: Refine roles based on context in source text
     source_text = " ".join(seg.text for seg in ctx.segments)
-    entities = [e for e in entities if not _is_patrol_unit(e.label, source_text)]
+    no_people = not_people(source_text, [e.label for e in entities if e.label and e.role != EntityRole.REPORTER])
+    entities = [
+        e for e in entities if not _is_patrol_unit(e.label, source_text)
+        and (e.role == EntityRole.REPORTER or e.label not in no_people)
+    ]
     entities = _refine_entity_roles(entities, source_text)
 
     _add_titles(entities, source_text)
@@ -498,6 +503,7 @@ def _normalize_entity_label(label: str) -> str:
     """
     if not label:
         return label
+    label = re.sub(r"['’]s?$", "", label)  # "Ruth Steinman's case number"
 
     # Plural title corrections
     plural_corrections = {

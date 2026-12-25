@@ -282,6 +282,38 @@ def taken_back(actor: str | None, following: str) -> str | None:
     return match["think"] or ("might have been" if match["other"] else "not sure")
 
 
+_TELLS = {
+    "say", "tell", "ask", "admit", "claim", "allege", "state", "remark", "reply", "answer", "explain", "insist",
+    "warn", "mention", "confess", "report",
+}
+
+
+def is_told_by_another(doc: Doc) -> bool:
+    """
+    Does somebody other than the narrator tell something here?
+
+    "I asked him what was going on" and "proving that I reported it" do not count. Neither
+    does "she won't honor what he said": it does not say what that was.
+    """
+    return any(
+        verb.lemma_.lower() in _TELLS and verb.pos_ == "VERB" and not is_quoted(verb)
+        # "I went there and Dr. Youssef told me": whom it is told to cannot be the one who tells
+        and (not _is_narrator(verb) or any(c.lower_ in {"me", "us"} and c.dep_ in {"dobj", "dative"} for c in verb.children))
+        and any(
+            c.dep_ in {"ccomp", "xcomp"} or c.dep_ in {"dobj", "prep", "punct", "nsubjpass"} and c.tag_ not in _QUESTION_TAGS
+            for c in verb.children
+        )
+        for verb in doc
+    )
+
+
+def is_told_by_narrator(doc: Doc) -> bool:
+    """"I told her that my shoulder hurt": the narrator tells, and nobody else."""
+    return not is_told_by_another(doc) and any(
+        verb.lemma_.lower() in _TELLS and verb.pos_ == "VERB" and not is_quoted(verb) and _is_narrator(verb) for verb in doc
+    )
+
+
 def assess_own_clause(verb: Token) -> FactualityResult:
     """The same, looking only at the verb's own clause and not at what contains it."""
     if is_quoted(verb):
@@ -377,6 +409,8 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
 
         if child.dep_ == "mark" and word in _CONDITIONAL_MARKS:
             return FactualityResult(Factuality.HYPOTHETICAL, word)
+        if _is_not_just(child):
+            continue  # "He is not just arrogant but negligent" denies nothing
         if child.dep_ == "neg" or (child.dep_ in {"advmod", "preconj"} and word in _NEGATORS):
             return FactualityResult(Factuality.DENIED, word)
         if word == "longer" and child.dep_ == "advmod" and any(c.lower_ == "no" for c in child.children):
@@ -401,6 +435,15 @@ def _assess_own_clause(verb: Token) -> FactualityResult:
             return FactualityResult(Factuality.REPORTED, "according to", Certainty.REPORTED)
 
     return _ASSERTED
+
+
+def _is_not_just(negation: Token) -> bool:
+    """"Not just X but Y", "not only X but also Y"."""
+    return (
+        negation.lower_ in {"not", "n't", "n’t"} and negation.i + 1 < len(negation.doc)
+        and negation.nbor().lower_ in {"just", "only", "merely"}
+        and any(t.lower_ == "but" for t in negation.sent if t.i > negation.i)
+    )
 
 
 def _unable(verb: Token, modal: str) -> Certainty | None:
@@ -525,10 +568,15 @@ def _is_run_on(clause: Token) -> bool:
     """
     "I went to the branch, it was closed": two sentences, not something "it" said.
 
-    "He hit me, she said" has the same shape, but its second verb says or thinks.
+    "He hit me, she said" has the same shape, but its second verb says or thinks. In "I showed
+    her the email, it said May 5th" it does too, but there "it" is the email.
     """
     governor = clause.head
-    if clause.dep_ != "ccomp" or clause.i > governor.i or governor.lemma_.lower() in _SAYS_OR_THINKS:
+    if clause.dep_ != "ccomp" or clause.i > governor.i:
+        return False
+    if governor.lemma_.lower() in _SAYS_OR_THINKS and not any(
+        c.dep_ == "nsubj" and c.lower_ == "it" for c in governor.children
+    ):
         return False
     if any(c.dep_ == "mark" for c in clause.children) or not any(
         c.dep_ in {"nsubj", "nsubjpass"} for c in clause.children

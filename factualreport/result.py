@@ -22,12 +22,13 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field, SerializerFunctionWrapHandler, model_serializer
 
+from factualreport.changes import find_changes
 from ntnrt.render.page import SECTIONS
 
 if TYPE_CHECKING:
     from factualreport.report import Report
 
-FORMAT_VERSION = "1.4"
+FORMAT_VERSION = "1.5"
 SCHEMA_FILE = Path(__file__).parent / "schema" / f"result-{FORMAT_VERSION}.json"
 
 
@@ -63,6 +64,14 @@ class Section(BaseModel):
     id: str = Field(description="One of the ids listed under `x-sections`. Later versions can add more")
     title: str = Field(description="As printed. Can change at any time: use `id`")
     items: list[Item]
+
+
+class Change(BaseModel):
+    """One place where the neutral wording has other words than the narrator."""
+
+    text: str = Field(description="The narrator's words. Empty if words were only added")
+    replacement: str = Field(description="What stands there now. Empty if the words were left out")
+    sentence: str = Field(description="The narrator's sentence, verbatim")
 
 
 class Diagnostic(BaseModel):
@@ -118,6 +127,10 @@ class Result(BaseModel):
         description="The report made by the rules, as data. Only sections with content. Empty in raw mode. "
         "If a model reworded the report, that wording is only in `text`: see `record.writing_models`"
     )
+    changes: list[Change] | None = Field(None, description=(
+        "Every place where the neutral narrative has other words than the narrator, in order. Capitals and "
+        "punctuation alone do not count. Missing: made before format 1.5, or no report was made"
+    ))
     diagnostics: list[Diagnostic]
     record: RunRecord
     metadata: dict[str, Any] = Field(description="Exactly what the caller sent. Not checked for names")
@@ -130,6 +143,7 @@ class Result(BaseModel):
             status=report.status,
             text=report.text,
             sections=[Section.model_validate(s.model_dump()) for s in report.result.sections],
+            changes=_changes(report),
             diagnostics=[Diagnostic(level=d.level.value, code=d.code, message=d.message) for d in report.diagnostics],
             record=RunRecord.model_validate(report.record.as_dict()),
             metadata=report.metadata,
@@ -150,6 +164,15 @@ class Result(BaseModel):
         if version.split(".")[0] != FORMAT_VERSION.split(".")[0]:
             raise ValueError(f"This result has format {version}; this program reads {FORMAT_VERSION}")
         return cls.model_validate(content)
+
+
+def _changes(report: Report) -> list[Change] | None:
+    if not report.text:
+        return None
+    narrative = next((s.items[0].text for s in report.result.sections if s.id == "narrative" and s.items), None)
+    if narrative is None:
+        narrative = report.result.rendered_text or ""
+    return [Change(**c._asdict()) for c in find_changes(report.result.segments, narrative)]
 
 
 def schema() -> dict[str, Any]:
