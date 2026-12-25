@@ -132,6 +132,56 @@ def test_run_job_failure_is_recorded(store: JobStore, config: Config, tmp_path: 
     assert "error" in kinds
 
 
+@pytest.mark.parametrize("ends_with", ["a report", "an error"])
+def test_job_cancelled_while_it_runs(
+    store: JobStore, config: Config, tmp_path: Path, monkeypatch, ends_with: str
+) -> None:
+    """The cancellation counts, no report is left, and the worker takes the next job."""
+
+    class CancelledEngine:
+        def run(self, text, options, metadata, request_id):  # noqa: ANN001, ARG002
+            if request_id == "req_job_1":
+                store.cancel("job_1")
+                if ends_with == "an error":
+                    raise RuntimeError("boom")
+            return FakeReport("success")
+
+    monkeypatch.setitem(worker_mod._ENGINES, "w1", CancelledEngine())
+    waiting = [_submit(store, "job_1"), _submit(store, "job_2")]
+    q = FakeQueue()
+    q.claim = lambda *a, **k: [waiting.pop(0)]  # type: ignore[attr-defined]
+    reports = tmp_path / "reports"
+    state = worker_mod.worker_loop(store, q, config, "w1", reports, running=lambda: bool(waiting))
+    assert state.last_job == "job_2" and state.jobs_failed == 0
+    assert store.get_job("job_1").status == "cancelled"
+    assert store.get_job("job_2").status == "done"
+    assert [p.name for p in reports.glob("*")] == ["job_2.json"]
+    assert len(q.acked) == 2
+
+
+def test_job_cancelled_while_its_report_is_written(
+    store: JobStore, config: Config, tmp_path: Path, monkeypatch
+) -> None:
+    """The last moment: the report is on disk already, and is deleted again."""
+    _submit(store)
+
+    class LateReport(FakeReport):
+        def to_json(self) -> str:
+            store.cancel("job_1")
+            return "{}"
+
+    class FakeEngine:
+        def run(self, text, options, metadata, request_id):  # noqa: ANN001, ARG002
+            return LateReport("success")
+
+    monkeypatch.setitem(worker_mod._ENGINES, "w1", FakeEngine())
+    q = FakeQueue()
+    status = run_job(store, q, QueuedJob("job_1", "1-1"), "w1", config, tmp_path / "reports")
+    assert status == "cancelled" and store.get_job("job_1").status == "cancelled"
+    assert not list((tmp_path / "reports").glob("*"))
+    assert q.acked == ["1-1"]
+
+
 def test_terminal_job_is_skipped(store: JobStore, config: Config, tmp_path: Path) -> None:
     _submit(store)
     store.set_status("job_1", "cancelled")
