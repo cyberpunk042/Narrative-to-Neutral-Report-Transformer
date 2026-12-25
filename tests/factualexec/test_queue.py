@@ -83,13 +83,19 @@ def test_claim_blocks_and_returns_empty(queue: RedisQueue) -> None:
 
 @requires_redis
 def test_unacked_entry_is_reclaimable(queue: RedisQueue) -> None:
-    """A worker that pulled and died: another worker reclaims the entry."""
+    """A worker that pulled and died: another worker reclaims the entry.
+
+    XAUTOCLAIM only moves entries idle at least min_idle_ms, so the test uses a
+    tiny threshold and a brief wait rather than the production 30s.
+    """
+    import time
+
     queue.submit("job_1")
     first = queue.claim("worker-a", block_ms=0)
     assert len(first) == 1
-    # worker-a "dies" — never acks. worker-b claims: the pending read hands it
-    # the same entry back (at-least-once).
-    second = queue.claim("worker-b", block_ms=0)
+    # worker-a "dies" — never acks. Let the entry go idle, then worker-b reclaims.
+    time.sleep(0.05)
+    second = queue.claim("worker-b", block_ms=0, min_idle_ms=10)
     assert [j.job_id for j in second] == ["job_1"]
     queue.acknowledge(*(j.stream_id for j in second))
     assert queue.pending_count() == 0
