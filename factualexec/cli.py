@@ -111,6 +111,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("tui", help="live dashboard over the job log")
     p.set_defaults(handler=_cmd_tui)
 
+    p = sub.add_parser("web", help="read-only web dashboard over the job log")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8000)
+    p.set_defaults(handler=_cmd_web)
+
     return parser
 
 
@@ -479,6 +484,12 @@ def _cmd_tui(args: argparse.Namespace) -> int:
     from factualexec.tui import run_tui
 
     return run_tui(args.config)
+
+
+def _cmd_web(args: argparse.Namespace) -> int:
+    from factualexec.web import run_web
+
+    return run_web(args.config, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":  # pragma: no cover
