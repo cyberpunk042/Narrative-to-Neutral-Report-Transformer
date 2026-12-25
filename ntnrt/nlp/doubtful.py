@@ -90,7 +90,7 @@ _PHRASES = {
         r"in an (?:attempt|effort) to (?:harm|hurt|damage|ruin|destroy|scare|intimidate|punish)|"
         r"(?:pose|poses|posed|posing) as|"
         r"getting away with|get away with|got away with|held hostage|holding (?:my|our) \w+ hostage|"
-        r"disregard(?:ed|ing|s)|no regard for|(?:tak(?:e|en|ing)|took) advantage of(?! (?:the|this|that|an?)\b)|broken? the law|breaking the law)\b",
+        r"disregard(?:ed|ing|s)|no regard for|(?:tak(?:e|en|ing)|took) advantage of(?! (?:the|this|that|an?)\b)|broken? the law|breaking the law|(?:set|sets|setting) (?:me|us|him|her|them|you) up (?:to|for)|(?:swept|sweep|sweeps|sweeping) (?:it|this|that|them|the matter) under the rug|unlicensed|(?:without|lacking) (?:a |any )?(?:license|licence|permit|authorization|authorisation))\b",
         re.IGNORECASE,
     ),
     COLLUSION: re.compile(

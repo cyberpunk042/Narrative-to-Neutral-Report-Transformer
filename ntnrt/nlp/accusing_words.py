@@ -192,6 +192,7 @@ _IRREGULAR = {
     "forbear": {"forbore"},
     "put": {"put", "putting", "puts"},
     "overcome": {"overcame"},
+    "gaslight": {"gaslit", "gaslighting", "gaslights", "gaslighted"},
 }
 
 
