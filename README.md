@@ -27,7 +27,7 @@ NTNRT is not a reporting platform, a complaint submission system, a verification
 
 ## Status
 
-**Version:** `0.5.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
+**Version:** `0.6.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
 
 NTNRT currently ships:
 
@@ -52,7 +52,7 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 NTNRT requires **Python ≥ 3.11**. One command installs it, the English language model included:
 
 ```bash
-pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.5.0/ntnrt-0.5.0-py3-none-any.whl
+pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.6.0/ntnrt-0.6.0-py3-none-any.whl
 ```
 
 It is not on PyPI, which accepts no package that brings its language model along.
@@ -248,7 +248,7 @@ After the rules have generated the report, an AI model can finish the wording. I
 | Python | `Options(ai_review="claude")` |
 | Web API | `"ai_review": true, "ai_review_provider": "ollama"` |
 
-Credentials come from the environment only (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`; never stored in results, trace or logs). The local provider talks to any OpenAI-compatible endpoint — by default the already-loaded local server (`http://127.0.0.1:8083/v1`, model `gpu-oracle`); point `NTNRT_OLLAMA_HOST` at Ollama (`http://localhost:11434`) or another local server, and pick the model with `NTNRT_OLLAMA_MODEL` / `--ai-review-model`. With `--ai-review-provider auto` (or `NTNRT_AI_REVIEW_AUTO=1`): the local server if it answers, so the report stays on your machine; else Claude if its key is set, else OpenAI, else off.
+Credentials come from the environment only (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`; never stored in results, trace or logs). The local provider talks to any OpenAI-compatible endpoint — by default the already-loaded local server (`http://127.0.0.1:8082/v1`, model `gpu-logic`); point `NTNRT_OLLAMA_HOST` at Ollama (`http://localhost:11434`) or another local server, and pick the model with `NTNRT_OLLAMA_MODEL` / `--ai-review-model`. With `--ai-review-provider auto` (or `NTNRT_AI_REVIEW_AUTO=1`): the local server if it answers, so the report stays on your machine; else Claude if its key is set, else OpenAI, else off.
 
 ---
 
