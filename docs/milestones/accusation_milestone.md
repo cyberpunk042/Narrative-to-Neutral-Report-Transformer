@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Active, step 1.** Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). NTNRT itself is unchanged. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active, step 1 of 3 done: go.** With more complaints the table misses 19.0%, the limit was 22% ([14](#14-step-1-does-it-grow)). Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). NTNRT itself is unchanged. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-25: "Plan a new method" |
 | **Stage** | NTNRT, the list PLEASE CHECK |
 | **Builds on** | [Two judges](two_judges.md) · [Two judges again](two_judges_again.md) · [Quality milestone](quality_milestone.md) |
@@ -200,6 +200,46 @@ The web sources were read as search summaries, not in full.
 - **The method is that of the trial,** with nothing adjusted. Each of the 479 judged complaints is scored by a table made from the other judged ones and all 960 new ones, together 1,343.
 - **The figure that decides:** missed passages that both judges marked, at 0.80 entries per report, the mean of three random divisions. **22% or less: go. More: stop.**
 - **Where it starts:** without the new complaints the script gives 26.8% (26.1, 26.3 and 28.2%).
+
+### Result: go
+
+**19.0% missed at 0.80 entries per report** (19.5, 19.2 and 18.4%). The limit was 22%.
+
+| | Entries per report | Missed, both judges | Missed, second judge | Useless entries |
+|---|---|---|---|---|
+| **Today** | 0.42 | 31.1% | 38.8% | 45.5% |
+| Table, same length | 0.40 | **28.9%** | **34.9%** | **27.6%** |
+| Table | 0.60 | **22.8%** | **27.9%** | **38.7%** |
+| **Table (the figure that decides)** | 0.80 | **19.0%** | **24.3%** | **49.2%** |
+| Table | 1.20 | 15.9% | 20.9% | 62.4% |
+
+**How it grows,** at 0.80 entries per report:
+
+| Complaints learned from | 60 | 120 | 240 | 480 | 960 | 1,343 |
+|---|---|---|---|---|---|---|
+| Missed, both judges | 40.0% | 33.1% | 28.6% | 23.2% | 20.6% | **19.0%** |
+| Useless entries | 76.3% | 66.8% | 61.6% | 55.7% | 52.6% | **49.2%** |
+
+- **At the same length the table is now better than the word lists in every column.** In the trial it was only equal.
+- **The curve still falls,** more slowly: 2.6 points from 480 to 960 complaints, 1.6 more up to 1,343.
+- **Both goals of [8](#8-what-done-means) are reached here for the first time together** (20% missed, 50% useless), with almost no margin.
+
+**This is not the final result.** The complaints that are scored were not in the table's lessons, but three things still flatter it:
+
+- One AI model made the marks that teach and the marks of the second judge. If it has a habit, the table learned it and is rewarded for it.
+- The threshold for 0.80 entries was set on the scored complaints.
+- Everything is about banks and debt collectors.
+
+Step 3 has none of the first two, and looks at the third.
+
+**How the reading went:**
+
+- 978 marks in 960 complaints, 1.0 for each. The second judge made as many in the two tests (497 in 479).
+- The four readers opened only their own files and read each one in full. One of them used a search after reading, to tell eleven repeats of one word apart.
+- One line could not be placed, because the text has a square bracket there. Its context was made shorter, the mark was not touched. A run before that repair saw no new marks and gave the starting figures again.
+- **Cost:** about 620,000 tokens, as estimated, and at most 97 seconds for each of the four readers, who worked at the same time.
+
+**For step 2:** the curve still falls and the margin is small, so another 960 complaints are worth their price. They go into the table that is built.
 
 [linear]: https://arxiv.org/abs/2211.02563
 [linear2]: https://arxiv.org/pdf/2306.07111
