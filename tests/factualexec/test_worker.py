@@ -1,0 +1,182 @@
+"""Tests for the platform worker (SDD-001 B2).
+
+The worker's bookkeeping — status transitions, event log, ack, failure
+handling — is tested without a real Engine: ``run_job`` imports the Engine
+lazily, so these tests point it at a stub via the module's engine cache. The
+real Engine path is exercised by the integration test at the bottom, which is
+skipped without the language model (the conftest guard).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+import factualexec.worker as worker_mod
+from factualexec.config import Config, LLMConfig, QueueConfig, StoreConfig
+from factualexec.queue import QueuedJob
+from factualexec.store import JobStore
+from factualexec.worker import make_progress_writer, run_job
+
+
+class FakeQueue:
+    """Records what the worker asked the queue to do."""
+
+    def __init__(self) -> None:
+        self.acked: list[str] = []
+
+    def acknowledge(self, *stream_ids: str) -> None:
+        self.acked.extend(stream_ids)
+
+
+class FakeReport:
+    """Stands in for factualreport.Report."""
+
+    def __init__(self, status: str = "success") -> None:
+        self.result = type("R", (), {"status": type("S", (), {"value": status})()})()
+        self.record = type("Rec", (), {"code": "sha256:code", "writing_models": []})()
+
+    def to_json(self) -> str:
+        return json.dumps({"fake": True})
+
+
+@pytest.fixture()
+def store(tmp_path: Path) -> JobStore:
+    s = JobStore(tmp_path)
+    yield s
+    s.close()
+
+
+@pytest.fixture()
+def config(tmp_path: Path) -> Config:
+    return Config(
+        queue=QueueConfig(workers=1, redis_url="redis://unused", poll_ms=0),
+        llm=LLMConfig(),
+        store=StoreConfig(data_dir=str(tmp_path)),
+    )
+
+
+def _submit(store: JobStore, job_id: str = "job_1", text: str = "hello") -> QueuedJob:
+    store.create_job(
+        job_id=job_id,
+        request_id=f"req_{job_id}",
+        text_fingerprint="sha256:x",
+        options={"mode": "report"},
+        metadata={"_payload_path": ""},
+    )
+    return QueuedJob(job_id=job_id, stream_id="1-1")
+
+
+def test_run_job_done(store: JobStore, config: Config, tmp_path: Path, monkeypatch) -> None:
+    _submit(store)
+    # Point the worker at a fake Engine and report.
+    class FakeEngine:
+        def run(self, text, options, metadata, request_id):  # noqa: ANN001, ARG002
+            return FakeReport("success")
+
+    monkeypatch.setitem(worker_mod._ENGINES, "w1", FakeEngine())
+    q = FakeQueue()
+    status = run_job(store, q, QueuedJob("job_1", "1-1"), "w1", config, tmp_path / "reports")
+    assert status == "done"
+    job = store.get_job("job_1")
+    assert job is not None and job.status == "done"
+    assert job.report_path is not None
+    assert q.acked == ["1-1"]
+    kinds = [e.kind for e in store.events("job_1")]
+    assert "completed" in kinds
+
+
+def test_run_job_refused(store: JobStore, config: Config, tmp_path: Path, monkeypatch) -> None:
+    _submit(store)
+
+    class FakeEngine:
+        def run(self, text, options, metadata, request_id):  # noqa: ANN001, ARG002
+            return FakeReport("refused")
+
+    monkeypatch.setitem(worker_mod._ENGINES, "w1", FakeEngine())
+    q = FakeQueue()
+    status = run_job(store, q, QueuedJob("job_1", "1-1"), "w1", config, tmp_path / "reports")
+    assert status == "refused"
+    assert store.get_job("job_1").status == "refused"
+    assert q.acked == ["1-1"]
+
+
+def test_run_job_failure_is_recorded(store: JobStore, config: Config, tmp_path: Path, monkeypatch) -> None:
+    _submit(store)
+
+    class BrokenEngine:
+        def run(self, text, options, metadata, request_id):  # noqa: ANN001, ARG002
+            raise RuntimeError("boom")
+
+    monkeypatch.setitem(worker_mod._ENGINES, "w1", BrokenEngine())
+    q = FakeQueue()
+    status = run_job(store, q, QueuedJob("job_1", "1-1"), "w1", config, tmp_path / "reports")
+    assert status == "failed"
+    job = store.get_job("job_1")
+    assert job is not None and job.status == "failed"
+    assert job.error is not None and "boom" in job.error
+    # The queue entry is acked even on failure — the queue must keep moving.
+    assert q.acked == ["1-1"]
+    kinds = [e.kind for e in store.events("job_1")]
+    assert "error" in kinds
+
+
+def test_terminal_job_is_skipped(store: JobStore, config: Config, tmp_path: Path) -> None:
+    _submit(store)
+    store.set_status("job_1", "cancelled")
+    q = FakeQueue()
+    status = run_job(store, q, QueuedJob("job_1", "1-1"), "w1", config, tmp_path / "reports")
+    assert status == "cancelled"
+    assert q.acked == ["1-1"]  # acked so the entry does not loop
+
+
+def test_missing_job_is_acked(store: JobStore, config: Config, tmp_path: Path) -> None:
+    q = FakeQueue()
+    status = run_job(store, q, QueuedJob("ghost", "1-1"), "w1", config, tmp_path / "reports")
+    assert status == "failed"
+    assert q.acked == ["1-1"]
+
+
+def test_progress_writer_appends_stage_events(store: JobStore) -> None:
+    _submit(store)
+    hook = make_progress_writer(store, "job_1")
+    hook("segment", 1, 3)
+    hook("classify", 2, 3)
+    stages = [e for e in store.events("job_1") if e.kind == "stage"]
+    assert len(stages) == 2
+    assert stages[0].data["stage"] == "segment"
+    assert stages[1].data["index"] == 2
+    assert stages[0].data["total"] == 3
+
+
+# -- integration: the real Engine, skipped without the language model ----------------
+
+
+def test_real_engine_end_to_end(store: JobStore, config: Config, tmp_path: Path) -> None:
+    """One real report through run_job, with the progress hook recording stages."""
+    spacy = pytest.importorskip("spacy")
+    try:
+        spacy.load("en_core_web_sm")
+    except OSError:
+        pytest.skip("en_core_web_sm not installed")
+
+    # Put a real narrative where the worker will read it.
+    payload = tmp_path / "payload.txt"
+    payload.write_text("On Monday the clerk at the office lost my file.", encoding="utf-8")
+    store.create_job(
+        job_id="job_real",
+        request_id="req_real",
+        text_fingerprint="sha256:x",
+        options={"mode": "report"},
+        metadata={"_payload_path": str(payload)},
+    )
+    q = FakeQueue()
+    status = run_job(store, q, QueuedJob("job_real", "1-1"), "w-real", config, tmp_path / "reports")
+    assert status == "done"
+    job = store.get_job("job_real")
+    assert job is not None and job.status == "done"
+    stages = [e for e in store.events("job_real") if e.kind == "stage"]
+    assert len(stages) > 5  # the default pipeline has many passes
+    assert q.acked == ["1-1"]

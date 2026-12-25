@@ -10,6 +10,7 @@ The engine is NOT where domain logic lives.
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 
 from ntnrt.core.context import TransformContext, TransformRequest
@@ -18,6 +19,16 @@ from ntnrt.ir.schema_v0_1 import TransformResult
 
 # Type alias for a pass function
 PassFn = Callable[[TransformContext], TransformContext]
+
+# Type alias for a progress hook: one call per completed pass,
+# (pass_name, index, total). The platform's workers set it; library callers
+# never do, and a transform with no hook runs exactly as before.
+ProgressFn = Callable[[str, int, int], None]
+
+# The progress hook of the request being transformed, if any. Set per transform,
+# never shared between requests on the same thread — the same discipline as the
+# request-id logging context.
+_progress: ContextVar[ProgressFn | None] = ContextVar("ntnrt_progress", default=None)
 
 
 @dataclass
@@ -40,6 +51,16 @@ class Engine:
         self._pipelines: dict[str, Pipeline] = {}
         # For requests that name no profile. None: the default one
         self.profile: str | None = None
+        # Progress reporting for callers that watch (the platform). None: silent.
+        self._progress_hook: ProgressFn | None = None
+
+    def set_progress_hook(self, hook: ProgressFn | None) -> None:
+        """Set the progress hook for transforms run from here on. None: no hook.
+
+        The hook is called once per completed pass with ``(pass_name, index,
+        total)``. It must not raise: a broken hook never breaks a report.
+        """
+        self._progress_hook = hook
 
     def register_pipeline(self, pipeline: Pipeline) -> None:
         """Register a pipeline by ID."""
@@ -73,11 +94,13 @@ class Engine:
         # leaks into the next request on the same thread.
         clear_request_context()
         bind_request_context(request_id=request.request_id)
+        _progress.set(self._progress_hook)
         try:
             with remember_parses(), numbered_ids():
                 return self._transform(request, pipeline_id)
         finally:
             clear_request_context()
+            _progress.set(None)
 
     def _transform(self, request: TransformRequest, pipeline_id: str | None) -> TransformResult:
         if not request.clean_report and not request.keep_details:
@@ -128,13 +151,23 @@ class Engine:
         tlog = TransformLogger(request.request_id or "")
 
         # Run passes in order
-        for pass_fn in pipeline.passes:
+        total = len(pipeline.passes)
+        for index, pass_fn in enumerate(pipeline.passes, start=1):
             pass_name = pass_fn.__name__
             try:
                 tlog.pass_start(pass_name)
                 ctx = pass_fn(ctx)
                 tlog.pass_end(pass_name)
                 ctx.steps.append(pass_name)
+
+                # Progress for watchers (the platform). A broken hook never
+                # breaks the report: it is swallowed, and the pass already ran.
+                hook = _progress.get()
+                if hook is not None:
+                    try:
+                        hook(pass_name, index, total)
+                    except Exception:
+                        pass
 
                 # Check for refusal
                 if ctx.status == TransformStatus.REFUSED:
