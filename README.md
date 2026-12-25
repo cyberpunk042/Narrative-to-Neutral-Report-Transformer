@@ -41,7 +41,7 @@ NTNRT currently ships:
 
 Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](docs/milestones/road_to_pre_alpha.md).
 
-**This is not intended for production use.** A person must compare every report with the original narrative. Many accusations still pass through unchanged: on new texts, about 4 in 10 get neither "allegedly" nor a "please check" note ([measured by two AI judges](docs/milestones/two_judges.md)). Names and badge numbers are printed unless you ask for a [clean report](#clean-report).
+**This is not intended for production use.** A person must compare every report with the original narrative. Many accusations still pass through unchanged: on new texts, about 1 in 4 get neither "allegedly" nor a "please check" note ([measured by two AI judges](docs/milestones/accusation_milestone.md#result-the-goals-are-reached)). Names and badge numbers are printed unless you ask for a [clean report](#clean-report).
 
 [`docs/STATE_OF_NTNRT.md`](docs/STATE_OF_NTNRT.md) lists what works, what was broken and what is still wrong.
 

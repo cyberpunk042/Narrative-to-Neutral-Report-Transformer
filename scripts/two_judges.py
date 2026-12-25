@@ -1,16 +1,18 @@
 """
 Two people judge the same new complaints, then NTNRT is scored once.
 
-The method is in docs/milestones/two_judges.md, and for the second sample in
-two_judges_again.md. Each was fixed before anybody read the sample. The complaints themselves never enter the repository, only their numbers and
-the positions of the marks.
+The method is in docs/milestones/two_judges.md, for the second sample in
+two_judges_again.md, and for the third in accusation_milestone.md. Each was fixed before
+anybody read the sample. The complaints themselves never enter the repository, only
+their numbers and the positions of the marks.
 
     python scripts/two_judges.py page ARCHIVE.zip judge.html
     python scripts/two_judges.py parts ARCHIVE.zip FOLDER          (for a judge that reads files)
     python scripts/two_judges.py collect ARCHIVE.zip marks.txt judge.json
     python scripts/two_judges.py score ARCHIVE.zip judge_a.json judge_b.json
 
-Put "--second" at the end for the second sample, "--learn" or "--learn2" for the
+Put "--second" or "--third" at the end for those samples, "--stories" for the invented
+stories (ARCHIVE is then data/eval/step4), "--learn" or "--learn2" for the
 complaints that scripts/accusation_table.py learns from.
 """
 
@@ -48,6 +50,10 @@ READ_BEFORE: set[str] = set()
 READ_BEFORE_IN_SECOND = {"2888941"}
 LEARN_SAMPLE = FOLDER / "learn.json"
 SECOND_LEARN_SAMPLE = FOLDER / "learn2.json"
+# Step 3 of the accusation milestone: with the table of word weights, and before it
+THIRD_SAMPLE = FOLDER / "sample3.json"
+STORIES = FOLDER / "stories.json"
+FROZEN_FOR_THIRD = ["618e938", "f6f9b66"]
 
 Span = tuple[int, int]
 
@@ -56,6 +62,8 @@ Span = tuple[int, int]
 
 def read_archive(archive: Path) -> dict[str, str]:
     """Complaint number -> text, for complaints of usual length in the first person, each once."""
+    if archive.is_dir():
+        return read_stories(archive)
     csv.field_size_limit(10**9)
     texts, seen = {}, set()
     with zipfile.ZipFile(archive) as packed, packed.open(packed.namelist()[0]) as raw:
@@ -70,6 +78,14 @@ def read_archive(archive: Path) -> dict[str, str]:
     return texts
 
 
+def read_stories(folder: Path) -> dict[str, str]:
+    """The invented stories. The writer began some again; the last version counts."""
+    return {
+        f"{file.stem}/{story['id']}": story["text"].strip()
+        for file in sorted(folder.glob("*.json")) for story in json.loads(file.read_text(encoding="utf-8"))
+    }
+
+
 def fingerprint(texts: list[str]) -> str:
     return hashlib.sha256("\0".join(texts).encode()).hexdigest()
 
@@ -78,7 +94,7 @@ def draw(archive: Path, already_read: Path) -> None:
     """Draw the sample. `already_read`: complaint numbers that somebody saw before, one per line."""
     known = set(already_read.read_text(encoding="utf-8").split())
     texts = read_archive(archive)
-    numbers = random.Random(SEED).sample(sorted(set(texts) - known), SIZE)
+    numbers = random.Random(SEED).sample(sorted(set(texts) - known), SIZE or len(texts))
     SAMPLE.write_text(json.dumps({
         "seed": SEED, "eligible": len(texts), "left_out_as_read_before": len(known & set(texts)),
         "sha256": fingerprint([texts[n] for n in numbers]), "complaints": numbers,
@@ -115,7 +131,10 @@ def write_parts(archive: Path, folder: Path) -> None:
     """The instruction and the texts as plain files, one text a line, 40 in each."""
     texts = sample_texts(archive)
     folder.mkdir(parents=True, exist_ok=True)
-    rules = re.sub(r"</?mark>", lambda m: "]" if "/" in m.group() else "[", RULES.read_text(encoding="utf-8"))
+    rules = RULES.read_text(encoding="utf-8")
+    if archive.is_dir():
+        rules = "<p>These are statements about the police, work, housing and similar matters.</p>\n" + rules.split("\n", 1)[1]
+    rules = re.sub(r"</?mark>", lambda m: "]" if "/" in m.group() else "[", rules)
     rules = re.sub(r"</t[dh]><t[dh]>", " | ", rules)
     rules = "\n".join(line for line in rules.splitlines() if "judge_a.json" not in line)
     (folder / "instruction.txt").write_text(html.unescape(re.sub(r"<[^>]+>", "", rules)), encoding="utf-8")
@@ -267,6 +286,7 @@ def score(archive: Path, first: Path, second: Path) -> None:
         print(f"{name}: marked {fate['marked']}, listed {fate['listed']}, neither {wilson(fate['neither'], total)}")
 
     entries = [(e, a[i] + b[i]) for i, (_, listed) in enumerate(did) for e in listed]
+    print(f"\nEntries per report: {len(entries) / done:.2f}", end="")
     print("\nPLEASE CHECK entries that neither judge marked:", wilson(sum(not shared([e], m) for e, m in entries), len(entries)))
 
     pairs = [
@@ -286,6 +306,12 @@ if __name__ == "__main__":
     if "--second" in paths:
         paths.remove("--second")
         SAMPLE, FROZEN, READ_BEFORE = SECOND_SAMPLE, FROZEN_FOR_SECOND, READ_BEFORE_IN_SECOND
+    if "--third" in paths:
+        paths.remove("--third")
+        SAMPLE, SEED, FROZEN = THIRD_SAMPLE, 20261228, FROZEN_FOR_THIRD
+    if "--stories" in paths:
+        paths.remove("--stories")
+        SAMPLE, SEED, SIZE, FROZEN = STORIES, 20261229, 0, FROZEN_FOR_THIRD
     if "--learn" in paths:
         paths.remove("--learn")
         SAMPLE, SEED, SIZE, FROZEN = LEARN_SAMPLE, 20261226, 960, []

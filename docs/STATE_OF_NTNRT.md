@@ -690,7 +690,18 @@ About half of what is missed are ordinary words in an unexpected form. The other
 
 **Measured again on 2026-12-25,** on 239 other complaints: **39%** (90 of 233, range 33 to 45%), and 30% of the passages both judges marked. The words and idioms added since the first test changed nothing: the code from before them gives the same result. Useless entries under PLEASE CHECK: 48 of 98 (49%). [Two judges again](milestones/two_judges_again.md).
 
-**Since then,** a table of 33,036 word weights, learned from 2,399 complaints, adds entries to PLEASE CHECK. On the same complaints, each scored with a table that had not seen it, 24.7% of the second judge's passages are missed instead of 38.8%, and 18.4% instead of 31.1% of those both judges marked. Entries per report: 0.81 instead of 0.42, 48.3% of them useless. A test on new text is still to come ([accusation milestone](milestones/accusation_milestone.md)).
+**Since then,** a table of 33,036 word weights, learned from 2,399 complaints, adds entries to PLEASE CHECK. On the same complaints, each scored with a table that had not seen it, 24.7% of the second judge's passages are missed instead of 38.8%, and 18.4% instead of 31.1% of those both judges marked. Entries per report: 0.81 instead of 0.42, 48.3% of them useless. ([Accusation milestone](milestones/accusation_milestone.md)).
+
+**Measured on new text on 2026-12-25,** 240 other complaints, second judge of another kind than the AI that made the marks for the table:
+
+| | Rules alone | With the table | Goal |
+|---|---|---|---|
+| Missed, passages both judges marked | 31% | **17%** (range 12 to 23%) | 20% or less |
+| Missed, second judge alone (the main figure above) | 39% | **24%** (range 19 to 30%) | |
+| Useless entries under PLEASE CHECK | 35% | **45%** | 50% or less |
+| Entries per report | 0.39 | **0.81** | 1 or fewer |
+
+On 134 invented stories about the police, work and housing it helps little: 17% instead of 19% missed. It learned from complaints about banks. [Details](milestones/accusation_milestone.md#result-the-goals-are-reached).
 
 ## 6. Known gaps
 
