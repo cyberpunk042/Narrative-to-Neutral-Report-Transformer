@@ -300,6 +300,15 @@ def is_company(name: str) -> bool:
     return name.lower() in _COMPANIES
 
 
+def is_made_up(word: str) -> bool:
+    """"HomeNest" and "TradeHaven" are companies: ordinary words glued together. "McDonald" and "DeShawn" are not."""
+    parts = re.findall(r"[A-Z][a-z]+", word)
+    return (
+        len(parts) > 1 and "".join(parts) == word and word.lower() not in FIRST_NAMES | SURNAMES
+        and all(len(p) > 2 and is_english(p.lower()) for p in parts)
+    )
+
+
 def is_place_name(word: str) -> bool:
     return word.lower() in _PLACES
 
@@ -328,6 +337,12 @@ def judge_known(doc: Doc, start: int, end: int) -> Verdict:
         return verdict
     if re.match(r",? and (?:I|me)\b|['’]s\b", rest):
         return Verdict.PERSON
+    if first and (other := re.match(r" and ([A-Z][\w'’-]+)", rest)) and (
+        not is_english(other[1].lower()) or other[1].lower() in FIRST_NAMES | SURNAMES
+    ):
+        return Verdict.PERSON  # "Moss and Kowalski are liars"
+    if first and re.match(r"\s*[—–]\s*(?:an?|the|who|my|his|her|their)\b", rest):
+        return Verdict.PERSON  # "Steep — a portly man — came in"
     if before in _SAYS_WHAT_SOMEBODY_IS and not first:
         return Verdict.UNSURE  # "He is Black"
     if first and re.match(r"[,!]", rest):

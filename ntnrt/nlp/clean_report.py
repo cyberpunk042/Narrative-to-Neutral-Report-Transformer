@@ -900,6 +900,12 @@ _KINDS = (
     r"citation|reference|confirmation|tracking|ticket|grievance|filing|intake|fleet|order|log|"
     r"hotline|statement|chargeback"
 )
+# "Was 1200 dollars", "is 100% sure": an amount, and no number of anything
+_AMOUNT = r"[ ]?%|[ ](?:(?!is\b|was\b|has\b|says\b)[a-z]+s|yen|percent|people|men|women|square|cubic)\b"
+# "I had to order 150 chairs": these words are often no kind of number
+_OFTEN_ORDINARY = {"order", "log", "filing", "statement", "intake", "ticket", "fleet", "tracking", "reference", "confirmation"}
+_NUMBER_WORD = r"(?:number|no\.?|id|code|reference)"
+_CODE = r"(?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{2,}(?:[ ]\d{2,4}[A-Z]?)?"
 # What kind of number each pattern finds. None: the narrator's own word for it, "badge"
 _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")),
@@ -913,16 +919,20 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
         r"(?P<value>(?=[A-Z -]*\d)[A-Z0-9]{1,4}[ -]?[A-Z0-9]{2,5})\b"
     )),
     (None, re.compile(
-        rf"\b(?P<kind>(?i:{_KINDS}))(?:[ ](?i:number|no\.?|id|code|reference))?(?:[ ](?i:is|was)|:)?[ ]?#?[ ]?"
-        r"(?P<value>(?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{2,}(?:[ ]\d{2,4}[A-Z]?)?)\b"
+        rf"\b(?P<kind>(?i:{_KINDS}))(?P<numbered>[ ](?i:{_NUMBER_WORD}))?(?P<is>[ ](?i:is|was)|:)?[ ]?#?[ ]?(?P<value>{_CODE})\b"
     )),
     # The kind word far from the value: "my complaint reference number with the district
     # is NBE-2023-0991", "her employee ID at Dunphy Properties LLC is DPL-0088". The gap
-    # stops at a period, so it never reaches into the next sentence.
+    # ends at a period, at another "is" and at the next word of this kind.
     (None, re.compile(
-        rf"\b(?P<kind>(?i:{_KINDS}))(?:[ ](?i:number|no\.?|id|code|reference))?"
-        rf"(?:[^.]{{0,60}}?)(?:[ ](?i:is|was)|:)[ ]?#?[ ]?"
-        r"(?P<value>(?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{2,}(?:[ ]\d{2,4}[A-Z]?)?)\b"
+        rf"\b(?P<kind>(?i:{_KINDS}))[ ](?i:{_NUMBER_WORD})"
+        rf"(?:(?!\b(?i:is|was|(?:{_KINDS})[ ]{_NUMBER_WORD})\b)[^.\n]){{1,60}}[ ](?i:is|was)[ ]#?(?P<value>{_CODE})\b"
+        rf"(?!{_AMOUNT})"
+    )),
+    # Without "number", only what cannot be an amount: "my complaint with the city is OL-2023-0447"
+    (None, re.compile(
+        rf"\b(?P<kind>(?i:{_KINDS}))(?:(?!\b(?i:is|was|{_KINDS})\b)[^.\n]){{1,60}}[ ](?i:is|was)[ ]#?"
+        r"(?P<value>(?=(?:[A-Z-]*\d){3})(?=[\d-]*[A-Z])[A-Z0-9-]{6,}|\d{2}-\d{4,})\b(?!-)"
     )),
     ("account", re.compile(
         r"\b(?i:user ?name|account name|screen name|login|handle)(?:[ ](?i:is|was)|:)[ ]@?(?P<value>\w[\w.-]+\w)"
@@ -945,6 +955,16 @@ _SAME_KIND = {
 }
 
 
+def _is_an_amount(match: re.Match[str]) -> bool:
+    """"The ticket was 250 dollars", but not "badge 4471" or "ticket number 250"."""
+    groups = match.groupdict()
+    if "numbered" not in groups or groups["numbered"] or not groups["value"].isdigit():
+        return False
+    if not groups["is"] and groups["kind"].lower() not in _OFTEN_ORDINARY:
+        return False
+    return re.match(_AMOUNT, match.string[match.end():]) is not None
+
+
 def _replace_numbers(text: str, skipped: set[str]) -> tuple[list[str], dict[str, str], list[_Changes]]:
     """
     A stand-in number for every identifying one.
@@ -960,7 +980,7 @@ def _replace_numbers(text: str, skipped: set[str]) -> tuple[list[str], dict[str,
         step: _Changes = []
         for match in pattern.finditer(text):
             start, end = match.span("value") if "value" in pattern.groupindex else match.span()
-            if text[start:end] in kinds:
+            if text[start:end] in kinds or _is_an_amount(match):
                 continue
             while str(candidate) in text:
                 candidate += 1

@@ -277,3 +277,60 @@ def test_what_stands_before_a_name_stays(text, labelled):
 ])
 def test_a_kind_word_far_from_the_number_still_labels_it(text, labelled):
     assert clean_text(text).labelled == labelled
+
+
+@pytest.mark.parametrize("text", [
+    "The report I read was 300 pages long.",
+    "In the case my rent was 1200 dollars a month.",
+    "The unit was built when it was 1998.",
+    "The staff at the front said my room was 312.",
+    "The ID I showed was 100% valid.",
+    "The ticket was 250 dollars.",
+    "I had to order 150 chairs.",
+    "The staff said it was COVID-19.",
+])
+def test_an_amount_is_no_identifier(text):
+    """"My rent was [Case 1] dollars" would hide what happened."""
+    assert clean_text(text).labelled == text
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ("My employee number at the plant is 4471.", "My employee number at the plant is [Employee 1]."),
+    ("My complaint with the city is OL-2023-0447.", "My complaint with the city is [Complaint 1]."),
+    ("The staff said my reference number with the city is 123456.", "The staff said my reference number with the city is [Reference 1]."),
+    ("Ticket 4471 was mine.", "Ticket [Ticket 1] was mine."),
+])
+def test_an_identifier_far_from_its_word(text, labelled):
+    assert clean_text(text).labelled == labelled
+
+
+@pytest.mark.parametrize(("text", "gone"), [
+    ("Moss and Kowalski are liars. Angela Moss and Jan Kowalski came.", "Moss"),
+    ("Dr. Harlan Steep came. Steep — a portly man — overruled her.", "Steep"),
+])
+def test_a_surname_that_is_also_a_word_at_the_start_of_a_sentence(text, gone):
+    clean = clean_text(text)
+    assert gone not in clean.labelled
+    assert not clean.unsure
+
+
+ALL_NAMED = dict.fromkeys(("person", "number", "organization", "place"), "separate")
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ("I called HomeNest's line. HomeNest Deliveries lied.", "I called Company 1's line. Company 1 lied."),
+    ("UrgentCare Plus sent Daniel Price.", "Company 1 sent Person 1."),
+    ("DeShawn McDonald and LaToya hit me.", "Person 1 and Person 2 hit me."),
+    ("I wrote to the Newark Board of Education.", "I wrote to Organization 1."),
+    ("I live at 1455 Lakewood Boulevard, Denver.", "I live at Place 1, Place 2."),
+    ("We met in Charlotte, NC 28202. Charlotte pushed me.", "We met in Place 1. Person 1 pushed me."),
+    ("I met Austin at 5 Elm Street, Austin said hello.", "I met Person 1 at Place 1, Person 1 said hello."),
+])
+def test_a_company_or_a_city_is_no_person(text, labelled):
+    assert clean_text(text, ALL_NAMED, keep_details=True).labelled == labelled
+
+
+def test_a_user_name_is_not_cut_in_two():
+    """"QuickFlip" is no company inside "QuickFlip22"."""
+    text = 'I sold it and the buyer — username "QuickFlip22" — received it, then opened a dispute claiming it never arrived.'
+    assert "Company" not in clean_text(text, ALL_NAMED, keep_details=True).labelled

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). On new text two goals were missed, one of them narrowly; a run on a second new set is still to be made ([corrected results](#step-4-corrected-2026-12-25)). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
@@ -402,6 +402,8 @@ A further 20 invented stories were written to break the rules. They did:
 
 ### Step 4: measured on new text (2026-12-25)
 
+> **Two rows of this table were too good.** The script could not see some faults. Read the [corrected results](#step-4-corrected-2026-12-25) with it.
+
 **Method.** A language model that has never seen NTNRT's code, rules or test data wrote
 27 first-person complaints (80–250 words), each with a ground-truth block saying what
 it put in: people, numbers and their kinds, organizations, places, dates, vehicles,
@@ -482,6 +484,52 @@ the same 27 narratives:
 
 Suite green (2618 passed / 11 skipped); the recorded AI replies still fit (the report
 wording did not change). Regression tests cover both fixes.
+
+### Step 4, corrected (2026-12-25)
+
+A check of the measuring script against the writer's own lists found that it could not see three faults:
+
+| The script | Why that was too kind |
+|---|---|
+| Counted a name as replaced if it was found **anywhere** | "Moss and Kowalski are liars" kept "Moss", while "Angela Moss" was replaced elsewhere |
+| Looked for two people under one label by looking for one **name under two labels** | Two different people under one label would never have shown. This is the goal that decides whether to abandon the design ([10](#10-reasons-to-abandon-it)) |
+| Checked the kind of **numbers** only | Companies and cities labelled "Person 1" were not counted |
+
+The script now checks all three, and tests make sure that it sees each fault. The same 27 narratives, scored again:
+
+| Goal (§9) | First run, **new text** | After the first fixes | Now |
+|---|---|---|---|
+| Named people replaced (at least 95%) | **47/50 = 94%** ✗ | 48/50 | 50/50 |
+| Two people under one label (at most 1 in 100) | **0 of 69** ✓ | 0 of 70 | 0 of 62 |
+| One person with two labels | **0** | 0 | 0 |
+| Details with a wrong kind (at most 5%), numbers | **0/70** ✓ | 0/98 | 0/98 |
+| The same, everything else | **8/229 = 3.5%** ✓ | 8/230 | 0/235 |
+| Identifier numbers kept apart | **70/98** | 98/98 | 98/98 |
+| Report + details = the narrative | **27/27** ✓ | 27/27 | 27/27 |
+
+**Only the first column says something about new text.** The other two come from the narratives that the fixes were made for. 0 of 69 is a good sign and no proof of 1 in 100: that takes some 300 labels without a fault.
+
+**The time** (+43% to +49% over a report without a clean part) is still over the goal of 10%. These fixes do not change it: -0.1%, measured on the 26 test stories.
+
+**Fixed:**
+
+| Fault | Now |
+|---|---|
+| "Moss and Kowalski are liars", "Steep — a portly man": a known surname that is also a word, at the start of a sentence | Replaced |
+| "HomeNest", "TradeHaven", "ClearView Optics" were people | Companies. Two ordinary words glued together are no surname; "McDonald" and "DeShawn" are still people |
+| "Denver" and "Charlotte" after an address were people | Places |
+| "Newark Board of Education" gave a person called "Education" | An organization |
+| **Amounts were hidden as numbers of something:** "In the case my rent was 1200 dollars" became "my rent was [Case 1] dollars" | Amounts stay |
+
+The last one came with the first fixes, which let a kind word reach a number up to 60 letters away. The 27 narratives have no such sentence, so the measurement did not show it. Far from its word, a number now counts only after "number" or "ID", or if it looks like a code ("OL-2023-0447").
+
+In 217 other texts, 150 of them public complaints, the new rules changed only a few entries. Almost all were companies that had been people. The reader was the AI that wrote the rules.
+
+**Still open:**
+
+- **A second new set.** `python scripts/eval_details_step4.py --set second --write` asks the local model for new narratives and scores them once. It never overwrites a set.
+- A user name without a hint ("the buyer, QuickFlip22, lied") can stay.
+- The time.
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 
