@@ -73,9 +73,10 @@ NTNRT must not:
 * Adapt behavior over time
 * Use opaque or non-explainable models
 
-Two points need plain words:
+Three points need plain words:
 
 * **Reading grammar.** NTNRT reads sentences with spaCy, a small statistical model. It gives the same result every time and writes no text, but nobody can explain each of its decisions by hand.
+* **Learned weights.** One list under PLEASE CHECK uses a table of word weights ([`accusation_weights.txt`](../ntnrt/nlp/data/accusation_weights.txt)). They were learned once, from public complaints that an AI had marked. Each weight can be read and corrected, every entry names the words that counted, and names and words for groups of people are left out. The table only points out what a person should check: it changes no sentence, and it never changes by itself or learns from a user's text.
 * **Models that write.** No such model is part of NTNRT. The FactualReport Engine offers two optional ones, "AI review" and "Rephrase", as steps after NTNRT's report. They are off by default, their wording is checked by code, and every use is recorded. NTNRT's report is complete without them.
 
 Explainability is a core ethical requirement.

@@ -295,6 +295,9 @@ class WordingToCheck(BaseModel):
     kind: str = Field(..., description="Accusation, motive or secret agreement")
     sentence: str = Field(..., description="Reporter's whole sentence, verbatim")
     segment_id: str = Field(..., description="Source segment ID")
+    because: list[str] = Field(
+        default_factory=list, description="The words that counted most, if the table of weights found it"
+    )
 
 
 class DiffTransform(BaseModel):
@@ -910,7 +913,7 @@ def build_structured_output(result: TransformResult, input_text: str) -> Structu
             if t.keep_original
         ],
         wording_to_check=[
-            WordingToCheck(text=d.text, kind=d.kind, sentence=seg.text, segment_id=seg.id)
+            WordingToCheck(text=d.text, kind=d.kind, sentence=seg.text, segment_id=seg.id, because=d.because)
             for seg in result.segments
             for d in seg.doubts
         ],

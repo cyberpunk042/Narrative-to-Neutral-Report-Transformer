@@ -554,7 +554,8 @@ def _render_to_check(lines: Page, segments: list[Any] | None) -> None:
         if last not in {None, sentence}:
             lines += [f"      Reporter's sentence: {last}", ""]
         times = f", {uses[key]} times" if uses[key] > 1 else ""
-        lines.append(f'  • "{doubt.text}" ({doubt.kind}{times})')
+        counted = f"; because of: {', '.join(doubt.because)}" if doubt.because else ""
+        lines.append(f'  • "{doubt.text}" ({doubt.kind}{times}{counted})')
         last = sentence
     lines += [f"      Reporter's sentence: {last}", ""]
 

@@ -67,6 +67,9 @@ class SegmentDoubt(BaseModel):
     kind: str = Field(..., description="What to check: accusation, motive or secret agreement")
     start_offset: int = Field(..., description="Start position within segment.text")
     end_offset: int = Field(..., description="End position within segment.text")
+    because: list[str] = Field(
+        default_factory=list, description="The words that counted most, if the table of weights found it"
+    )
 
 
 class Segment(BaseModel):
