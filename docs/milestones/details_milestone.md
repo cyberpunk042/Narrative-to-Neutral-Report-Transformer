@@ -651,6 +651,47 @@ The model years of cars and words like "months" are not in the two "Date" rows f
 
 In all 303 texts exactly these nine details changed, and nothing else. So the rules break nothing there, but these numbers say nothing about new text. The last ones that do are those of the first run. Three sets are now used up; the next honest measurement needs a fourth.
 
+### Step 4, a fourth new set (2026-12-25)
+
+30 more narratives by the same model (`data/eval/step4/fourth.json`), written after the last rule was changed and scored once. Two of them share eight words in a row with an older set. They are shorter than before: 650 characters, not 960.
+
+| Goal (§9) | Third set, first run | **Fourth set, first run** |
+|---|---|---|
+| Named people replaced (at least 95%) | 58/58 | **42/42** ✓ |
+| Nicknames and single first names (no goal) | 15/16 | **11/16** |
+| Two people under one label (at most 1 in 100) | 0 of 78 | **0 of 58** |
+| Details with a wrong kind (at most 5%), all but numbers | 2/243 | **5/212 = 2.4%** ✓, four of them by reading |
+| The same, numbers | 0/90 | **2/98 = 2.0%** ✓ |
+| Identifier numbers kept apart (no goal) | 90/97 = 93% | **98/101 = 97%** |
+| Accusing words in the details | 0 | **0** ✓ |
+| Report + details = the narrative | 29/29 | **30/30** ✓ |
+
+- **All goals are met on new text, but nicknames got worse.**
+- **The last fixes had nothing to do here.** The rules from before them give exactly the same score. So 97% is not their merit.
+- **Two people under one label:** 0 of 275 in the first runs of all four sets. Some 300 are needed.
+
+**What went wrong, not fixed yet:**
+
+| Fault | Example |
+|---|---|
+| Five nicknames stay | "that neighbors call "Fireball"", "her coworkers call "Hulk"", "that tenants call "Crutch"", "everyone in the class calls "Bookworm""; and "Brick is his attack dog", where only the first "Brick" was replaced |
+| **The landlord is "Inspector 1", and two sentences become one** | "they'd send an inspector. Frank Osera is a thief" became "they'd send an Inspector 1 is a thief" |
+| Three words are people | "agent ID 5501", "Her officer ID is", "600 Block"; and "I called Lone Star" is a person, though "Lone Star Towing" is a company |
+| Three numbers stay | "student number, 2024-0387", "appeal number PPA-2024-12045", "confirmation number for cancellation: FB-CXL-2024-0099" |
+
+The script counts only "Block" as a fault. It lists "ID" as a person the writer did not name, and sees neither the landlord nor "Lone Star"; reading the 30 narratives showed them. The two wrong kinds of number are a matter of words: "badge/ID number" and "student ID".
+
+### Every mix of choices (2026-12-25)
+
+While we read the fourth set, `number=separate` alone was refused: "DetailsLostError". That is the safety check, so no wrong report came out, but no report either. It happened in 57 of the 117 narratives of the four sets, and had been so since each kind has its own choice. The tests always gave all kinds the same choice, or people and numbers.
+
+| Cause | Now |
+|---|---|
+| The house number goes, the address stays: both were noted for the same place in the text | The address is "Elm Street", the number is a detail of its own. A dropped number is not in the address either |
+| Somebody called April stays, and a separated date is moved to April | No date is moved to a month that stays in the text |
+
+**Proof:** 6,000 random mixes of choices, on the 117 narratives and on invented sentences, and 234 whole reports: all give the narrative back exactly. In 303 texts with everything separate nothing changed. The test `test_every_mix_of_choices_gives_the_narrative_back` keeps it that way.
+
 ### The time (2026-12-25)
 
 Old and new code in turn, 15 stories of the second and third set, best of 3 runs each:

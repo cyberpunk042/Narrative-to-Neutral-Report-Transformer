@@ -1,12 +1,14 @@
 """The clean report: no identifier may survive in any part of the result."""
 
 import json
+import random
 import re
 from pathlib import Path
 
 import pytest
 import yaml
 
+from factualreport.details import Details
 from ntnrt.cli.main import main
 from ntnrt.core.context import TransformRequest
 from ntnrt.core.engine import Engine
@@ -472,3 +474,36 @@ def test_a_title_can_be_a_nickname(text, labelled):
 def test_renovations_is_a_company():
     details = clean_text("I hired Renwick Home Renovations. Renwick never came.", {"organization": "separate"}, keep_details=True).details
     assert [(d.label, d.kind) for d in details.details] == [("Company 1", "organization")]
+
+
+_ALL_KINDS = (
+    "Officer Daniel Marsh, badge 4471, a tall man with a beard, stopped my red 2019 Ford Mustang near 118 Elm Street, "
+    "Apt 4B, in Dayton on March 3, 2025 at 9:15 PM. April left Miami Valley Hospital in May 2024. In June it rained. "
+    "Brightwell Logistics is at 22 Oak Road. My case number is 25-00817."
+)
+
+
+def test_every_mix_of_choices_gives_the_narrative_back():
+    chosen = random.Random(1)
+    alone = [{kind: choice} for kind in clean_report.KINDS for choice in ("separate", "drop")]
+    mixes = [{kind: chosen.choice(clean_report.CHOICES) for kind in clean_report.KINDS} for _ in range(60)]
+    for choices in alone + mixes:
+        clean = clean_text(_ALL_KINDS, choices, keep_details=True)
+        spans = [(m.start, m.end) for m in clean.details.mentions]
+        assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:], strict=False)), choices
+        if "drop" not in choices.values():
+            assert Details.from_result("x", clean.details).restore(clean.labelled) == _ALL_KINDS, choices
+
+
+@pytest.mark.parametrize("choice", ["separate", "drop"])
+def test_a_house_number_can_go_while_the_street_stays(choice):
+    clean = clean_text("I live at 118 Elm Street in Dayton.", {"number": choice}, keep_details=True)
+    assert clean.labelled == "I live at [House number 1] Elm Street in Dayton."
+    said = {d.label: d.said for d in clean.details.details}
+    assert said["Place 1"] == ("Elm Street",)
+    assert ("118" in str(said)) == (choice == "separate")
+
+
+def test_a_date_does_not_move_to_the_month_somebody_is_named_after():
+    text = "April left in May 2024. March 3 was cold."
+    assert clean_text(text, {"date": "separate"}, keep_details=True).labelled == "April left in [Date 1]. [Date 2] was cold."

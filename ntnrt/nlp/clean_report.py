@@ -320,7 +320,15 @@ class _Edit:
     stand_in: str
     kind: str
     labels: tuple[str, ...] = ()
-    inside: list[_Edit] = field(default_factory=list)
+
+
+def _rest(edit: _Edit, start: int, end: int, narrative: str) -> list[_Edit]:
+    """What is left of it if a part gets a label of its own: "118 Elm Street" is then "Elm Street"."""
+    first, last = max([(edit.start, start), (end, edit.end)], key=lambda part: part[1] - part[0])
+    said = narrative[first:last]
+    first += len(said) - len(said.lstrip())
+    last -= len(said) - len(said.rstrip())
+    return [replace(edit, start=first, end=last)] if first < last else []
 
 
 def clean_text(text: str, choices: Mapping[str, str] = NAMES_AND_NUMBERS, *, keep_details: bool = False) -> CleanText:
@@ -340,8 +348,7 @@ def clean_text(text: str, choices: Mapping[str, str] = NAMES_AND_NUMBERS, *, kee
     edits, people, found, labels, unsure = _find_edits(base, replaced, everything=keep_details)
 
     inline = [e for e in edits if e.kind not in replaced]
-    wanted = [e for e in edits if e.kind in replaced] + [i for e in inline for i in e.inside if i.kind in replaced]
-    wanted.sort(key=lambda e: e.start)
+    wanted = [e for e in edits if e.kind in replaced]
     first_step: _Changes = [(e.start, e.end, e.stand_in) for e in wanted]
     stand_in = _apply(base, first_step)
 
@@ -444,12 +451,15 @@ def _find_edits(
 
     places = [(n, *narrators_words(*m.span())) for m in re.finditer("|".join(numbers) or r"(?!)", text) for n in [m.group()]]
     number_labels, found = _label_numbers([(n, kinds[n], narrative[start:end]) for n, start, end in places], narrative)
-    alone: list[_Edit] = []
     for number, start, end in places:
-        edit = _Edit(start, end, number, "number", (number_labels[number],))
-        around = next((e for e in edits if e.start < end and start < e.end), None)
-        (around.inside if around else alone).append(edit)
-    edits = sorted([*edits, *alone], key=lambda e: e.start)
+        around = next((e for e in edits if e.kind != "number" and e.start < end and start < e.end), None)
+        if around is not None:
+            if "number" not in replaced or around.kind in replaced:
+                continue  # It stays, or goes with what it is a part of
+            edits.remove(around)
+            edits += _rest(around, start, end, narrative)
+        edits.append(_Edit(start, end, number, "number", (number_labels[number],)))
+    edits.sort(key=lambda e: e.start)
 
     used = {name for e in edits for name in e.labels}
     said: dict[str, list[str]] = {}
@@ -459,7 +469,7 @@ def _find_edits(
     details += [d for d in found if d.label in used]
     details += [
         Detail(t.label, t.kind, tuple(dict.fromkeys(said[t.label])), type=t.type)
-        for t in {t.label: t for t in reversed(things)}.values()
+        for t in {t.label: t for t in reversed(things)}.values() if t.label in said
     ][::-1]
     return edits, people, details, labels, unsure
 
