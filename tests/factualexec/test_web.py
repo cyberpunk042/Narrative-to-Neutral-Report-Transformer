@@ -91,15 +91,19 @@ def test_missing_job_is_404(app: Any) -> None:
     assert response.get_json()["job"] is None
 
 
-def test_read_only_no_state_changing_routes(app: Any) -> None:
-    """The first web bit must not be able to change state: only GET routes."""
-    methods = {
-        m
-        for rule in app.url_map.iter_rules()
-        for m in rule.methods
-        if m not in ("HEAD", "OPTIONS")
-    }
-    assert methods == {"GET"}, f"web bit must be read-only, found: {methods}"
+def test_state_changing_routes_are_exactly_submission(app: Any) -> None:
+    """The web surface changes state in exactly one way: submitting a job.
+
+    Bit 1 was read-only; bit 2 adds POST /api/jobs and nothing else may change
+    state until a later bit says so. This test is the guard that keeps that
+    honest — if another mutating route appears, it fails here first.
+    """
+    mutating: set[str] = set()
+    for rule in app.url_map.iter_rules():
+        for m in rule.methods:
+            if m in ("POST", "PUT", "PATCH", "DELETE"):
+                mutating.add(f"{m} {rule.rule}")
+    assert mutating == {"POST /api/jobs"}, f"unexpected state-changing routes: {mutating}"
 
 
 def test_jobs_limit_and_status_filter(app: Any, tmp_path: Path) -> None:
@@ -120,3 +124,46 @@ def test_jobs_limit_and_status_filter(app: Any, tmp_path: Path) -> None:
     done = client.get("/api/jobs?status=done").get_json()["jobs"]
     assert len(done) == 2
     assert all(j["status"] == "done" for j in done)
+
+
+# -- submission (bit 2) -------------------------------------------------------------
+
+
+def test_submit_creates_a_job(app: Any) -> None:
+    client = app.test_client()
+    response = client.post("/api/jobs", json={"text": "The clerk lost my file on Monday."})
+    assert response.status_code == 202
+    body = response.get_json()
+    assert body["status"] == "queued"
+    job_id = body["job_id"]
+    # The job is readable through the read-only route.
+    detail = client.get(f"/api/jobs/{job_id}").get_json()
+    assert detail["job"]["job_id"] == job_id
+    assert detail["job"]["status"] == "queued"
+
+
+def test_submit_rejects_empty_text(app: Any) -> None:
+    response = app.test_client().post("/api/jobs", json={"text": "   "})
+    assert response.status_code == 400
+    assert "text" in response.get_json()["error"]
+
+
+def test_submit_rejects_missing_text(app: Any) -> None:
+    response = app.test_client().post("/api/jobs", json={})
+    assert response.status_code == 400
+
+
+def test_submit_rejects_oversize_text(app: Any) -> None:
+    from factualreport.checks import MAX_CHARACTERS
+
+    response = app.test_client().post("/api/jobs", json={"text": "x" * (MAX_CHARACTERS + 1)})
+    assert response.status_code == 400
+    assert "code" in response.get_json()
+
+
+def test_submit_accepts_form_encoded(app: Any) -> None:
+    response = app.test_client().post(
+        "/api/jobs", data={"text": "The office misfiled a report."}
+    )
+    assert response.status_code == 202
+    assert response.get_json()["status"] == "queued"

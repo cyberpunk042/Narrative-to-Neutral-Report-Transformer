@@ -1,11 +1,12 @@
 """
-The FactualReport Platform web surface — first bit: read-only.
+The FactualReport Platform web surface — bits 1–2: read-only dashboard plus
+submission.
 
 A small Flask app over the job store and event log: the queue at a glance, the
-job list, and one job's stage-by-stage timeline. It reads the same SQLite event
-log the CLI and TUI read, so it adds no new plumbing (SDD-001 §9, "web later,
-by bits"). This bit is deliberately **read-only** — no submission — so the
-first web surface cannot change state; submission comes in a later bit.
+job list, one job's stage-by-stage timeline, and a form to submit a narrative
+(POST /api/jobs). It reads the same SQLite event log the CLI and TUI read, and
+submits through the same factualexec.submit the CLI uses, so it adds no new
+plumbing and no discipline can drift (SDD-001 §9, "web later, by bits").
 
 It is separate from ``web/server.py`` (the NTNRT one-shot transform demo) on
 purpose: the demo transforms text in front of a caller, the platform shows what
@@ -50,7 +51,14 @@ _HTML = """<!doctype html>
   .pill { padding: 2px 8px; border-radius: 999px; font-size: 12px;
           border: 1px solid color-mix(in srgb, CanvasText 30%, transparent); }
   .ok { color: #2e7d32; } .bad { color: #c62828; } .wait { color: #f9a825; }
-  main { display: grid; grid-template-columns: minmax(280px, 1fr) 1.4fr; gap: 0; height: calc(100vh - 53px); }
+  main { display: grid; grid-template-columns: minmax(280px, 1fr) 1.4fr; gap: 0; height: calc(100vh - 53px - 90px); }
+  #submit { display: flex; gap: 8px; padding: 10px 16px; align-items: center;
+            border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }
+  #submit textarea { flex: 1; font: inherit; background: Canvas; color: CanvasText;
+                     border: 1px solid color-mix(in srgb, CanvasText 30%, transparent); border-radius: 4px; padding: 6px; }
+  #submit select, #submit button { font: inherit; background: Canvas; color: CanvasText;
+                     border: 1px solid color-mix(in srgb, CanvasText 30%, transparent); border-radius: 4px; padding: 6px 10px; }
+  #submit button { cursor: pointer; }
   #jobs { overflow-y: auto; border-right: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }
   .job { padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
          cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
@@ -72,8 +80,18 @@ _HTML = """<!doctype html>
   <h1>FactualReport Platform</h1>
   <span class="pill" id="redis">redis: …</span>
   <span class="pill" id="queued">queued: …</span>
-  <span class="muted">read-only · refreshes every 2s</span>
+  <span class="muted">refreshes every 2s</span>
 </header>
+<form id="submit">
+  <textarea id="text" rows="3" placeholder="Paste a narrative…"></textarea>
+  <select id="mode">
+    <option value="report">report</option>
+    <option value="structured">structured</option>
+    <option value="raw">raw</option>
+  </select>
+  <button type="submit">Submit</button>
+  <span class="muted" id="submit-note"></span>
+</form>
 <main>
   <div id="jobs"></div>
   <div id="detail"><p class="muted">Select a job to see its timeline.</p></div>
@@ -139,6 +157,30 @@ async function tick() {
   try { await refreshHeader(); await refreshJobs(); await refreshDetail(); }
   catch (e) { /* the daemon may be restarting; try again next tick */ }
 }
+
+document.getElementById("submit").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const note = document.getElementById("submit-note");
+  const text = document.getElementById("text").value;
+  const mode = document.getElementById("mode").value;
+  note.textContent = "submitting…";
+  try {
+    const r = await fetch("/api/jobs", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ text, mode }),
+    });
+    const body = await r.json();
+    if (r.ok) {
+      note.textContent = "queued: " + body.job_id;
+      document.getElementById("text").value = "";
+      selected = body.job_id;
+    } else {
+      note.textContent = "error: " + (body.error || r.status);
+    }
+  } catch (e) { note.textContent = "error: " + e; }
+  tick();
+});
+
 tick();
 setInterval(tick, 2000);
 </script>
@@ -186,6 +228,38 @@ def create_app(config_path: str | None = None) -> Any:
         events = store.events(job_id, after_seq=after)
         return jsonify({"job": _job_dict(job), "events": [_event_dict(e) for e in events]})
 
+    @app.route("/api/jobs", methods=["POST"])
+    def submit_job() -> Any:
+        """Submit a narrative as a job. The first state-changing route.
+
+        Body: JSON {"text": ..., "mode": ..., "selection": ..., "ai_review": ...}
+        or form-encoded text. The narrative is validated with the Engine's own
+        input guard, then handed to factualexec.submit — the same path the CLI
+        uses, so the discipline cannot drift (SDD-001 §7, §4).
+        """
+        from factualexec.submit import submit
+        from factualreport.checks import MAX_CHARACTERS, why_not
+
+        data = request.get_json(silent=True) or {}
+        if not data:
+            data = {"text": request.form.get("text", "")}
+        text = data.get("text", "")
+        if not isinstance(text, str) or not text.strip():
+            return jsonify({"error": "a non-empty 'text' is required"}), 400
+
+        reason = why_not(text, MAX_CHARACTERS)
+        if reason:
+            code, message = reason
+            return jsonify({"error": message, "code": code}), 400
+
+        options = {
+            "mode": data.get("mode", "report"),
+            "selection": data.get("selection", "strict"),
+            "ai_review": data.get("ai_review", "off"),
+        }
+        job_id = submit(store, queue, config, text, options, submitted_by="web")
+        return jsonify({"job_id": job_id, "status": "queued"}), 202
+
     def close() -> None:
         store.close()
         queue.close()
@@ -198,7 +272,7 @@ def create_app(config_path: str | None = None) -> Any:
 def run_web(config_path: str | None = None, host: str = "127.0.0.1", port: int = 8000) -> int:
     """Entry point for ``fr web``. Blocks until interrupted."""
     app = create_app(config_path)
-    print(f"FactualReport Platform (read-only) on http://{host}:{port}")
+    print(f"FactualReport Platform on http://{host}:{port}")
     try:
         app.run(host=host, port=port, debug=False)
     finally:

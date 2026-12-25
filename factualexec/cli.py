@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -161,34 +160,20 @@ def _submit_one(
 ) -> str:
     """Record one narrative as a job and enqueue it. Returns the job id.
 
-    The narrative goes to a payload file the worker reads; the store keeps a
-    fingerprint, never the text (SDD-001 §7). Enqueue is best-effort: the store
-    is the source of truth, so a job is recorded even when Redis is down, and
-    the daemon re-enqueues it (SDD-001 §4).
+    Delegates to factualexec.submit so the CLI and the web surface share one
+    implementation: payload file + fingerprint (SDD-001 §7), best-effort enqueue
+    (SDD-001 §4).
     """
-    from factualreport.record import fingerprint
+    from factualexec.submit import submit
 
-    job_id = f"job_{uuid.uuid4().hex[:12]}"
-    request_id = f"req_{uuid.uuid4().hex[:12]}"
-    reports_dir = Path(config.store.data_dir).expanduser() / "reports"
-    reports_dir.mkdir(parents=True, exist_ok=True)
-    payload = reports_dir / f"{job_id}.input.txt"
-    payload.write_text(text, encoding="utf-8")
-
-    store.create_job(
-        job_id=job_id,
-        request_id=request_id,
-        text_fingerprint=fingerprint(text.encode("utf-8")),
-        options=options,
-        metadata={"_payload_path": str(payload)},
+    return submit(
+        store, queue, config, text, options,
         submitted_by=submitted_by,
+        on_enqueue_error=lambda e: print(
+            f"note: queued in the store but not in Redis ({e}); "
+            f"the daemon will pick it up", file=sys.stderr,
+        ),
     )
-    try:
-        queue.submit(job_id)
-    except Exception as e:
-        print(f"note: {job_id} queued in the store but not in Redis ({e}); "
-              f"the daemon will pick it up", file=sys.stderr)
-    return job_id
 
 
 def _cmd_submit_batch(
