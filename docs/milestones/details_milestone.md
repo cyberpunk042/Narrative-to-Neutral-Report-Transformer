@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). On a [second new set](#step-4-a-second-new-set-2026-12-25) every goal for the quality was met except one that is not proven yet; the goal for the time was missed. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). On a second and a [third new set](#step-4-a-third-new-set-2026-12-25) every goal for the quality was met except one that is not proven yet; the goal for the time was missed. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
@@ -501,7 +501,7 @@ The script now checks all three, and tests make sure that it sees each fault. Th
 |---|---|---|---|
 | Named people replaced (at least 95%) | **47/50 = 94%** ✗ | 48/50 | 50/50 |
 | Two people under one label (at most 1 in 100) | **0 of 69** ✓ | 0 of 70 | 0 of 62 |
-| One person with two labels | **0** | 0 | 0 |
+| One person with two labels, not counting nicknames ([see the third set](#step-4-a-third-new-set-2026-12-25)) | **0** | 0 | 0 |
 | Details with a wrong kind (at most 5%), numbers | **0/70** ✓ | 0/98 | 0/98 |
 | The same, everything else | **8/229 = 3.5%** ✓ | 8/230 | 0/235 |
 | Identifier numbers kept apart | **70/98** | 98/98 | 98/98 |
@@ -575,11 +575,41 @@ The rules were changed for the kind of fault, not for the sentence:
 | "My eyes closed" | No description |
 | **Found on the way: a person was lost in a company.** "Daniel Marsh of Brightwell Security came" became "Company 1 came" | "Person 1 of Company 1 came" |
 
-Both sets now have no fault that the script can see, except one that is none: "Captain" is a nickname in one narrative and also a title there. **This says nothing about new text**: these 57 narratives are what the rules were changed for. A further set is needed for that: `python scripts/eval_details_step4.py --set third --write`.
+Both sets now have no fault that the script can see, except one that is none: "Captain" is a nickname in one narrative and also a title there. **This says nothing about new text**: these 57 narratives are what the rules were changed for. For that, see the third set.
 
 In 217 other texts only one entry changed, in a redacted form that has no sentence. So the changes break nothing there, and those texts do not show a gain either. The time is the same (+0.5%, within what one run differs from the next).
 
 **The script had two more faults.** It looked for the heading "accusation", and the second set says "accusations", so its "0 leaks" had checked nothing. It now reads 75 accusations there, and still finds no leak, also with the rules before these fixes. And it read "incident" as "ID", which gave the three wrong number kinds.
+
+### Step 4, a third new set (2026-12-25)
+
+29 more narratives by the same model (`data/eval/step4/third.json`), which no rule was changed for. They were scored with the rules before and after the fixes above, so they show what the fixes are worth on **new text**:
+
+| Goal (§9) | Before the fixes | **After the fixes** |
+|---|---|---|
+| Named people replaced (at least 95%) | 58/58 | **58/58** ✓ |
+| Nicknames and single first names (no goal) | 15/16 | **15/16** |
+| Two people under one label (at most 1 in 100) | 0 of 80 | **0 of 78** |
+| Details with a wrong kind (at most 5%), all but numbers | 4/243, one of them by reading | **2/243 = 0.8%** ✓ |
+| The same, numbers | 0/83 | **0/90** ✓ |
+| Identifier numbers kept apart (no goal) | 83/97 = 86% | **90/97 = 93%** |
+| Accusing words in the details | 0 | **0** ✓ |
+| Report + details = the narrative | 29/29 | **29/29** ✓ |
+
+The new kinds of numbers pay off on new text; the new rules for nicknames had nothing to do there. In the first runs of all three sets, 217 labels for people have been seen, and none covers two people. Some 300 are needed.
+
+**What went wrong,** not fixed yet:
+
+| Fault | Example |
+|---|---|
+| **A person with a name and a nickname has two labels: 8 of 8.** The reader sees two people | "goes by "Sparks," whose real name is Angela Drew" |
+| Seven numbers stay | "my parking permit NP-2024-0087", "badge number 22", "badge or vest number is 114", "appointment slip number", "billing dispute number", "school ID number, 11-099821", "complaint case number with St. Mary's ... is" (the period in "St." ends the search) |
+| One nickname stays | "a tall bald man who goes by Coach": also a title |
+| A company is a person, a user name is a company | "Renwick Home Renovations", "HonestTom" |
+
+The first fault is old. "One person with two labels: 0" in the tables above only looked at surnames, and the same fault is in the first two sets ("Biesiek" and "Thunder"). Two labels for one person are the safer mistake, since nobody gets the acts of somebody else, but the report then shows more people than there were.
+
+**The script** first said "0 of 0 numbers" here: the writer put the kind in brackets this time, and the script did not read it. It does now, and it lists every line of the writer about a number or an accusation that it cannot read. One is left, an address listed as a number.
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 

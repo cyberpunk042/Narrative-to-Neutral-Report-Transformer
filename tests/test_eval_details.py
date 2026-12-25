@@ -83,3 +83,14 @@ def test_accusations_are_read_however_the_writer_heads_them():
 
 def test_an_incident_is_no_id():
     assert script._truth_numbers("number: WS-24-0221 — incident report number, narrator's") == {"ws-24-0221": "number"}
+
+
+def test_numbers_are_read_in_both_layouts():
+    assert script._truth_numbers("number: 4471 — badge number — Marsh's") == {"4471": "badge"}
+    assert script._truth_numbers("number: 4471 (badge number, Marsh's)") == {"4471": "badge"}
+    assert script._truth_numbers("number: 14 — other — number of nights") == {}
+
+
+def test_a_line_that_cannot_be_read_is_listed():
+    truth = "number: badge 4471 of Marsh\nnumber: none\naccusations: He lied\nnumber: 5512 — badge number"
+    assert script._unread(truth) == ["number: badge 4471 of Marsh", "accusations: He lied"]
