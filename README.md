@@ -27,7 +27,7 @@ NTNRT is not a reporting platform, a complaint submission system, a verification
 
 ## Status
 
-**Version:** `0.4.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
+**Version:** `0.5.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
 
 NTNRT currently ships:
 
@@ -52,7 +52,7 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 NTNRT requires **Python ≥ 3.11**. One command installs it, the English language model included:
 
 ```bash
-pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.4.0/ntnrt-0.4.0-py3-none-any.whl
+pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.5.0/ntnrt-0.5.0-py3-none-any.whl
 ```
 
 It is not on PyPI, which accepts no package that brings its language model along.

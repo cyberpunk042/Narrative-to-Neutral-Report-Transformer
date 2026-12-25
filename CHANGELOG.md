@@ -9,15 +9,24 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+**Still pre-alpha: a person must compare every report with the original narrative.** In real texts about 1 accusation in 4 gets no warning, and about 1 act in 3 is missing from the events. What is new: names, places and other details can be kept apart from the report, one person has one label, and PLEASE CHECK finds more.
+
+### Check before you update
+
+- **Texts and labels in reports changed**, so programs that compare them must be adapted: labels of people, "[Badge 1]" instead of "[removed]", timeline wording, the section titles of sentences without an event. Saved results of 0.4.0 stay readable.
+- **The package brings a second program and `redis` as a new dependency:** see *Platform* below. NTNRT and the Engine neither start nor need it.
+
 ### Added
 
 - **The names can be kept apart instead of lost.** `Options(details="separate")` gives a report with labels and, in `report.details`, who and what the labels stand for. Both together give the narrative back exactly; the report alone never contains a name that was found. On the command line: `--details-file`. The file has its own format, 1.0, with a JSON Schema.
 - **Not only names:** organizations, places, dates and times, vehicles and descriptions of people can be separated or dropped too, each kind by its own choice: `Options(details={"person": "separate", "date": "drop"})`, `--details person=separate,date=drop`. One word covers people, numbers, organizations and places.
 - **The web page offers the same choices** and saves the details as a file. "Strip names" is now "Names and places".
-
 - **People without a name are listed:** "the partner (not named; Officer Daniel Marsh's partner)". They replace "Individual (Unidentified)". In the data, such an entity has `of`.
 - **The details say whose badge it is:** `"of": "Officer 1"`.
 - **PLEASE CHECK finds accusations without an accusing word,** such as "I did not authorize this". A table of word weights points them out, and each such entry names the words that counted (in the JSON: `because`). On new complaints, 24% of the accusations get no sign, instead of 39%. The list gets about twice as long, about 0.8 entries per report, and nearly half of them accuse nobody. No sentence of the narrative changes.
+- **Platform, a first preview:** the command `fr` puts narratives in a queue, works through them in the background and shows how far they are, in the terminal or on a local web page. It needs a running Redis server, and its web page the extra `web`. Settings and commands can still change. **Good to know before real narratives go in:** it keeps each narrative and report as an unencrypted file under `~/.local/share/fr`. `fr gc` deletes old reports, but not the narratives. The web page asks for no password unless you set a token.
 
 ### Changed
 
@@ -33,7 +42,7 @@ Two numbers matter:
 - **No section repeats an accusation as the report's own.** The timeline uses the neutral wording, and the reporter's exact words stand in quotation marks. Programs that compare the text of timeline items will see other words.
 - **"Allegedly" is explained** at the top of every report that uses it.
 - "Started harassing me" is no longer an observed event, and "a harassing letter" is listed as "an allegedly harassing letter".
-- **PLEASE CHECK misses fewer accusing words.** It now also lists those said in passing ("I filed evidence of fraud with the police"), opinions ("I feel this is unfair", as *Reporter's opinion*) and misspelled ones. A repeated word is printed once, with a count; the data has every use. **On new text this helps little:** about 4 accusations in 10 still get no warning (before: 44%, now: 40%; [measured by two AI judges](docs/milestones/two_judges.md)).
+- **PLEASE CHECK misses fewer accusing words.** It now also lists those said in passing ("I filed evidence of fraud with the police"), opinions ("I feel this is unfair", as *Reporter's opinion*) and misspelled ones. A repeated word is printed once, with a count; the data has every use. On new text these words alone helped little: 40% of the accusations got no warning instead of 44% ([measured by two AI judges](https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/blob/main/docs/milestones/two_judges.md)). The table above helps more.
 - **One list instead of two.** SENTENCES WITHOUT A LISTED EVENT replaces NARRATIVE EXCERPTS and EVENTS (ACTOR UNRESOLVED), which held the same sentences. It prints each one in full, with a plain reason instead of a code. In the data both sections stay; the `note` of `excerpts` is now the plain reason, and the `title` of both is new.
 - **Faster:** a report takes 6 to 8% less time than before the Engine.
 - **Result format 1.3:** a timeline item has `sentence`, the original, if its wording was changed.
