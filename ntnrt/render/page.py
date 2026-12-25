@@ -19,7 +19,8 @@ RULE = "─" * 70
 SECTIONS = {
     "parties": "People. `group`: incident_participants, professionals or mentioned_contacts; `note`: role",
     "reference_data": "Dates, times, places, officers and numbers, as stated. `group`: kind",
-    "observed_events": "Acts a camera could have shown, as the narrator tells them. Not verified",
+    "observed_events": "Acts a camera could have shown, as the narrator tells them. Not verified. "
+    "`sentence`: the one that tells it, if the line is worded otherwise",
     "unclear_events": "The same, but the narrative leaves open who or what is meant",
     "denials": "What the narrator says did not happen, verbatim. `group`: about_reporter or about_others",
     "reported_claims": "What others told the narrator",

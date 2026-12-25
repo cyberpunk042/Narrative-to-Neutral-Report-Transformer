@@ -2,7 +2,7 @@
 
 The FactualReport web app is a separate program in a separate repository
 (SDD-003). This is the only way it reaches the daemon: it never opens the store
-or Redis. ``factualexec/schema/api-1.0.json`` (OpenAPI) is the promise.
+or Redis. ``factualexec/schema/api-1.1.json`` (OpenAPI) is the promise.
 
 Rules for a change, as for the result format:
 
@@ -26,14 +26,31 @@ from flask import Blueprint, Response, jsonify, request
 from factualexec.config import Config
 from factualexec.progress import progress, progress_dict
 from factualexec.queue import RedisQueue
-from factualexec.store import Job, JobStore
+from factualexec.store import Event, Job, JobStore
 from factualexec.submit import details_path, submit
 
-API_VERSION = "1.0"
+API_VERSION = "1.1"
 SCHEMA_FILE = Path(__file__).parent / "schema" / f"api-{API_VERSION}.json"
 
 # What a caller may choose. The rest of ``Options`` is the operator's.
 _CHOICES = ("mode", "selection", "details", "ai_review")
+
+
+# What the log may tell outside. An error text can hold words of the narrative, and a file path
+# says where it lies, so both stay in the store.
+_TOLD = {
+    "submitted": (),
+    "status": ("status",),
+    "stage": ("stage", "index", "total", "elapsed_ms"),
+    "llm": ("step", "provider", "model", "outcome"),
+}
+
+
+def _log(events: list[Event]) -> list[dict[str, Any]]:
+    return [
+        {"at": e.at, "kind": e.kind, **{name: e.data[name] for name in _TOLD[e.kind] if name in e.data}}
+        for e in events if e.kind in _TOLD
+    ]
 
 
 def _error(status: int, code: str, message: str) -> tuple[Response, int]:
@@ -102,6 +119,24 @@ def blueprint(
         if job is None:
             return _error(404, "no_job", "There is no such job")
         return jsonify(_public(store, job))
+
+    @api.route("/jobs/<job_id>/events")
+    def events(job_id: str) -> Any:
+        """What happened to the job, in order. The log is never changed and outlives the report."""
+        if store.get_job(job_id) is None:
+            return _error(404, "no_job", "There is no such job")
+        return jsonify({"events": _log(store.events(job_id))})
+
+    @api.route("/jobs/<job_id>/text")
+    def text(job_id: str) -> Any:
+        """The narrative as it was submitted, names included. For its writer only."""
+        job = store.get_job(job_id)
+        if job is None:
+            return _error(404, "no_job", "There is no such job")
+        try:
+            return jsonify({"text": Path(str(job.metadata["_payload_path"])).read_bytes().decode()})
+        except (KeyError, FileNotFoundError):
+            return _error(410, "gone", "The narrative was not kept, or it was deleted")
 
     def saved(job_id: str, path_of: Callable[[Job], Path | None], missing: str) -> Any:
         job = store.get_job(job_id)

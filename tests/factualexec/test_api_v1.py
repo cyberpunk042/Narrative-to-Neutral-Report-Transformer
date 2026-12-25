@@ -169,3 +169,42 @@ def test_a_text_the_engine_refuses_never_becomes_a_job(platform: Platform) -> No
 def test_an_unknown_job_is_404(platform: Platform) -> None:
     for path in ("/jobs/x", "/jobs/x/report", "/jobs/x/details"):
         assert platform.get(path).get_json()["error"]["code"] == "no_job"
+
+
+def test_the_log_tells_what_happened_but_not_where_or_what_was_written(platform: Platform) -> None:
+    job_id = platform.submit(text=TEXT, details="separate").get_json()["job_id"]
+    platform.work(job_id)
+    answer = platform.get(f"/jobs/{job_id}/events")
+    fits("Log", answer.get_json())
+    events = answer.get_json()["events"]
+    assert events[0]["kind"] == "submitted"
+    assert [e["status"] for e in events if e["kind"] == "status"] == ["running", "done"]
+    stages = [e for e in events if e["kind"] == "stage"]
+    assert [e["index"] for e in stages] == list(range(1, stages[0]["total"] + 1))
+    said = answer.get_data(as_text=True)
+    assert "Hanson" not in said and str(platform.reports) not in said and "input.txt" not in said
+
+
+def test_the_log_does_not_repeat_an_error(platform: Platform, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The text of an error can hold words of the narrative."""
+    def broken(_worker_id: str) -> Any:
+        raise RuntimeError("cannot read 'Hanson'")
+
+    monkeypatch.setattr("factualexec.worker._engine_for", broken)
+    job_id = platform.submit(text=TEXT).get_json()["job_id"]
+    assert platform.work(job_id) == "failed"
+    answer = platform.get(f"/jobs/{job_id}/events")
+    assert answer.get_json()["events"][-1]["status"] == "failed"
+    assert "Hanson" not in answer.get_data(as_text=True)
+
+
+def test_the_writer_gets_the_text_back_as_it_was(platform: Platform) -> None:
+    text = f"\n{TEXT}\r\n\n  He said \u201cstop\u201d.\n"
+    job_id = platform.submit(text=text, details="separate").get_json()["job_id"]
+    answer = platform.get(f"/jobs/{job_id}/text")
+    fits("Text", answer.get_json())
+    assert answer.get_json()["text"] == text
+    (platform.reports / f"{job_id}.input.txt").unlink()
+    gone = platform.get(f"/jobs/{job_id}/text")
+    assert gone.status_code == 410
+    fits("Error", gone.get_json())

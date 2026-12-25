@@ -221,6 +221,7 @@ def prepare(text: str) -> tuple[Doc, Callable[[int], int]]:
 def observed_events(
     text: str, names: list[str], past_tense: Callable[[str], str], unclear: list[str] | None = None,
     told: list[Token] | None = None, hedges: dict[tuple[str, int], str] | None = None,
+    sources: dict[str, str] | None = None,
 ) -> list[str]:
     """
     Every event the narrator asserts, as "actor did something.", in the order told.
@@ -229,8 +230,9 @@ def observed_events(
         unclear: Receives the events in which a pronoun could mean several people
         told: Receives the verb of every event in either list
         hedges: Words to mark as the narrator's claim: see `ntnrt.render.neutral.hedged_words`
+        sources: Receives, for every event in either list, the sentence that tells it, verbatim
     """
-    doc, _ = prepare(text)
+    doc, position = prepare(text)
     # "XXXX" stands for anybody
     referents = ReferentTracker([n for n in names if not re.search(r"X{2,}", n)])
     referents.hedges = _find_hedged(doc, hedges or {})
@@ -241,6 +243,7 @@ def observed_events(
         if previous is not None:
             referents.finish_sentence(previous)
         previous = sent
+        verbatim = " ".join(text[position(sent.start_char):position(sent.end_char)].split())
         for token in sent:
             if token.pos_ != "VERB" or not is_told_event(token):
                 continue
@@ -249,6 +252,8 @@ def observed_events(
                 continue
             try:
                 events.append(_state(token, referents, past_tense))
+                if sources is not None:
+                    sources.setdefault(events[-1], verbatim)
                 if told is not None:
                     told.append(token)
             except UnclearError:
@@ -258,6 +263,8 @@ def observed_events(
                 try:
                     sentence = _state(token, referents, past_tense)
                     unclear.append(sentence)
+                    if sources is not None:
+                        sources.setdefault(sentence, verbatim)
                     if told is not None and ('"' in sentence or sentence.startswith(_NO_PERSON)):
                         told.append(token)
                 except UnclearError:

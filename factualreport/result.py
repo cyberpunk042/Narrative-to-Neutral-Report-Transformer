@@ -27,7 +27,7 @@ from ntnrt.render.page import SECTIONS
 if TYPE_CHECKING:
     from factualreport.report import Report
 
-FORMAT_VERSION = "1.3"
+FORMAT_VERSION = "1.4"
 SCHEMA_FILE = Path(__file__).parent / "schema" / f"result-{FORMAT_VERSION}.json"
 
 
