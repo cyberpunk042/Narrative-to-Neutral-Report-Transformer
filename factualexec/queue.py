@@ -157,6 +157,26 @@ class RedisQueue:
                     got.append(job)
             return got
         except RedisError as e:
+            # A Redis restart (or a flushed db) takes the stream and its group with
+            # it: XREADGROUP/XAUTOCLAIM then answer NOGROUP. The group is cheap to
+            # recreate and the store is the source of truth, so recreate it once and
+            # retry the claim; a second failure is real and is raised.
+            if "NOGROUP" in str(e):
+                self.ensure_group()
+                try:
+                    got = []
+                    for stream_id, entry in self._autoclaim(consumer, min_idle_ms, count):
+                        job = self._queued(stream_id, entry)
+                        if job is not None:
+                            got.append(job)
+                    if len(got) < count:
+                        for stream_id, entry in self._read_group(consumer, ">", count - len(got), block_ms):
+                            job = self._queued(stream_id, entry)
+                            if job is not None:
+                                got.append(job)
+                    return got
+                except RedisError as retry:
+                    raise QueueError(str(retry)) from retry
             raise QueueError(str(e)) from e
 
     def _autoclaim(
