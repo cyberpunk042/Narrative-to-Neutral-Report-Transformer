@@ -1,18 +1,23 @@
 """
 Two people judge the same new complaints, then NTNRT is scored once.
 
-The method is in docs/milestones/two_judges.md. It was fixed before anybody read the
-sample. The complaints themselves never enter the repository, only their numbers and
+The method is in docs/milestones/two_judges.md, and for the second sample in
+two_judges_again.md. Each was fixed before anybody read the sample. The complaints themselves never enter the repository, only their numbers and
 the positions of the marks.
 
     python scripts/two_judges.py page ARCHIVE.zip judge.html
+    python scripts/two_judges.py parts ARCHIVE.zip FOLDER          (for a judge that reads files)
+    python scripts/two_judges.py collect ARCHIVE.zip marks.txt judge.json
     python scripts/two_judges.py score ARCHIVE.zip judge_a.json judge_b.json
+
+Put "--second" at the end for the second sample.
 """
 
 from __future__ import annotations
 
 import csv
 import hashlib
+import html
 import io
 import json
 import math
@@ -32,8 +37,14 @@ SAMPLE = FOLDER / "sample.json"
 RULES = FOLDER / "instruction.html"
 SEED = 20261224
 SIZE = 240
-# The code that is scored. It may not change between the reading and the run
-FROZEN = "bad157b"
+# The code that is scored. It may not change between the reading and the run. For the second
+# sample also the code of the first test, on the same marks: did the rules since then help?
+FROZEN = ["bad157b"]
+SECOND_SAMPLE = FOLDER / "sample2.json"
+FROZEN_FOR_SECOND = ["1269070", "bad157b"]
+# Complaints of the sample that were read before it was drawn. They are not scored
+READ_BEFORE: set[str] = set()
+READ_BEFORE_IN_SECOND = {"2888941"}
 
 Span = tuple[int, int]
 
@@ -89,6 +100,53 @@ def write_page(archive: Path, target: Path) -> None:
     page = page.replace("<!--RULES-->", RULES.read_text(encoding="utf-8"))
     target.write_text(page.replace("/*DATA*/null", data.replace("<", "\\u003c")), encoding="utf-8")
     print(f"{target}: {len(texts)} complaints, {sum(len(t.split()) for t in texts)} words")
+
+
+def on_one_line(text: str) -> tuple[str, list[int]]:
+    """The text with single spaces, and where each of its characters stands in the original."""
+    places = [i for i, c in enumerate(text) if not c.isspace() or (i and not text[i - 1].isspace())]
+    return "".join(" " if text[i].isspace() else text[i] for i in places), places
+
+
+def write_parts(archive: Path, folder: Path) -> None:
+    """The instruction and the texts as plain files, one text a line, 40 in each."""
+    texts = sample_texts(archive)
+    folder.mkdir(parents=True, exist_ok=True)
+    rules = re.sub(r"</?mark>", lambda m: "]" if "/" in m.group() else "[", RULES.read_text(encoding="utf-8"))
+    rules = re.sub(r"</t[dh]><t[dh]>", " | ", rules)
+    rules = "\n".join(line for line in rules.splitlines() if "judge_a.json" not in line)
+    (folder / "instruction.txt").write_text(html.unescape(re.sub(r"<[^>]+>", "", rules)), encoding="utf-8")
+    for part in range(0, len(texts), 40):
+        lines = [f"#{i} {on_one_line(t)[0]}\n" for i, t in enumerate(texts[part : part + 40], part)]
+        (folder / f"part{part // 40}.txt").write_text("".join(lines), encoding="utf-8")
+
+
+def collect(archive: Path, lines: Path, target: Path) -> None:
+    """Turn lines like "12|the landlord [lied] to me" into positions."""
+    texts = sample_texts(archive)
+    read = [on_one_line(t) for t in texts]
+    found: dict[int, list[Span]] = {}
+    wrong = []
+    for line in filter(None, lines.read_text(encoding="utf-8").splitlines()):
+        number, words = line.split("|", 1)
+        match = re.fullmatch(r"([^\[\]]*)\[([^\[\]]+)\]([^\[\]]*)", words)
+        text, places = read[int(number)]
+        whole = "".join(match.groups()) if match else ""
+        if not match or text.count(whole) != 1:
+            wrong.append(line)
+            continue
+        start = text.index(whole) + len(match[1])
+        found.setdefault(int(number), []).append((places[start], places[start + len(match[2]) - 1] + 1))
+    for number, spans in found.items():
+        spans.sort()
+        wrong += [f"{number}: marks overlap" for a, b in zip(spans, spans[1:], strict=False) if overlaps(a, b)]
+    if wrong:
+        raise SystemExit("These lines fit no place, or more than one:\n" + "\n".join(wrong))
+    target.write_text(json.dumps({
+        "sample": fingerprint(texts)[:12], "done": len(texts),
+        "marks": {str(n): found[n] for n in sorted(found)},
+    }, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"{sum(map(len, found.values()))} marks in {len(found)} complaints")
 
 
 # ---------------------------------------------------------------- the score
@@ -167,16 +225,21 @@ def what_ntnrt_did(engine: Any, text: str) -> tuple[list[Span], list[Span]]:
 
 
 def score(archive: Path, first: Path, second: Path) -> None:
-    changed = subprocess.run(
-        ["git", "diff", "--quiet", FROZEN, "--", "ntnrt", "factualreport"], cwd=REPO, check=False,
-    ).returncode
-    if changed:
-        raise SystemExit(f"The code is not the frozen code ({FROZEN}).")
+    same = [code for code in FROZEN if not subprocess.run(
+        ["git", "diff", "--quiet", code, "--", "ntnrt", "factualreport"], cwd=REPO, check=False,
+    ).returncode]
+    if not same:
+        raise SystemExit(f"The code is not the frozen code ({' or '.join(FROZEN)}).")
+    print(f"Code: {same[0]}")
     from factualreport import Engine
 
     texts = sample_texts(archive)
     (done_a, a), (done_b, b) = marks(first, texts), marks(second, texts)
     done = min(done_a, done_b)
+    numbers = json.loads(SAMPLE.read_text(encoding="utf-8"))["complaints"]
+    keep = [i for i in range(done) if numbers[i] not in READ_BEFORE]
+    texts, a, b = ([them[i] for i in keep] for them in (texts, a, b))
+    done = len(keep)
     engine = Engine()
     did = [what_ntnrt_did(engine, text) for text in texts[:done]]
 
@@ -214,8 +277,12 @@ def score(archive: Path, first: Path, second: Path) -> None:
 if __name__ == "__main__":
     sys.path.insert(0, str(REPO))
     command, *paths = sys.argv[1:] or ["help"]
+    if "--second" in paths:
+        paths.remove("--second")
+        SAMPLE, FROZEN, READ_BEFORE = SECOND_SAMPLE, FROZEN_FOR_SECOND, READ_BEFORE_IN_SECOND
     commands: dict[str, tuple[Callable[..., None], int]] = {
-        "draw": (draw, 2), "page": (write_page, 2), "score": (score, 3),
+        "draw": (draw, 2), "page": (write_page, 2), "parts": (write_parts, 2),
+        "collect": (collect, 3), "score": (score, 3),
     }
     if command not in commands or len(paths) != commands[command][1]:
         raise SystemExit(__doc__)
