@@ -27,7 +27,7 @@ NTNRT is not a reporting platform, a complaint submission system, a verification
 
 ## Status
 
-**Version:** `0.6.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
+**Version:** `0.7.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
 
 NTNRT currently ships:
 
@@ -52,7 +52,7 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 NTNRT requires **Python ≥ 3.11**. One command installs it, the English language model included:
 
 ```bash
-pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.6.0/ntnrt-0.6.0-py3-none-any.whl
+pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.7.0/ntnrt-0.7.0-py3-none-any.whl
 ```
 
 It is not on PyPI, which accepts no package that brings its language model along.
@@ -116,7 +116,7 @@ ntnrt transform path/to/narrative.txt
 echo "..." | ntnrt transform -
 ```
 
-Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.3.json):
+Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.4.json):
 
 ```bash
 ntnrt transform "..." --format result

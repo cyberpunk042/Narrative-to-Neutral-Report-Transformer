@@ -475,20 +475,27 @@ def _render_observed_events(
 
     unclear: list[str] = []
     told: list[Any] = []
+    sources: dict[str, str] = {}
     strict_sentences = get_strict_event_sentences(
         segments=segments or [],
         entities=entities,
         unclear=unclear,
         told=told,
+        sources=sources,
     )
+
+    def said(line: str) -> str | None:
+        """The narrator's sentence behind a line, unless it says the same."""
+        sentence = sources.get(line, "")
+        return sentence if sentence.rstrip(".") != line.rstrip(".") else None
 
     if strict_sentences:
         # Use high-quality sentences from event_generator
         lines.append("ℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.")
         lines.append("")
 
-        for sentence in strict_sentences:
-            lines.item(sentence)
+        for line in strict_sentences:
+            lines.item(line, sentence=said(line))
     else:
         lines.append("  (No event could be stated as actor + action + object; see the sections below.)")
 
@@ -498,8 +505,8 @@ def _render_observed_events(
         lines.section("unclear_events", "EVENTS WITH AN UNCLEAR PERSON")
         lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who or what is meant.")
         lines.append("")
-        for sentence in unclear:
-            lines.item(sentence)
+        for line in unclear:
+            lines.item(line, sentence=said(line))
         lines.append("")
 
     return told
@@ -814,7 +821,10 @@ def _shown_words(page: Page) -> list[str]:
     """What the sections of the page quote from the narrative."""
     return [
         words for section in page.sections if section.id not in _NO_PLACE
-        for item in section.items for words in (item.text, item.sentence) if words
+        for item in section.items
+        # The sentence behind an event is data only: the reader sees one act of it, not the rest
+        for words in ((item.text,) if section.id in ("observed_events", "unclear_events") else (item.text, item.sentence))
+        if words
     ]
 
 

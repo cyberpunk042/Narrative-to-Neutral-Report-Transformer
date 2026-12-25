@@ -83,6 +83,17 @@ def test_what_the_items_hold(engine):
     assert "brutally" not in items["narrative"][0].text
 
 
+def test_an_event_says_which_sentence_tells_it(engine):
+    text = "On March 3 2024 Officer Hanson brutally grabbed my arm. My sister saw it.  He took\nmy phone, badge 12."
+    items = [i for s in engine.run(text).data.sections if s.id in ("observed_events", "unclear_events") for i in s.items]
+    assert items
+    for item in items:
+        # Verbatim but for line breaks: the parser reads a changed text, which must not show
+        assert item.sentence is None or item.sentence in " ".join(text.split())
+    grabbed = next(i for i in items if "grabbed" in i.text)
+    assert grabbed.sentence == "On March 3 2024 Officer Hanson brutally grabbed my arm."
+
+
 def test_a_clean_report_stays_clean_as_data(engine):
     data = engine.run(TEXT, Options(clean_report=True)).to_json()
     assert not [name for name in ("Hanson", "Greg", "Laura") if name in data]

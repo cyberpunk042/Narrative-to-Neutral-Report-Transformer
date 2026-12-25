@@ -9,6 +9,15 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+**Still pre-alpha: a person must compare every report with the original narrative.**
+
+### Added
+
+- **Where an event comes from.** In the JSON, the items of `observed_events` and `unclear_events` have the narrator's `sentence` when the line is worded otherwise. The result format is now 1.4; the printed report is the same.
+- **Platform: `/api/v1` is at version 1.1,** with two new routes. `/jobs/<id>/events` tells what happened to a job, without error texts or file paths. `/jobs/<id>/text` gives the narrative back as it was submitted, names included. See [`api-1.1.json`](factualexec/schema/api-1.1.json).
+
 ## [0.6.0] - 2026-12-25
 
 **Still pre-alpha: a person must compare every report with the original narrative.**

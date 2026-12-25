@@ -210,6 +210,7 @@ def get_strict_event_sentences(
     entities: list[Any] | None = None,
     unclear: list[str] | None = None,
     told: list[Any] | None = None,
+    sources: dict[str, str] | None = None,
 ) -> list[str]:
     """
     The sentences of the OBSERVED EVENTS section, in the order they were told.
@@ -217,18 +218,23 @@ def get_strict_event_sentences(
     Args:
         unclear: Receives the events whose actor or object the narrative leaves open
         told: Receives the verb of every listed event, for `is_told`
+        sources: Receives the narrator's sentence behind every line, verbatim
     """
     if not segments:
         return []
 
     full_text = ' '.join(s.text for s in segments if getattr(s, 'text', None))
     names = [e.label for e in entities or [] if getattr(e, 'label', None)]
-    combined = observed_events(full_text, names, conjugate_past_tense, unclear, told, hedged_words(segments))
+    said: dict[str, str] = {}
+    combined = observed_events(full_text, names, conjugate_past_tense, unclear, told, hedged_words(segments), said)
 
     # These sentences are built from the original text, so the policy rule that turns
     # "cop" into "officer" in the narrative has not seen them. Nor have those for labels.
     if unclear is not None:
         unclear[:] = [_neutral_labels(s) for s in unclear]
+    if sources is not None:
+        for line, sentence in said.items():
+            sources.setdefault(_neutral_labels(line), sentence)
     return [_neutral_labels(s) for s in combined]
 
 
