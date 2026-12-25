@@ -167,3 +167,41 @@ def test_submit_accepts_form_encoded(app: Any) -> None:
     )
     assert response.status_code == 202
     assert response.get_json()["status"] == "queued"
+
+
+# -- live progress (bit 3) ---------------------------------------------------------
+
+
+def test_stream_is_text_event_stream(app: Any, tmp_path: Path) -> None:
+    from factualexec.store import JobStore
+
+    store = JobStore(tmp_path / "data")
+    store.create_job(job_id="job_s", request_id="r", text_fingerprint="x",
+                     options={}, metadata={})
+    store.append_event("job_s", "stage", {"index": 1, "total": 2, "stage": "normalize"})
+    store.set_status("job_s", "done")
+    store.close()
+
+    response = app.test_client().get("/api/jobs/job_s/stream")
+    assert response.status_code == 200
+    assert response.content_type.startswith("text/event-stream")
+    body = response.get_data(as_text=True)
+    # The terminal job's events are streamed, then the stream ends.
+    assert '"kind": "stage"' in body or '"kind":"stage"' in body
+    assert '"kind": "end"' in body or '"kind":"end"' in body
+
+
+def test_stream_missing_job_says_gone(app: Any) -> None:
+    response = app.test_client().get("/api/jobs/does_not_exist/stream")
+    assert response.status_code == 200
+    assert "gone" in response.get_data(as_text=True)
+
+
+def test_stream_does_not_change_state(app: Any) -> None:
+    """The stream is a read: it must not appear among state-changing routes."""
+    mutating = set()
+    for rule in app.url_map.iter_rules():
+        for m in rule.methods:
+            if m in ("POST", "PUT", "PATCH", "DELETE"):
+                mutating.add(f"{m} {rule.rule}")
+    assert mutating == {"POST /api/jobs"}
