@@ -507,3 +507,48 @@ def test_a_house_number_can_go_while_the_street_stays(choice):
 def test_a_date_does_not_move_to_the_month_somebody_is_named_after():
     text = "April left in May 2024. March 3 was cold."
     assert clean_text(text, {"date": "separate"}, keep_details=True).labelled == "April left in [Date 1]. [Date 2] was cold."
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ("My landlord is Frank Osera. They sent an inspector. Frank Osera is a thief.",
+     "My landlord is Person 1. They sent an inspector. Person 1 is a thief."),
+    ("I paid the principal. There is more.", "I paid the principal. There is more."),
+    ("I saw Dr. Prescott and Sgt. O'Neil.", "I saw Doctor 1 and Sergeant 2."),
+])
+def test_a_title_ends_with_its_sentence(text, labelled):
+    assert clean_text(text).labelled == labelled
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ('A petite woman with long red hair that neighbors call "Fireball," laughed. Fireball left.',
+     'A petite woman with long red hair that neighbors call "Person 1," laughed. Person 1 left.'),
+    ('A woman with glasses everyone in the class calls "Bookworm," told me.',
+     'A woman with glasses everyone in the class calls "Person 1," told me.'),
+    ('A short guy everyone calls "Brick" came, and Brick is rude. I threw a brick.',
+     'A short guy everyone calls "Person 1" came, and Person 1 is rude. I threw a brick.'),
+])
+def test_what_many_call_somebody_is_a_nickname(text, labelled):
+    assert clean_text(text).labelled == labelled
+
+
+@pytest.mark.parametrize("text", [
+    'A guard stood in a room that guards call "Paradise".',
+    'A nurse, who said she would call "Security", left.',
+    "Her officer ID is on the form.",
+    "It went to 600 Block, Pine Avenue.",
+    "My case number in the years, 2019-2024, was lost.",
+])
+def test_these_are_no_people_and_no_numbers(text):
+    assert clean_text(text).labelled == text
+
+
+def test_numbers_the_fourth_set_showed():
+    text = "The student number, 2024-0387. Appeal number PPA-2024-12045. A confirmation number for cancellation: FB-CXL-2024-0099."
+    assert clean_text(text).labelled == (
+        "The student number, [Student 1]. Appeal number [Appeal 1]. A confirmation number for cancellation: [Confirmation 1]."
+    )
+
+
+def test_a_company_can_lose_its_last_word():
+    text = "Lone Star Towing took my car. I called Lone Star at noon."
+    assert clean_text(text, {"organization": "separate", "person": "separate"}).labelled == "Company 1 took my car. I called Company 1 at noon."
