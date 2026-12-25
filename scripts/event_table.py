@@ -11,6 +11,7 @@ https://asrs.arc.nasa.gov/search/reportsets.html, made into text with `pdftotext
     python scripts/event_table.py parts ARCHIVE.zip AVIATION FOLDER
     python scripts/event_table.py collect ARCHIVE.zip AVIATION marks.txt
     python scripts/event_table.py curve ARCHIVE.zip AVIATION
+    python scripts/event_table.py why ARCHIVE.zip AVIATION       the same, measured by the readers' marks
 """
 
 from __future__ import annotations
@@ -115,8 +116,8 @@ def _words(text: str) -> list[str]:
     return re.sub(r"[^a-z0-9$]+", " ", text.lower()).split()
 
 
-def read(number: str, text: str, acts: list[tuple[int, int, str]], judged: bool) -> Narrative:
-    """`acts`: the place of each marked verb and what NTNRT did with it."""
+def read(number: str, text: str, acts: list[tuple[int, int, str]]) -> Narrative:
+    """`acts`: the place of each marked verb and what NTNRT did with it, or "" if nobody checked that by hand."""
     from factualreport import Engine
     from ntnrt.nlp.spacy_loader import get_nlp
 
@@ -147,10 +148,8 @@ def read(number: str, text: str, acts: list[tuple[int, int, str]], judged: bool)
             told = any(
                 {token.lower_, token.lemma_.lower()} & event and len(event & words) >= len(event) / 2 for event in listed
             )
-            verbs.append(Verb(
-                patterns(sentence, k), did is not None, did is not None and did[2] == "missing",
-                judged and (did[2] == "missing" if did else not told),
-            ))
+            missing = did[2] == "missing" if did and did[2] else not told
+            verbs.append(Verb(patterns(sentence, k), did is not None, did is not None and missing, missing))
     return Narrative(number, verbs, sum(act[2] == "missing" and act not in reached for act in acts))
 
 
@@ -162,13 +161,13 @@ _MORE: list[Narrative] = []
 
 def load(texts: dict[str, str]) -> None:
     first = json.loads(FIRST.read_text(encoding="utf-8"))["narratives"]
-    jobs = [(n, texts[n], [(a, b, did) for a, b, did in acts], True) for n, acts in first.items()]
+    jobs = [(n, texts[n], [(a, b, did) for a, b, did in acts]) for n, acts in first.items()]
     judged = len(jobs)
     if MARKS.exists():
         drawn = json.loads(SAMPLE.read_text(encoding="utf-8"))["complaints"]
         own = [texts[n] for n in drawn]
         _, found = two_judges.marks(MARKS, own)
-        jobs += [(n, t, [(a, b, "") for a, b in acts], False) for n, t, acts in zip(drawn, own, found, strict=True)]
+        jobs += [(n, t, [(a, b, "") for a, b in acts]) for n, t, acts in zip(drawn, own, found, strict=True)]
     with ProcessPoolExecutor(4) as pool:
         read_all = list(pool.map(read, *zip(*jobs, strict=True), chunksize=8))
     _JUDGED.extend(read_all[:judged])
@@ -256,11 +255,31 @@ def curve() -> None:
     show("... aviation reports", sizes[-1], False, 1.0, "asrs-")
 
 
+def why() -> None:
+    """
+    How many unlisted acts do the readers see, and does the table find those?
+
+    Asked after the result of "curve" was known. It explains that result and changes nothing about it.
+    """
+    global _JUDGED, _MORE
+    old, new = _JUDGED, _MORE
+    for name, group in (("four samples, old lists", old), ("new narratives, the readers", new)):
+        acts = sum(v.act for n in group for v in n.verbs)
+        missing = sum(n.unreachable + sum(v.missing for v in n.verbs) for n in group)
+        print(f"{name:30} acts per report {acts / len(group):.1f}   not listed {missing / len(group):.2f}   "
+              f"found by a perfect table with 1 entry per report at most {min(1.0, len(group) / missing):.0%}")
+    _JUDGED, _MORE = new, []
+    sums = sums_of(0, DIVISIONS[0], False)
+    for length in (*LENGTHS, 3.0):
+        found, useful = score(sums, length)
+        print(f"readers' marks, entries {length:.1f}   found {found:.1%}   useful {useful:.1%}")
+
+
 def main(command: str, archive: Path, aviation: Path, *rest: str) -> None:
     texts = {f"cfpb-{n}": t for n, t in two_judges.read_archive(archive).items()} | read_aviation(aviation)
     # The helpers of two_judges.py, for this sample
     two_judges.SAMPLE = SAMPLE
-    two_judges.RULES = two_judges.FOLDER / "events_instruction.html"
+    two_judges.RULES = two_judges.FOLDER / "events_learn_instruction.html"
     two_judges.read_archive = lambda _: texts
     if command == "draw":
         draw(texts, Path(rest[0]))
@@ -268,11 +287,11 @@ def main(command: str, archive: Path, aviation: Path, *rest: str) -> None:
         two_judges.write_parts(archive, Path(rest[0]))
     elif command == "collect":
         two_judges.collect(archive, Path(rest[0]), MARKS)
-    elif command == "curve":
+    elif command in {"curve", "why"}:
         load(texts)
         acts = sum(v.act for n in _MORE for v in n.verbs)
         print(f"{len(_JUDGED)} narratives of the four samples, {len(_MORE)} new ones with {acts} verbs that tell of an act\n")
-        curve()
+        curve() if command == "curve" else why()
     else:
         raise SystemExit(__doc__)
 
