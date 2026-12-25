@@ -37,12 +37,14 @@ OFF: ProviderName = "off"
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-5"
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
-DEFAULT_OLLAMA_MODEL = "gpu-oracle"
-# The local reviewer defaults to the already-loaded OpenAI-compatible
-# endpoint (Qwen4 NVFP4 Oracle on the RTX PRO 6000). Point
-# NTNRT_OLLAMA_HOST at Ollama (http://localhost:11434) or any other
+DEFAULT_OLLAMA_MODEL = "gpu-logic"
+# The local reviewer defaults to the Logic tier (Qwen4-35B on the RTX 5090 via
+# llama-server, OpenAI-compatible at :8082): the faster of the two local cards,
+# and the box's default generation tier. The Oracle (gpu-oracle, vLLM on the
+# PRO 6000 at :8083) stays one env var away for a heavier second opinion.
+# Point NTNRT_OLLAMA_HOST at Ollama (http://localhost:11434) or any other
 # local server to use a different one.
-DEFAULT_OLLAMA_HOST = "http://127.0.0.1:8083/v1"
+DEFAULT_OLLAMA_HOST = "http://127.0.0.1:8082/v1"
 
 # How much of the report the reviewer sees; a whole report is rarely needed
 # for a wording check, and the limit keeps cost bounded.
@@ -242,7 +244,12 @@ def _call_openai_compat(
             "model": model,
             "temperature": 0,
             "max_tokens": 4096,
-            **({"chat_template_kwargs": {"enable_thinking": False}} if local_review else {}),
+            # llama-server (the logic tier) refuses a request that sets both
+            # enable_thinking=false and a reasoning effort; Ollama and vLLM ignore
+            # the key. reasoning_effort="none" is the portable way to ask for no
+            # reasoning: vLLM's Qwen parser accepts it, Ollama ignores it, and
+            # llama-server honours it without the template conflict.
+            **({"reasoning_effort": "none"} if local_review else {}),
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": USER_TEMPLATE.format(report=report)},

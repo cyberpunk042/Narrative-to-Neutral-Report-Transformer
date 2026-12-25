@@ -386,7 +386,7 @@ def test_gate_never_leaks_a_key(monkeypatch):
     assert "super-secret" not in blob
 
 
-def test_local_reviewer_uses_oracle_and_bounded_non_thinking_request(monkeypatch):
+def test_local_reviewer_uses_logic_and_bounded_non_thinking_request(monkeypatch):
     from factualreport.ai import review as mod
     captured = {}
     def post(url, headers, payload):
@@ -394,7 +394,11 @@ def test_local_reviewer_uses_oracle_and_bounded_non_thinking_request(monkeypatch
         return {"choices": [{"message": {"content": "{}"}}]}
     monkeypatch.setattr(mod, "_post_json", post)
     mod._call_openai_compat(mod.DEFAULT_OLLAMA_MODEL, "draft", "", mod.DEFAULT_OLLAMA_HOST, local_review=True)
-    assert captured["url"] == "http://127.0.0.1:8083/v1/chat/completions"
-    assert captured["payload"]["model"] == "gpu-oracle"
+    assert captured["url"] == "http://127.0.0.1:8082/v1/chat/completions"
+    assert captured["payload"]["model"] == "gpu-logic"
     assert captured["payload"]["max_tokens"] == 4096
-    assert captured["payload"]["chat_template_kwargs"]["enable_thinking"] is False
+    # llama-server (the logic tier) refuses enable_thinking=false together with a
+    # reasoning effort; reasoning_effort="none" is the portable no-reasoning ask
+    # that vLLM, Ollama and llama-server all accept.
+    assert captured["payload"]["reasoning_effort"] == "none"
+    assert "chat_template_kwargs" not in captured["payload"]
