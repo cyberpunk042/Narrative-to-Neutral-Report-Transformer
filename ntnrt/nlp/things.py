@@ -442,9 +442,11 @@ class Labels:
     parts: dict[str, str] = field(default_factory=dict)  # Month and year of the stand-ins: a date can come in pieces
 
     def changes(self, text: str) -> Iterator[tuple[int, int, str]]:
-        for pattern in self.patterns:
-            for match in pattern.finditer(text):
-                yield *match.span(), self.words[match["word"].lower()]
+        lower = text.lower()
+        if any(word in lower for word in self.words):
+            for pattern in self.patterns:
+                for match in pattern.finditer(text):
+                    yield *match.span(), self.words[match["word"].lower()]
         if not self.dates:
             return
         for match in _DATE.finditer(text):

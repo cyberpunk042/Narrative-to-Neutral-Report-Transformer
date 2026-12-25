@@ -422,3 +422,15 @@ def test_a_name_and_its_nickname_are_one_person(text, said):
 def test_two_people_stay_two(text):
     """One label for two people is the worse mistake: one gets the acts of the other."""
     assert len(_people(text)) == 2
+
+
+@pytest.mark.parametrize(("said", "labelled"), [
+    ("Officer Greg Hanson hit me.", "Officer 1 hit me."),
+    ("I saw officer  Hanson, then OFFICER HANSON.", "I saw Officer 1, then Officer 1."),
+    ("Officers Hanson and Price left.", "Officers 1 and 2 left."),
+    ("The officer left. Hanson's car too.", "The officer left. Officer 1's car too."),
+])
+def test_the_title_goes_with_the_name(said, labelled):
+    intro = "Officer Greg Hanson and Officer Dana Price came. "
+    clean = clean_text(intro + said, {"person": "drop"})
+    assert clean.labelled == "Officer 1 and Officer 2 came. " + labelled

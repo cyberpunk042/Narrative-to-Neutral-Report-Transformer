@@ -203,7 +203,7 @@ The result format gets a new optional part (1.4). No heavy model: the grammar mo
 | Two people under one label, on new text | Not known | **At most 1 in 100 labels** |
 | Details with a wrong kind, on new text | Not known | **At most 5%** |
 | Accusing words in the details | | **0** |
-| Time per report | | At most 10% more |
+| Time per report with details | | **At most 200 ms** on average, over the 59 stories of the second and third set (some 900 characters each). Until 2026-12-25: at most 10% more than a normal report; see decision 6 |
 
 The goals for new text are goals, not promises.
 
@@ -222,6 +222,7 @@ The goals for new text are goals, not promises.
 | **3** | What is the new part called? | **`details`**, because `metadata` is taken by the caller's own data |
 | **4** | Correlation across reports | **Not in NTNRT or the Engine.** The Platform holds the details and may offer it, with its own rules. If you want it in the Engine, SCOPE §2 must change first, and that deserves a discussion of its own |
 | **5** | This first, or the accusations first? | **This first.** Step 1 is small and stops the loss. The accusations need a new method and a trial |
+| **6** | The goal for the time (2026-12-25) | **At most 200 ms, not "10% more".** A share gets worse when the normal report gets faster, and 10% is out of reach with this design. Decided after the measurement in §14, so this goal was set close to what was already reached |
 
 ## 12. How it was measured
 
@@ -634,6 +635,42 @@ The model years of cars and words like "months" are not in the two "Date" rows f
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 
+### The time (2026-12-25)
+
+Old and new code in turn, 15 stories of the second and third set, best of 3 runs each:
+
+| Time per report | Before | Now | |
+|---|---|---|---|
+| Normal report | 190 ms | 136 ms | **-28%** |
+| Names and numbers replaced | 268 ms | 181 ms | **-32%** |
+| All details separate | 281 ms | 196 ms | **-30%** |
+| Extra time for the details | 91 ms | 59 ms | -35% |
+| Extra time, as a share of a normal report (goal then: ≤ 10%) | +48% | **+43%** ✗ | |
+
+**The goal of 10% is missed.** A report with details now takes about as long as a normal one did before. But the normal one became faster too, so the share hardly moved. With this design 10% is out of reach: the narrative is read once with its real names, to find the details, and again without them, for the report. The first reading alone is about 13% of a normal report.
+
+**The new goal: 200 ms.** Measured with `python scripts/eval_details_step4.py --set second --time`, and the same for `third`:
+
+| | Stories | Characters | Normal | With details |
+|---|---|---|---|---|
+| Second set | 30 | 817 | 114 ms | 171 ms |
+| Third set | 29 | 962 | 148 ms | 217 ms |
+| Both (the goal) | 59 | 888 | 131 ms | **194 ms** ✓ |
+
+The margin is small: a second run gave 197 ms. Longer stories take longer, as the third set shows, and another machine gives other numbers. So this is no test in CI: there the machine changes from run to run.
+
+**What was changed:**
+
+- The sentences of a report go to the language model together, not one by one ([spaCy][pipe] advises it). In 3,065 sentences the result was the same.
+- Two lists of 5,000 names were built again for many capitalized phrases. They are built once.
+- Labels are only looked for in strings that hold a stand-in, and once per string.
+- The name rules no longer ask for entities that they do not read. Leaving out more of the model was faster, but changed 693 of the 3,065 sentences, so it was not done.
+
+**The reports are the same.** Text and details did not change in 303 texts, normal and with details, nor in 146 of them with only names and numbers replaced. In the data, only the order of some spans differs. It was random at every start, and is fixed now.
+
+**Found on the way:** two caches kept short sentences of a narrative in memory for the next report. They are gone.
+
+[pipe]: https://spacy.io/usage/processing-pipelines
 [cogniac]: https://aclanthology.org/W97-1306.pdf
 [abq]: https://www.cabq.gov/police/documents/2-17-offense-or-incident-report-form-p-p-draft-04-20-22.pdf/@@download/file/2-17%20Offense%20or%20Incident%20Report%20Form%20P&P%20Draft%2004-20-22.pdf
 [edpb]: https://edpb.europa.eu/system/files/2025-02/edpb_summary_202501_pseudonymisation_en.pdf

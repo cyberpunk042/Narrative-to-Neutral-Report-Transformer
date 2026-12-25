@@ -99,3 +99,9 @@ def test_a_line_that_cannot_be_read_is_listed():
 def test_a_name_joined_with_a_nickname_is_listed(monkeypatch):
     found = _measure(monkeypatch, "Person 1 left.", [_person("Person 1", "Angela Moss", "Moss", "Sparks")])
     assert found["names_joined_with_a_nickname"] == ["a: Person 1 is ['Angela Moss', 'Moss', 'Sparks']"]
+
+
+def test_the_time_is_measured_for_both_kinds_of_report():
+    found = script.measure_time([{"text": "Officer Greg Hanson hit me."}, {"text": "I left."}], rounds=1)
+    assert found["stories"] == 2 and found["characters_per_story"] == 17
+    assert found["ms_normal"] > 0 and found["ms_details"] > 0
