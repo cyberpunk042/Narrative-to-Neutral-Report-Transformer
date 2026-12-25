@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from factualexec.cli import main
+from factualexec.config import load_config
 
 
 @pytest.fixture()
@@ -14,7 +15,7 @@ def env(tmp_path: Path) -> Path:
     data = tmp_path / "data"
     config = tmp_path / "config.toml"
     config.write_text(
-        f"[queue]\nworkers = 1\n[store]\ndata_dir = \"{data}\"\n",
+        f"[queue]\nworkers = 1\n[store]\ndata_dir = \"{data.as_posix()}\"\n",
         encoding="utf-8",
     )
     return config
@@ -111,3 +112,12 @@ def test_gc_never_touches_inputs(env: Path) -> None:
 
     main(["--config", str(env), "gc", "--days", "30"])
     assert payload.exists()  # payloads are not report files
+
+
+def test_config_set_turns_the_access_gate_on(env: Path, capsys) -> None:
+    """The file must stay readable: `true` is not the text "true"."""
+    assert main(["--config", str(env), "config", "set", "auth.token", "s3cret"]) == 0
+    assert main(["--config", str(env), "config", "set", "auth.enabled", "true"]) == 0
+    assert load_config(env).auth.enabled is True
+    assert main(["--config", str(env), "config", "set", "auth.enabled", "maybe"]) == 2
+    assert load_config(env).auth.enabled is True

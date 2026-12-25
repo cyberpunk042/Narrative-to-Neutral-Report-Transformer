@@ -8,11 +8,28 @@ The interactive loop itself is verified by hand (fr tui in a terminal).
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 from factualexec.store import JobStore
+
+
+@pytest.fixture()
+def curses_here(monkeypatch) -> None:
+    """Windows has no curses. Drawing on a fake screen only needs these names."""
+    try:
+        import curses  # noqa: F401
+    except ModuleNotFoundError:
+        fake = ModuleType("curses")
+        fake.A_NORMAL, fake.A_BOLD, fake.A_UNDERLINE, fake.A_REVERSE = 0, 1, 2, 4
+        fake.error = type("error", (Exception,), {})
+        fake.has_colors = lambda: False
+        fake.color_pair = lambda n: 0
+        monkeypatch.setitem(sys.modules, "curses", fake)
+        monkeypatch.delitem(sys.modules, "factualexec.tui", raising=False)
 
 
 @pytest.fixture()
@@ -56,7 +73,17 @@ def test_tui_reads_jobs_and_stages(store: JobStore) -> None:
     assert stages[0].data["total"] == 31
 
 
-def test_draw_does_not_raise_on_empty_store(tmp_path: Path) -> None:
+def test_without_curses_tui_says_so(monkeypatch, capsys) -> None:
+    """Python on Windows has no curses: a sentence, not a traceback."""
+    import factualexec.cli as cli
+
+    monkeypatch.setitem(sys.modules, "curses", None)
+    monkeypatch.delitem(sys.modules, "factualexec.tui", raising=False)
+    assert cli.main(["tui"]) == 2
+    assert "fr watch" in capsys.readouterr().err
+
+
+def test_draw_does_not_raise_on_empty_store(tmp_path: Path, curses_here) -> None:
     """_draw must survive an empty store and a small screen without raising."""
     import curses
 
@@ -99,7 +126,7 @@ def test_draw_does_not_raise_on_empty_store(tmp_path: Path) -> None:
         curses.color_pair = real_color_pair
 
 
-def test_status_attr_covers_all_statuses() -> None:
+def test_status_attr_covers_all_statuses(curses_here) -> None:
     import curses
 
     from factualexec import tui
