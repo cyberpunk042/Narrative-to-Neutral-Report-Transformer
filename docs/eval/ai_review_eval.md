@@ -2,12 +2,12 @@
 
 - Narratives: 26 (data/narratives/narratives.yaml)
 - Reviewer: gpu-oracle via http://127.0.0.1:8083/v1
-- Completion applied: 3/26
-- Mean content preservation (applied): 0.889
-- Judgment/certainty language: 35 before -> 34 after
-- Content-preservation failures (<0.90): 2
+- Completion applied: 0/26
+- Mean content preservation (applied): 0.000
+- Judgment/certainty language: 38 before -> 38 after
+- Content-preservation failures (<0.90): 0
 - Fact-fidelity problems: 0
-- Mean pipeline latency: 7.88s
+- Mean pipeline latency: 8.63s
 
 ## Per narrative
 
@@ -19,28 +19,23 @@
 | medical_complaint | 638 | no | 1.000 | 0->0 |
 | second_language | 417 | no | 1.000 | 4->4 |
 | arrest_two_officers | 596 | no | 1.000 | 3->3 |
-| witness_statement | 543 | yes | 0.889 | 0->0 |
-| landlord | 473 | no | 1.000 | 2->2 |
+| witness_statement | 543 | no | 1.000 | 0->0 |
+| landlord | 473 | no | 1.000 | 3->3 |
 | school_incident | 472 | no | 1.000 | 4->4 |
-| online_harassment | 453 | yes | 0.926 | 2->1 |
+| online_harassment | 453 | no | 1.000 | 2->2 |
 | car_accident | 526 | no | 1.000 | 0->0 |
 | protest_run_on | 495 | no | 1.000 | 2->2 |
 | borrowed_car | 405 | no | 1.000 | 4->4 |
 | bus_driver | 413 | no | 1.000 | 2->2 |
 | late_return | 408 | no | 1.000 | 2->2 |
-| pharmacy | 391 | no | 1.000 | 4->4 |
+| pharmacy | 391 | no | 1.000 | 5->5 |
 | gym | 394 | no | 1.000 | 0->0 |
-| eviction | 424 | yes | 0.852 | 0->0 |
+| eviction | 424 | no | 1.000 | 0->0 |
 | school_bus | 381 | no | 1.000 | 0->0 |
 | dog_walk | 418 | no | 1.000 | 0->0 |
 | market | 563 | no | 1.000 | 0->0 |
 | nursing_home | 430 | no | 1.000 | 0->0 |
-| taxi | 384 | no | 1.000 | 1->1 |
+| taxi | 384 | no | 1.000 | 2->2 |
 | police_traffic_stop_escalation | 521 | no | 1.000 | 0->0 |
 | workplace_termination | 550 | no | 1.000 | 0->0 |
 | housing_habitability | 517 | no | 1.000 | 0->0 |
-
-## Preservation failures
-
-- witness_statement: ratio 0.889, missing e.g. ['below', 'follow', 'investigator', 'like', 'name', 'neutral', 'other', 'people', 'wording']
-- eviction: ratio 0.852, missing e.g. ['below', 'like', 'marks', 'meant', 'neutral', 'quotation', 'settle', 'word', 'wording']
