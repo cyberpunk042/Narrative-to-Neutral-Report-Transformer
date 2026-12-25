@@ -518,7 +518,15 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
                 found.append(_Mention(*span))
             elif verdict is Verdict.UNSURE:
                 unsure.append(text[slice(*span)])
-        if trimmed is None or any(m.start < trimmed[1] and trimmed[0] < m.end for m in found):
+        if trimmed is None:
+            # "Library Supervisor Daniel Marsh": a title whose first word is never a
+            # person, so the whole phrase is rejected. The grammar model still sees the
+            # name at the end; take it when it is a first-and-last name.
+            tail = _ner_tail(doc, text, span, found)
+            if tail is not None:
+                found.append(_Mention(*tail))
+            continue
+        if any(m.start < trimmed[1] and trimmed[0] < m.end for m in found):
             continue
         verdict = judge(doc, *trimmed)
         if verdict is Verdict.PERSON:
@@ -549,6 +557,30 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
 
 def _is_part(start: int, end: int, named: list[Thing]) -> bool:
     return any(t.start < end and start < t.end for t in named)
+
+
+def _ner_tail(doc: Doc, text: str, span: tuple[int, int], found: list[_Mention]) -> tuple[int, int] | None:
+    """
+    The person's name at the end of a capitalized phrase the trimmer rejected.
+
+    "Library Supervisor Daniel Marsh": "Library" is never a person, so the whole
+    phrase is dropped, and the name with it. The grammar model still marks "Daniel
+    Marsh" as a person. Take that mark when, and only when, the marked words end the
+    phrase and read as a first and a last name — "Maple Drive" is marked too, but
+    "Drive" is no surname.
+    """
+    firsts = {w.lower() for w in FIRST_NAMES}
+    lasts = {w.lower() for w in SURNAMES}
+    for ent in doc.ents:
+        if ent.label_ != "PERSON" or ent.end_char != span[1] or ent.start_char < span[0]:
+            continue
+        words = ent.text.lower().split()
+        if len(words) < 2 or words[0] not in firsts or words[-1] not in lasts:
+            continue
+        if any(m.start < ent.end_char and ent.start_char < m.end for m in found):
+            continue
+        return ent.start_char, ent.end_char
+    return None
 
 
 def _name_parts(doc: Doc, start: int, end: int, *, titled: bool = False) -> Iterator[tuple[int, int]]:
@@ -861,7 +893,12 @@ def _labeller(people: list[_Person], numbers: dict[str, str], things: Labels) ->
 _KINDS = (
     r"badge|shield|employee|staff|student|case|file|complaint|report|incident|license|licence|passport|"
     r"account|policy|social security|registration|plate|license plate|licence plate|medical record|"
-    r"driver['’]s license|serial|unit|warrant|claim|id"
+    r"driver['’]s license|serial|unit|warrant|claim|id|"
+    # Step 4 found these introduced with a kind word far from the value, or with a
+    # kind word the list did not have: "citation number SP-2022-11093", "my complaint
+    # reference number with the district is NBE-2023-0991".
+    r"citation|reference|confirmation|tracking|ticket|grievance|filing|intake|fleet|order|log|"
+    r"hotline|statement|chargeback"
 )
 # What kind of number each pattern finds. None: the narrator's own word for it, "badge"
 _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
@@ -876,7 +913,15 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
         r"(?P<value>(?=[A-Z -]*\d)[A-Z0-9]{1,4}[ -]?[A-Z0-9]{2,5})\b"
     )),
     (None, re.compile(
-        rf"\b(?P<kind>(?i:{_KINDS}))(?:[ ](?i:number|no\.?|id|code))?(?:[ ](?i:is|was)|:)?[ ]?#?[ ]?"
+        rf"\b(?P<kind>(?i:{_KINDS}))(?:[ ](?i:number|no\.?|id|code|reference))?(?:[ ](?i:is|was)|:)?[ ]?#?[ ]?"
+        r"(?P<value>(?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{2,}(?:[ ]\d{2,4}[A-Z]?)?)\b"
+    )),
+    # The kind word far from the value: "my complaint reference number with the district
+    # is NBE-2023-0991", "her employee ID at Dunphy Properties LLC is DPL-0088". The gap
+    # stops at a period, so it never reaches into the next sentence.
+    (None, re.compile(
+        rf"\b(?P<kind>(?i:{_KINDS}))(?:[ ](?i:number|no\.?|id|code|reference))?"
+        rf"(?:[^.]{{0,60}}?)(?:[ ](?i:is|was)|:)[ ]?#?[ ]?"
         r"(?P<value>(?=[A-Z-]*\d)[A-Z0-9][A-Z0-9-]{2,}(?:[ ]\d{2,4}[A-Z]?)?)\b"
     )),
     ("account", re.compile(

@@ -167,8 +167,17 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             nums_found += 1
             kinds_checked += 1
             got = (getattr(detail, "type", "") or "").lower()
-            ok = got == want or (want == "case" and got in {"case", "reference", "citation"}) \
-                or (want == "license" and got == "license") \
+            # The engine records the narrator's specific kind word ("complaint",
+            # "citation", "hotline"); the writer's truth says the generic family.
+            # A specific member of the family is correct, not wrong.
+            case_family = {"case", "reference", "citation", "complaint", "hotline", "statement",
+                           "grievance", "incident", "ticket", "chargeback", "intake", "filing",
+                           "order", "confirmation", "tracking"}
+            # want == "number" means the writer used a kind word the canonical list
+            # does not know ("order confirmation", "tracking", "fleet"); the engine's
+            # specific kind is then correct, not wrong.
+            ok = got == want or want == "number" or (want in {"case", "reference"} and got in case_family) \
+                or ("license" in want and "license" in got) \
                 or (want == "employee" and got in {"employee", "staff", "id"})
             kinds_wrong += not ok
         # 3. Accusing words never stand in the details

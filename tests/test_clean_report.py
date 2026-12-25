@@ -255,6 +255,25 @@ def test_a_word_that_stays_although_it_is_a_name_here_is_listed():
     ("At 9:15 PM Officer Marsh hit me.", "At 9:15 PM Officer 1 hit me."),
     ("At Walmart Officer Marsh hit me.", "At Walmart Officer 1 hit me."),
     ("In Dayton, Ohio Daniel Marsh hit me.", "In Dayton, Ohio Person 1 hit me."),
+    # A title whose first word is never a person: the name at the end is still found
+    # (step 4 of the details milestone measured this miss on new text).
+    ("I saw Library Supervisor Daniel Marsh leave.", "I saw Library Supervisor Person 1 leave."),
+    ("A heavyset man introduced himself as Library Supervisor Daniel Marsh.",
+     "A heavyset man introduced himself as Library Supervisor Person 1."),
 ])
 def test_what_stands_before_a_name_stays(text, labelled):
+    assert clean_text(text).labelled == labelled
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    # The kind word far from the value (step 4 of the details milestone): the number
+    # patterns used to need the kind word next to the value.
+    ("My complaint reference number with the district is NBE-2023-0991.",
+     "My complaint reference number with the district is [Complaint 1]."),
+    ("Her employee ID at Dunphy Properties LLC is DPL-0088.",
+     "Her employee ID at Dunphy Properties LLC is [Employee 1]."),
+    ("My citation number SP-2022-11093 was issued.", "My citation number [Citation 1] was issued."),
+    ("The order confirmation number is SQ-88201.", "The order confirmation number is [Confirmation 1]."),
+])
+def test_a_kind_word_far_from_the_number_still_labels_it(text, labelled):
     assert clean_text(text).labelled == labelled

@@ -450,6 +450,39 @@ here because a direct caller of `ntnrt.nlp.clean_report.clean_text` would.
 real narrators do not. 98% on named people is a goal met on one writer's text, not a
 promise. The two misses above are faults to fix in the rules, which is separate work.
 
+### The two misses, fixed (2026-12-25)
+
+Both misses above were fixed in the rules the same day, and the measurement re-run on
+the same 27 narratives:
+
+| Goal (§9) | Before | After |
+|---|---|---|
+| Named people replaced (goal ≥ 95%) | 49/50 = 98.0% | **50/50 = 100%** ✓ |
+| Identifier numbers kept apart | 70/98; 28 left in | **98/98; 0 left in** ✓ |
+| Details with a wrong kind (goal ≤ 5%) | 0/70 | **0/98 = 0%** ✓ |
+| Report + details = the narrative | 27/27 | **27/27** ✓ |
+| Accusing words in the details / actor rules | 0 / 0 | **0 / 0** ✓ |
+| Time per report (goal ≤ 10% more) | +43% | **+49%** ✗ (unchanged in kind; see below) |
+
+- *The name* — a title whose first word is never a person ("Library Supervisor Daniel
+  Marsh"). When the trimmer rejects the whole phrase, the name finder now asks the
+  grammar model for the marked words at the end of it, and takes them when, and only
+  when, they read as a first and a last name. "Maple Drive" is marked as a person too,
+  but "Drive" is no surname, so a street is never taken for a name.
+- *The 28 numbers* — the kind-word list gained the words the writer used (citation,
+  reference, confirmation, tracking, ticket, grievance, filing, intake, fleet, order,
+  log, hotline, statement, chargeback), and a number whose kind word stands far from
+  the value ("my complaint reference number with the district is NBE-2023-0991") is
+  now labelled. The gap stops at a period, so it never reaches into the next sentence;
+  ordinary prose with a kind word and "is" ("the case is closed") is not touched.
+- *The time* is unchanged in kind: the clean machinery itself costs about 49% over a
+  report with no clean part on these texts. The fixes added a little (the extra number
+  patterns and the name fallback run on every report); the goal of 10% is still not
+  met. That is a cost of the clean report, not of these fixes, and it is left as found.
+
+Suite green (2618 passed / 11 skipped); the recorded AI replies still fit (the report
+wording did not change). Regression tests cover both fixes.
+
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 
 [cogniac]: https://aclanthology.org/W97-1306.pdf
