@@ -62,7 +62,14 @@ class RedisQueue:
     @property
     def client(self) -> redis.Redis:
         if self._client is None:
-            self._client = redis.Redis.from_url(self.redis_url)
+            # socket_timeout must exceed the longest blocking read (claim's
+            # block_ms, default 2s). redis-py defaults to 5s, which is fine for
+            # the default, but a caller raising poll/block must not have the
+            # socket die mid-block: 30s leaves room and still fails fast enough
+            # for fr status to report health rather than hang.
+            self._client = redis.Redis.from_url(
+                self.redis_url, socket_timeout=30, socket_connect_timeout=5
+            )
         return self._client
 
     def healthy(self) -> bool:
@@ -85,7 +92,7 @@ class RedisQueue:
         not. The suite pins a fakeredis without that bug.)
         """
         try:
-            self.client.xgroup_create(QUEUE_KEY, "fr:queue:jobs", id="0", mkstream=True)
+            self.client.xgroup_create(QUEUE_KEY, CONSUMER_GROUP, id="0", mkstream=True)
         except RedisError as e:
             # BUSYGROUP: the group exists — that is the desired state
             if "BUSYGROUP" not in str(e):
@@ -117,28 +124,34 @@ class RedisQueue:
 
     # -- consume ------------------------------------------------------------------
 
-    def claim(self, consumer: str, block_ms: int = 2000, count: int = 1) -> list[QueuedJob]:
+    def claim(self, consumer: str, block_ms: int = 2000, count: int = 1,
+              min_idle_ms: int = 30000) -> list[QueuedJob]:
         """
         Pull new work, or reclaim work a dead consumer never acked.
 
-        Reads the group's pending entries first (a crashed worker's job is
-        reclaimable), then blocks on new entries. The caller runs the job and
-        acknowledges it; an unacked entry is how a crash leaves a trace.
+        Two sources, in order:
+        1. **Reclaim** — entries delivered to any consumer of this group but not
+           acknowledged for at least ``min_idle_ms`` (a crashed worker's job).
+           ``XAUTOCLAIM`` moves them to this consumer; a plain pending read only
+           ever returns *this* consumer's own entries, so it cannot reclaim a
+           dead peer's work.
+        2. **New work** — blocking up to ``block_ms`` for at least one.
+
+        The caller runs the job and acknowledges it; an unacked entry is how a
+        crash leaves a trace.
         """
         self.ensure_group()
         try:
             got: list[QueuedJob] = []
-            # 1. Reclaim: entries this group already holds (delivered, unacked).
-            pending = self._read_group(consumer, "0", count)
-            for stream_id, entry in pending:
+            # 1. Reclaim: idle, unacked entries from any consumer of the group.
+            for stream_id, entry in self._autoclaim(consumer, min_idle_ms, count):
                 job = self._queued(stream_id, entry)
                 if job is not None:
                     got.append(job)
             if len(got) >= count:
                 return got
             # 2. New work, blocking up to block_ms for at least one.
-            fresh = self._read_group(consumer, ">", count - len(got), block_ms)
-            for stream_id, entry in fresh:
+            for stream_id, entry in self._read_group(consumer, ">", count - len(got), block_ms):
                 job = self._queued(stream_id, entry)
                 if job is not None:
                     got.append(job)
@@ -146,9 +159,41 @@ class RedisQueue:
         except RedisError as e:
             raise QueueError(str(e)) from e
 
+    def _autoclaim(
+        self, consumer: str, min_idle_ms: int, count: int
+    ) -> list[tuple[str, Any]]:
+        """XAUTOCLAIM: take idle unacked entries from dead consumers.
+
+        Returns (stream_id, fields) pairs. An entry with no job_id is skipped
+        here and left for the caller's ack logic; autoclaim still moves it, so
+        it does not block the group forever.
+        """
+        reply = self.client.xautoclaim(
+            QUEUE_KEY, CONSUMER_GROUP, consumer, min_idle_time=min_idle_ms,
+            start_id="0-0", count=count,
+        )
+        # XAUTOCLAIM replies [next_id, [entries...], [deleted...]] (or a 2-list
+        # on some servers). Normalize through indices; the entries are the
+        # second element when present.
+        out: list[tuple[str, Any]] = []
+        if not reply:
+            return out
+        entries = reply[1] if len(reply) > 1 else []
+        if not isinstance(entries, list):
+            return out
+        for entry in entries:
+            if not isinstance(entry, (list, tuple)) or len(entry) < 1:
+                continue
+            first = entry[0]
+            if first is None:
+                continue
+            fields = entry[1] if len(entry) > 1 else {}
+            out.append((_text(first), fields))
+        return out
+
     def _read_group(
         self, consumer: str, start: str, count: int, block_ms: int | None = None
-    ) -> list[tuple[str, list[Any]]]:
+    ) -> list[tuple[str, Any]]:
         """One XREADGROUP, normalized to (stream_id, field_pairs) tuples.
 
         redis-py's reply types are loose (bytes | str | int | list); this pins
@@ -159,10 +204,13 @@ class RedisQueue:
         kwargs: dict[str, Any] = {"count": count}
         if block_ms is not None:
             kwargs["block"] = block_ms
+        # Redis wants the pending read's start id as 0 (this consumer's PEL),
+        # not the string "0" — a bare "0" string is an invalid stream id.
+        stream_id: Any = 0 if start == "0" else start
         reply = self.client.xreadgroup(
-            CONSUMER_GROUP, consumer, {QUEUE_KEY: start}, **kwargs
+            CONSUMER_GROUP, consumer, {QUEUE_KEY: stream_id}, **kwargs
         )
-        out: list[tuple[str, list[Any]]] = []
+        out: list[tuple[str, Any]] = []
         for stream in reply or []:
             # Each stream reply is [stream_name, [entry, ...]]; redis-py types it
             # loosely, so normalize through indices rather than unpacking.
@@ -173,8 +221,8 @@ class RedisQueue:
                 if not isinstance(entry, (list, tuple)) or len(entry) < 1:
                     continue
                 stream_id = _text(entry[0])
-                fields = entry[1] if len(entry) > 1 else []
-                out.append((stream_id, list(fields) if isinstance(fields, list) else []))
+                fields = entry[1] if len(entry) > 1 else {}
+                out.append((stream_id, fields))
         return out
 
     def acknowledge(self, *stream_ids: str) -> None:
@@ -200,7 +248,7 @@ class RedisQueue:
                 self.submit(job_id)
                 added += 1
         return added
-    def _queued(self, stream_id: str, fields: list[Any]) -> QueuedJob | None:
+    def _queued(self, stream_id: str, fields: Any) -> QueuedJob | None:
         data = {_text(k): _text(v) for k, v in _pairs(fields)}
         job_id = data.get("job_id")
         if not job_id:
@@ -219,8 +267,8 @@ class RedisQueue:
             first = entry[0]
             if first is None:
                 continue
-            fields = entry[1] if len(entry) > 1 else []
-            job = self._queued(_text(first), list(fields) if isinstance(fields, list) else [])
+            fields = entry[1] if len(entry) > 1 else {}
+            job = self._queued(_text(first), fields)
             if job is not None:
                 out.append(job)
         return out
@@ -231,8 +279,17 @@ class RedisQueue:
             self._client = None
 
 
-def _pairs(fields: list[Any]) -> list[tuple[Any, Any]]:
-    """Field/value pairs from a stream entry, flat [k, v, ...] or [[k, v], ...]."""
-    if fields and isinstance(fields[0], (list, tuple)):
+def _pairs(fields: Any) -> list[tuple[Any, Any]]:
+    """Field/value pairs from a stream entry.
+
+    redis-py hands back a dict ({b'job_id': b'...'}); older/other shapes are a
+    flat [k, v, ...] list or [[k, v], ...]. All three are accepted so the queue
+    works against real Redis and any test double.
+    """
+    if isinstance(fields, dict):
+        return list(fields.items())
+    if not fields:
+        return []
+    if isinstance(fields[0], (list, tuple)):
         return [(a, b) for a, b in fields]
     return [(fields[i], fields[i + 1]) for i in range(0, len(fields), 2)]
