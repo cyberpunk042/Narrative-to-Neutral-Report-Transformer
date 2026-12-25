@@ -108,6 +108,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--days", type=int, default=None, help="override retention")
     p.set_defaults(handler=_cmd_gc)
 
+    p = sub.add_parser("tui", help="live dashboard over the job log")
+    p.set_defaults(handler=_cmd_tui)
+
     return parser
 
 
@@ -470,6 +473,12 @@ def _cmd_gc(args: argparse.Namespace) -> int:
             removed += 1
     print(f"removed {removed} report file(s) older than {days} day(s)")
     return 0
+
+
+def _cmd_tui(args: argparse.Namespace) -> int:
+    from factualexec.tui import run_tui
+
+    return run_tui(args.config)
 
 
 if __name__ == "__main__":  # pragma: no cover
