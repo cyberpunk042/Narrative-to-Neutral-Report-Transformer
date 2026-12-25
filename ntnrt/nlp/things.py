@@ -479,7 +479,11 @@ def assign(things: list[Thing], text: str, narrative: str, replaced: set[str]) -
     labels: dict[tuple[str, str], str] = {}
     words: dict[tuple[str, str], str] = {}
     seen: Counter[str] = Counter()
-    moved = _move_dates(things)
+    # A woman called April stays April, so no date may move to that month
+    staying = {
+        _month(m.group()) for m in _MONTH_ALONE.finditer(text) if not any(t.start <= m.start() < t.end for t in things)
+    }
+    moved = _move_dates(things, staying)
     # "March 3" is the same day as "March 3, 2025", if the text has no other March 3
     whole = [t.key for t in things if t.type == "date" and not t.key.startswith("(0,")]
     same_day = {f"(0,{k.split(',', 1)[1]}": k for k in whole if len({o for o in whole if o.split(",", 1)[1] == k.split(",", 1)[1]}) == 1}
@@ -574,7 +578,7 @@ def _read_time(match: re.Match[str]) -> int | str | None:
     return hour * 60 + minute
 
 
-def _move_dates(things: list[Thing]) -> dict[str, tuple[str, str]]:
+def _move_dates(things: list[Thing], staying: set[int]) -> dict[str, tuple[str, str]]:
     """What stands in for each date and time, and how to recognize that again."""
     result: dict[str, tuple[str, str]] = {}
     days = {t.key: tuple(int(n) for n in re.findall(r"\d+", t.key)) for t in things if t.type == "date"}
@@ -588,9 +592,12 @@ def _move_dates(things: list[Thing]) -> dict[str, tuple[str, str]]:
         # "May" is also a verb, so nothing could tell a stand-in "May" from it
         if any(shifted(d, weeks).month == 5 for d in days.values() if not d[0] and not d[2]):
             return False
+        if any(shifted(d, weeks).month in staying for d in days.values()):
+            return False
         return all(shifted(d, weeks).year == (d[0] or 2024) + (28 if d[0] else 0) for d in days.values())
 
-    weeks = next((w for w in (5, -5, 9, -9, 14, -14, 3, -3, 2, -2, 1, -1) if fits(w)), 26)
+    tries = (5, -5, 9, -9, 14, -14, 3, -3, 2, -2, 1, -1, 4, -4, 7, -7, 11, -11, 18, -18, 22, -22)
+    weeks = next((w for w in tries if fits(w)), 26)
     for key, (year, month, day) in days.items():
         new = shifted((year, month, day), weeks)
         name = _MONTHS[new.month - 1].capitalize()
