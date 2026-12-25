@@ -1,0 +1,208 @@
+"""
+The FactualReport Platform web surface — first bit: read-only.
+
+A small Flask app over the job store and event log: the queue at a glance, the
+job list, and one job's stage-by-stage timeline. It reads the same SQLite event
+log the CLI and TUI read, so it adds no new plumbing (SDD-001 §9, "web later,
+by bits"). This bit is deliberately **read-only** — no submission — so the
+first web surface cannot change state; submission comes in a later bit.
+
+It is separate from ``web/server.py`` (the NTNRT one-shot transform demo) on
+purpose: the demo transforms text in front of a caller, the platform shows what
+the daemon is doing. They do not share code or routes.
+
+Run it with::
+
+    fr web [--config path] [--port 8000]
+
+Stdlib + Flask only; Flask is already a dev/web dependency of the project.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import Any
+
+from factualexec.config import Config, load_config
+from factualexec.queue import RedisQueue
+from factualexec.store import Event, Job, JobStore
+
+try:
+    from flask import Flask, jsonify, request
+except ImportError as e:  # pragma: no cover - dependency guard
+    raise ImportError("The platform web surface needs Flask: pip install flask") from e
+
+# The page is served from here, so there is no cross-origin access and CORS
+# stays off — the same discipline as web/server.py.
+_HTML = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FactualReport Platform</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0;
+         background: Canvas; color: CanvasText; }
+  header { padding: 12px 16px; border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+           display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  .pill { padding: 2px 8px; border-radius: 999px; font-size: 12px;
+          border: 1px solid color-mix(in srgb, CanvasText 30%, transparent); }
+  .ok { color: #2e7d32; } .bad { color: #c62828; } .wait { color: #f9a825; }
+  main { display: grid; grid-template-columns: minmax(280px, 1fr) 1.4fr; gap: 0; height: calc(100vh - 53px); }
+  #jobs { overflow-y: auto; border-right: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }
+  .job { padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+         cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  .job:hover { background: color-mix(in srgb, CanvasText 8%, transparent); }
+  .job.sel { background: color-mix(in srgb, CanvasText 14%, transparent); }
+  .jid { opacity: .85; } .st { font-size: 12px; }
+  #detail { overflow-y: auto; padding: 12px 16px; }
+  #detail h2 { font-size: 14px; margin: 0 0 8px; }
+  .bar { height: 14px; border-radius: 4px; background: color-mix(in srgb, CanvasText 15%, transparent);
+         overflow: hidden; margin: 8px 0; }
+  .bar > div { height: 100%; background: #2e7d32; }
+  .stage { font-size: 12px; opacity: .85; padding: 1px 0; }
+  .err { color: #c62828; font-size: 12px; }
+  .muted { opacity: .6; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FactualReport Platform</h1>
+  <span class="pill" id="redis">redis: …</span>
+  <span class="pill" id="queued">queued: …</span>
+  <span class="muted">read-only · refreshes every 2s</span>
+</header>
+<main>
+  <div id="jobs"></div>
+  <div id="detail"><p class="muted">Select a job to see its timeline.</p></div>
+</main>
+<script>
+let selected = null;
+const $ = (id) => document.getElementById(id);
+
+async function j(url) { const r = await fetch(url); return r.json(); }
+
+function statusClass(s) {
+  if (s === "done") return "ok";
+  if (s === "failed" || s === "cancelled") return "bad";
+  return "wait";
+}
+
+async function refreshHeader() {
+  const h = await j("/api/health");
+  $("redis").textContent = "redis: " + (h.redis ? "up" : "DOWN");
+  $("redis").className = "pill " + (h.redis ? "ok" : "bad");
+  $("queued").textContent = "queued: " + h.queued;
+}
+
+async function refreshJobs() {
+  const { jobs } = await j("/api/jobs?limit=100");
+  const box = $("jobs");
+  const prev = box.scrollTop;
+  box.innerHTML = "";
+  for (const job of jobs) {
+    const div = document.createElement("div");
+    div.className = "job" + (job.job_id === selected ? " sel" : "");
+    div.innerHTML = `<span class="jid">${job.job_id}</span>` +
+      `<span class="st ${statusClass(job.status)}">${job.status}</span>`;
+    div.onclick = () => { selected = job.job_id; refreshJobs(); refreshDetail(); };
+    box.appendChild(div);
+  }
+  box.scrollTop = prev;
+}
+
+async function refreshDetail() {
+  if (!selected) return;
+  const d = await j("/api/jobs/" + encodeURIComponent(selected));
+  const box = $("detail");
+  if (!d.job) { box.innerHTML = '<p class="muted">Job not found.</p>'; return; }
+  const job = d.job;
+  const stages = d.events.filter(e => e.kind === "stage");
+  let pct = 0, bar = "";
+  if (stages.length) {
+    const last = stages[stages.length - 1].data;
+    pct = last.total ? Math.round(last.index / last.total * 100) : 0;
+    bar = `<div class="bar"><div style="width:${pct}%"></div></div>` +
+          `<div class="muted">${last.index}/${last.total} stages · ${pct}%</div>`;
+  }
+  const recent = stages.slice(-14).map(e =>
+    `<div class="stage">stage ${e.data.index}/${e.data.total} &nbsp; ${e.data.stage}</div>`).join("");
+  const err = job.error ? `<div class="err">error: ${job.error}</div>` : "";
+  box.innerHTML = `<h2>${job.job_id} — <span class="${statusClass(job.status)}">${job.status}</span></h2>` +
+    bar + recent + err +
+    `<div class="muted">created ${job.created_at}${job.finished_at ? " · finished " + job.finished_at : ""}</div>`;
+}
+
+async function tick() {
+  try { await refreshHeader(); await refreshJobs(); await refreshDetail(); }
+  catch (e) { /* the daemon may be restarting; try again next tick */ }
+}
+tick();
+setInterval(tick, 2000);
+</script>
+</body>
+</html>
+"""
+
+
+def create_app(config_path: str | None = None) -> Any:
+    """Build the Flask app over the store and queue the config describes."""
+    config: Config = load_config(config_path)
+    store = JobStore(config.store.data_dir)
+    queue = RedisQueue(config.queue.redis_url)
+    app = Flask(__name__)
+
+    def _job_dict(job: Job) -> dict[str, Any]:
+        data = asdict(job)
+        # The store holds no narrative, only a fingerprint; nothing to redact.
+        return data
+
+    def _event_dict(event: Event) -> dict[str, Any]:
+        return {"seq": event.seq, "at": event.at, "kind": event.kind, "data": event.data}
+
+    @app.route("/")
+    def index() -> Any:
+        return _HTML
+
+    @app.route("/api/health")
+    def health() -> Any:
+        return jsonify({"redis": queue.healthy(), "queued": store.count_queued()})
+
+    @app.route("/api/jobs")
+    def jobs() -> Any:
+        limit = min(int(request.args.get("limit", 50)), 500)
+        status = request.args.get("status")
+        rows = store.list_jobs(limit=limit, status=status)
+        return jsonify({"jobs": [_job_dict(job) for job in rows]})
+
+    @app.route("/api/jobs/<job_id>")
+    def job_detail(job_id: str) -> Any:
+        job = store.get_job(job_id)
+        if job is None:
+            return jsonify({"job": None, "events": []}), 404
+        after = int(request.args.get("after", 0))
+        events = store.events(job_id, after_seq=after)
+        return jsonify({"job": _job_dict(job), "events": [_event_dict(e) for e in events]})
+
+    def close() -> None:
+        store.close()
+        queue.close()
+
+    app.teardown_appcontext(lambda _e: None)
+    app._fr_close = close  # type: ignore[attr-defined]
+    return app
+
+
+def run_web(config_path: str | None = None, host: str = "127.0.0.1", port: int = 8000) -> int:
+    """Entry point for ``fr web``. Blocks until interrupted."""
+    app = create_app(config_path)
+    print(f"FactualReport Platform (read-only) on http://{host}:{port}")
+    try:
+        app.run(host=host, port=port, debug=False)
+    finally:
+        close = getattr(app, "_fr_close", None)
+        if close is not None:
+            close()
+    return 0
