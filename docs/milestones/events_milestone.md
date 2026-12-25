@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | **Active.** Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). **Step 1 is built** ([result](#step-1-nothing-is-silent-result)). Steps 2 to 4 have not started. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Stopped after step 2, as planned for this case.** Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). **Step 1 is built** ([result](#step-1-nothing-is-silent-result)). **Step 2 missed its mark**: 39.6% instead of 45% ([result](#step-2-result-stop)). Steps 3 and 4 are not built. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-25: "Write events milestone" |
 | **Stage** | NTNRT, the list SENTENCES WITHOUT A LISTED EVENT |
 | **Builds on** | [Quality milestone](quality_milestone.md), whose open decision it takes up · [Accusation milestone](accusation_milestone.md), whose method it reuses |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §4 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [Step 1: result](#step-1-nothing-is-silent-result)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [Step 1: result](#step-1-nothing-is-silent-result) · [Step 2](#step-2-does-it-grow)
 
 ---
 
@@ -210,7 +210,7 @@ The web sources were read as search summaries, not in full.
 - Agreement between readers: [table in a paper of 2019][iaa]
 - Grammar models: [small][sm] · [large][lg]
 - Public texts: [OSHA injury reports][osha] · [OSHA whistleblower data][whistle] · [New York housing complaints][nyc]
-- The scripts of the count and the trial are not in the repository yet. They come with step 2.
+- The script of the trial: [`event_table.py`](../../scripts/event_table.py), corrected as [step 2](#step-2-does-it-grow) says.
 
 ---
 
@@ -253,6 +253,68 @@ The web sources were read as search summaries, not in full.
 - **It finds no new event.** The share of acts in neither event list is still 31%.
 - **47 acts are still not pointed out,** because another act of the same sentence is listed. So the note could not simply go, as planned. It now says exactly this: "Every other sentence is in another section. Of a sentence that tells several acts, some may still be missing there."
 - **The list is complete, but harder to use:** only 1 sentence in 6 tells of a missing act. Pointing at those is the job of steps 2 to 4.
+
+---
+
+## Step 2: does it grow?
+
+**Started on 2026-12-25** ("Start step 2"). **Fixed before any AI read a new narrative:**
+
+- **960 new narratives** ([`events_learn.json`](../../data/judging/events_learn.json)), drawn at random: 720 of 142,003 unread bank complaints and 240 of 687 unread aviation reports. The 3,276 that were read earlier are left out ([list](../../data/judging/read_before_events.txt)).
+- **What an act is** stands in the [instruction](../../data/judging/events_learn_instruction.html). It follows the four old lists: past acts and occurrences, but no speech, thoughts, states, denials, wishes or verdicts. The open question of section 10 is answered: "I noticed" does not count. The reader marks one verb for each act.
+- **The readers:** the same model that marked the accusations for teaching. Eight separate readers take 120 narratives each, because acts are frequent. Their marks are used as they are.
+- **The method is that of the trial** ([`event_table.py`](../../scripts/event_table.py)), with three corrections made before the reading:
+  - The trial looked at a word that is no verb only if it was a missing act. That gave 6 acts away. Now only verbs are looked at, and these acts count as not found.
+  - All 210 narratives count, also the 11 in which no act was written down.
+  - Three random divisions instead of two.
+- **Where it starts:** without the new narratives the script finds **34.3%** of the missing acts at 1 entry per report (34.5, 34.9 and 33.5%). The trial said 36%.
+- **The figure that decides:** missing acts found at 1.0 entry per report, all 960 new narratives in the lessons, the mean of three divisions. **45% or more: go. Less: stop.** There is no second attempt with small changes ([decision 5](#12-decisions)).
+
+### Step 2, result: stop
+
+**39.6% of the missing acts found at 1 entry per report** (39.9, 39.5 and 39.5%). The mark was 45%.
+
+| New narratives in the lessons | 0 | 120 | 240 | 480 | 720 | **960** |
+|---|---|---|---|---|---|---|
+| Missing acts found, 1.0 entry per report | 34.3% | 38.9% | 37.6% | 38.3% | 37.8% | **39.6%** |
+| Useful entries | 45.9% | 52.1% | 50.3% | 51.3% | 50.6% | **53.0%** |
+| Missing acts found, 1.5 entries per report | 45.1% | 48.8% | 47.7% | 48.6% | 49.3% | **49.5%** |
+
+- **The curve is flat.** The first 120 narratives bring about 4 points, the next 840 less than 1. Section 4 had guessed 4 to 5 points for each doubling. That was wrong.
+- **Bank complaints 44.1%, aviation reports 32.7%.**
+- **As it would be built,** without names and rare patterns: 39.0%.
+- By [decision 5](#12-decisions) this ends the plan. No program code was changed, and step 1 stays.
+
+**Why is it flat? Asked after the result, so it explains it and does not change it.** The new marks are not the same yardstick as the old lists:
+
+| | Four samples, old lists | New narratives, the eight readers |
+|---|---|---|
+| Acts per report | 4.3 | 8.4 |
+| Of these in neither event list | 1.3 | **4.3** |
+| Found by a **perfect** table with 1 entry per report, at most | 75% | 23% |
+
+Measured by the readers' own marks, a table from the other new narratives does well: at 1 entry per report **91% of its entries point at an act that is not listed**, and at 3 entries still 75%. It then finds 21% and 52% of them.
+
+- **The old lists are incomplete.** The author of NTNRT wrote them, and they leave out many smaller acts. An entry that points at one of those counted as useless.
+- **The readers mark too much.** The author read 60 of their unlisted acts, drawn at random: 30 are clearly acts, 13 are debatable, and 17 are not acts by the instruction (present tense, speech, states) or are listed already.
+- **So neither figure is the truth.** The same AI made the marks that teach and those that score here, which flatters the 91%. No human or second AI has checked it.
+
+**What follows:**
+
+1. **NTNRT probably misses more than the 1 act in 3 that the documents say.** If only the clear half of the readers' unlisted acts counts, that is about 2 per report instead of 1.3.
+2. **The mark of step 2 was badly chosen by the author of this plan.** It measured against lists whose gaps section 4 already mentions. This does not turn the result into a "go": the rule was fixed in advance.
+3. **Whether the table is useful is open, not refuted.** Only new narratives with two independent judges can answer it. That would be a new decision of the project owner, not a repeat of step 2.
+
+**How the reading went:**
+
+- 8,287 marks in 946 of the 960 narratives, 8.6 for each. 8,021 of them are verbs for NTNRT's grammar; only those can teach.
+- The eight readers opened only their own files and read each in full.
+- Eight lines could not be placed, because the texts have square brackets there. Their context was made shorter, the marks were not touched.
+- **Cost:** about 1,016,000 tokens, more than the 800,000 estimated, and 95 to 219 seconds for each reader, all at the same time.
+
+**Two sessions worked on this step at the same time.** The other one drew the same 720 bank complaints ([`events_sample.json`](../../data/judging/events_sample.json)) and wrote its own [instruction](../../data/judging/events_instruction.html), which counts more: also reported speech and what did not happen. Nobody has read with that one, and no figure here rests on it.
+
+**In the repository:** the [marks](../../data/judging/events_learn_marks.json) and the [acts of the four samples](../../data/judging/events_first.json), both only as positions, and the script. `curve` gives the first table, `why` the second.
 
 [litbank]: https://aclanthology.org/P19-1353/
 [openie]: https://nlp.stanford.edu/~angeli/papers/2015-acl-openie.pdf
