@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -106,7 +107,7 @@ def test_the_code_fingerprint_ignores_windows_line_ends_only(tmp_path, monkeypat
 def test_a_clean_report_leaves_no_trace_of_the_name(engine):
     report = engine.run(TEXT, Options(clean_report=True))
     written = json.dumps(report.record.as_dict())
-    assert "Hanson" not in written and "4821" not in written
+    assert "Hanson" not in written and not re.search(r"\b4821\b", written)
     # Somebody who guesses the original must not be able to confirm it
     assert report.record.input == record_module.fingerprint(report.source.encode())
     assert report.record.input != record_module.fingerprint(TEXT.encode())

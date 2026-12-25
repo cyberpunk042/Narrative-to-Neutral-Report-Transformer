@@ -24,7 +24,8 @@ STORY = (
     "Hanson grabbed my arm. My friend Jamal Price filmed it. I did not hit Officer Hanson. "
     'He yelled "Jamal, go home!" HANSON then pushed Price.'
 )
-IDENTIFIERS = re.compile(r"greg|hanson|jamal|\bprice\b|48213", re.IGNORECASE)
+# As a word of its own: the microseconds of a timestamp can hold these digits too
+IDENTIFIERS = re.compile(r"greg|hanson|jamal|\bprice\b|\b48213\b", re.IGNORECASE)
 STORIES = yaml.safe_load(
     (Path(__file__).parents[1] / "data/narratives/narratives.yaml").read_text(encoding="utf-8")
 )
