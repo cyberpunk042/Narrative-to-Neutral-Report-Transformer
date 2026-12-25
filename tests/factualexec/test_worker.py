@@ -270,3 +270,43 @@ def test_llm_config_is_the_daemon_default_for_ai_review() -> None:
     # An explicit request wins over the config.
     explicit = _options_for({"mode": "report", "ai_review": "off"}, cfg_on)
     assert explicit.ai_review == "off"
+
+
+def test_the_claim_is_renewed_until_the_job_ends(monkeypatch) -> None:
+    import time
+
+    import factualexec.worker as w
+
+    kept: list[tuple[str, str]] = []
+
+    class Queue:
+        def keep(self, consumer: str, stream_id: str) -> None:
+            kept.append((consumer, stream_id))
+            if len(kept) == 1:
+                raise w.QueueError("Redis restarts")
+
+    monkeypatch.setattr(w, "KEEP_EVERY_SECONDS", 0.01)
+    with w._claim_kept(Queue(), "w1", w.QueuedJob(job_id="j", stream_id="1-0")):  # type: ignore[arg-type]
+        time.sleep(0.2)
+    count = len(kept)
+    assert count > 1 and set(kept) == {("w1", "1-0")}
+    time.sleep(0.05)
+    assert len(kept) == count
+
+
+def test_an_engine_error_is_failed_not_refused(store: JobStore, config: Config, tmp_path: Path, monkeypatch) -> None:
+    """Refused means that the text was not suitable. Nobody may be told that when we failed."""
+    _submit(store)
+    report = FakeReport("error")
+    report.result.diagnostics = [type("D", (), {
+        "code": "CLEAN_REPORT_FAILED", "message": "near 'Hanson'", "level": type("L", (), {"value": "error"})(),
+    })()]
+
+    class FakeEngine:
+        def run(self, text, options, metadata, request_id):  # noqa: ANN001, ARG002
+            return report
+
+    monkeypatch.setitem(worker_mod._ENGINES, "w1", FakeEngine())
+    assert run_job(store, FakeQueue(), QueuedJob("job_1", "1-1"), "w1", config, tmp_path / "reports") == "failed"
+    job = store.get_job("job_1")
+    assert job is not None and job.error == "The Engine made no report: CLEAN_REPORT_FAILED"

@@ -60,7 +60,8 @@ class AuthConfig:
 
     Off by default, so a platform that says nothing about auth behaves exactly
     as before. When on, the state-changing web route (POST /api/jobs) requires
-    a bearer token; reads stay open (the dashboard is read-mostly). The token
+    a bearer token, and so does reading jobs: a job id must not be enough to
+    read somebody's report. Only the page itself and /api/health stay open. The token
     is a secret: it lives in the config file, never in the event log, and the
     check uses ``secrets.compare_digest`` so a wrong token cannot be probed a
     byte at a time.

@@ -42,7 +42,7 @@ def _sse(payload: dict[str, Any]) -> str:
 
 
 def _authorized(config: Config, request: Any, sessions: Any = None) -> bool:
-    """Is this request allowed to change state?
+    """Does this request carry a valid credential, or need none?
 
     Auth off (the default): every request is allowed, so a platform that says
     nothing about auth behaves exactly as before. Auth on: the request must
@@ -118,7 +118,7 @@ _HTML = """<!doctype html>
          border-radius:4px; padding:6px;">
   <button id="login" type="button" style="font:inherit; background:Canvas; color:CanvasText;
          border:1px solid color-mix(in srgb, CanvasText 30%, transparent); border-radius:4px; padding:6px 10px; cursor:pointer;">Sign in</button>
-  <span class="muted" id="auth-note">required to submit</span>
+  <span class="muted" id="auth-note">required to submit and to see jobs</span>
 </div>
 <form id="submit">
   <textarea id="text" rows="3" placeholder="Paste a narrative…"></textarea>
@@ -136,9 +136,20 @@ _HTML = """<!doctype html>
 </main>
 <script>
 let selected = null;
+let sessionToken = null;
+let authRequired = false;
 const $ = (id) => document.getElementById(id);
 
-async function j(url) { const r = await fetch(url); return r.json(); }
+// Present the session when there is one, else the token the user typed.
+function auth() {
+  const credential = sessionToken || $("token").value;
+  return credential ? {"Authorization": "Bearer " + credential} : {};
+}
+async function j(url) {
+  const r = await fetch(url, { headers: auth() });
+  if (r.status === 401) throw new Error("sign in first");
+  return r.json();
+}
 
 function statusClass(s) {
   if (s === "done") return "ok";
@@ -151,6 +162,7 @@ async function refreshHeader() {
   $("redis").textContent = "redis: " + (h.redis ? "up" : "DOWN");
   $("redis").className = "pill " + (h.redis ? "ok" : "bad");
   $("queued").textContent = "queued: " + h.queued;
+  authRequired = h.auth_required;
   $("authbar").style.display = h.auth_required ? "flex" : "none";
 }
 
@@ -206,6 +218,7 @@ function renderDetail(job, events) {
 }
 
 function openStream(jobId) {
+  if (authRequired) return;  // An EventSource cannot send the credential; the poll does
   if (stream) { stream.close(); stream = null; }
   if (streamJob === jobId && stream) return;
   streamJob = jobId;
@@ -238,8 +251,7 @@ async function tick() {
 }
 
 // IdP sign-in: exchange the bootstrap token for a session (SDD-001 §11).
-// The session is kept in memory for the page's life; submitting presents it.
-let sessionToken = null;
+// The session is kept in memory for the page's life; every request presents it.
 document.getElementById("login").addEventListener("click", async () => {
   const note = $("auth-note");
   note.textContent = "signing in…";
@@ -264,12 +276,10 @@ document.getElementById("submit").addEventListener("submit", async (ev) => {
   const text = document.getElementById("text").value;
   const mode = document.getElementById("mode").value;
   note.textContent = "submitting…";
-  // Present the session when we have one, else the raw token the user typed.
-  const credential = sessionToken || $("token").value;
   try {
     const r = await fetch("/api/jobs", {
       method: "POST", headers: {"Content-Type": "application/json",
-        ...(credential ? {"Authorization": "Bearer " + credential} : {})},
+        ...auth()},
       body: JSON.stringify({ text, mode }),
     });
     const body = await r.json();
@@ -297,10 +307,23 @@ def create_app(config_path: str | None = None) -> Any:
     config: Config = load_config(config_path)
     store = JobStore(config.store.data_dir)
     queue = RedisQueue(config.queue.redis_url)
+    from factualexec.api_v1 import blueprint
     from factualexec.sessions import SessionStore
 
     sessions = SessionStore(queue, config.auth.session_ttl)
     app = Flask(__name__)
+    app.register_blueprint(blueprint(
+        config, store, queue, lambda: _authorized(config, request, sessions)
+    ))
+
+    @app.before_request
+    def gate_reads() -> Any:
+        """With auth on, whoever has no credential cannot list or read jobs either."""
+        if request.method != "POST" and request.path.startswith("/api/jobs") and not _authorized(
+            config, request, sessions
+        ):
+            return jsonify({"error": "unauthorized"}), 401
+        return None
 
     def _job_dict(job: Job) -> dict[str, Any]:
         data = asdict(job)

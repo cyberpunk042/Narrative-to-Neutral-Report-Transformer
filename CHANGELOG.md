@@ -9,9 +9,33 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+**Still pre-alpha: a person must compare every report with the original narrative.**
+
+### Check before you update
+
+- **Platform: with `auth.enabled`, reading jobs needs the token too.** `GET /api/jobs`, `/api/jobs/<id>` and its stream answered anybody before. Only the page and `/api/health` stay open. On the page, sign in to see the jobs.
+
+### Added
+
+- **Platform: an API for other programs, `/api/v1`.** Submit a narrative, follow it, and get the report and the names that were kept apart. It is described in [`api-1.0.json`](factualexec/schema/api-1.0.json) (OpenAPI).
+- **Platform: names can be kept apart.** With `details="separate"` the daemon saves who the labels stand for in a file of its own, `<job>.details.json`. Before, they were lost. `fr gc` deletes it with the report.
+- **Platform: how long it takes.** `fr status`, `fr watch` and the web page show the place in the queue and the estimated time.
+
 ### Changed
 
+- **The local AI reviewer is another one by default:** the server at `http://127.0.0.1:8082/v1`, model `gpu-logic`. The platform's `[llm]` settings now apply to every job that does not say otherwise.
+
 - **Every sentence has a place.** SENTENCES WITHOUT A LISTED EVENT now also has the sentences that no other section shows, about 2 more per report. In the data they are in `excerpts` and `unresolved_events`, with three new codes: `not_listed`, `no_event` and `no_verb`. The note "The list is not complete" is replaced by what can still be missing: one act of a sentence that tells several.
+
+### Fixed
+
+- **Platform: a saved report said where the narrative lies on the computer,** in its `metadata`.
+- **Platform: other users of the computer could read narratives and reports.** New files are for the user of the daemon only. Files from before keep their permissions: `chmod 600 ~/.local/share/fr/reports/*`.
+- **Platform:** the daemon no longer stops when Redis restarts.
+- **Platform: a report that took longer than 30 seconds was made twice,** and other jobs waited meanwhile.
+- **Platform:** a job is `failed`, not `refused`, when the Engine could not make the report. `refused` now always means that the text was not suitable.
 
 ## [0.5.0] - 2026-12-25
 

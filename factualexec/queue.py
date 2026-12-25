@@ -245,6 +245,18 @@ class RedisQueue:
                 out.append((stream_id, fields))
         return out
 
+    def keep(self, consumer: str, stream_id: str) -> None:
+        """Say that this consumer still works on an entry, so that nobody reclaims it.
+
+        ``XCLAIM`` by its own consumer sets the idle time back to zero. An entry that
+        was acknowledged meanwhile stays acknowledged.
+        """
+        try:
+            self.client.xclaim(QUEUE_KEY, CONSUMER_GROUP, consumer, min_idle_time=0,
+                               message_ids=[stream_id], justid=True)
+        except RedisError as e:
+            raise QueueError(str(e)) from e
+
     def acknowledge(self, *stream_ids: str) -> None:
         """Mark entries done so they leave the pending list."""
         if not stream_ids:

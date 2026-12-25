@@ -11,6 +11,7 @@ through here, so the discipline cannot drift between them:
 
 from __future__ import annotations
 
+import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -18,6 +19,18 @@ from typing import Any
 from factualexec.config import Config
 from factualexec.queue import RedisQueue
 from factualexec.store import JobStore
+
+
+def details_path(reports_dir: Path, job_id: str) -> Path:
+    """Where a job's details are kept: who and what the labels of its report stand for."""
+    return reports_dir / f"{job_id}.details.json"
+
+
+def write_private(path: Path, text: str) -> None:
+    """Write a file that only this user can read, from its first byte on."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+        file.write(text)
 
 
 def submit(
@@ -43,7 +56,7 @@ def submit(
     reports_dir = Path(config.store.data_dir).expanduser() / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
     payload = reports_dir / f"{job_id}.input.txt"
-    payload.write_text(text, encoding="utf-8")
+    write_private(payload, text)
 
     store.create_job(
         job_id=job_id,
