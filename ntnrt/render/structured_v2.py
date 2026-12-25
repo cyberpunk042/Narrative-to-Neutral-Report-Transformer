@@ -344,6 +344,7 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
         return
 
     ident_by_type = defaultdict(list)
+    others = defaultdict(list)  # By the narrator's word for them: "case", "order"
     for ident in identifiers:
         ident_type = getattr(ident, 'type', None)
         if ident_type is not None and hasattr(ident_type, 'value'):
@@ -351,6 +352,8 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
         ident_type = str(ident_type) if ident_type else 'unknown'
         value = getattr(ident, 'value', str(ident))
         ident_by_type[ident_type].append(value)
+        if ident_type == 'other':
+            others[getattr(ident, 'label', None) or 'other'].append(value)
 
     if not ident_by_type:
         return
@@ -413,8 +416,8 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
 
     # Other identifiers (vehicle, employee ID, etc.)
     # NOTE: 'name' excluded - names are shown in PARTIES section
-    other_types = ['vehicle_plate', 'employee_id', 'other']
-    has_other = any(ident_by_type.get(t) for t in other_types)
+    other_types = ['vehicle_plate', 'employee_id']
+    has_other = others or any(ident_by_type.get(t) for t in other_types)
     if has_other:
         lines.append("  OTHER IDENTIFIERS:")
         for ident_type in other_types:
@@ -424,6 +427,11 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
                 lines.append(f"    {label}: {', '.join(values)}")
                 for value in values:
                     lines.note(value, group=ident_type)
+        for kind, values in others.items():
+            label = kind if kind == 'ID' else f"{kind.capitalize()} number"
+            lines.append(f"    {label}: {', '.join(values)}")
+            for value in values:
+                lines.note(value, group='other', note=label)
         lines.append("")
 
     # If we didn't add any sub-sections, add a blank line

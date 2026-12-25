@@ -42,6 +42,7 @@ Two numbers matter:
 - **A clean report kept a surname** in "Moss and Kowalski are liars", without a warning, though "Angela Moss" was replaced elsewhere.
 - **A clean report could lose a person in the name of a company:** "Daniel Marsh of Brightwell Security came" became "Company 1 came".
 - **A clean report finds more nicknames and numbers:** "her name tag said "Dolly"", "lease number", "patient chart number", "badge number of 5512".
+- **Numbers are listed as what the narrator calls them:** "Case number: RIAG-2024-1220", "Employee Id: PR-2204". They stood under "Date" and "Vehicle Plate". In the data, such an identifier has the type `other` and the narrator's word in `label`. No speeds, ZIP codes, ages, model years or "months" as dates any more.
 - **A name and its nickname are one person** in a clean report, if the narrative says so: "goes by "Sparks," whose real name is Angela Drew".
 - Mr. Webb and Mrs. Webb are two people, and "the baker" is not Officer Baker.
 - **A clean report kept a surname that is also an ordinary word:** after "Officer Daniel Marsh", the name stayed in "Marsh is rude", without a warning. "Officer Black", "Officer White" and "Officer Daniel Park" stayed as well.

@@ -20,9 +20,10 @@ from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import IdentifierType
 from ntnrt.ir.schema_v0_1 import Identifier
+from ntnrt.nlp.clean_report import find_numbers
 from ntnrt.nlp.relations import find_relations
 from ntnrt.nlp.spacy_loader import get_nlp
-from ntnrt.nlp.things import MAKE
+from ntnrt.nlp.things import COLOR, MAKE
 
 PASS_NAME = "p30_extract_identifiers"
 log = get_pass_logger(PASS_NAME)
@@ -38,13 +39,12 @@ IDENTIFIER_PATTERNS = {
         r'\b[Uu]nit\s*#?\s*(\d{2,6})\b',
     ],
     IdentifierType.EMPLOYEE_ID: [
-        r'\b[Ee]mployee\s*(?:ID|#)\s*:?\s*(\w{4,12})\b',
-        r'\b[Ii][Dd]\s*#?\s*:?\s*(\d{4,10})\b',
+        r'\b[Ee]mployee\s*(?:ID|#)\s*:?\s*((?=[A-Z]*\d)\w{4,12})\b',
     ],
     IdentifierType.VEHICLE_PLATE: [
-        r'\b(?:license\s+)?plate\s*:?\s*([A-Z0-9]{5,8})\b',
-        # With its capitals: not "at 118 Elm", "red 2019" or "at 937-"
-        r'\b((?-i:[A-Z]{2,3}[-\s]?\d{3,4}(?:[-\s]?[A-Z]{1,3})?))\b',
+        r'\b(?:license\s+)?plate\s*:?\s*((?=[A-Z]*\d)[A-Z0-9]{5,8})\b',
+        # With its capitals: not "at 118 Elm", "red 2019" or "at 937-". And not a part of "OL-2023-0447"
+        r'(?<![\w-])((?-i:[A-Z]{2,3}[-\s]?\d{3,4}(?:[-\s]?[A-Z]{1,3})?))\b(?!-)',
     ],
     IdentifierType.TIME: [
         # Full time with minutes required: "11:30 PM"
@@ -56,7 +56,7 @@ IDENTIFIER_PATTERNS = {
     ],
     IdentifierType.DATE: [
         r'\b(\d{1,2}/\d{1,2}/\d{2,4})\b',
-        r'\b(\d{1,2}-\d{1,2}-\d{2,4})\b',
+        r'(?<![\w-])(\d{1,2}-\d{1,2}-\d{2,4})\b(?!-)',
         r'\b((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?)\b',
         r'\b(\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December)(?:,?\s+\d{4})?)\b',
     ],
@@ -85,7 +85,7 @@ INVALID_TIME_PATTERNS = [
 
 # Duration patterns - should be classified differently if we add DURATION type
 DURATION_PATTERNS = [
-    r'(?:about|around|approximately)?\s*\d+\s*(?:minutes?|hours?|mins?|hrs?)',
+    r'(?:about|around|approximately|nearly|almost|over)?\s*\d+\s*(?:minutes?|hours?|mins?|hrs?)',
 ]
 
 _COUNT = (
@@ -104,6 +104,30 @@ NOT_TEMPORAL_PATTERNS = [
     r'^\d{2}s$',          # "40s" as age
     r'^(?:in )?(?:his|her|their) \d{2}s$',  # "in his 40s"
 ]
+
+
+# What a date with digits in it has: "March 5th", "2 days ago", "the 1990s", "2019", "3/14/24", "2025-08-14"
+_LOOKS_LIKE_A_DATE = re.compile(
+    r"\b(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)(?:\b|[a-z]*r?y\b|[a-z]*ber\b|ch\b|il\b|ust\b)"
+    r"|\b(?:mon|tues|wednes|thurs|fri|satur|sun)day|\b(?:day|night|week|weekend|month|year|decade|century|spring|summer|fall|autumn|winter)s?\b"
+    r"|(?<!(?-i:[A-Z])-)\b(?:19|20)\d\ds?\b(?!-\d{3,})|\b\d{1,2}(?:st|nd|rd|th)\b|\b\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}\b",
+    re.IGNORECASE,
+)
+# "RAM 1500" is a car, and "ACB 2024" is a plate only if the sentence is about a vehicle
+_ABOUT_A_VEHICLE = re.compile(
+    rf"\b(?:plates?|registration|tags?|cars?|trucks?|vans?|minivan|suv|sedan|pickup|vehicles?|motorcycle|cruiser|cab|taxi|bus|(?-i:{MAKE}))\b",
+    re.IGNORECASE,
+)
+# What a number is here. The others are of the type "other", with the narrator's word for them
+_TYPE_OF_NUMBER = {
+    "plate": IdentifierType.VEHICLE_PLATE, "badge": IdentifierType.BADGE_NUMBER,
+    "employee": IdentifierType.EMPLOYEE_ID, "staff": IdentifierType.EMPLOYEE_ID, "personnel": IdentifierType.EMPLOYEE_ID,
+}
+# Ways to reach or to harm somebody. Not listed, and still no date, plate or place
+_NOT_LISTED = {
+    "email", "web address", "phone", "extension", "birth date", "house number", "apartment", "hotline",
+    "social security", "account", "passport", "medical record", "card", "number", "unit",
+}
 
 
 def _is_valid_time(value: str) -> tuple[bool, float]:
@@ -177,8 +201,8 @@ def _is_valid_date(value: str) -> tuple[bool, float]:
     ):
         return (False, 0.0)
 
-    # "My case number is 25-00817"
-    if re.fullmatch(r'\d+-\d{5,}', value):
+    # "My case number is 25-00817", "going 58 in a 45", "Newark, NJ 07102", "15 years old"
+    if re.search(r'\d', value) and not _LOOKS_LIKE_A_DATE.search(value) or re.search(r'\bold$', value_lower):
         return (False, 0.0)
 
     # V4 ALPHA: Reject unanchored relative dates
@@ -199,6 +223,10 @@ def _is_valid_date(value: str) -> tuple[bool, float]:
 
     # Also check for patterns like "X days/weeks/months later"
     if re.match(r'^\w+\s+(days?|weeks?|months?)\s+(later|earlier|before|after)$', value_lower):
+        return (False, 0.0)
+
+    # "It went on for months"
+    if re.fullmatch(r'(?:hours?|days?|weeks?|months?|years?)', value_lower):
         return (False, 0.0)
 
     # Check for non-temporal patterns (age decades)
@@ -308,13 +336,17 @@ def extract_identifiers(ctx: TransformContext) -> TransformContext:
 
     for segment in ctx.segments:
         # Extract via regex patterns
-        regex_ids = _extract_regex_identifiers(segment.text, segment.id)
+        numbers = find_numbers(segment.text)
+        regex_ids = _extract_regex_identifiers(segment.text, segment.id, numbers)
+        regex_ids.extend(_typed_numbers(segment.text, segment.id, numbers, regex_ids))
         identifiers.extend(regex_ids)
         id_counter += len(regex_ids)
 
         # Extract via NER (with full_doc for cross-segment person detection)
-        ner_ids = _extract_ner_identifiers(segment.text, segment.id, full_doc)
-
+        ner_ids = [
+            found for found in _extract_ner_identifiers(segment.text, segment.id, full_doc)
+            if found.type == IdentifierType.NAME or not _is_in_a_number(found.start_char, found.end_char, numbers)
+        ]
 
         # Deduplicate against regex matches
         for ner_id in ner_ids:
@@ -362,7 +394,38 @@ def extract_identifiers(ctx: TransformContext) -> TransformContext:
     return ctx
 
 
-def _extract_regex_identifiers(text: str, segment_id: str) -> list[Identifier]:
+def _is_in_a_number(start: int, end: int, numbers: list[tuple[int, int, str]]) -> bool:
+    """Not "March 3rd, 2020" as somebody's birth date, and not "412" of "412 Elm Street"."""
+    return any(start < e and s < end for s, e, kind in numbers if kind not in {"birth date", "house number"})
+
+
+def _typed_numbers(
+    text: str, segment_id: str, numbers: list[tuple[int, int, str]], known: list[Identifier],
+) -> list[Identifier]:
+    """Every number that the narrator introduces ("my case number is OL-2023-0447"), as what it is."""
+    said = {(i.type, i.value) for i in known}
+    results: list[Identifier] = []
+    for start, end, kind in numbers:
+        id_type = _TYPE_OF_NUMBER.get(kind, IdentifierType.OTHER)
+        if kind in _NOT_LISTED or (id_type, text[start:end]) in said:
+            continue
+        results.append(Identifier(
+            id=f"id_num_{len(results):03d}",
+            type=id_type,
+            value=text[start:end],
+            label=kind if id_type == IdentifierType.OTHER else None,
+            original_text=text[start:end],
+            start_char=start,
+            end_char=end,
+            source_segment_id=segment_id,
+            confidence=0.9,
+        ))
+    return results
+
+
+def _extract_regex_identifiers(
+    text: str, segment_id: str, numbers: list[tuple[int, int, str]],
+) -> list[Identifier]:
     """
     Extract identifiers using regex patterns.
 
@@ -377,6 +440,12 @@ def _extract_regex_identifiers(text: str, segment_id: str) -> list[Identifier]:
                     # Get the captured group or full match
                     value = match.group(1) if match.groups() else match.group()
                     confidence = 0.9  # Default confidence
+                    if id_type != IdentifierType.BADGE_NUMBER and _is_in_a_number(*match.span(1), numbers):
+                        continue  # `_typed_numbers` says what it is
+                    if id_type == IdentifierType.VEHICLE_PLATE and (
+                        not _ABOUT_A_VEHICLE.search(text) or re.match(rf"(?:{MAKE})\b", value, re.IGNORECASE)
+                    ):
+                        continue
 
                     # V4: Validate time identifiers
                     if id_type == IdentifierType.TIME:
@@ -509,8 +578,8 @@ def _extract_ner_identifiers(text: str, segment_id: str, full_doc: Doc | None = 
             # Skip if contains stoplist terms
             if any(stop in ent_text_lower for stop in DATE_STOPLIST):
                 continue
-            # "a red 2019 Ford Mustang"
-            if re.fullmatch(r'(?:19|20)\d\d', ent.text) and re.match(rf' (?:{MAKE})\b', text[ent.end_char:]):
+            # "a red 2019 Ford Mustang", "a 2016 blue Honda Civic"
+            if re.fullmatch(r'(?:19|20)\d\d', ent.text) and re.match(rf' (?:(?:{COLOR}) )*(?:{MAKE})\b', text[ent.end_char:], re.IGNORECASE):
                 continue
             # V4: Skip decade patterns like "40s", "30s" (age ranges)
             if re.match(r'^\d{2}s$', ent_text_lower):

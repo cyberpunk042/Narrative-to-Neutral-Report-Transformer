@@ -1104,6 +1104,19 @@ def _is_an_amount(match: re.Match[str]) -> bool:
     return re.match(_AMOUNT, match.string[match.end():]) is not None
 
 
+def find_numbers(text: str) -> list[tuple[int, int, str]]:
+    """Every identifying number: start, end and kind ("case", "plate", "phone")."""
+    found: list[tuple[int, int, str]] = []
+    for kind, pattern in _NUMBERS:
+        for match in pattern.finditer(text):
+            start, end = match.span("value") if "value" in pattern.groupindex else match.span()
+            if _is_an_amount(match) or any(start < e and s < end for s, e, _ in found):
+                continue
+            own = kind or match["kind"].lower().replace("’", "'")
+            found.append((start, end, _SAME_KIND.get(own, own)))
+    return sorted(found)
+
+
 def _replace_numbers(text: str, skipped: set[str]) -> tuple[list[str], dict[str, str], list[_Changes]]:
     """
     A stand-in number for every identifying one.
