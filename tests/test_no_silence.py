@@ -36,6 +36,15 @@ def _listed(text):
     ("He set me up to fail from the start.", "set me up to"),
     ("They swept it under the rug.", "swept it under the rug"),
     ("She was unlicensed to practice.", "unlicensed"),
+    # The structural method: an idiom verb with a particle and the narrator as its
+    # object, asserted by the narrator. No accusing word is in any of these.
+    ("They pushed me around all week.", "pushed me around"),
+    ("She cut me loose from the account.", "cut me loose"),
+    ("They screwed me over on the deal.", "screwed me over"),
+    ("They locked me out of my own account.", "locked me out"),
+    ("He ripped me off twice.", "ripped me off"),
+    ("They threw me under the bus.", "threw me under"),
+    ("She hung me out to dry.", "hung me out"),
 ])
 def test_an_accusation_in_passing_is_listed(text, word):
     assert (word, ACCUSATION) in _listed(text)
@@ -66,6 +75,17 @@ def test_an_opinion_is_listed_as_one(text, word):
     "The bank had a security breach.",
     "The smoke dissipated.",
     "He was rude and careless.",
+    # The same idiom verbs, used literally or without the narrator as object:
+    # the structural method must not read a particle as an accusation.
+    "She walked me out to the car.",
+    "He looked me up in the directory.",
+    "She called me up to chat.",
+    "He set up the meeting for Tuesday.",
+    "They set the table.",
+    "He said he set me up.",
+    "Did he set me up?",
+    "He did not set me up.",
+    "I set myself up for this.",
 ])
 def test_these_are_not_added(text):
     """Weak words, names, denials, admissions, questions, rules and other people's words."""

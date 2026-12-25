@@ -106,6 +106,23 @@ _PHRASES = {
     ),
 }
 
+# An idiom accuses when its verb carries a particle and its object is the narrator.
+# The word list alone cannot see these: "set me up", "pushed me around" hold no
+# accusing word, yet the narrator states them as fact about somebody else. Only the
+# verbs below are read this way, so "walked me out to the car" and "looked me up"
+# stay as written. Each pairs with the particles that make it an idiom, not a manner.
+_IDIOM_VERBS = {
+    "set": {"up"},
+    "push": {"around", "over"},
+    "screw": {"over"},
+    "sell": {"out"},
+    "throw": {"under"},
+    "hang": {"out"},
+    "rip": {"off"},
+    "lock": {"out"},
+    "cut": {"loose", "out"},
+}
+
 
 @dataclass(frozen=True)
 class Doubt:
@@ -150,6 +167,11 @@ def find_doubts(text: str, handled: Iterable[tuple[int, int]] = ()) -> list[Doub
         if span is not None and _is_about_others(token):
             add(*span, MOTIVE)
 
+    for token in doc:
+        span = _idiom_against_me(token)
+        if span is not None:
+            add(*span, ACCUSATION)
+
     for prefix in ("check-", ""):
         for kind in _WEAKER_KINDS if prefix else _KINDS:
             for start, end in find_accusing_words(text, prefix + kind):
@@ -180,6 +202,34 @@ def _attributed_phrase(doc: Doc, at: int) -> tuple[int, int]:
         token = token.head
     last = token.right_edge
     return at, last.idx + len(last.text)
+
+
+def _idiom_against_me(token: Token) -> tuple[int, int] | None:
+    """
+    "He set me up", "they pushed me around": an idiom verb, asserted by the narrator,
+    with the narrator as its object. The whole verb-and-particle is listed.
+    """
+    if token.pos_ != "VERB" or token.dep_ != "ROOT" or token.lemma_.lower() not in _IDIOM_VERBS:
+        return None
+    if assess_factuality(token).value is not Factuality.ASSERTED or by_narrator(token):
+        return None
+    actor = subject(token)
+    if actor is not None and actor.lower_ in {"i", "we"}:  # the narrator's own act
+        return None
+    object_ = next((c for c in token.children if c.dep_ == "dobj"), None)
+    if object_ is None or not (object_.lower_ in _FIRST_PERSON or any(c.lower_ in _FIRST_PERSON for c in object_.children)):
+        return None
+    allowed = _IDIOM_VERBS[token.lemma_.lower()]
+    particle = next(
+        (c for c in token.children
+         if (c.dep_ == "prt" or (c.dep_ == "advmod" and c.pos_ == "ADV") or c.dep_ == "oprd"
+             or (c.dep_ == "prep" and c.lower_ in allowed))
+         and c.lower_ in allowed),
+        None,
+    )
+    if particle is None:
+        return None
+    return token.idx, particle.idx + len(particle.text)
 
 
 def _token_at(doc: Doc, start: int, end: int) -> Token | None:
