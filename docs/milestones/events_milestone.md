@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | **Proposed.** Nothing is built. Waits for the project owner's approval and the decisions of [12](#12-decisions). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Active.** Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). **Step 1 is built** ([result](#step-1-nothing-is-silent-result)). Steps 2 to 4 have not started. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-25: "Write events milestone" |
 | **Stage** | NTNRT, the list SENTENCES WITHOUT A LISTED EVENT |
 | **Builds on** | [Quality milestone](quality_milestone.md), whose open decision it takes up · [Accusation milestone](accusation_milestone.md), whose method it reuses |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §4 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [Step 1: result](#step-1-nothing-is-silent-result)
 
 ---
 
@@ -22,7 +22,7 @@ The project owner's rule stays: "the goal is not to consume the earth, on the co
 
 ## 2. Where we start
 
-Four samples of real narratives, 210 together, with 941 acts written down before NTNRT ran on them ([STATE 5.14 to 5.16](../STATE_OF_NTNRT.md#514-the-events-that-real-writers-tell)). With today's program (0.5.0):
+Four samples of real narratives, 210 together, with 941 acts written down before NTNRT ran on them ([STATE 5.14 to 5.16](../STATE_OF_NTNRT.md#514-the-events-that-real-writers-tell)). With version 0.5.0, before step 1:
 
 | | Acts | Share |
 |---|---|---|
@@ -38,13 +38,14 @@ On text that played no part in any fix it was 34 and 35%.
 |---|---|---|
 | **stands under SENTENCES WITHOUT A LISTED EVENT**, not pointed out | 165 | **57%** |
 | stands in another section, for example denials or reservations | 54 | 18% |
-| **is in no list, or only because of another act in it** | 70 | **24%** |
+| **is in none of these lists, or only because of another act in it** | 70 | **24%** |
 | could not be found automatically | 3 | 1% |
 
 **What follows:**
 
 - **Most missing acts are printed already, but nobody can tell.** The list has 3 to 4 sentences per report. Only 1 in 5 of them tells of a missing act. The others are requests, opinions and descriptions.
-- **70 acts, 7% of all, leave no trace.** In "I returned the keys and left my address" (invented), the first act can be listed and the second not. Nothing says so.
+- **Of 70 acts, 7% of all, no list says that they may be missing.** In "I returned the keys and left my address" (invented), the first act can be listed and the second not. Nothing says so.
+- **Corrected on 2026-12-25:** the first version of this plan said that these 70 acts "leave no trace". That was too strong. The count had left out the timeline, which repeats the sentence of 60 of them, sometimes shortened. Only 10 stand nowhere except in the narrative.
 - **About 1 sentence in 10 is in no section except the narrative** (653 of 6,267, [quality milestone](quality_milestone.md#step-3-one-honest-list-result)). Most tell of no act, some do.
 
 These counts are automatic. A few acts are counted as missing only because the report words them differently, so the true figures are slightly better.
@@ -109,7 +110,7 @@ A quick trial on 2026-12-25, to see whether the plan is worth writing. **It is n
 | Let the table write event lines | It knows that something happened, not who did it. Wrong lines would rise, and they do the most harm |
 | A neural event finder | The best model of the best known study needs BERT and reaches [73.9 F1][litbank] on novels. Too heavy, and nobody can read its numbers (SCOPE §4) |
 | An AI model for every report | Finds the most, but needs a server or a large download, and may answer differently each time |
-| Say nothing more than "a person must compare" | True, and it stays in the report. But 7% of the acts give that person no hint at all |
+| Say nothing more than "a person must compare" | True, and it stays in the report. But for 7% of the acts, no list tells that person that something may be missing |
 
 **What research says about the parts:**
 
@@ -210,6 +211,48 @@ The web sources were read as search summaries, not in full.
 - Grammar models: [small][sm] · [large][lg]
 - Public texts: [OSHA injury reports][osha] · [OSHA whistleblower data][whistle] · [New York housing complaints][nyc]
 - The scripts of the count and the trial are not in the repository yet. They come with step 2.
+
+---
+
+## Step 1, nothing is silent: result
+
+**Built on 2026-12-25.** Every sentence that no other section shows now stands under SENTENCES WITHOUT A LISTED EVENT, in the printed report and in both data sections (`excerpts` and `unresolved_events`).
+
+**When does a sentence have a place?** If at least one of its acts is listed as an event, or if a section quotes it. These do not count as a place: the narrative itself, the timeline, the parties, the reference data, the questions, PLEASE CHECK and the original wording. They repeat the story or single words of it, and do not say what became of a sentence.
+
+**The new reasons:**
+
+| Reason in the report | Code in `unresolved_events` | Sentences | Invented example |
+|---|---|---|---|
+| NTNRT was not sure enough to list its event | `not_listed` | 395 | "I heard a loud bang." |
+| NTNRT saw no event in it | `no_event` | 583 | "I have a cat." |
+| has no verb | `no_verb` | 216 | "Kind regards." |
+
+**Checked on all 637 real narratives used so far (6,488 sentences):**
+
+| | Before | Now | Goal |
+|---|---|---|---|
+| **Sentences without a place** | 1,194 (18%) | **0** | **0** |
+| Changed sections other than the list | | 0 | 0 |
+| Lines of all reports together | 65,185 | 67,915 (4% more) | |
+| Time per report | | 1.4 ms for the whole list | at most 5 ms more |
+
+- **The 0 was counted a second way,** by the words that a section repeats and the verbs that an event line names, not by the rule in the program. A test does the same on the invented stories.
+- **18%, not the 10% of section 8.** The older count let a sentence pass if it stood in the timeline. This one is stricter.
+
+**What it costs the reader.** The list grows by 1.9 sentences per report on average, not by the 1 that this plan expected. Half of the reports get at most 1 more, 1 in 10 gets 4 or more, and one gets 24.
+
+**What it brings, on the four samples of section 2:**
+
+| | Before | Now |
+|---|---|---|
+| Missing acts whose sentence is in the list | 165 | 188 |
+| Missing acts told in one sentence with a listed act | 47 | 47 |
+| Sentences in the list that tell of a missing act | 21% | **16%** |
+
+- **It finds no new event.** The share of acts in neither event list is still 31%.
+- **47 acts are still not pointed out,** because another act of the same sentence is listed. So the note could not simply go, as planned. It now says exactly this: "Every other sentence is in another section. Of a sentence that tells several acts, some may still be missing there."
+- **The list is complete, but harder to use:** only 1 sentence in 6 tells of a missing act. Pointing at those is the job of steps 2 to 4.
 
 [litbank]: https://aclanthology.org/P19-1353/
 [openie]: https://nlp.stanford.edu/~angeli/papers/2015-acl-openie.pdf

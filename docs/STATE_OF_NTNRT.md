@@ -735,7 +735,7 @@ Whether a word is safe to remove depends on the parse, so unusual grammar can st
   - the story is told in the present: "We notify Dispatch"
   - the act stands inside what somebody said or found out: "I looked online and found **they had deferred my loan**"
 
-  Most of these sentences stand under SENTENCES WITHOUT A LISTED EVENT, in full and with a plain reason. **That list is not complete:** about 1 real sentence in 10 is in no section except the narrative ([step 3](milestones/quality_milestone.md#step-3-one-honest-list-result)). Most of those tell of no act, but some do.
+  Most of these sentences stand under SENTENCES WITHOUT A LISTED EVENT, in full and with a plain reason. Since 2026-12-25 every sentence that no other section shows is listed there ([events milestone, step 1](milestones/events_milestone.md#step-1-nothing-is-silent-result)). **It still does not show every missing act:** if a sentence tells of several and one of them is an event, the others can be missing without a word. Only about 1 sentence in 6 of the list tells of a missing act.
 - An observed event can be shorter than the sentence: "I **accidentally** hit Officer Lopez" is listed as *Reporter hit Maria Lopez.* The narrative keeps "accidentally".
 - A day heading in the timeline applies until the narrator names another day. A remark such as "I never hit Robert" can therefore stand under a later day.
 - A denied act can still appear as a line in the timeline, in the narrator's words.
@@ -786,7 +786,7 @@ In this order, because each step protects the next:
 
 1. **Protect real narratives.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Test real complaints about work or housing** (6.6). Finding accusations in another way than word lists is done (5.21).
-3. **Decide how to find the events that are still missing** (5.15, 6.3). The [events milestone](milestones/events_milestone.md) proposes a way: point at them instead of guessing. More rules bring little, and a larger model costs too much (5.16).
+3. **Decide how to find the events that are still missing** (5.15, 6.3). The [events milestone](milestones/events_milestone.md) is approved: point at them instead of guessing. Step 1 is built, step 2 tests whether a small table can do it. More rules bring little, and a larger model costs too much (5.16).
 
 ## 9. Reproduce every number here
 
