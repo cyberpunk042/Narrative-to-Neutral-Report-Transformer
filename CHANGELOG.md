@@ -20,6 +20,9 @@ Two numbers matter:
 
 ### Changed
 
+- **Reports take about a quarter less time**, and reports with separated or replaced details about 30% less. Every report and all details stay the same.
+- **No piece of a narrative stays in memory after its report.** Two caches kept short sentences for the next one.
+- The same narrative always gives the spans in the data in the same order.
 - **One person has one label, in every section:** "Officer Daniel Marsh", also where the narrator says "Marsh". The list of people no longer adds "(Officer)". Programs that compare names will see other words.
 - **The report and its data agree on who acted.** The data no longer names the nearest person for a "he" that the report leaves open; it lists the people it could mean.
 - **No blame in a label:** "the suspect" and "the attacker" are "the individual" in events. The role `subject_officer` is now `officer`.

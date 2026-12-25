@@ -8,7 +8,7 @@ point of configuration.
 
 import re
 from collections import OrderedDict
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
@@ -20,17 +20,20 @@ if TYPE_CHECKING:
 # The parses of the report being made. Each report has its own, also when several
 # are made at the same moment, so none can empty or read another's.
 _parses: ContextVar[OrderedDict[str, Any] | None] = ContextVar("ntnrt_parses", default=None)
+# The ones without entities are kept apart, so that nobody gets one by mistake
+_parts: ContextVar[dict[str, Any] | None] = ContextVar("ntnrt_parses_without_entities", default=None)
 
 
 @contextmanager
 def remember_parses() -> Iterator[OrderedDict[str, Any]]:
     """Parse each text once inside this block, and keep no narrative after it."""
     parses: OrderedDict[str, Any] = OrderedDict()
-    token = _parses.set(parses)
+    token, other_token = _parses.set(parses), _parts.set({})
     try:
         yield parses
     finally:
         _parses.reset(token)
+        _parts.reset(other_token)
 
 
 class _RememberingLanguage:
@@ -54,6 +57,35 @@ class _RememberingLanguage:
             doc = parses[text] = self._nlp(text)
             if len(parses) > self._limit:
                 parses.popitem(last=False)
+        return doc
+
+    def read_ahead(self, texts: Iterable[str]) -> None:
+        """
+        Parse these texts together, for the calls that follow.
+
+        The parses are the same as one by one, in less than half the time: most of the
+        time of a short text goes into starting the model.
+        """
+        parses = _parses.get()
+        if parses is None:
+            return
+        new = [text for text in dict.fromkeys(texts) if text not in parses]
+        if len(new) < 2 or len(new) + len(parses) > self._limit:
+            return
+        parses.update(zip(new, self._nlp.pipe(new, batch_size=64), strict=True))
+
+    def without_entities(self, text: str) -> "spacy.tokens.Doc":
+        """The same parse without ``ents``, in about two thirds of the time."""
+        parses = _parses.get()
+        parts = _parts.get()
+        doc: spacy.tokens.Doc | None = None
+        for known in (parses, parts):
+            if doc is None and known is not None:
+                doc = known.get(text)
+        if doc is None:
+            doc = self._nlp(text, disable=["ner"])
+            if parts is not None:
+                parts[text] = doc
         return doc
 
     def __getattr__(self, name: str) -> Any:

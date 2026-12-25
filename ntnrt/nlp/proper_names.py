@@ -406,9 +406,8 @@ def verb_after(text: str, end: int) -> Token | None:
     return None
 
 
-@lru_cache(maxsize=512)
 def _parse(sentence: str) -> Doc:
-    return get_nlp()(sentence)
+    return get_nlp().without_entities(sentence)
 
 
 def uses_many_capitals(doc: Doc) -> bool:

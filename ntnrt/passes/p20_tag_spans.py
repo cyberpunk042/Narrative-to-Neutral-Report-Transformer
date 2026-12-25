@@ -116,6 +116,7 @@ def tag_spans(ctx: TransformContext) -> TransformContext:
     log.verbose("starting_tagging", segments=len(ctx.segments))
 
     nlp = get_nlp()
+    nlp.read_ahead(segment.text for segment in ctx.segments)
     spans: list[SemanticSpan] = []
     span_counter = 0
     flags_detected = {"legal_conclusions": 0, "intent_attributions": 0}
@@ -192,7 +193,7 @@ def tag_spans(ctx: TransformContext) -> TransformContext:
         sent_lower = segment.text.lower()
 
         # Find and tag legal conclusions
-        for term in LEGAL_TERMS:
+        for term in sorted(LEGAL_TERMS):  # A set has another order at every start
             if term in sent_lower:
                 idx = sent_lower.find(term)
                 segment_spans.append(
@@ -222,7 +223,7 @@ def tag_spans(ctx: TransformContext) -> TransformContext:
                 )
 
         # Find and tag intent attribution
-        for term in INTENT_TERMS:
+        for term in sorted(INTENT_TERMS):
             if term in sent_lower:
                 idx = sent_lower.find(term)
                 segment_spans.append(

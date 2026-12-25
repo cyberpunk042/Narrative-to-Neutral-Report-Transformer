@@ -219,7 +219,6 @@ def _plural(noun: str) -> str:
     return f"{noun}es" if noun.endswith(("s", "x", "ch", "sh")) else f"{noun}s"
 
 
-@lru_cache(maxsize=64)
 def _parse(text: str) -> Doc:
     return get_nlp()(text)
 

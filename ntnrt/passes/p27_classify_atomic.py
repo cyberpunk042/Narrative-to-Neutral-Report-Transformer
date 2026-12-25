@@ -178,6 +178,7 @@ def classify_atomic(ctx: TransformContext) -> TransformContext:
         return ctx
 
     nlp = get_nlp()
+    nlp.read_ahead(stmt.text for stmt in ctx.atomic_statements)
     classified_counts = {t.value: 0 for t in StatementType}
 
     for stmt in ctx.atomic_statements:

@@ -27,7 +27,7 @@ import dataclasses
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from itertools import count, pairwise, product
@@ -100,6 +100,7 @@ _WORD = (
 )
 _AFTER_RELATION = re.compile(rf"(?P<theirs>\b(?:his|her|their) |['’]s )?\b(?:{RELATIONS}),?[ ](?:(?:named|called)[ ])?$")
 _NAME = rf"{_WORD}(?:[ ](?:(?:de|da|del|van|von|bin|al|la)[ ])*{_WORD})*"
+_NAME_OR_NUMBER = re.compile(rf"{_NAME}|\d+")
 _CAPITALIZED = re.compile(rf"(?<!\w){_NAME}")  # Not the "B" of "Room 4B."
 _NO_CAPITALS = re.compile(r"[\u0590-\u1dff\u2e80-\ud7ff]+")  # Arabic, Chinese and others
 _TITLE = r"(?:" + "|".join(
@@ -541,7 +542,7 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
             title = match["title"].lower()
             title = {k: v.lower() for k, v in PLURAL_TITLES.items()}.get(title, title)
             start = match.start("names")
-            for name in re.finditer(rf"{_NAME}|\d+", match["names"]):
+            for name in _NAME_OR_NUMBER.finditer(match["names"]):
                 for part in _name_parts(doc, start + name.start(), start + name.end(), titled=True):
                     add(*part, title)
                 if match["title"].lower() not in PLURAL_TITLES:
@@ -624,13 +625,11 @@ def _ner_tail(doc: Doc, text: str, span: tuple[int, int], found: list[_Mention])
     phrase and read as a first and a last name — "Maple Drive" is marked too, but
     "Drive" is no surname.
     """
-    firsts = {w.lower() for w in FIRST_NAMES}
-    lasts = {w.lower() for w in SURNAMES}
     for ent in doc.ents:
         if ent.label_ != "PERSON" or ent.end_char != span[1] or ent.start_char < span[0]:
             continue
         words = ent.text.lower().split()
-        if len(words) < 2 or words[0] not in firsts or words[-1] not in lasts:
+        if len(words) < 2 or words[0] not in FIRST_NAMES or words[-1] not in SURNAMES:
             continue
         if any(m.start < ent.end_char and ent.start_char < m.end for m in found):
             continue
@@ -965,6 +964,16 @@ def _stand_in(candidates: list[_Person], words: list[str]) -> str:
     return person.first if is_first_name else person.last
 
 
+_ENDS_WITH_TITLE = re.compile(rf"\b{_TITLE}\.?\s+$", re.IGNORECASE)
+
+
+def _with_title(text: str, start: int) -> int:
+    """Where "Officer Blake" starts, if ``start`` is where "Blake" does."""
+    before = max(0, start - 40)
+    title = _ENDS_WITH_TITLE.search(text[before:start]) if text[start - 1 : start].isspace() else None
+    return before + title.start() if title else start
+
+
 def _labeller(people: list[_Person], numbers: dict[str, str], things: Labels) -> Callable[[str], _Changes]:
     """A function that finds every stand-in in a text and says which label takes its place."""
     labels = {n.lower(): p.label for p in people for n in (p.first, p.last)}
@@ -972,10 +981,7 @@ def _labeller(people: list[_Person], numbers: dict[str, str], things: Labels) ->
         return lambda _: []
     # First and last name of one person. Two names in a row can be two people
     name = "|".join([rf"{p.first}\s+{p.last}" for p in people] + list(labels)) or r"(?!)"
-    title = _TITLE
-    names = re.compile(
-        rf"(?:\b(?P<title>{title})\.?\s+)?\b(?P<name>{name})\b", re.IGNORECASE
-    )
+    names = re.compile(rf"\b(?P<name>{name})\b", re.IGNORECASE)
     group = re.compile(
         rf"\b(?P<title>{'|'.join(PLURAL_TITLES)})\s+(?P<names>(?:{name})"
         rf"(?:(?:,\s+|,?\s+(?:and|or)\s+)(?:{name}))*)\b", re.IGNORECASE
@@ -996,8 +1002,15 @@ def _labeller(people: list[_Person], numbers: dict[str, str], things: Labels) ->
 
     def changes(text: str) -> _Changes:
         found: _Changes = []
-        for pattern, new in ((group, several), (names, one), (removed, lambda m: numbers[m.group()])):
-            here = [(*m.span(), new(m)) for m in pattern.finditer(text)]
+        # Most strings hold no stand-in. To look for a word is much faster than to try a pattern
+        lower = text.lower()
+        if any(n in lower for n in labels):
+            if any(t in lower for t in PLURAL_TITLES):
+                found += [(*m.span(), several(m)) for m in group.finditer(text)]
+            here = [(_with_title(text, m.start()), m.end(), one(m)) for m in names.finditer(text)]
+            found += [c for c in here if not any(c[0] < f[1] and f[0] < c[1] for f in found)]
+        if any(n in text for n in numbers):
+            here = [(*m.span(), numbers[m.group()]) for m in removed.finditer(text)]
             found += [c for c in here if not any(c[0] < f[1] and f[0] < c[1] for f in found)]
         for change in things.changes(text):
             if not any(change[0] < f[1] and f[0] < change[1] for f in found):
@@ -1178,35 +1191,44 @@ def _label_numbers(found: list[tuple[str, str, str]], narrative: str) -> tuple[d
 def _relabel(result: TransformResult, label: Callable[[str], str], text: str) -> TransformResult:
     segments = {s.id: s.text for s in result.segments}
 
+    known: dict[str, str] = {}  # The result repeats most of its strings
+
+    def labelled(words: str) -> str:
+        if words not in known:
+            known[words] = label(words)
+        return known[words]
+
     def moved(source: str, offset: int) -> int:
-        return len(label(source[:offset]))
+        return len(labelled(source[:offset]))
 
     def visit(value: Any, source: str) -> Any:
-        if isinstance(value, Enum):
+        if value is None or isinstance(value, (Enum, int, float)):
             return value
         if isinstance(value, str):
-            return label(value)
+            return labelled(value)
         if isinstance(value, dict):
             return {visit(k, source): visit(v, source) for k, v in value.items()}
         if isinstance(value, (list, tuple, set)):
             return type(value)(visit(v, source) for v in value)
         if isinstance(value, BaseModel):
-            names = list(type(value).model_fields)
+            names: Iterable[str] = type(value).model_fields
         elif dataclasses.is_dataclass(value) and not isinstance(value, type):
-            names = [f.name for f in dataclasses.fields(value)]
+            names = value.__dataclass_fields__
         else:
             return value
 
         own = getattr(value, "segment_id", None) or getattr(value, "source_segment_id", None)
         positions = segments.get(own, source) if isinstance(own, str) else source
+        # What a segment contains is counted from the start of that segment
+        inner = segments.get(getattr(value, "id", ""), positions)
         changes = {}
         for name in names:
             old = getattr(value, name)
+            if old is None or isinstance(old, (bool, float, Enum)):
+                continue
             if name in {"start_char", "end_char", "start_offset", "end_offset"} and isinstance(old, int):
                 changes[name] = moved(positions, old)
             else:
-                # What a segment contains is counted from the start of that segment
-                inner = segments.get(getattr(value, "id", ""), positions)
                 changes[name] = visit(old, inner)
         if isinstance(value, BaseModel):
             return value.model_copy(update=changes)
