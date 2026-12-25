@@ -1,0 +1,201 @@
+# Accusation milestone: a weight table instead of longer word lists
+
+| | |
+|---|---|
+| **Status** | **Proposed.** Waits for the project owner's decisions in [12](#12-decisions). Nothing is built. [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Asked for** | By the project owner on 2026-12-25: "Plan a new method" |
+| **Stage** | NTNRT, the list PLEASE CHECK |
+| **Builds on** | [Two judges](two_judges.md) · [Two judges again](two_judges_again.md) · [Quality milestone](quality_milestone.md) |
+| **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §4 |
+
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources)
+
+---
+
+## 1. Purpose
+
+A report may not repeat an accusation as if it were a fact. Today about 4 in 10 accusations on new text get no sign at all: no "allegedly", and no entry under PLEASE CHECK. The person who reads the report is not warned.
+
+This milestone tries to warn about more of them, without a longer list of false alarms and without a heavy model. The project owner's rule stays: "the goal is not to consume the earth, on the contrary, OPTIMIZE".
+
+## 2. Where we start
+
+Two samples of real complaints, 479 together, read by two AI judges:
+
+| | First sample | Second sample | Goal until now |
+|---|---|---|---|
+| Neither marked nor listed, second judge | 40% | 39% | 15% |
+| The same, passages both judges marked | 33% | 30% | |
+| Entries under PLEASE CHECK that neither judge marked | 43% | 49% | 33% |
+
+**What is known:**
+
+- **More words do not help.** Two rounds were measured on new text: 44% to 40%, then no change.
+- **A third of what is missed has no accusing word.** "They strung me along" is in no list.
+- **Missing consent is about a quarter of it.** "I never agreed to that". A rule for this alone would bring the 30% to 23% at best.
+
+**The goal of 15% was too strict, and nobody had noticed.** The first judge read every text with care, and still did not mark 26% (first sample) and 21% (second) of the passages that the second judge marked. A program cannot be expected to agree with one reader more than another careful reader does. Agreement between readers is [no hard limit][iaa], but it is a good reference. See decision 2.
+
+## 3. The idea
+
+**An AI reads once, and a small table remembers.**
+
+1. An AI judge marks the accusations in public complaints, with the instruction that both tests used. This happens **once**, during development.
+2. From these marks, a program computes a **weight for each word and short word pattern**: "without my" speaks for an accusation, a "told" nearby speaks against it, because then it is often somebody else's words.
+3. NTNRT gets only the **table**. For each word it adds up the weights of the word, its neighbours and its letter groups. If the sum is high enough, the passage is listed under PLEASE CHECK.
+
+This is a linear model, one of the oldest methods there is.
+
+| Demand | How it is met |
+|---|---|
+| Small | About 430 KB and 2 ms per report in the trial. The language model has 12 MB, a report takes 100 to 200 ms |
+| No new dependency | NTNRT only adds numbers. The training needs scikit-learn, on the developer's machine only |
+| Same result every time | A fixed table |
+| Can be explained | The table is a readable file. For each entry, the words that counted can be named. [Rudin][rudin] argues for models of this kind where decisions matter |
+| Does not learn from users | The table is made before release and never changes on the user's machine |
+
+**What it may do: warn.** It only adds entries to PLEASE CHECK. It never writes "allegedly", never changes a sentence and never removes one. A wrong entry costs a glance, a wrong change would damage the report.
+
+## 4. The trial
+
+A quick trial on 2026-12-25, to see whether the plan is worth writing. **It is no result.** Both samples were used, so each complaint was scored by a table made from other complaints (five parts, taken in turn).
+
+The table's list **replaces** today's list here. "Marked" passages count as today.
+
+| | Entries per report | Missed, second judge | Missed, both judges | Useless entries |
+|---|---|---|---|---|
+| **Today** | 0.42 | 39% | 31% | 46% |
+| Table, same length | 0.40 | 39 to 40% | 33 to 34% | **40 to 42%** |
+| Table, longer list | 0.60 | **34 to 35%** | 29 to 30% | 51 to 52% |
+| Table, twice as long | 0.80 | **31 to 32%** | **27 to 28%** | 58 to 59% |
+
+So a table from only 383 complaints is already about as good as all the word lists together. **It is not better yet.** What speaks for it is how it grows, at 0.80 entries per report:
+
+| Complaints learned from | 60 | 120 | 240 | 383 |
+|---|---|---|---|---|
+| Missed, second judge | 44 to 48% | 38 to 41% | 33 to 34% | 31 to 32% |
+| Useless entries | 77 to 83% | 69 to 71% | 62% | 58 to 59% |
+
+Both fall with every step and have not stopped, but the steps get smaller. Word lists stopped long ago. **How far it goes, nobody knows.** Step 1 finds out.
+
+**Other findings:**
+
+- **The table finds the consent group by itself.** "I never" and "without my" have the two highest weights among words and pairs.
+- **Patterns from fewer than three complaints can be left out** at no measurable loss. This keeps single people's words out of the table.
+
+**Weak points of the trial:**
+
+- The table learned from the second judge and was scored by the same judge. This flatters it. The column for both judges suffers less.
+- The length of the list was set on the texts that were scored.
+- Only two random divisions were tried. The ranges show those two, no statistical range.
+
+## 5. Other ways, and why not
+
+| Way | Why not |
+|---|---|
+| More words and idioms | Measured twice, no gain |
+| One rule for missing consent | Reaches 23% at best, and the table learns it anyway |
+| A larger language model for grammar | Tried on 2026-12-24: 8 of 35 missed instead of 10, for 30 times the download ([STATE 5.16](../STATE_OF_NTNRT.md#516-less-work-for-the-same-report)) |
+| Small word vectors ([Model2Vec][m2v]: 8 to 30 MB) | Knows related words, so it may do better. But nobody can read its numbers, and SCOPE §4 forbids that. Not tried |
+| An AI model for every report | Finds the most, but needs a server or a large download, and may answer differently each time. It could be added to the optional AI review later |
+| A finished data set | None found for accusations. The nearest is about [who blames whom in news][blame] |
+
+**What research says about the parts:**
+
+- Linear models are often [as good as large ones][linear] in sorting texts, at a small part of the cost. For small data the sources disagree.
+- Learning from an AI's marks can cost little: [a median loss of 0.039 in F1 in 14 tasks][distil]. It can also [cost a lot, above all for rare classes][risk]. Accusations are rare: about 1 word in 100 of our samples. So the marks must be good, and the result must be tested on new text.
+
+## 6. Scope
+
+**In scope:** the entries of kind accusation under PLEASE CHECK, the table, the scripts that make it, and a measurement on new text.
+
+**Not in scope:**
+
+- "Allegedly" and every other change to a sentence. The rules decide that, as today.
+- Finding out whether an accusation is true.
+- Languages other than English.
+- Learning on the user's machine.
+
+## 7. Plan
+
+Each step is its own pull request. `main` keeps working.
+
+| Step | What | Stop or go |
+|---|---|---|
+| **1** | **Does it grow?** Draw 960 complaints nobody has read. An AI judge marks them. Compute the table from up to 1,400 complaints and draw the curve of section 4 again, scored on the 479 that both judges read. Only `scripts/` and `docs/` change | **Go** if, at 0.80 entries per report, at most **22%** of the passages both judges marked are missed (trial: 27 to 28%). Otherwise **stop**, and publish the curve |
+| **2** | **Build it.** The table as a readable file, the code that adds up, and the words that counted for each entry. Decide from the data whether it replaces the word lists or joins them. More complaints only if the curve still falls | Old tests pass. At most 5 ms more per report |
+| **3** | **Measure it.** A third sample, 240 new complaints, two judges, old and new code on the same marks, all fixed in advance as before. Also on the invented stories in `data/eval/`, which are about police, work and housing | [8](#8-what-done-means) |
+
+**What it costs, once.** The second judge read 240 complaints in 85 seconds, with 155,000 tokens. Step 1 needs four times that: about 6 minutes and 620,000 tokens. After that, no AI model runs for any report.
+
+## 8. What "done" means
+
+On new text, in step 3:
+
+| | Today | Goal |
+|---|---|---|
+| Accusations neither marked nor listed, passages both judges marked | 30% | **20% or less** |
+| Entries under PLEASE CHECK that neither judge marked | 49% | **50% or less** |
+| Entries per report | 0.4 | **1 or fewer** |
+| Time per report | | **At most 5 ms more** |
+| Sentences changed by the table | | **0** |
+
+The old main figure (second judge alone, 39% today) is published next to it, so that nobody can say the goal was moved to look better.
+
+These are goals, not promises. In the trial, the first two were not reached together.
+
+## 9. Ethical considerations
+
+| Question | Answer |
+|---|---|
+| Does this break "no opaque models"? | No, but it needs plain words in SCOPE §4: the weights are learned, not written by hand. Each one can be read, and the table never changes by itself. Decision 1 |
+| Whose texts are used? | Complaints that people agreed to publish. The bureau removed the names. The texts stay on one machine |
+| Can the table give a text away? | Only patterns of at most three words, found in at least three complaints, are kept |
+| Can it harm the reporter? | It could make their words look doubtful. So the entry says what it says today: a person should look at this. It does not call anything false |
+| Does it take over an AI's prejudice? | It can. Before step 3, the 200 strongest weights are read, and words for groups of people are taken out |
+
+## 10. Risks
+
+| Risk | Answer |
+|---|---|
+| It learns the language of bank complaints only ("FDCPA") | Step 3 also measures other stories. If it is worse than today there, it is not switched on |
+| The judge that teaches also scores | In step 3 the second judge is a model that made none of the training marks |
+| The curve flattens | That is what step 1 is for. It costs little and changes no program code |
+| The AI marks too much | Known from the first test. Step 1 compares its marks with those that both judges agree on |
+| A longer list that nobody reads | At most one entry per report on average |
+| A table is harder to repair than a rule | A single wrong weight can be corrected by hand. A new table is made with one command |
+
+## 11. Reasons to stop
+
+- Step 1 misses its mark. Then today's level is the limit of small methods, and the documents say so.
+- The table works only on bank complaints.
+- Its entries cannot be explained in words that a reader understands.
+
+## 12. Decisions
+
+| # | Question | Recommendation |
+|---|---|---|
+| **1** | May NTNRT contain weights that were learned, if each can be read and nothing learns on the user's machine? | **Yes, only for PLEASE CHECK.** SCOPE §4 gets a sentence about it in step 2. Without a yes, this plan ends here |
+| **2** | Which goal? | **20% of the passages both judges marked,** instead of 15% of one judge's. The reason is in [2](#2-where-we-start). It is easier than the old goal, and the old figure stays published |
+| **3** | How long may the list get? | **One entry per report on average.** Today 0.4. A shorter list misses more |
+| **4** | Stop after step 1 if the mark is missed? | **Yes.** No third attempt with small changes |
+
+## 13. Sources
+
+The web sources were read as search summaries, not in full.
+
+- Project: [two judges](two_judges.md) · [two judges again](two_judges_again.md) · [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md) §4 · [`ImprovementList.md`](../future/ImprovementList.md) §1
+- Linear models against large ones: [Wahba et al. 2022][linear] · [Linear Classifier: An Often-Forgotten Baseline][linear2]
+- Learning from an AI's marks: [Knowledge Distillation in Automated Annotation][distil] · [Feeding LLM Annotations to BERT Classifiers at Your Own Risk][risk]
+- Models that can be read: [Rudin 2019][rudin]
+- Agreement of readers as a limit: [Boguslav and Cohen][iaa]
+- The script of the trial is not in the repository. Step 1 brings it, so that the figures can be repeated.
+
+[linear]: https://arxiv.org/abs/2211.02563
+[linear2]: https://arxiv.org/pdf/2306.07111
+[distil]: https://arxiv.org/html/2406.17633v1
+[risk]: https://arxiv.org/html/2504.15432v1
+[rudin]: https://arxiv.org/abs/1811.10154
+[iaa]: https://ebooks.iospress.nl/pdf/doi/10.3233/978-1-61499-830-3-298
+[blame]: https://ar5iv.arxiv.org/html/1904.10637
+[m2v]: https://github.com/MinishLab/model2vec
