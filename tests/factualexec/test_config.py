@@ -89,3 +89,31 @@ def test_invalid_toml_refused(tmp_path: Path) -> None:
     file = _write(tmp_path, "[queue\nworkers = 2\n")
     with pytest.raises(ConfigError, match="not valid TOML"):
         load_config(file)
+
+
+# -- auth (bit 4) -------------------------------------------------------------------------
+
+
+def test_auth_defaults_off(tmp_path: Path) -> None:
+    config = load_config(tmp_path / "missing.toml")
+    assert config.auth.enabled is False
+    assert config.auth.token == ""
+
+
+def test_auth_section_reads(tmp_path: Path) -> None:
+    file = _write(tmp_path, '[auth]\nenabled = true\ntoken = "s3cret"\n')
+    config = load_config(file)
+    assert config.auth.enabled is True
+    assert config.auth.token == "s3cret"
+
+
+def test_auth_enabled_without_token_refused(tmp_path: Path) -> None:
+    file = _write(tmp_path, "[auth]\nenabled = true\n")
+    with pytest.raises(ConfigError, match="token is required"):
+        load_config(file)
+
+
+def test_auth_unknown_key_refused(tmp_path: Path) -> None:
+    file = _write(tmp_path, '[auth]\nenabled = true\ntoken = "x"\npassphrase = "y"\n')
+    with pytest.raises(ConfigError, match=r"unknown setting \[auth\].passphrase"):
+        load_config(file)

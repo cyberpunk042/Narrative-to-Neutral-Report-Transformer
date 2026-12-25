@@ -205,3 +205,95 @@ def test_stream_does_not_change_state(app: Any) -> None:
             if m in ("POST", "PUT", "PATCH", "DELETE"):
                 mutating.add(f"{m} {rule.rule}")
     assert mutating == {"POST /api/jobs"}
+
+
+# -- access gate (bit 4) -----------------------------------------------------------------
+
+
+def _auth_app(tmp_path: Path, token: str = "s3cret") -> Any:
+    """An app with [auth] enabled, for the gate tests."""
+    config = tmp_path / "config.toml"
+    config.write_text(
+        f"[queue]\nworkers = 1\nredis_url = \"redis://127.0.0.1:1/0\"\n"
+        f"[store]\ndata_dir = \"{tmp_path / 'data'}\"\n"
+        f"[auth]\nenabled = true\ntoken = \"{token}\"\n",
+        encoding="utf-8",
+    )
+    return create_app(config)
+
+
+def test_health_reports_auth_required(app: Any, tmp_path: Path) -> None:
+    # Default app: auth off.
+    assert app.test_client().get("/api/health").get_json()["auth_required"] is False
+    gated = _auth_app(tmp_path)
+    try:
+        assert gated.test_client().get("/api/health").get_json()["auth_required"] is True
+    finally:
+        close = getattr(gated, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+def test_submit_without_token_is_401(tmp_path: Path) -> None:
+    application = _auth_app(tmp_path)
+    try:
+        response = application.test_client().post(
+            "/api/jobs", json={"text": "The clerk lost my file."}
+        )
+        assert response.status_code == 401
+        assert response.get_json()["error"] == "unauthorized"
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+def test_submit_with_wrong_token_is_401(tmp_path: Path) -> None:
+    application = _auth_app(tmp_path)
+    try:
+        response = application.test_client().post(
+            "/api/jobs",
+            json={"text": "The clerk lost my file."},
+            headers={"Authorization": "Bearer wrong"},
+        )
+        assert response.status_code == 401
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+def test_submit_with_correct_token_is_202(tmp_path: Path) -> None:
+    application = _auth_app(tmp_path)
+    try:
+        response = application.test_client().post(
+            "/api/jobs",
+            json={"text": "The clerk lost my file on Monday."},
+            headers={"Authorization": "Bearer s3cret"},
+        )
+        assert response.status_code == 202
+        assert response.get_json()["status"] == "queued"
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+def test_reads_stay_open_when_auth_on(tmp_path: Path) -> None:
+    """The gate covers the state-changing route only; the dashboard is read-mostly."""
+    application = _auth_app(tmp_path)
+    try:
+        client = application.test_client()
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/api/jobs").status_code == 200
+        assert client.get("/").status_code == 200
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+def test_auth_off_submit_still_works(app: Any) -> None:
+    """Auth off (the default): submission behaves exactly as before this bit."""
+    response = app.test_client().post("/api/jobs", json={"text": "The office misfiled a report."})
+    assert response.status_code == 202

@@ -55,12 +55,30 @@ class StoreConfig:
 
 
 @dataclass(frozen=True)
+class AuthConfig:
+    """The web surface's access gate (SDD-001 §4, decision 1).
+
+    Off by default, so a platform that says nothing about auth behaves exactly
+    as before. When on, the state-changing web route (POST /api/jobs) requires
+    a bearer token; reads stay open (the dashboard is read-mostly). The token
+    is a secret: it lives in the config file, never in the event log, and the
+    check uses ``secrets.compare_digest`` so a wrong token cannot be probed a
+    byte at a time. Redis-backed IdP sessions are a later bit; the ``fr:cache:*``
+    namespace stays reserved for them.
+    """
+
+    enabled: bool = False
+    token: str = ""
+
+
+@dataclass(frozen=True)
 class Config:
     """The whole settings file."""
 
     queue: QueueConfig
     llm: LLMConfig
     store: StoreConfig
+    auth: AuthConfig
 
     @property
     def data_path(self) -> Path:
@@ -75,6 +93,7 @@ _SECTIONS: dict[str, dict[str, tuple[type, ...]]] = {
     "queue": {"workers": (int,), "redis_url": (str,), "poll_ms": (int,)},
     "llm": {"provider": (str,), "model": (str,), "temperature": (int, float)},
     "store": {"data_dir": (str,), "report_retention_days": (int,)},
+    "auth": {"enabled": (bool,), "token": (str,)},
 }
 
 
@@ -85,7 +104,13 @@ def _fields(section: dict[str, Any], name: str) -> dict[str, Any]:
     for key, value in section.items():
         if key not in known:
             raise ConfigError(f"unknown setting [{name}].{key}")
-        if not isinstance(value, known[key]) or isinstance(value, bool):
+        # bool is refused for the int/str/float sections (in Python True is an
+        # int, so "workers = true" must not pass as 1); a section that declares
+        # bool accepts it.
+        if bool not in known[key] and isinstance(value, bool):
+            names = " or ".join(t.__name__ for t in known[key])
+            raise ConfigError(f"[{name}].{key} must be {names}, not bool")
+        if not isinstance(value, known[key]):
             names = " or ".join(t.__name__ for t in known[key])
             raise ConfigError(f"[{name}].{key} must be {names}, not {type(value).__name__}")
         kwargs[key] = value
@@ -117,6 +142,7 @@ def load_config(path: str | Path | None = None) -> Config:
     queue = QueueConfig(**_fields(_as_section(data, "queue"), "queue"))
     llm = LLMConfig(**_fields(_as_section(data, "llm"), "llm"))
     store = StoreConfig(**_fields(_as_section(data, "store"), "store"))
+    auth = AuthConfig(**_fields(_as_section(data, "auth"), "auth"))
 
     if llm.provider not in PROVIDERS:
         raise ConfigError(f"[llm].provider must be one of {', '.join(PROVIDERS)}, not '{llm.provider}'")
@@ -128,7 +154,9 @@ def load_config(path: str | Path | None = None) -> Config:
         raise ConfigError(f"[queue].poll_ms cannot be negative, got {queue.poll_ms}")
     if store.report_retention_days < 0:
         raise ConfigError("[store].report_retention_days cannot be negative")
-    return Config(queue=queue, llm=llm, store=store)
+    if auth.enabled and not auth.token:
+        raise ConfigError("[auth].token is required when [auth].enabled is true")
+    return Config(queue=queue, llm=llm, store=store, auth=auth)
 
 
 def _as_section(data: dict[str, Any], name: str) -> dict[str, Any]:

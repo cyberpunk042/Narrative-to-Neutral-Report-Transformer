@@ -1,6 +1,6 @@
 """
-The FactualReport Platform web surface — bits 1–2: read-only dashboard plus
-submission.
+The FactualReport Platform web surface — bits 1–4: read-only dashboard,
+submission, live progress, and an access gate.
 
 A small Flask app over the job store and event log: the queue at a glance, the
 job list, one job's stage-by-stage timeline, and a form to submit a narrative
@@ -22,6 +22,7 @@ Stdlib + Flask only; Flask is already a dev/web dependency of the project.
 from __future__ import annotations
 
 import json
+import secrets
 from dataclasses import asdict
 from typing import Any
 
@@ -38,6 +39,23 @@ except ImportError as e:  # pragma: no cover - dependency guard
 def _sse(payload: dict[str, Any]) -> str:
     """One server-sent event: a JSON payload line, then the blank separator."""
     return f"data: {json.dumps(payload)}\n\n"
+
+
+def _authorized(config: Config, request: Any) -> bool:
+    """Is this request allowed to change state?
+
+    Auth off (the default): every request is allowed, so a platform that says
+    nothing about auth behaves exactly as before. Auth on: the request must
+    carry ``Authorization: Bearer <token>`` matching ``[auth].token``. The
+    comparison is ``secrets.compare_digest`` so a wrong token cannot be probed
+    a byte at a time; the token is never logged or returned.
+    """
+    if not config.auth.enabled:
+        return True
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Bearer "):
+        return False
+    return secrets.compare_digest(header[len("Bearer "):], config.auth.token)
 
 
 # The page is served from here, so there is no cross-origin access and CORS
@@ -89,6 +107,13 @@ _HTML = """<!doctype html>
   <span class="pill" id="queued">queued: …</span>
   <span class="muted">refreshes every 2s</span>
 </header>
+<div id="authbar" style="display:none; padding:8px 16px; gap:8px; align-items:center;
+     border-bottom:1px solid color-mix(in srgb, CanvasText 20%, transparent);">
+  <input id="token" type="password" placeholder="API token" style="font:inherit; flex:1;
+         background:Canvas; color:CanvasText; border:1px solid color-mix(in srgb, CanvasText 30%, transparent);
+         border-radius:4px; padding:6px;">
+  <span class="muted">required to submit</span>
+</div>
 <form id="submit">
   <textarea id="text" rows="3" placeholder="Paste a narrative…"></textarea>
   <select id="mode">
@@ -120,6 +145,7 @@ async function refreshHeader() {
   $("redis").textContent = "redis: " + (h.redis ? "up" : "DOWN");
   $("redis").className = "pill " + (h.redis ? "ok" : "bad");
   $("queued").textContent = "queued: " + h.queued;
+  $("authbar").style.display = h.auth_required ? "flex" : "none";
 }
 
 async function refreshJobs() {
@@ -200,7 +226,8 @@ document.getElementById("submit").addEventListener("submit", async (ev) => {
   note.textContent = "submitting…";
   try {
     const r = await fetch("/api/jobs", {
-      method: "POST", headers: {"Content-Type": "application/json"},
+      method: "POST", headers: {"Content-Type": "application/json",
+        ...( $("token").value ? {"Authorization": "Bearer " + $("token").value} : {})},
       body: JSON.stringify({ text, mode }),
     });
     const body = await r.json();
@@ -244,7 +271,8 @@ def create_app(config_path: str | None = None) -> Any:
 
     @app.route("/api/health")
     def health() -> Any:
-        return jsonify({"redis": queue.healthy(), "queued": store.count_queued()})
+        return jsonify({"redis": queue.healthy(), "queued": store.count_queued(),
+                        "auth_required": config.auth.enabled})
 
     @app.route("/api/jobs")
     def jobs() -> Any:
@@ -311,6 +339,9 @@ def create_app(config_path: str | None = None) -> Any:
         """
         from factualexec.submit import submit
         from factualreport.checks import MAX_CHARACTERS, why_not
+
+        if not _authorized(config, request):
+            return jsonify({"error": "unauthorized"}), 401
 
         data = request.get_json(silent=True) or {}
         if not data:
