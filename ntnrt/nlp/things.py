@@ -26,6 +26,7 @@ from ntnrt.nlp.proper_names import (
     Verdict,
     is_company,
     is_english,
+    is_made_up,
     is_place_here,
     is_place_name,
     judge_like_a_place,
@@ -63,11 +64,15 @@ _ORGANIZATIONS = {
         r"(?:(?<=Honda )|(?<=Toyota )|(?<=Volkswagen )|(?<=Ford )|(?<=Motor ))Credit"
     ),
     "Branch": r"(?:branch|location)",
-    "Organization": r"Foundation|Association|Society|Institute|Agency|Union|Council|Authority|Nursing Home|Care Home",
+    "Organization": r"Foundation|Association|Society|Institute|Agency|Union|Council|Authority|Nursing Home|Care Home|Bureau",
 }
 _ORGANIZATION_WORDS = "|".join(_ORGANIZATIONS.values())
 _ORGANIZATION = re.compile(rf"\b(?:[Tt]he[ ])?(?P<name>{_NAME})[ ](?P<what>{_ORGANIZATION_WORDS})(?!\w)")
 _OF = re.compile(rf"\b(?:[Tt]he[ ])?(?P<what>University|College|Bank|Church|School|Hospital|City|Town|County)[ ]of[ ](?P<name>{_CAP}(?:[ ]{_CAP}){{0,3}})")
+_BOARD = re.compile(
+    rf"\b(?:[Tt]he[ ])?(?P<name>(?:{_CAP}[ ]){{0,3}}?)(?P<what>Board|Department|Bureau|Office|Ministry)[ ]of[ ]{_CAP}(?:[ ](?:and[ ])?{_CAP}){{0,3}}"
+)
+_GLUED = re.compile(r"\b(?P<name>[A-Z][a-z]+(?:[A-Z][a-z]+)+)(?!\w)(?P<rest>(?:[ ][A-Z][\w'’&-]*){0,3})")
 _EMPLOYER = re.compile(
     rf"\b(?:work|works|worked|working|employed|job|interview|shift)[ ](?:for|at|by|with)[ ](?P<name>{_CAP}(?:[ ](?:(?:and|&)[ ])?{_CAP}){{0,3}})"
 )
@@ -213,6 +218,20 @@ def find_named(doc: Doc) -> list[Thing]:
                 if start == match.start("name"):
                     start = match.start()
             add(start, match.end(), ORGANIZATION, noun.lower(), text[start : match.end()], noun, what if pattern is _ORGANIZATION else noun)
+    for match in _BOARD.finditer(text):
+        add(*match.span(), ORGANIZATION, "organization", match.group(), "Organization", "Agency")
+    for match in _GLUED.finditer(text):
+        if not is_made_up(match["name"]) or _TITLE_BEFORE.search(text[: match.start()]):
+            continue
+        # "HomeNest Deliveries", but not "HomeNest Officer Marsh"
+        last = match.end("name")
+        for word in re.finditer(r"[ ](\S+)", match["rest"]):
+            if word[1].lower() in _GENERIC | FIRST_NAMES | SURNAMES:
+                break
+            last = match.start("rest") + word.end()
+        company = re.sub(r"['’]s$", "", text[match.start() : last])
+        # "HomeNest" and "HomeNest Deliveries" are one company
+        add(match.start(), match.start() + len(company), ORGANIZATION, "company", match["name"], "Company", "Company")
     for match in _ADDRESS.finditer(text):
         name = _without_generic_start(text, match.start("name"), match.end("name") - 1, numbered=True)
         if name is None or _is_a_person(doc, name, match) or (match["house"] is None and re.search(r"\b(?:St|Dr)\.? $", text[:name])):
@@ -220,6 +239,14 @@ def find_named(doc: Doc) -> list[Thing]:
         start = match.start() if name == match.start("name") else name
         add(start, match.end(), PLACE, "address" if match["house"] and start == match.start() else "street",
             text[name : match.end()], "Place", "Street")
+    # "1455 Lakewood Boulevard, Suite 4B, Denver" and "Charlotte, NC 28202"
+    for address in [t for t in found if t.kind == PLACE]:
+        after = re.compile(rf"(?:,?[ ](?:Suite|Ste\.?|Unit|Apartment|Apt\.?|Floor|#)[ ]?#?\w+)?,[ ](?P<city>{_CAP}(?:[ ]{_CAP}){{0,2}})").match(text, address.end)
+        if after and is_place_name(after["city"]) and verb_after(text, after.end("city")) is None:
+            _add_city(text, *after.span("city"), add)
+    for match in re.finditer(rf"\b{_CAP}(?:[ ]{_CAP}){{0,2}}(?=,[ ][A-Z]{{2}}[ ]\d{{5}}\b)", text):
+        if is_place_name(match.group()):
+            _add_city(text, *match.span(), add)
     for match in _AREA_NAME.finditer(text):
         begin = _without_generic_start(text, match.start("name"), match.end("name"))
         if begin is None or _is_a_person(doc, begin, match):
@@ -230,8 +257,15 @@ def find_named(doc: Doc) -> list[Thing]:
         add(*match.span(), PLACE, "road", match.group(), "Place", "Street")
     for match in _CORNER.finditer(text):
         add(*match.span("name"), PLACE, "corner", match["name"], "Place", "Street")
-    _add_known_again(text, found, add)
+    _add_known_again(text, found, add, people_known=False)
     return sorted(found, key=lambda t: t.start)
+
+
+def _add_city(text: str, start: int, end: int, add: Callable[..., None]) -> None:
+    """The city of an address, with its state."""
+    state = re.compile(r",[ ](?P<state>[A-Z]{2}|[A-Z][a-z]+(?:[ ][A-Z][a-z]+)?)\b(?:[ ]\d{5}(?:-\d{4})?\b)?").match(text, end)
+    whole = state.end() if state and (state["state"].isupper() or is_place_name(state["state"])) else end
+    add(start, whole, PLACE, "city or region", text[start:end].removesuffix(" City"), "Place")
 
 
 def _one_by_one(pattern: re.Pattern[str], text: str) -> Iterator[re.Match[str]]:
@@ -358,7 +392,7 @@ def _add_place(doc: Doc, match: re.Match[str], add: Callable[..., None]) -> None
     add(start, whole, PLACE, "city or region", name.lower().removesuffix(" city"), "Place")
 
 
-def _add_known_again(text: str, found: list[Thing], add: Callable[..., None]) -> None:
+def _add_known_again(text: str, found: list[Thing], add: Callable[..., None], *, people_known: bool = True) -> None:
     """"Brightwell" after "Brightwell Logistics", "the Mustang" after "a red Ford Mustang"."""
     for thing in list(found):
         words = thing.key.split()
@@ -367,6 +401,8 @@ def _add_known_again(text: str, found: list[Thing], add: Callable[..., None]) ->
         elif thing.kind == ORGANIZATION and thing.type != "branch":
             short = [w for w in words[:1] if not is_english(w) and w not in FIRST_NAMES | SURNAMES and not is_place_name(w) and not re.fullmatch(MAKE, w, re.IGNORECASE)]
         elif thing.kind == PLACE and thing.type == "city or region":
+            if not people_known and thing.key in FIRST_NAMES | SURNAMES:
+                continue  # "Charlotte pushed me", after "Charlotte, NC"
             short = [thing.key, thing.key.removesuffix(" city")]
         else:
             continue

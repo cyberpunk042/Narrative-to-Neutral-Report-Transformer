@@ -38,6 +38,8 @@ Two numbers matter:
 
 - **An act could disappear** in sentences such as "Officer Marsh, badge #4471, grabbed my arm".
 - **A badge is no longer "officer unknown"** when the narrative says whose it is. "Shield no. 2231" and "Officer Marsh (#4471)" are recognized.
+- **A clean report calls fewer companies and cities "Person 1":** "HomeNest", "Newark Board of Education" and the city in an address are recognized.
+- **A clean report kept a surname** in "Moss and Kowalski are liars", without a warning, though "Angela Moss" was replaced elsewhere.
 - Mr. Webb and Mrs. Webb are two people, and "the baker" is not Officer Baker.
 - **A clean report kept a surname that is also an ordinary word:** after "Officer Daniel Marsh", the name stayed in "Marsh is rude", without a warning. "Officer Black", "Officer White" and "Officer Daniel Park" stayed as well.
 - **A clean report of scanned pages often failed** with no result, for example when a letter was glued to a name. It also could show a piece of an invented name ("Doctor 4 La...").

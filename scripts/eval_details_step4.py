@@ -7,12 +7,13 @@ saying what it put in. This script runs the Engine over those narratives with
 every kind of detail separate, and scores the report against the writer's own
 truth block. The goals are in docs/milestones/details_milestone.md §9.
 
-    python scripts/eval_details_step4.py            # score the committed dataset
-    python scripts/eval_details_step4.py --write    # ask the model for new text
+    python scripts/eval_details_step4.py                      # score the first set
+    python scripts/eval_details_step4.py --set second --write  # ask the model for a new set, and score it
 
-The dataset is data/eval/step4/blind_narratives.json: the narratives and their
-truth blocks, exactly as the writer produced them. Never edit it by hand; if a
-narrative is wrong, re-run --write and keep the new file.
+A set is a pair of files in data/eval/step4: the narratives and their truth
+blocks, exactly as the writer produced them. Never edit one by hand, and never
+overwrite one: once the rules were changed because of a set, it is no longer new,
+and only a further set can say how good the rules are on new text.
 """
 
 from __future__ import annotations
@@ -28,10 +29,11 @@ from typing import Any
 import yaml
 
 from factualreport import Engine, Options
+from ntnrt.nlp.clean_report import KINDS
 
 REPO = Path(__file__).resolve().parents[1]
-DATASET = REPO / "data" / "eval" / "step4" / "blind_narratives.json"
-RAW = REPO / "data" / "eval" / "step4" / "blind_narratives_raw.md"
+SETS = REPO / "data" / "eval" / "step4"
+FIRST_SET = "blind_narratives"
 MODEL = "gpu-oracle"
 HOST = "http://127.0.0.1:8083/v1"
 
@@ -77,8 +79,10 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
-def write_new() -> None:
+def write_new(dataset_file: Path) -> None:
     """Ask the model for new narratives and save them with their truth blocks."""
+    if dataset_file.exists():
+        raise SystemExit(f"{dataset_file.name} exists. Choose another name with --set.")
     body = json.dumps({
         "model": MODEL,
         "messages": [{"role": "user", "content": WRITER_PROMPT}],
@@ -90,7 +94,7 @@ def write_new() -> None:
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as resp:
         text = json.load(resp)["choices"][0]["message"]["content"]
-    RAW.write_text(text, encoding="utf-8")
+    dataset_file.with_name(f"{dataset_file.stem}_raw.md").write_text(text, encoding="utf-8")
     parts = re.split(r"### NARRATIVE (\d+)\s*\n", text)
     dataset = []
     for i in range(1, len(parts), 2):
@@ -100,12 +104,40 @@ def write_new() -> None:
         truth = m[1].strip() if len(m) > 1 else ""
         if narrative and truth:  # The last one is often cut off by the token cap
             dataset.append({"id": f"blind_{int(parts[i]):02d}", "text": narrative, "truth": truth})
-    DATASET.write_text(json.dumps(dataset, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {len(dataset)} narratives to {DATASET}")
+    dataset_file.write_text(json.dumps(dataset, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {len(dataset)} narratives to {dataset_file}")
 
 
 def _truth_people(truth: str) -> list[str]:
-    return re.findall(r"person:\s*([A-Z][a-z]+ [A-Z][a-z]+)", truth)
+    """First and last name of everybody who has both: "Dr. Harlan Steep" is Harlan Steep."""
+    people = []
+    for line in re.findall(r"^person:\s*([^—(;]+)", truth, re.MULTILINE):
+        name = re.match(r"(?:[A-Z][a-z]*\. )*([A-Z][\w'’-]+(?: [A-Z][\w'’.-]+)+)", line.strip())
+        if name:
+            people.append(name[1])
+    return people
+
+
+def _truth_items(truth: str) -> dict[str, str]:
+    """What the writer listed for each kind of detail, as one text."""
+    fields = {
+        "person": "person|nickname/description", "organization": "organization", "place": "place",
+        "date": "date/time", "vehicle": "vehicle",
+    }
+    truth = re.sub(r"(?m)^(person:[^—\n]*)—[^;\n]*", r"\1", truth)  # "Chad Wilkins — TradeHaven moderator; ..."
+    return {kind: _norm(" | ".join(re.findall(rf"^(?:{names}):\s*(.+)$", truth, re.MULTILINE))) for kind, names in fields.items()}
+
+
+def _wrong_kind(kind: str, said: list[str], items: dict[str, str]) -> bool:
+    """
+    The writer listed it, but as something else: a company under "person".
+
+    A library is an organization in a place, so these two are not told apart.
+    """
+    allowed = {"organization", "place"} if kind in {"organization", "place"} else {kind}
+    forms = [re.sub(r"^(?:the|an?) ", "", _norm(s)) for s in said]
+    listed = {k for k, text in items.items() if any(re.search(rf"(?<!\w){re.escape(f)}(?!\w)", text) for f in forms)}
+    return bool(listed) and not listed & allowed
 
 
 def _truth_numbers(truth: str) -> dict[str, str]:
@@ -126,7 +158,11 @@ def _truth_accusations(truth: str) -> list[str]:
 def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
     engine = Engine()
     report: dict[str, Any] = {"narratives": len(dataset)}
-    people_total = people_found = 0
+    people_total = 0
+    names_left: list[str] = []
+    labels = 0
+    details_checked = 0
+    details_wrong: list[str] = []
     nums_total = nums_found = 0
     kinds_checked = kinds_wrong = 0
     leaks: list[str] = []
@@ -142,16 +178,20 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             continue
         if details.restore(run.source) == text:
             round_trip += 1
-        said_blob = _norm(" | ".join(s for d in details.details for s in d.said))
         report_norm = _norm(run.text)
         details_norm = _norm(details.to_json())
 
-        # 1. Named people replaced: the name (or its last word) is a detail, or stayed out
-        for name in _truth_people(truth):
+        # 1. Named people replaced: the surname stands nowhere in the report. One place is
+        # enough to fail, even if the name was found elsewhere. The list of doubtful
+        # words at the top is a warning, so it is told apart
+        names = _truth_people(truth)
+        warned = re.search(r"These words were kept, but could be names: (.*)", run.text)
+        for name in names:
             people_total += 1
-            last = name.split()[-1]
-            if _norm(last) in said_blob or _norm(name) in said_blob or _norm(last) not in report_norm:
-                people_found += 1
+            last = re.escape(name.split()[-1])
+            if re.search(rf"\b{last}\b", run.text):
+                is_listed = warned is not None and re.search(rf"\b{last}\b", warned[1])
+                names_left.append(f"{item['id']}: {name} ({'listed as doubtful' if is_listed else 'without a warning'})")
         # 2. Numbers replaced, and the kind the writer said is the kind recorded
         kinds = _truth_numbers(truth)
         by_value = {s.lower(): d for d in details.details if d.kind == "number" for s in d.said}
@@ -172,7 +212,7 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             # A specific member of the family is correct, not wrong.
             case_family = {"case", "reference", "citation", "complaint", "hotline", "statement",
                            "grievance", "incident", "ticket", "chargeback", "intake", "filing",
-                           "order", "confirmation", "tracking"}
+                           "order", "confirmation", "tracking", "log"}
             # want == "number" means the writer used a kind word the canonical list
             # does not know ("order confirmation", "tracking", "fleet"); the engine's
             # specific kind is then correct, not wrong.
@@ -185,39 +225,52 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             for word in ACCUSING_WORDS.findall(accusation):
                 if word.lower() in details_norm:
                     leaks.append(f"{item['id']}: {word}")
-        # 4. Actor rules: one form under one label, one label per person
-        by_form: dict[str, set[str]] = {}
-        seen_label: dict[str, str] = {}
+        # 4. Actor rules, against the writer's list: no label for two people, no person with two
+        labels_of: dict[str, set[str]] = {}
         for d in details.details:
             if d.kind != "person":
                 continue
-            for s in d.said:
-                by_form.setdefault(s.lower(), set()).add(d.label)
-                if s.lower() in seen_label and seen_label[s.lower()] != d.label:
-                    two_people.append(f"{item['id']}: {s!r} is {seen_label[s.lower()]} and {d.label}")
-                seen_label.setdefault(s.lower(), d.label)
-        for form, labels in by_form.items():
-            if len(labels) > 1:
-                two_labels.append(f"{item['id']}: {form!r} -> {sorted(labels)}")
+            labels += 1
+            who = {n for n in names for s in d.said if n.split()[-1] in re.findall(r"[\w'’-]+", s)}
+            if len(who) > 1:
+                two_people.append(f"{item['id']}: {d.label} is {sorted(who)}")
+            for name in who:
+                labels_of.setdefault(name, set()).add(d.label)
+        two_labels += [f"{item['id']}: {n} is {sorted(found)}" for n, found in labels_of.items() if len(found) > 1]
+        # 5. The kind of everything else, with every kind separate
+        everything = engine.run(text, Options(details=dict.fromkeys(KINDS, "separate"))).details
+        items = _truth_items(truth)
+        for d in everything.details if everything else []:
+            if d.kind not in items or d.label == "Reporter":
+                continue
+            details_checked += 1
+            if _wrong_kind(d.kind, d.said, items):
+                details_wrong.append(f"{item['id']}: {d.said[0]} is no {d.kind}")
 
     report["round_trip_exact"] = f"{round_trip}/{len(dataset)}"
-    report["named_people_replaced"] = f"{people_found}/{people_total}"
+    report["named_people_replaced"] = f"{people_total - len(names_left)}/{people_total}"
+    report["names_left_in_report"] = names_left
     report["numbers_replaced"] = f"{nums_found}/{nums_total}"
     report["numbers_left_in_report"] = nums_leaked
     report["wrong_number_kind"] = f"{kinds_wrong}/{kinds_checked}"
     report["accusation_leaks"] = leaks
-    report["one_form_two_labels"] = two_labels
+    report["wrong_kind_of_the_rest"] = f"{len(details_wrong)}/{details_checked}"
+    report["wrong_kinds"] = details_wrong
+    report["labels_for_people"] = labels
     report["one_label_two_people"] = two_people
+    report["one_person_two_labels"] = two_labels
     return report
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--set", default=FIRST_SET, help="Name of the set in data/eval/step4")
     parser.add_argument("--write", action="store_true", help="Ask the model for new narratives first")
     args = parser.parse_args()
+    dataset_file = SETS / f"{args.set}.json"
     if args.write:
-        write_new()
-    dataset = json.loads(DATASET.read_text(encoding="utf-8"))
+        write_new(dataset_file)
+    dataset = json.loads(dataset_file.read_text(encoding="utf-8"))
     report = measure(dataset)
     print(yaml.safe_dump(report, sort_keys=False, allow_unicode=True))
     return 0
