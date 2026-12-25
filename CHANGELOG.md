@@ -34,6 +34,8 @@ Two numbers matter:
 - **Platform: a saved report said where the narrative lies on the computer,** in its `metadata`.
 - **Platform: other users of the computer could read narratives and reports.** New files are for the user of the daemon only. Files from before keep their permissions: `chmod 600 ~/.local/share/fr/reports/*`.
 - **Platform:** the daemon no longer stops when Redis restarts.
+- **Platform: a report that took longer than 30 seconds was made twice,** and other jobs waited meanwhile.
+- **Platform:** a job is `failed`, not `refused`, when the Engine could not make the report. `refused` now always means that the text was not suitable.
 
 ## [0.5.0] - 2026-12-25
 

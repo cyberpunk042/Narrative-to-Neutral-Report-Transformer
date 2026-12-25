@@ -155,3 +155,25 @@ def test_claim_survives_a_lost_group(queue: RedisQueue) -> None:
     # And the queue works again afterwards.
     queue.submit("job_2")
     assert queue.claim("w1", block_ms=0)[0].job_id == "job_2"
+
+
+@requires_redis
+def test_a_kept_claim_is_not_taken_over(queue: RedisQueue) -> None:
+    import time
+
+    queue.submit("job_long")
+    job = queue.claim("w1", block_ms=100)[0]
+    time.sleep(0.2)
+    queue.keep("w1", job.stream_id)
+    assert queue.claim("w2", block_ms=10, min_idle_ms=150) == []
+    time.sleep(0.2)
+    assert [j.job_id for j in queue.claim("w2", block_ms=10, min_idle_ms=150)] == ["job_long"]
+
+
+@requires_redis
+def test_keeping_a_finished_job_does_not_bring_it_back(queue: RedisQueue) -> None:
+    queue.submit("job_ended")
+    job = queue.claim("w1", block_ms=100)[0]
+    queue.acknowledge(job.stream_id)
+    queue.keep("w1", job.stream_id)
+    assert queue.pending_count() == 0
