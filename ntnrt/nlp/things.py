@@ -92,6 +92,9 @@ _TITLE_BEFORE = re.compile(
     r"Nurse|Judge|Mr\.?|Mrs\.?|Ms\.?|Miss|Professor|Attorney|Coach|Director)[ ]$", re.IGNORECASE
 )
 
+# "A guy who goes by "HonestTom"" is no company
+_GOES_BY = re.compile(r"\b(?:(?:goes|go|went|going) by|known as|nicknamed|(?:user ?|screen )name(?: is| was)?),?[ ][\"“'‘]?$", re.IGNORECASE)
+
 _STREET = (
     r"Street|St\.?|Avenue|Ave\.?|Boulevard|Blvd\.?|Road|Rd\.?|Drive|Lane|Ln\.?|Court|Parkway|Pkwy\.?|Highway|Hwy\.?|"
     r"Way|Terrace|Circle|Alley|Pike|Crescent"
@@ -150,7 +153,7 @@ _LOOKS = (
     r"red-?haired|redheaded|(?:dark|light|gr[ae]y|white|black|brown|long|short|curly)-haired|bearded|tattooed|elderly|middle-aged|"
     r"Black|White|Hispanic|Latino|Latina|Asian|African[- ]American|Caucasian|Native American|Middle Eastern|(?:light|dark)-skinned"
 )
-_WHO = (
+WHO = (
     r"officers?|deput(?:y|ies)|cops?|man|men|woman|women|guys?|boys?|girls?|males?|females?|persons?|lady|ladies|gentleman|"
     r"nurse|doctor|guard|manager|employee|driver|teenager|kid|clerk|cashier|teacher|neighbou?r|trooper|sergeant|detective|customer|stranger"
 )
@@ -162,7 +165,7 @@ _DESCRIPTIONS = [
     ("age", re.compile(r"\b\d{1,3}[- ]years?[- ]olds?\b|(?<=\baged )\d{1,3}\b|(?<=\bage )\d{1,3}\b", re.IGNORECASE)),
     ("age", re.compile(r"\bin (?:his|her|their) (?:early |mid |late |mid-)?(?:\d0s|twenties|thirties|forties|fifties|sixties|seventies)\b")),
     ("height", re.compile(r"\b\d['’′][ ]?\d{1,2}(?:[\"”″]|(?=\W))|\b\d (?:feet|foot|ft)(?: \d{1,2}(?: inches| in\b)?)?(?: tall)?\b")),
-    ("looks", re.compile(rf"\b(?:{_LOOKS})(?:(?:, | and |, and | )(?:{_LOOKS}))*(?= (?:police |security )?(?:{_WHO})\b)")),
+    ("looks", re.compile(rf"\b(?:{_LOOKS})(?:(?:, | and |, and | )(?:{_LOOKS}))*(?= (?:police |security )?(?:{WHO})\b)")),
     ("looks", re.compile(rf"\b(?<=with )(?!my |our |your )(?:(?:an?|his|her|their) )?(?:[\w-]+,? ){{0,3}}?(?:{_FEATURE})\b(?! (?:closed|shut|open|wide)\b)(?: on (?:his|her|their|the) (?:\w+ )?\w+)?")),
     ("clothes", re.compile(rf"\b(?<=wearing )(?:an? )?(?:[\w-]+ ){{0,3}}?(?:{_CLOTHES})\b(?: and (?:an? )?(?:[\w-]+ ){{0,2}}?(?:{_CLOTHES})\b)?")),
 ]
@@ -223,7 +226,7 @@ def find_named(doc: Doc) -> list[Thing]:
     for match in _BOARD.finditer(text):
         add(*match.span(), ORGANIZATION, "organization", match.group(), "Organization", "Agency")
     for match in _GLUED.finditer(text):
-        if not is_made_up(match["name"]) or _TITLE_BEFORE.search(text[: match.start()]):
+        if not is_made_up(match["name"]) or _TITLE_BEFORE.search(text[: match.start()]) or _GOES_BY.search(text[: match.start()]):
             continue
         # "HomeNest Deliveries", but not "HomeNest Officer Marsh"
         last = match.end("name")

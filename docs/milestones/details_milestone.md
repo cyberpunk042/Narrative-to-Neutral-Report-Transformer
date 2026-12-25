@@ -598,7 +598,7 @@ In 217 other texts only one entry changed, in a redacted form that has no senten
 
 The new kinds of numbers pay off on new text; the new rules for nicknames had nothing to do there. In the first runs of all three sets, 217 labels for people have been seen, and none covers two people. Some 300 are needed.
 
-**What went wrong,** not fixed yet:
+**What went wrong:**
 
 | Fault | Example |
 |---|---|
@@ -608,6 +608,16 @@ The new kinds of numbers pay off on new text; the new rules for nicknames had no
 | A company is a person, a user name is a company | "Renwick Home Renovations", "HonestTom" |
 
 The first fault is old. "One person with two labels: 0" in the tables above only looked at surnames, and the same fault is in the first two sets ("Biesiek" and "Thunder"). Two labels for one person are the safer mistake, since nobody gets the acts of somebody else, but the report then shows more people than there were.
+
+**Names and nicknames, fixed after this measurement.** They are now one person where the narrative says so: "whose real name is", "short for", "is named", "His name is" in the next sentence, "Sandra Lowe, who goes by", and Dwayne "Tank" Morris. Nobody else may be mentioned in between, not even "a guard". Everything unclear stays apart, because one label for two people is the worse mistake.
+
+| In the three sets and 217 other texts | |
+|---|---|
+| Names joined with a nickname | 15 |
+| Wrong ones among them (read one by one, by the AI that wrote the rule) | **0** |
+| People of the third set who had two labels and still have | **0 of 8** |
+
+These numbers come from seen text. One pair of the second set stays apart: the buyer "TechDeal99", and "a young man who said his name was Curtis Blake". That this is one person, only the reader can decide. In "Sweet pea", the word "pea" stays in the report. The other faults in the table above are open.
 
 **The script** first said "0 of 0 numbers" here: the writer put the kind in brackets this time, and the script did not read it. It does now, and it lists every line of the writer about a number or an accusation that it cannot read. One is left, an address listed as a number.
 

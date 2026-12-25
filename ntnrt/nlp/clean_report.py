@@ -30,7 +30,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from itertools import count, product
+from itertools import count, pairwise, product
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
@@ -58,7 +58,7 @@ from ntnrt.nlp.proper_names import (
 from ntnrt.nlp.referents import FEMALE_FIRST_NAMES, MALE_FIRST_NAMES, introduced_as
 from ntnrt.nlp.relations import LOWER, RELATIONS, UPPER, find_relations
 from ntnrt.nlp.spacy_loader import get_nlp
-from ntnrt.nlp.things import COLOR, MAKE, Labels, Thing, assign, find_named, find_things
+from ntnrt.nlp.things import COLOR, MAKE, WHO, Labels, Thing, assign, find_named, find_things
 
 if TYPE_CHECKING:
     from spacy.tokens import Doc
@@ -164,6 +164,31 @@ _NICKNAMED_IN_QUOTES = re.compile(
     rf"[\"“'‘](?P<name>{_NAME})(?=[.,]?[\"”'’])"
 )
 _USER_NAME = re.compile(r"\b(?i:user ?name|screen name|handle),?[ ](?:(?:is|was|of)[ ])?[\"“'‘](?P<name>[A-Z][\w.-]*\w)(?=[.,]?[\"”'’])")
+_NICKNAMES = (_NICKNAMED, _NICKNAMED_IN_QUOTES, _USER_NAME)
+# What says that a nickname and a name are one person. The words from the one to the other, with nobody else in between
+_IS = r"(?:is|was|appears to be|seems to be|turned out to be|(?:is|was) (?:listed|given|shown|written)\b[^.\n]{0,50}? as)"
+# What can stand after a nickname and is still about it: "because she's always smiling", "(not actually a doctor)"
+_WHY = r"(?:[ ][a-z]+(?=[\"”'’]))?[,.]?[\"”'’]?(?:[ ](?:because|since|due to|according to|based on)\b[^.!?;\n—–]*?|[ ]\([^)\n]*\))?"
+_REAL_NAME_FOLLOWS = re.compile(
+    # "Sparks," whose real name is; "Thunder" according to a name sticker — real name is; Ravi's full name is
+    rf"(?:{_WHY}[ ]?[,—–(]?[ ]?(?:(?:and|but|though|although)[ ])?(?:whose|his|her|their|is)?|['’]s)"
+    rf"[ ]?(?:real|full|actual|legal) name(?: {_IS})?:?[ ]"
+    r"|[,.]?[\"”'’]?[ ]?\(?short for[ ]"  # "Tiny," short for
+)
+# "Sweet pea" because she's always smiling, named; "Doc" (not actually a doctor), is named
+_NAMED_FOLLOWS = re.compile(rf"{_WHY},?[ ](?:and[ ])?(?:is[ ]|was[ ])?named[ ]")
+_NEXT_SENTENCE = re.compile(r"[^.!?\n]*[.!?][\"”'’]?[ ](?P<whose>His|Her|Their)(?: (?:real|full|actual|legal))? name(?: is|['’]s| was)[ ]")
+_SOMEBODY_ELSE = re.compile(
+    rf"\b(?:an?|the|my|his|her|their|another|some|this|that)[ ](?:[\w-]+[ ]){{0,2}}?(?:{RELATIONS}|{WHO})\b", re.IGNORECASE
+)
+_NICKNAME_FOLLOWS = re.compile(
+    r",?[ ]\(?(?:(?:who|and|but)[ ])?(?:(?:I think|I believe|also|just|mostly|usually|often|sometimes|is|was|better)[ ])*"
+    r"(?:(?:goes|went|going) by|known as|nicknamed|alias|a\.?k\.?a\.?|whom? (?:everyone|everybody|people|they) calls?|calls? (?:him|her)self)"
+    r"(?: the (?:nick)?name(?: of)?)?,?[ ][\"“'‘]?(?:[Tt]he )?"
+)
+# Dwayne "Tank" Morris
+_NICKNAME_INSIDE = re.compile(rf"(?<!\w)(?P<first>{_WORD})[ ][\"“]{_NAME}[\"”][ ](?P<last>{_WORD})")
+_HE_IS = re.compile(r"(?:^|[.!?][\"”'’]?\s)(?:He|She)(?:['’]s| is| was) an? [^.!?]*$")
 _IS_A_CAR = re.compile(rf"\b(?:(?:19|20)\d\d|{COLOR})[ ](?=(?:{MAKE})\b)")
 
 
@@ -387,7 +412,7 @@ def _find_edits(
     doc = get_nlp()(text)
     named = find_named(doc)
     mentions, unsure = _find_names(doc, named)
-    people = _group(text, mentions)
+    people = _join_nicknames(doc, _group(text, mentions), mentions)
     _assign(people, text)
 
     def narrators_words(start: int, end: int) -> tuple[int, int]:
@@ -506,6 +531,11 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
 
     for match in _NARRATOR.finditer(text):
         add(*match.span("names" if match["names"] else "full"), narrator=True)
+    for match in _NICKNAME_INSIDE.finditer(text):
+        last = match["last"].lower()
+        if match["first"].lower() in FIRST_NAMES and (last in SURNAMES or not is_english(last)):
+            before = _title_before(text, match.start())
+            add(*match.span(), {k: v.lower() for k, v in PLURAL_TITLES.items()}.get(before, before) if before else None)
     for pattern in (_TITLED, _NUMBERED_OFFICER):
         for match in pattern.finditer(text):
             title = match["title"].lower()
@@ -520,7 +550,7 @@ def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]
         add(relation.start, relation.end)
     for match in _INTRODUCED.finditer(text):
         add(*match.span("names"))
-    for pattern in (_NICKNAMED, _NICKNAMED_IN_QUOTES, _USER_NAME):
+    for pattern in _NICKNAMES:
         for match in pattern.finditer(text):
             first = match["name"].split()[0].lower()
             if match.groupdict().get("tag") and first not in FIRST_NAMES and is_english(first):
@@ -751,6 +781,69 @@ def _group(text: str, mentions: list[_Mention]) -> list[_Person]:
         return min(m.start for m in mentions if set(_words(text[m.start : m.end])) <= person.words)
 
     return sorted(people, key=first_mention)
+
+
+def _join_nicknames(doc: Doc, people: list[_Person], mentions: list[_Mention]) -> list[_Person]:
+    """
+    "Sparks," whose real name is Angela Drew: one person.
+
+    Only where the narrator says so. Two labels for one person are a smaller mistake than
+    one label for two, so everything unclear stays apart.
+    """
+    text = doc.text
+    introduced = {m.start("name") for pattern in _NICKNAMES for m in pattern.finditer(text)}
+    ordered = sorted(mentions, key=lambda m: m.start)
+
+    def who(mention: _Mention) -> _Person | None:
+        words = set(_words(text[mention.start : mention.end]))
+        fitting = [p for p in people if words and words <= p.words]
+        return fitting[0] if len(fitting) == 1 else None
+
+    nicknames = [
+        p for m in ordered
+        if (m.start in introduced or (text[max(0, m.start - 4) : m.start].lower() == "the " and m.start - 4 in introduced))
+        and (p := who(m)) is not None
+    ]
+    for first, second in pairwise(ordered):
+        one, other = who(first), who(second)
+        if one is None or other is None or one is other or one.is_narrator or other.is_narrator:
+            continue
+        gap = text[first.end : second.start]
+        same = False
+        if any(p is one for p in nicknames) and not _SOMEBODY_ELSE.search(re.sub(r"\([^)]*\)", "", gap)):
+            same = bool(
+                _REAL_NAME_FOLLOWS.fullmatch(gap) or _NAMED_FOLLOWS.fullmatch(gap)
+                # "Goes by "Bull," was screaming. His name is ...": Bull has to be who that sentence is about
+                or ((next_one := _NEXT_SENTENCE.fullmatch(gap)) and _is_subject(doc, first.start)
+                    and not _is_other_gender(text[: first.start], next_one["whose"]))
+            )
+        if any(p is other for p in nicknames):
+            is_only_one = len({id(who(m)) for m in ordered if m.start < second.start}) == 1
+            same = same or bool(
+                (_NICKNAME_FOLLOWS.fullmatch(gap) and not re.search(r"\bof $", text[: first.start]))
+                or (is_only_one and gap.count(". ") == 1 and _HE_IS.search(text[: second.start]) and not _SOMEBODY_ELSE.search(gap.split(". ")[0]))
+            )
+        if same and not _differ(one.polite, other.polite):
+            one.words |= other.words
+            one.title, one.polite = one.title or other.title, one.polite or other.polite
+            one.is_relative |= other.is_relative
+            one.is_their_relative |= other.is_their_relative
+            people = [p for p in people if p is not other]
+            nicknames = [one if p is other else p for p in nicknames]
+    return people
+
+
+def _is_other_gender(before: str, whose: str) -> bool:
+    """"A man who goes by "Tank" left. Her name is Ann": she is somebody else."""
+    sentence = re.split(r"[.!?\n]", before)[-1]
+    found = re.findall(r"\b(?:(man|guy|boy|gentleman|male)|(woman|lady|girl|female))\b", sentence, re.IGNORECASE)
+    return bool(found) and ((whose == "His" and bool(found[-1][1])) or (whose == "Her" and bool(found[-1][0])))
+
+
+def _is_subject(doc: Doc, start: int) -> bool:
+    """Whether the sentence is about the one named here: "a man who goes by "Bull" was screaming"."""
+    token = next(t for t in doc if t.idx <= start < t.idx + max(len(t.text), 1))
+    return any(t.dep_ in {"nsubj", "nsubjpass"} and t.head.dep_ == "ROOT" for t in (token, *token.ancestors))
 
 
 def _shares_surname(person: _Person, mention: _Mention, words: set[str]) -> bool:
