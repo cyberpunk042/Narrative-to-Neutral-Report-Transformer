@@ -29,6 +29,8 @@ class QueueConfig:
 
     workers: int = 2
     redis_url: str = "redis://127.0.0.1:6379/0"
+    # How long a worker blocks on the queue before re-checking, milliseconds.
+    poll_ms: int = 2000
 
 
 @dataclass(frozen=True)
@@ -70,7 +72,7 @@ class Config:
 # would have to be parsed, and parsing annotations is how settings files start
 # to lie about what they accept.
 _SECTIONS: dict[str, dict[str, tuple[type, ...]]] = {
-    "queue": {"workers": (int,), "redis_url": (str,)},
+    "queue": {"workers": (int,), "redis_url": (str,), "poll_ms": (int,)},
     "llm": {"provider": (str,), "model": (str,), "temperature": (int, float)},
     "store": {"data_dir": (str,), "report_retention_days": (int,)},
 }
@@ -122,6 +124,8 @@ def load_config(path: str | Path | None = None) -> Config:
         raise ConfigError(f"[llm].temperature must be between 0.0 and 2.0, got {llm.temperature}")
     if queue.workers < 1:
         raise ConfigError(f"[queue].workers must be at least 1, got {queue.workers}")
+    if queue.poll_ms < 0:
+        raise ConfigError(f"[queue].poll_ms cannot be negative, got {queue.poll_ms}")
     if store.report_retention_days < 0:
         raise ConfigError("[store].report_retention_days cannot be negative")
     return Config(queue=queue, llm=llm, store=store)

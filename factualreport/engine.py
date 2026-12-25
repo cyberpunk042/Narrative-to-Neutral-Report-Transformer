@@ -45,6 +45,15 @@ class Engine:
         for pipeline in PIPELINES.values():
             self._transformer.register_pipeline(pipeline)
 
+    def set_progress_hook(self, hook: Any | None) -> None:
+        """Report each completed pipeline pass to `hook(pass_name, index, total)`.
+
+        None: no reporting. The platform's workers set this so a watcher can
+        draw the progress bar; library callers never touch it. A broken hook
+        never breaks a report.
+        """
+        self._transformer.set_progress_hook(hook)
+
     def run(
         self,
         text: str,
