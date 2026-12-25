@@ -160,3 +160,65 @@ class TestEdgeCases:
 
         trace_passes = [t.pass_name for t in ctx.trace]
         assert "p30_extract_identifiers" in trace_passes
+
+
+def _found(text: str) -> dict[str, list[str]]:
+    ctx = _make_context(text)
+    extract_identifiers(ctx)
+    found: dict[str, list[str]] = {}
+    for i in ctx.identifiers:
+        if i.type != IdentifierType.NAME:
+            found.setdefault(i.label or i.type.value, []).append(i.value)
+    return found
+
+
+class TestNumbersAreWhatTheNarratorCallsThem:
+    """A case number is no date, no license plate and no place."""
+
+    @pytest.mark.parametrize(("text", "kind", "value"), [
+        ("My complaint with the city is OL-2023-0447.", "complaint", "OL-2023-0447"),
+        ("My case number is RIAG-2024-1220.", "case", "RIAG-2024-1220"),
+        ("My employee number is PR-2204.", "employee_id", "PR-2204"),
+        ("Her employee number is 773012.", "employee_id", "773012"),
+        ("My order number is TD-44829.", "order", "TD-44829"),
+        ("The tracking number is 1Z987-6543-2100.", "tracking", "1Z987-6543-2100"),
+        ("Her badge number is NPD-2204.", "badge_number", "NPD-2204"),
+        ("I drive a blue Honda with plate number KGR-4821.", "vehicle_plate", "KGR-4821"),
+        ("A white van left, ABC-1234.", "vehicle_plate", "ABC-1234"),
+    ])
+    def test_the_kind_of_number(self, text, kind, value):
+        assert _found(text) == {kind: [value]}
+
+    @pytest.mark.parametrize("text", [
+        "He claimed I was going 58 in a 45.",
+        "My car is a 2016 blue Honda Civic.",
+        "The boy is 15 years old.",
+        "It went on for months.",
+        "It took nearly 45 minutes.",
+        "Call me at 862-555-0143.",
+        "My parking permit NP-2024-0087 was ignored.",
+        "He saw a white 2019 RAM 1500 with no plates.",
+    ])
+    def test_no_date_time_or_plate(self, text):
+        assert not _found(text).keys() & {"date", "time", "vehicle_plate"}
+
+    @pytest.mark.parametrize("date", [
+        "March 5th", "January 5", "3/14/2024", "2025-08-14", "August 2023", "Friday",
+    ])
+    def test_dates_stay_dates(self, date):
+        assert _found(f"He came back on {date}.") == {"date": [date]}
+
+    def test_private_numbers_are_not_listed(self):
+        assert _found("My social security number is 123-45-6789 and my account number is 99881234.") == {}
+
+
+@pytest.mark.parametrize("details", [None, "separate"])
+def test_the_report_names_the_kind_of_number(details):
+    from factualreport import Engine, Options
+
+    text = "On March 5th he hit me. My case number is RIAG-2024-1220. My employee number is PR-2204. Call me at 862-555-0143."
+    report = Engine().run(text, Options(details=details) if details else Options()).text
+    case, employee = ("[Case 1]", "[Employee 1]") if details else ("RIAG-2024-1220", "PR-2204")
+    assert f"    Case number: {case}\n" in report
+    assert f"    Employee Id: {employee}\n" in report
+    assert [line for line in report.splitlines() if "Date:" in line] == ["    Date: March 5th"]

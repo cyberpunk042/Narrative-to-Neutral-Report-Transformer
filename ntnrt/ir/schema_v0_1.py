@@ -158,6 +158,7 @@ class Identifier(BaseModel):
     id: str = Field(..., description="Unique identifier")
     type: IdentifierType = Field(..., description="The type of identifier")
     value: str = Field(..., description="The extracted value")
+    label: str | None = Field(None, description="What the narrator calls it, for the type 'other' ('case', 'order')")
     original_text: str = Field(..., description="Original text as it appeared")
     start_char: int = Field(..., description="Start position in segment")
     end_char: int = Field(..., description="End position in segment")

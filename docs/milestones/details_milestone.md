@@ -619,6 +619,17 @@ The first fault is old. "One person with two labels: 0" in the tables above only
 
 These numbers come from seen text. One pair of the second set stays apart: the buyer "TechDeal99", and "a young man who said his name was Curtis Blake". That this is one person, only the reader can decide. In "Sweet pea", the word "pea" stays in the report. The other faults in the table above are open.
 
+**Numbers in the wrong place, found while reading a whole report.** "Dates and times" listed case and employee numbers, and "Vehicle Plate" listed nearly every code. The report now uses the number reader of this milestone. It lists each number as what the narrator calls it, and nothing inside such a number can be a date, a time, a place or a plate. Private numbers (phone, account, social security) are not listed.
+
+| In the 86 stories of the three sets | Before | Now |
+|---|---|---|
+| Clean reports: numbers and ages listed under "Date" | 255 | **0** |
+| Normal reports: numbers and ages listed under "Date" | 38 | **0** |
+| Normal reports: entries under "Vehicle Plate" that are no plate | 85 | **0** |
+| Real license plates listed | 15 | 15 |
+
+The model years of cars and words like "months" are not in the two "Date" rows for "before", and are gone too. The stories are seen text. In 150 real complaints, only read here, 14 entries went away, all wrong, and no right one. One date was lost in the stories: the "20" in "Jan 19, 20, and 21".
+
 **The script** first said "0 of 0 numbers" here: the writer put the kind in brackets this time, and the script did not read it. It does now, and it lists every line of the writer about a number or an accusation that it cannot read. One is left, an address listed as a number.
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.

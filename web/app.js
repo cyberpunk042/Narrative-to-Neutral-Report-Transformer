@@ -1198,6 +1198,7 @@ function displayResults(result) {
                 'name': '👤 Names',
                 'vehicle_plate': '🚗 Vehicle Plates',
                 'employee_id': '🪪 Employee IDs',
+                'other': '🔖 Other Numbers',
             };
 
             elements.extractedGrid.innerHTML = Object.entries(extracted).map(([type, items]) => {
