@@ -60,3 +60,6 @@ Thumbs.db
 # Project specific
 /data/golden/*.json
 web/history
+# Large downloaded archives (CFPB complaint database) — never commit these
+.cache/
+*.zip
