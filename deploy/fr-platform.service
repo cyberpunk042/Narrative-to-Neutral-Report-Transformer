@@ -1,0 +1,30 @@
+[Unit]
+Description=FactualReport Platform daemon (job queue workers + recorder)
+Documentation=file:/opt/factualreport/docs/future/FactualReportPlatform_SDD.md
+# The queue lives in Redis; the daemon rebuilds queue state from its store at
+# start, so it tolerates Redis being briefly unavailable, but it wants Redis up.
+After=network.target redis.service
+Wants=redis.service
+
+[Service]
+Type=simple
+# The install script places the venv and config; adjust these three lines if
+# your layout differs. Everything else is inherited.
+Environment=FR_CONFIG=/etc/factualreport/config.toml
+ExecStart=/opt/factualreport/.venv/bin/fr serve --config /etc/factualreport/config.toml
+Restart=on-failure
+RestartSec=3
+# Wind down between jobs, not mid-report: the daemon catches SIGTERM and stops
+# accepting new work, finishing the job in flight (SDD-001 §8).
+KillSignal=SIGTERM
+TimeoutStopSec=120
+
+# Hardening: the daemon reads narratives and writes reports; it needs no broad
+# privileges. ProtectSystem keeps the rest of the filesystem read-only to it.
+ProtectSystem=full
+ProtectHome=read-only
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
