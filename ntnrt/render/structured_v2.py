@@ -212,7 +212,8 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 6: SENTENCES WITHOUT A LISTED EVENT
     # =========================================================================
-    _render_without_event(lines, sel, events or [], denied_segments, told, reserved)
+    # Written last, because it holds every sentence that no other section shows
+    place, section_place = len(lines), len(lines.sections)
 
     # =========================================================================
     # SECTION 7: SOURCE-DERIVED INFORMATION
@@ -280,6 +281,11 @@ def format_structured_output_v2(
     _render_original_wording(lines, segments)
     _render_to_check(lines, segments)
     _render_not_analyzed(lines, getattr(metadata, "set_aside", None) or [])
+
+    without_event = Page()
+    _render_without_event(without_event, sel, events or [], denied_segments, told, reserved, segments or [], lines)
+    lines[place:place] = without_event
+    lines.sections[section_place:section_place] = without_event.sections
 
     # =========================================================================
     # SECTION 23: RAW NARRATIVE
@@ -710,6 +716,9 @@ _WHY_NO_EVENT = {
     "characterization_in_actor": "contains an accusation or a judgment",
     "interpretive_legal": "contains an accusation or a judgment",
     "interpretive_conspiracy": "contains an accusation or a judgment",
+    "no_event": "NTNRT saw no event in it",
+    "no_verb": "has no verb",
+    "not_listed": "NTNRT was not sure enough to list its event",
 }
 _NAMES_NOBODY = {"he", "she", "they", "it", "his", "her", "their", "its", "him", "them"}
 
@@ -729,12 +738,14 @@ def _render_without_event(
     denied_segments: set[str],
     told: list[Any],
     reserved: set[str],
+    segments: list[Any],
+    page: Page,
 ) -> None:
     """
     List the sentences whose event was not clear enough, once and in full.
 
-    Not all sentences without an event: about 1 in 10 never became one at all, and
-    no section has it. The page says that the list is not complete.
+    `page` has all other sections. A sentence that none of them shows is listed too,
+    so no sentence of the narrative is left out in silence.
 
     The data has them as two sections, "excerpts" and "unresolved_events", because
     programs rely on both.
@@ -753,33 +764,92 @@ def _render_without_event(
         and not event.is_follow_up and not event.is_source_derived  # These have sections of their own
     ]
 
+    found = [(event.description, code) for event, code in [*excerpts, *unresolved]]
+    with_event = {span for event in events for span in event.source_spans}
+    followed_up = {span for event in events if event.id in sel.follow_up_events for span in event.source_spans}
+    silent = [
+        (segment.text, "not_listed" if segment.id in with_event else "no_event" if _has_verb(segment.text) else "no_verb")
+        for segment in _not_shown(segments, told, [*(item for item, _ in found), *_shown_words(page)])
+        if segment.id not in followed_up  # Listed there in other words
+    ]
+    silent.sort(key=lambda pair: ("not_listed", "no_event", "no_verb").index(pair[1]))
+
     by_reason: dict[str, list[str]] = {}
     printed: set[str] = set()
-    for event, code in [*excerpts, *unresolved]:
-        words = " ".join(event.description.split())
+    for text, code in [*found, *silent]:
+        words = " ".join(text.split())
         if words not in printed:
             printed.add(words)
             by_reason.setdefault(_why_no_event(code), []).append(words)
     if not printed:
         return
 
-    if excerpts:
+    if excerpts or silent:
         lines.section("excerpts", WITHOUT_EVENT_HEADER)
-        for event, code in excerpts:
-            lines.note(event.description, note=_why_no_event(code))
-    if unresolved:
-        lines.data_section("unresolved_events", WITHOUT_EVENT_HEADER, printed=not excerpts)
-        for event, code in unresolved:
-            lines.note(event.description, note=_code_as_note(code))
+        for text, code in [*((event.description, code) for event, code in excerpts), *silent]:
+            lines.note(text, note=_why_no_event(code))
+    if unresolved or silent:
+        lines.data_section("unresolved_events", WITHOUT_EVENT_HEADER, printed=not (excerpts or silent))
+        for text, code in [*((event.description, code) for event, code in unresolved), *silent]:
+            lines.note(text, note=_code_as_note(code))
 
     lines.append("ℹ️ NTNRT did not find a clear event in these sentences. They may contain one. Please read them.")
-    lines.append("ℹ️ The list is not complete. Compare the report with the narrative at its end.")
+    lines.append("ℹ️ Every other sentence is in another section. Of a sentence that tells several acts, some may")
+    lines.append("   still be missing there. Compare the report with the narrative at its end.")
     lines.append(f"ℹ️ Sentences: {len(printed)}. In Reporter's own words, by reason:")
     lines.append("")
     for reason, sentences in by_reason.items():
         lines.append(f"  [{reason}]")
         lines += [f"    - {quoted(words)}" for words in sentences]
     lines.append("")
+
+
+# Sections that repeat the story or single words of it. They do not say what became of a sentence
+_NO_PLACE = {
+    "narrative", "timeline", "parties", "reference_data", "questions", "original_wording", "please_check",
+}
+
+
+def _shown_words(page: Page) -> list[str]:
+    """What the sections of the page quote from the narrative."""
+    return [
+        words for section in page.sections if section.id not in _NO_PLACE
+        for item in section.items for words in (item.text, item.sentence) if words
+    ]
+
+
+def _not_shown(segments: list[Any], told: list[Any], shown: list[str]) -> list[Any]:
+    """The sentences of which no act is listed and that no section quotes, in order."""
+    listed = {token.idx for token in told}
+    text = told[0].doc.text if told else ""
+    quoted_words = {words for words in map(_plain, shown) if words.strip()}
+    left = []
+    at = 0
+    for segment in segments:
+        start = text.find(segment.text, at)
+        if start >= 0:
+            at = start + len(segment.text)
+            if any(start <= index < at for index in listed):
+                continue
+        words = _plain(segment.text)
+        if words.strip() and not any(
+            words in quote or quote in words and (quote.count(" ") > 3 or 2 * len(quote) > len(words))
+            for quote in quoted_words  # A single word can be from anywhere
+        ):
+            left.append(segment)
+    return left
+
+
+def _has_verb(text: str) -> bool:
+    from ntnrt.nlp.spacy_loader import get_nlp
+
+    return any(token.pos_ in {"VERB", "AUX"} for token in get_nlp()(text))
+
+
+def _plain(text: str) -> str:
+    """Its words with one space around each, so that only whole words are found."""
+    words = " ".join(re.findall(r"[^\W_]+", text.lower()))
+    return f" {words} "
 
 
 def _code_as_note(code: str) -> str:

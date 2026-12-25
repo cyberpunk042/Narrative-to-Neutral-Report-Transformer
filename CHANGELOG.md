@@ -9,6 +9,10 @@ Two numbers matter:
 
 ## [Unreleased]
 
+### Changed
+
+- **Every sentence has a place.** SENTENCES WITHOUT A LISTED EVENT now also has the sentences that no other section shows, about 2 more per report. In the data they are in `excerpts` and `unresolved_events`, with three new codes: `not_listed`, `no_event` and `no_verb`. The note "The list is not complete" is replaced by what can still be missing: one act of a sentence that tells several.
+
 ## [0.5.0] - 2026-12-25
 
 **Still pre-alpha: a person must compare every report with the original narrative.** In real texts about 1 accusation in 4 gets no warning, and about 1 act in 3 is missing from the events. What is new: names, places and other details can be kept apart from the report, one person has one label, and PLEASE CHECK finds more.

@@ -237,7 +237,7 @@ Counted over 886 texts: 637 real narratives and the project's own test stories.
 - **The reasons say what is true.** The plan proposed "unclear who acted". That would be wrong for "We removed the bottle", where the reader knows it well. So there are four reasons: *NTNRT did not recognize who did what*, *does not say who is meant*, *contains an accusation or a judgment*, *not a full sentence*.
 - **JSON.** Both sections stay, with the same sentences. The `note` of `unresolved_events` still has the code; the `note` of `excerpts` now has the plain reason. Both follow the order of the narrative.
 - **Quotes without a speaker** no longer print a code either.
-- **Found on the way: the list is not complete.** 653 of 6,267 real sentences (10%) are in no section except the narrative, because NTNRT never took them for an event. Most tell of no act ("I have a credit card"), some do ("She is rude and hangs up"). This was so before, and nobody had counted it. The printed list now says that it is not complete. Whether to list these sentences too is a decision for the project owner.
+- **Found on the way: the list is not complete.** 653 of 6,267 real sentences (10%) are in no section except the narrative, because NTNRT never took them for an event. Most tell of no act ("I have a credit card"), some do ("She is rude and hangs up"). This was so before, and nobody had counted it. The printed list now says that it is not complete. Whether to list these sentences too is a decision for the project owner. **Since 2026-12-25 they are listed** ([events milestone](events_milestone.md#step-1-nothing-is-silent-result)).
 
 ### Step 4, two judges: result
 
@@ -267,7 +267,7 @@ The project owner closed this milestone after the [accusation milestone](accusat
 | Entries under PLEASE CHECK that accuse nobody | at most 33% | 43% | **45%** (87 of 195). **Missed** |
 
 - **The accusation milestone reached its own goals, which are not these.** It counts the passages that both judges marked (17% missed, goal 20%), and allows half of the entries to be useless.
-- **One decision is still open:** about 10% of real sentences are in no section except the narrative ([step 3](#step-3-one-honest-list-result)). It belongs to a later milestone about events.
+- **One decision was left open:** about 10% of real sentences were in no section except the narrative ([step 3](#step-3-one-honest-list-result)). The [events milestone](events_milestone.md#step-1-nothing-is-silent-result) settled it: they are listed.
 
 ## 7. Ethical considerations
 

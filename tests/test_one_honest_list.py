@@ -7,6 +7,7 @@ import pytest
 import yaml
 
 from factualreport import Engine
+from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.render.structured_v2 import _why_no_event
 
 TITLE = "SENTENCES WITHOUT A LISTED EVENT"
@@ -42,7 +43,6 @@ def test_each_sentence_is_printed_once_and_in_full(engine):
     for sentence in sentences:
         assert page.count(f'"{sentence}"') == 1
     assert "Sentences: 15." in page
-    assert "The list is not complete." in page
 
 
 def test_the_page_has_one_list_and_the_data_keeps_both(engine):
@@ -78,3 +78,51 @@ def test_a_quote_without_a_speaker_says_why(engine):
 ])
 def test_reasons_are_plain_and_true(code, reason):
     assert _why_no_event(code) == reason
+
+
+# -- no sentence is left out in silence: events milestone, step 1 ----------------
+
+TOLD_ELSEWHERE = {"narrative", "timeline", "parties", "reference_data", "questions", "original_wording", "please_check"}
+
+
+def test_sentences_nobody_took_for_an_event_are_listed(engine):
+    report = engine.run("The clerk handed me a form. I have a cat. Please help! I heard a loud bang. Kind regards.")
+    reasons = {item.text: item.note for item in _data(report, "excerpts")}
+    assert reasons == {
+        "I heard a loud bang.": "NTNRT was not sure enough to list its event",
+        "I have a cat.": "NTNRT saw no event in it",
+        "Please help!": "NTNRT saw no event in it",
+        "Kind regards.": "has no verb",
+    }
+    assert "The clerk handed Reporter a form." in {item.text for item in _data(report, "observed_events")}
+
+
+def test_the_list_says_what_it_does_not_cover(engine):
+    page = _list(engine.run("I have a cat."))
+    assert "Every other sentence is in another section." in page and "some may" in page
+
+
+def test_a_sentence_twice_is_printed_once(engine):
+    report = engine.run("I have a cat. The clerk left. I have a cat.")
+    assert _list(report).count("I have a cat") == 1
+
+
+@pytest.mark.parametrize("text", STORIES)
+def test_every_sentence_has_a_place(engine, text):
+    """Counted another way than NTNRT does: a section repeats most of its words, or its event names one of its verbs."""
+    report = engine.run(text)
+    shown = []
+    events = set()
+    for section in report.data.sections:
+        for item in section.items if section.id not in TOLD_ELSEWHERE else []:
+            shown.append(_words(item.text) | _words(item.sentence or ""))
+            if section.id in {"observed_events", "unclear_events", "follow_up_events"}:
+                events |= _words(item.text)
+    for segment in report.result.segments:
+        own = _words(segment.text)
+        verbs = {token.lower_ for token in get_nlp()(segment.text) if token.pos_ == "VERB"}
+        assert not own or verbs & events or any(2 * len(own & other) >= min(len(own), len(other)) for other in shown), segment.text
+
+
+def _words(text):
+    return set(re.findall(r"[a-z0-9]+", text.lower()))
