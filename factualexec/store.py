@@ -271,6 +271,69 @@ class JobStore:
             ).fetchone()
         return int(row[0])
 
+    def queue_position(self, job_id: str) -> int | None:
+        """Where a job sits in line: 1 is next. None when it is not waiting.
+
+        Order is ``created_seq`` (monotonic, so same-millisecond submits still
+        order). Counts only jobs still ``queued``/``accepted`` — a running or
+        finished job has left the line, and asks for its own position get None.
+        """
+        with self._read() as conn:
+            row = conn.execute(
+                "SELECT status, created_seq FROM jobs WHERE job_id = ?", (job_id,)
+            ).fetchone()
+            if row is None or row["status"] not in ("queued", "accepted"):
+                return None
+            mine = int(row["created_seq"])
+            ahead = conn.execute(
+                "SELECT COUNT(*) FROM jobs "
+                "WHERE status IN ('queued', 'accepted') AND created_seq < ?",
+                (mine,),
+            ).fetchone()[0]
+        return int(ahead) + 1
+
+    def stage_durations_ms(self) -> dict[str, float]:
+        """EWMA of each NTNRT stage's duration, from every ``done`` job's log.
+
+        The ETA the progress model promises (SDD-001 §6.1) needs to know how
+        long a stage takes *on this box*, not in the abstract. Stage events
+        carry a cumulative ``elapsed_ms``; the per-stage duration is the
+        difference between consecutive stages. An exponential moving average
+        (alpha 0.3) over completed jobs keeps the estimate responsive to a
+        changed machine without letting one slow job dominate.
+
+        Returns ``{stage_name: ewma_ms}``; empty when no job has finished yet.
+        """
+        alpha = 0.3
+        ewma: dict[str, float] = {}
+        with self._read() as conn:
+            job_ids = [
+                row[0] for row in conn.execute(
+                    "SELECT job_id FROM jobs WHERE status = 'done' ORDER BY created_seq"
+                )
+            ]
+            for jid in job_ids:
+                rows = conn.execute(
+                    "SELECT data FROM events WHERE job_id = ? AND kind = 'stage' ORDER BY seq",
+                    (jid,),
+                ).fetchall()
+                prev_ms = 0.0
+                for (data_json,) in rows:
+                    try:
+                        data = json.loads(data_json)
+                        elapsed = float(data.get("elapsed_ms", 0))
+                        stage = str(data.get("stage", ""))
+                    except (TypeError, ValueError):
+                        continue
+                    if not stage:
+                        continue
+                    duration = max(0.0, elapsed - prev_ms)
+                    ewma[stage] = duration if stage not in ewma else (
+                        alpha * duration + (1 - alpha) * ewma[stage]
+                    )
+                    prev_ms = elapsed
+        return ewma
+
     def pending_redis_rebuild(self) -> list[str]:
         """Jobs the store says are queued but Redis may have lost.
 

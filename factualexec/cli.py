@@ -258,6 +258,13 @@ def _cmd_status(args: argparse.Namespace) -> int:
             print(f"no job {args.job_id}", file=sys.stderr)
             return 1
         print(f"{job.job_id}  {job.status}")
+        # The progress model (SDD-001 §6.1): position, ETA, stage timing.
+        from factualexec.progress import format_progress, progress
+
+        p = progress(store, job, store.events(job.job_id))
+        line = format_progress(p)
+        if line != "no progress yet":
+            print(f"  {line}")
         if job.error:
             print(f"  error: {job.error}")
         if job.report_path:
@@ -273,7 +280,10 @@ def _cmd_status(args: argparse.Namespace) -> int:
 
 def _cmd_watch(args: argparse.Namespace) -> int:
     config, store, _ = _open(args.config)
+    from factualexec.progress import format_progress, progress
+
     last_seq = 0
+    last_line = ""
     while True:
         job = store.get_job(args.job_id)
         if job is None:
@@ -282,6 +292,11 @@ def _cmd_watch(args: argparse.Namespace) -> int:
         for event in store.events(args.job_id, after_seq=last_seq):
             last_seq = event.seq
             _print_event(event)
+        # The progress model line, redrawn in place as the job moves.
+        line = format_progress(progress(store, job, store.events(args.job_id)))
+        if line != last_line:
+            print(f"  {line}")
+            last_line = line
         if job.terminal:
             return 0 if job.status == "done" else 1
         time.sleep(0.3)

@@ -184,11 +184,24 @@ function renderDetail(job, events) {
     bar = `<div class="bar"><div style="width:${pct}%"></div></div>` +
           `<div class="muted">${last.index}/${last.total} stages · ${pct}%</div>`;
   }
+  // The progress model (SDD-001 §6.1): position, est. wait, est. remaining.
+  const p = job.progress || {};
+  let prog = "";
+  if (p.position != null) {
+    prog += `<div class="muted">#${p.position} in queue` +
+      (p.wait_ms != null ? ` · est. wait ${Math.round(p.wait_ms / 1000)}s` : "") + "</div>";
+  }
+  if (p.stage_total) {
+    prog += `<div class="muted">NTNRT stage ${p.stage_index}/${p.stage_total}` +
+      (p.stage_name ? ` ${p.stage_name}` : "") +
+      (p.elapsed_ms != null ? ` · elapsed ${Math.round(p.elapsed_ms / 1000)}s` : "") +
+      (p.remaining_ms != null ? ` · est. remaining ${Math.round(p.remaining_ms / 1000)}s` : "") + "</div>";
+  }
   const recent = stages.slice(-14).map(e =>
     `<div class="stage">stage ${e.data.index}/${e.data.total} &nbsp; ${e.data.stage}</div>`).join("");
   const err = job.error ? `<div class="err">error: ${job.error}</div>` : "";
   box.innerHTML = `<h2>${job.job_id} — <span class="${statusClass(job.status)}">${job.status}</span></h2>` +
-    bar + recent + err +
+    bar + prog + recent + err +
     `<div class="muted">created ${job.created_at}${job.finished_at ? " · finished " + job.finished_at : ""}</div>`;
 }
 
@@ -294,6 +307,13 @@ def create_app(config_path: str | None = None) -> Any:
         # The store holds no narrative, only a fingerprint; nothing to redact.
         return data
 
+    def _progress_for(job: Job) -> dict[str, Any]:
+        """The progress model (SDD-001 §6.1) for one job, over its own log."""
+        from factualexec.progress import progress, progress_dict
+
+        p = progress(store, job, store.events(job.job_id))
+        return progress_dict(p)
+
     def _event_dict(event: Event) -> dict[str, Any]:
         return {"seq": event.seq, "at": event.at, "kind": event.kind, "data": event.data}
 
@@ -311,7 +331,16 @@ def create_app(config_path: str | None = None) -> Any:
         limit = min(int(request.args.get("limit", 50)), 500)
         status = request.args.get("status")
         rows = store.list_jobs(limit=limit, status=status)
-        return jsonify({"jobs": [_job_dict(job) for job in rows]})
+        # One drain-rate estimate shared by the whole listing, not one per job.
+        from factualexec.progress import estimate_wait_ms, progress, progress_dict
+
+        wait = estimate_wait_ms(store)
+        out = []
+        for job in rows:
+            data = _job_dict(job)
+            data["progress"] = progress_dict(progress(store, job, store.events(job.job_id), wait))
+            out.append(data)
+        return jsonify({"jobs": out})
 
     @app.route("/api/jobs/<job_id>")
     def job_detail(job_id: str) -> Any:
@@ -320,7 +349,8 @@ def create_app(config_path: str | None = None) -> Any:
             return jsonify({"job": None, "events": []}), 404
         after = int(request.args.get("after", 0))
         events = store.events(job_id, after_seq=after)
-        return jsonify({"job": _job_dict(job), "events": [_event_dict(e) for e in events]})
+        return jsonify({"job": _job_dict(job), "events": [_event_dict(e) for e in events],
+                        "progress": _progress_for(job)})
 
     @app.route("/api/jobs/<job_id>/stream")
     def job_stream(job_id: str) -> Any:
