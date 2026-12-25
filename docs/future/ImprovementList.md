@@ -47,7 +47,9 @@ attempt to 40%.
   much" (STATE §5.16). Any classifier must respect that: it proposes, the rules decide,
   and it must run offline or not at all.
 
-**Verdict.** The next real gain here is **measurement, not more rules**. Run the two-judge
+**Measured on 2026-12-25** ([two judges again](../milestones/two_judges_again.md)): 39% neither marked nor listed on new text, the same with #50 and #54 and without them. The structural method did not move the figure.
+
+**Verdict, written before that measurement.** The next real gain here is **measurement, not more rules**. Run the two-judge
 scoring on sample2. If the structural method moves the figure, extend it carefully; if
 not, the span-classifier idea is the only remaining lever and it is expensive.
 
@@ -134,7 +136,7 @@ helped rather than hurt. They are the right kind of work *between* measurement r
 
 ## What this list concludes
 
-1. **The highest-value next step is not code — it is the two-judge scoring of sample2.**
+1. **Done on 2026-12-25; the rules did not help ([result](../milestones/two_judges_again.md)).** The highest-value next step is not code — it is the two-judge scoring of sample2.
    Everything in §1 is unmeasured until then, and the project's own history says an
    unmeasured rule is how the first attempt reached 40%.
 2. **After that, the mechanics with published backing are alias/coreference resolution**

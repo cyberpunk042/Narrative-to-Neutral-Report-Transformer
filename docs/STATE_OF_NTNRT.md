@@ -688,6 +688,8 @@ The goal was 15%. Before the quality milestone the figures were 44% and 39%, so 
 
 About half of what is missed are ordinary words in an unexpected form. The other half are phrases without any accusing word, which word lists cannot catch. Everything about the method: [two judges](milestones/two_judges.md).
 
+**Measured again on 2026-12-25,** on 239 other complaints: **39%** (90 of 233, range 33 to 45%), and 30% of the passages both judges marked. The words and idioms added since the first test changed nothing: the code from before them gives the same result. Useless entries under PLEASE CHECK: 48 of 98 (49%). [Two judges again](milestones/two_judges_again.md).
+
 ## 6. Known gaps
 
 ### 6.1 Loaded words that are kept on purpose

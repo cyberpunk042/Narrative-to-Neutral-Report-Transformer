@@ -255,6 +255,7 @@ Counted over 886 texts: 637 real narratives and the project's own test stories.
 - **Step 2 did not carry over to new text.** Its 8% was measured on sentences that the fixes were made from.
 - **The definition is clear enough:** the judges agree well, so the reason to abandon in [10](#10-reasons-to-abandon-it) does not apply.
 - **Longer word lists are not the way.** Half of what is missed has no accusing word in it.
+- **Measured again on 2026-12-25** with a new sample, after more words and idioms were added: 39%, the same with and without them ([two judges again](two_judges_again.md)).
 
 ## 7. Ethical considerations
 
