@@ -17,7 +17,7 @@ Two numbers matter:
 
 - **People without a name are listed:** "the partner (not named; Officer Daniel Marsh's partner)". They replace "Individual (Unidentified)". In the data, such an entity has `of`.
 - **The details say whose badge it is:** `"of": "Officer 1"`.
-- **PLEASE CHECK finds accusations without an accusing word,** such as "I did not authorize this". A table of word weights points them out, and each such entry names the words that counted (in the JSON: `because`). The list gets about twice as long, about 0.8 entries per report. No sentence of the narrative changes.
+- **PLEASE CHECK finds accusations without an accusing word,** such as "I did not authorize this". A table of word weights points them out, and each such entry names the words that counted (in the JSON: `because`). On new complaints, 24% of the accusations get no sign, instead of 39%. The list gets about twice as long, about 0.8 entries per report, and nearly half of them accuse nobody. No sentence of the narrative changes.
 
 ### Changed
 

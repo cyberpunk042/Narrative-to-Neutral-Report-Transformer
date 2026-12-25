@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Active, steps 1 and 2 of 3 done.** The table is part of NTNRT ([15](#15-step-2-built)). Step 3 measures it on new text. Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Done: all three steps, every goal reached.** The table is part of NTNRT ([15](#15-step-2-built)) and stays on ([16](#result-the-goals-are-reached)). Approved by the project owner on 2026-12-25 ("Approve and start step 1"), with the recommendations of [12](#12-decisions). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-25: "Plan a new method" |
 | **Stage** | NTNRT, the list PLEASE CHECK |
 | **Builds on** | [Two judges](two_judges.md) · [Two judges again](two_judges_again.md) · [Quality milestone](quality_milestone.md) |
@@ -14,7 +14,7 @@
 
 ## 1. Purpose
 
-A report may not repeat an accusation as if it were a fact. Today about 4 in 10 accusations on new text get no sign at all: no "allegedly", and no entry under PLEASE CHECK. The person who reads the report is not warned.
+A report may not repeat an accusation as if it were a fact. When this milestone began, about 4 in 10 accusations on new text got no sign at all: no "allegedly", and no entry under PLEASE CHECK. The person who reads the report was not warned.
 
 This milestone tries to warn about more of them, without a longer list of false alarms and without a heavy model. The project owner's rule stays: "the goal is not to consume the earth, on the contrary, OPTIMIZE".
 
@@ -319,6 +319,55 @@ On the 26 sample stories of this project, which are about police, work and housi
 - **Order:** the marks of the first judge are committed before those of the second are opened. NTNRT runs after that, once for each code: `618e938` (with the table) and `f6f9b66` (before it).
 - **What decides:** the goals of section 8 for A. For B, the table **stays on** if it finds accusations that the rules miss, and if at most half of all entries are useless, or no larger share than with the rules alone. Otherwise it is switched off.
 - **If a goal of A is missed,** the milestone is not reached, and the project owner decides whether the table stays.
+
+### Result: the goals are reached
+
+**A, 240 new complaints.** Both codes ran once, on the same marks:
+
+| | Rules alone | **With the table** | Range | Goal | |
+|---|---|---|---|---|---|
+| **Missed, passages both judges marked** | 64 of 206 = 31% | **35 of 206 = 17%** | 12 to 23% | 20% or less | reached |
+| **Useless entries** | 33 of 94 = 35% | **87 of 195 = 45%** | 38 to 52% | 50% or less | reached |
+| **Entries per report** | 0.39 | **0.81** | | 1 or fewer | reached |
+| **More time per report** | | **4.3 ms** | | 5 ms or less | reached |
+| **Sentences changed** | | **0 of 3,731** (A and B) | | 0 | reached |
+| Missed, second judge alone (the old main figure) | 104 of 265 = 39% | **64 of 265 = 24%** | 19 to 30% | | |
+| Missed, first judge alone | 93 of 239 = 39% | **58 of 239 = 24%** | 19 to 30% | | |
+| Missed, marked by either judge | 134 of 302 = 44% | **88 of 302 = 29%** | 24 to 35% | | |
+
+"Missed" means: no "allegedly" and no entry under PLEASE CHECK.
+
+**B, 134 invented stories** about the police, work, housing, shops and doctors:
+
+| | Rules alone | **With the table** |
+|---|---|---|
+| Missed, both judges | 46 of 248 = 19% | **41 of 248 = 17%** |
+| Missed, second judge | 50 of 257 = 19% | **45 of 257 = 18%** |
+| Useless entries | 28 of 70 = 40% | **40 of 94 = 43%** |
+| Entries per report | 0.52 | **0.70** |
+
+**The table stays on.** By the rule above it had to find accusations that the rules miss (it does), with at most half of all entries useless (43%).
+
+### What the figures do not say
+
+- **The ranges are wide.** 17% is the measured value. The true one can lie between 12 and 23%, so it may be above the goal.
+- **About 1 accusation in 4 still passes without a sign** if a single judge decides, and 17% of the clear ones. A person must still read the narrative.
+- **Outside banking the table helps little.** On B it added 24 entries, 12 of them useful. On A it added 101, 47 of them useful, and it cut the misses almost in half; on B by a tenth. The doubt of section 15 was right in part: it does no great harm there, but it knows the words of banks and debt collectors.
+- **What B still misses** are often plain acts and words that bank customers rarely use: "slumlord", "quack", "covering for", "complicit", "grabbed", "punched", "shoved", "broke into".
+- **Useless entries of the table on B** are mostly words that mean something else there: "a **middle-aged** woman", "I wouldn't **break** OSHA rules", "without a **noise violation warrant**", "Krall called me a **liar**".
+- **The judges are AI models,** and the first one also writes NTNRT and had seen the stories of B before, in another test. The judges agree on 97% of the sentences of A (kappa 0.80) and on 98% of B (kappa 0.91). No person has checked their marks.
+- **Nobody has measured other kinds of real text.** The stories of B are invented, and clearer than real ones.
+
+### How the reading went
+
+- First judge: 239 marks in A and 297 in B. Second judge: 265 and 257. The first judge's marks were committed before the second's were opened.
+- The second judge opened only its instruction and the texts, read each file in full, and used scripts only afterwards, to check that every mark fits one place.
+- **Cost:** about 334,000 tokens for the second judge, and 128 and 204 seconds for its two readings, which ran at the same time.
+- **Time:** reports of A take 145 to 170 ms on this machine. The table's own sums take 1.1 ms of that (at most 3.1). With the table on, a whole report takes 4.3 ms longer on average, median 3.6. Single reports scatter widely (one in 20 by 19 ms or more), and a first run, disturbed by another program, gave 4.7 ms. Step 2 found 1 to 2 ms. So the goal is reached, but with little to spare.
+
+### What follows
+
+Nothing more is planned here. By decision 4 of section 12, no new attempt with small changes follows a miss, and there is no miss to repair. If other kinds of text become important, for example police reports, the way is known: marks on such texts, and the same script. That would be a new milestone.
 
 [linear]: https://arxiv.org/abs/2211.02563
 [linear2]: https://arxiv.org/pdf/2306.07111
