@@ -1,7 +1,7 @@
 """
-The detached part of a report: who "Officer 1" is and which number "[Badge 1]" stands for.
+The detached part of a report: who "Officer 1" is, and what "Hospital 1" and "[Badge 1]" stand for.
 
-It is made only with ``Options(details="separate")`` and is never part of the
+It is made only if ``Options(details=…)`` asks for it, and is never part of the
 report, its JSON, its record or a log. It holds what the narrator wrote, never
 what somebody is accused of.
 
@@ -37,19 +37,19 @@ _ONE = re.compile(rf"\b(?P<title>{'|'.join(_TITLES)})[ ](?P<number>\d+)\b(?![\]\
 _SEVERAL = re.compile(
     rf"\b(?P<title>{'|'.join(PLURAL_TITLES)})[ ](?P<numbers>\d+(?:(?:,[ ]|,?[ ](?:and|or)[ ])\d+)*)\b", re.IGNORECASE
 )
-_BRACKETS = re.compile(r"\[[A-Z][\w ']* \d+\]")
 
 
 class Detail(BaseModel):
-    """One person or number, and the label that stands for it."""
+    """One person, number, place or other detail, and the label that stands for it."""
 
     label: str = Field(description='As printed in the report: "Officer 1", "[Badge 1]"')
     kind: str = Field(description=(
-        "person, number, or sentence (one in another language, which the report leaves out). Later versions can add more"
+        "person, number, organization, place, date, vehicle, description, or sentence (one in another language, "
+        "which the report leaves out). Later versions can add more"
     ))
     said: list[str] = Field(description="Every form the narrator used, in order")
     title: str | None = Field(None, description="People: the title the narrator gave them")
-    number_kind: str | None = Field(None, description="Numbers: badge, phone, plate, case and others")
+    type: str | None = Field(None, description="All but people: badge, phone, hospital, street, time, age and others")
 
 
 class Mention(BaseModel):
@@ -82,7 +82,7 @@ class Details(BaseModel):
         return cls(
             report_id=report_id,
             details=[Detail(
-                label=d.label, kind=d.kind, said=list(d.said), title=d.title, number_kind=d.number_kind,
+                label=d.label, kind=d.kind, said=list(d.said), title=d.title, type=d.type,
             ) for d in found.details],
             mentions=[Mention(start=m.start, end=m.end, said=m.said, labels=list(m.labels)) for m in found.mentions],
         )
@@ -98,6 +98,8 @@ class Details(BaseModel):
             d.label.split()[-1]: longest[d.label] for d in self.details if d.kind == "person" and d.label != "Reporter"
         }
 
+        known = {d.label for d in self.details if d.kind == "person"}
+
         def one(match: re.Match[str]) -> str:
             name = people.get(match["number"])
             if name is None:
@@ -110,12 +112,16 @@ class Details(BaseModel):
             return f"{match['title']} " + re.sub(r"\d+", lambda m: people[m.group()], match["numbers"])
 
         # In one go, so that a name that was just put in is never read as a label
-        every = re.compile(f"(?P<several>{_plain(_SEVERAL)})|(?P<one>{_plain(_ONE)})|(?P<number>{_BRACKETS.pattern})", re.IGNORECASE)
+        others = "|".join(re.escape(label) + r"(?!\d)" for label in longest if label not in known) or r"(?!)"
+        every = re.compile(rf"(?P<other>{others})|(?P<several>{_plain(_SEVERAL)})|(?P<one>{_plain(_ONE)})", re.IGNORECASE)
 
         def replace(match: re.Match[str]) -> str:
             words = match.group()
-            if match["number"]:
-                return longest.get(words, words)
+            if match["other"]:
+                said = longest.get(words, words)
+                # "The Mill Road Clinic" began a sentence there, but not here
+                starts = re.search(r"(?:^|[.!?:\n\"“]\s*)$", text[: match.start()])
+                return said if starts else re.sub(r"^(The|An?) ", lambda m: m.group().lower(), said)
             if found := _SEVERAL.fullmatch(words):
                 return several(found)
             found = _ONE.fullmatch(words)
@@ -136,7 +142,8 @@ class Details(BaseModel):
         for mention in self.mentions:
             printed = source[mention.start : mention.end]
             is_sentence = any(d.label in mention.labels and d.kind == "sentence" for d in self.details)
-            if len(printed) != mention.end - mention.start or (printed.strip() == "") != is_sentence:
+            fits = printed == mention.said or (printed.strip() == "") == is_sentence
+            if len(printed) != mention.end - mention.start or not fits:
                 raise ValueError("These details do not belong to this text")
             out += [source[position : mention.start], mention.said]
             position = mention.end

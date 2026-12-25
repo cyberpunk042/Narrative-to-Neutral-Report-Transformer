@@ -118,9 +118,15 @@ def main() -> int:
         help='Replace names, badge numbers and other identifiers with labels ("Officer 1", "[Badge 1]")',
     )
     transform_parser.add_argument(
+        "--details",
+        metavar="CHOICE",
+        help="What happens to people, numbers, organizations and places: inline (they stay), separate (labels, and who "
+        "they are in --details-file) or drop (labels only). Or per kind: person=separate,date=drop",
+    )
+    transform_parser.add_argument(
         "--details-file",
         metavar="FILE",
-        help="Like --clean-report, and write who and what the labels stand for to FILE. Keep it apart from the report",
+        help="Write who and what the labels stand for to FILE (alone: --details separate). Keep it apart from the report",
     )
     transform_parser.add_argument(
         "--mode",
@@ -257,21 +263,32 @@ def run_transform(args: argparse.Namespace) -> int:
     pipeline_id = "raw" if args.raw else "structured_only" if args.no_prose else args.pipeline
     ai_review = args.ai_review or args.ai_review_provider
     try:
+        options = Options(
+            profile=args.profile,
+            mode={"default": "report", "structured_only": "structured"}.get(pipeline_id, pipeline_id),
+            selection=args.mode,
+            clean_report=args.clean_report,
+            details=args.details or ("separate" if args.details_file and not args.clean_report else "inline"),
+            # Without --llm, NTNRT_USE_LLM still decides
+            rephrase=True if use_llm else None,
+            ai_review=(args.ai_review_provider or "auto") if ai_review else "off",
+            ai_review_model=args.ai_review_model,
+        )
+    except ValueError as wrong:
+        print(f"ntnrt: {wrong}", file=sys.stderr)
+        return 1
+    if options.keeps_details and not args.details_file:
+        print(f"ntnrt: --details {args.details} needs --details-file, or the names would be lost.", file=sys.stderr)
+        return 1
+    if args.details_file and not options.keeps_details:
+        print("ntnrt: with these options there are no details to write to --details-file.", file=sys.stderr)
+        return 1
+    try:
         engine = Engine()
     except RuntimeError as missing:  # The language model
         print(f"ntnrt: {missing}", file=sys.stderr)
         return 1
-    report = engine.run(text, Options(
-        profile=args.profile,
-        mode={"default": "report", "structured_only": "structured"}.get(pipeline_id, pipeline_id),
-        selection=args.mode,
-        clean_report=args.clean_report,
-        details="separate" if args.details_file else "inline",
-        # Without --llm, NTNRT_USE_LLM still decides
-        rephrase=True if use_llm else None,
-        ai_review=(args.ai_review_provider or "auto") if ai_review else "off",
-        ai_review_model=args.ai_review_model,
-    ))
+    report = engine.run(text, options)
     result = report.result
 
     # Format output

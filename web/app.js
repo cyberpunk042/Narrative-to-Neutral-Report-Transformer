@@ -15,7 +15,8 @@ let showMetadata = false;
 let selectionMode = 'strict';
 let profileChoice = 'law_enforcement';
 let outputMode = 'prose';  // prose, structured, raw
-let cleanReport = false;   // replace names and other identifiers
+let detailsChoice = 'inline';   // names, places and numbers: keep, separate, drop, names or custom
+let currentDetails = null;      // who the labels stand for; never saved in the history
 let fastMode = false;      // no_prose mode
 let logLevel = 'info';     // info, verbose, debug
 let logChannelFilter = 'all';  // all, PIPELINE, TRANSFORM, EXTRACT, POLICY, RENDER, SYSTEM
@@ -49,7 +50,9 @@ document.addEventListener('DOMContentLoaded', () => {
         llmSelect: document.getElementById('llmSelect'),
         logsToggle: document.getElementById('logsToggle'),
         modeSelect: document.getElementById('modeSelect'),
-        cleanReportSelect: document.getElementById('cleanReportSelect'),
+        detailsSelect: document.getElementById('detailsSelect'),
+        detailKinds: document.getElementById('detailKinds'),
+        saveDetailsBtn: document.getElementById('saveDetailsBtn'),
         selectionSelect: document.getElementById('selectionSelect'),
         profileSelect: document.getElementById('profileSelect'),
         fastModeToggle: document.getElementById('fastModeToggle'),
@@ -118,11 +121,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    elements.cleanReportSelect?.addEventListener('change', (e) => {
-        cleanReport = e.target.value === 'on';
+    elements.detailsSelect?.addEventListener('change', (e) => {
+        detailsChoice = e.target.value;
+        elements.detailKinds?.classList.toggle('hidden', detailsChoice !== 'custom');
         savePrefs();
-        addLog(cleanReport ? 'Strip names: names and identifiers are replaced' : 'Strip names: off');
+        addLog(`Names and places: ${e.target.selectedOptions[0].text}`);
     });
+    elements.detailKinds?.addEventListener('change', savePrefs);
 
     elements.selectionSelect?.addEventListener('change', (e) => {
         selectionMode = e.target.value;
@@ -835,6 +840,34 @@ function showOutcome(result) {
     showStatus(problem ? 'warning' : 'success', problem || 'Transformed successfully');
 }
 
+/** What the server understands: one word, or a choice for each kind. */
+function detailsRequest() {
+    if (detailsChoice === 'names') return { person: 'drop', number: 'drop' };
+    return detailsChoice === 'custom' ? kindChoices() : detailsChoice;
+}
+
+function kindChoices() {
+    const selects = [...(elements.detailKinds?.querySelectorAll('select') || [])];
+    return Object.fromEntries(selects.map(s => [s.dataset.kind, s.value]));
+}
+
+/** Take the details out of the result, before anything shows or saves it. */
+function keepDetailsApart(result) {
+    currentDetails = result.details || null;
+    delete result.details;
+    elements.saveDetailsBtn?.classList.toggle('hidden', !currentDetails);
+}
+
+function saveDetails() {
+    if (!currentDetails) return;
+    const file = new Blob([JSON.stringify(currentDetails, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = `details-${currentDetails.report_id}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
 async function transformDirect(text) {
     const response = await fetch(`${API_BASE}/transform`, {
         method: 'POST',
@@ -843,7 +876,7 @@ async function transformDirect(text) {
             text,
             ...llmRequest(),
             mode: outputMode,
-            clean_report: cleanReport,
+            details: detailsRequest(),
             no_prose: fastMode,
             selection: selectionMode,
             profile: profileChoice,
@@ -853,6 +886,7 @@ async function transformDirect(text) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
     currentResult = await response.json();
+    keepDetailsApart(currentResult);
     addLog(`Complete: ${currentResult.status}`);
 
     displayResults(currentResult);
@@ -866,7 +900,7 @@ async function transformWithStreaming(text) {
             text,
             ...llmRequest(),
             mode: outputMode,
-            clean_report: cleanReport,
+            details: detailsRequest(),
             no_prose: fastMode,
             log_level: logLevel,
             selection: selectionMode,
@@ -930,6 +964,7 @@ function handleStreamEvent(data) {
     } else if (data.type === 'result') {
         // Final result
         currentResult = data;
+        keepDetailsApart(currentResult);
         addLog(`Complete: ${currentResult.status}`, 'info', 'SYSTEM');
         displayResults(currentResult);
         saveToHistory(currentResult);
@@ -1539,10 +1574,13 @@ function loadPrefs() {
             outputMode = p.outputMode;
             elements.modeSelect.value = outputMode;
         }
-        if (p.cleanReport && elements.cleanReportSelect) {
-            cleanReport = true;
-            elements.cleanReportSelect.value = 'on';
+        const details = p.detailsChoice || (p.cleanReport ? 'names' : null);  // cleanReport: saved by an older page
+        if (details && [...(elements.detailsSelect?.options || [])].some(o => o.value === details)) {
+            detailsChoice = details;
+            elements.detailsSelect.value = details;
+            elements.detailKinds?.classList.toggle('hidden', details !== 'custom');
         }
+        elements.detailKinds?.querySelectorAll('select').forEach(s => { s.value = p.kindChoices?.[s.dataset.kind] || 'inline'; });
         if (p.selectionMode && elements.selectionSelect
                 && [...elements.selectionSelect.options].some(o => o.value === p.selectionMode)) {
             selectionMode = p.selectionMode;
@@ -1561,7 +1599,7 @@ function loadPrefs() {
 }
 
 function savePrefs() {
-    localStorage.setItem('ntnrt_prefs', JSON.stringify({ llmChoice, showLogs, showMetadata, outputMode, fastMode, cleanReport, selectionMode, profileChoice }));
+    localStorage.setItem('ntnrt_prefs', JSON.stringify({ llmChoice, showLogs, showMetadata, outputMode, fastMode, detailsChoice, kindChoices: kindChoices(), selectionMode, profileChoice }));
 }
 
 // =============================================================================
@@ -1617,6 +1655,7 @@ async function loadHistoryItem(id) {
             const item = await r.json();
             if (elements.inputText) elements.inputText.value = item.input || '';
             updateCharCount();
+            keepDetailsApart(item);  // The details of another report do not belong to it
             displayResults(item);
             closeSidebar('historySidebar');
         }

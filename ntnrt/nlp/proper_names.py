@@ -46,6 +46,13 @@ _DETERMINERS = {
     "the", "a", "an", "this", "that", "these", "those", "every", "each", "some", "any", "no",
     "my", "his", "her", "their", "our", "your", "its", "'s", "’s",
 }
+# Those of the list above where somebody can work or shop
+_COMPANIES = frozenset(
+    "adidas airbnb aldi amazon amtrak apple asda chipotle comcast costco cvs dhl domino's dunkin ebay facebook fedex "
+    "google greyhound gucci ikea instagram kroger lidl lyft mastercard mcdonald's mcdonalds microsoft netflix nike paypal "
+    "pepsi safeway sainsbury's samsung starbucks subway target tesco tesla uber ups usps venmo verizon vodafone walgreens "
+    "walmart wendy's zelle".split()
+)
 COLORS = {"black", "white"}  # Written with a capital for a name and for a group of people
 _SAYS_WHAT_SOMEBODY_IS = {
     "am", "is", "are", "was", "were", "be", "been", "being", "m", "re", "s", "'s", "’s", "as", "look", "looks", "looked",
@@ -159,13 +166,13 @@ def _judge_first_word(doc: Doc, start: int, end: int) -> Verdict:
     token = _token_at(doc, start)
     if word not in FIRST_NAMES and word not in SURNAMES:
         calls_out = re.match(r"[,!]", doc.text[end:]) and token.pos_ == "PROPN" and not token.is_stop
-        verb = _verb_after(doc.text, end)
+        verb = verb_after(doc.text, end)
         speaks = verb is not None and verb.lemma_ in {"tell", "say", "ask"} and token.tag_ in {"NNP", "VB", "NN"}
         is_doubtful = (calls_out and not _is_command(doc.text, start)) or (speaks and not token.is_stop)
         return Verdict.UNSURE if is_doubtful else Verdict.OTHER
     if re.match(r"['’]s\b", doc.text[end:]):
         return Verdict.PERSON if word in FIRST_NAMES else Verdict.UNSURE
-    verb = _verb_after(doc.text, end)
+    verb = verb_after(doc.text, end)
     if verb is not None:
         if word in _SEASONS and verb.lemma_ not in HUMAN_ACTS:
             return Verdict.UNSURE
@@ -205,7 +212,7 @@ def _judge_word(doc: Doc, start: int, end: int, before: str) -> Verdict:
             return Verdict.OTHER
         if before == "on":
             return Verdict.OTHER  # "on Main"
-        if _verb_after(doc.text, end) is not None or word in SURNAMES or _is_labelled_person(doc, start, end) or _acts_like_a_person(token):
+        if verb_after(doc.text, end) is not None or word in SURNAMES or _is_labelled_person(doc, start, end) or _acts_like_a_person(token):
             return Verdict.PERSON
         return Verdict.UNSURE
     # A word nobody knows
@@ -222,7 +229,7 @@ def _judge_month(doc: Doc, start: int, end: int, before: str) -> Verdict:
     if before in _TIME_WORDS or re.search(r"\d(?:st|nd|rd|th)? $", doc.text[:start]) or re.match(r",? \d", rest):
         return Verdict.OTHER
     if starts_sentence(doc.text, start):
-        verb = _verb_after(doc.text, end)
+        verb = verb_after(doc.text, end)
         is_owner = re.match(r"['’]s\b", rest)
         return Verdict.PERSON if is_owner or (verb is not None and verb.lemma_ in HUMAN_ACTS) else Verdict.OTHER
     if before in {"by", "to", "for", "from", "with", "at"}:
@@ -256,6 +263,11 @@ def _is_place_here(doc: Doc, token: Token, before: str, end: int) -> bool:
     return before in {"visit", "visited", "left", "leaving"} and token.lower_ not in FIRST_NAMES
 
 
+def is_place_here(doc: Doc, start: int, end: int) -> bool:
+    """"in Jordan", but not "with Jordan"."""
+    return _is_place_here(doc, _token_at(doc, start), _word_before(doc.text, start), end)
+
+
 def _acts_like_a_person(token: Token) -> bool:
     joined = [token.head] if token.dep_ == "conj" else [c for c in token.children if c.dep_ == "conj"]
     if any(t.lower_ in {"i", "me", "he", "him", "she", "her"} for t in joined):
@@ -275,13 +287,18 @@ def _looks_like_a_name(doc: Doc, start: int, end: int, token: Token) -> bool:
     alone = not re.match(r" [a-z]", doc.text[end:])  # "Vete de aquí" is no name
     return (
         (token.pos_ == "PROPN" and alone) or _is_labelled_person(doc, start, end)
-        or bool(re.match(r"['’]s\b|,|!| and ", doc.text[end:])) or _verb_after(doc.text, end) is not None
+        or bool(re.match(r"['’]s\b|,|!| and ", doc.text[end:])) or verb_after(doc.text, end) is not None
     )
 
 
 # =============================================================================
 # Reading the sentence
 # =============================================================================
+
+def is_company(name: str) -> bool:
+    """A well-known company, from the list of names that are no people."""
+    return name.lower() in _COMPANIES
+
 
 def is_place_name(word: str) -> bool:
     return word.lower() in _PLACES
@@ -315,7 +332,7 @@ def judge_known(doc: Doc, start: int, end: int) -> Verdict:
         return Verdict.UNSURE  # "He is Black"
     if first and re.match(r"[,!]", rest):
         return Verdict.UNSURE if _is_command(doc.text, start) else Verdict.PERSON  # "Cook, still angry, left"
-    verb = _verb_after(doc.text, end)
+    verb = verb_after(doc.text, end)
     if verb is not None:
         return Verdict.OTHER if verb.lower_ in {"are", "were"} else Verdict.PERSON  # "Banks were closed"
     return Verdict.OTHER if first or re.match(r" [a-z]+", rest) and not re.match(
@@ -327,7 +344,7 @@ def judge_like_a_place(doc: Doc, start: int, end: int) -> Verdict:
     """"Daniel Park" and "Madison Park": a first name, and a surname that is also a kind of place."""
     if doc.text[start:end].split()[-1].lower() not in SURNAMES or _word_before(doc.text, start) in _INSIDE | {"the", "to", "of", "through"}:
         return Verdict.OTHER
-    verb = _verb_after(doc.text, end)
+    verb = verb_after(doc.text, end)
     if verb is not None and verb.lemma_ in HUMAN_ACTS:
         return Verdict.PERSON
     return Verdict.UNSURE if _is_labelled_person(doc, start, end) else Verdict.OTHER
@@ -359,7 +376,7 @@ def _is_labelled_person(doc: Doc, start: int, end: int) -> bool:
     return any(e.label_ == "PERSON" and e.start_char < end and start < e.end_char for e in doc.ents)
 
 
-def _verb_after(text: str, end: int) -> Token | None:
+def verb_after(text: str, end: int) -> Token | None:
     """The verb this word is the subject of. "Rose left" becomes "He left" to find it."""
     rest = re.match(r" [^.!?\n]*", text[end:])
     if rest is None or re.match(r" (?:I|you|he|she|it|we|they|me|my)\b", rest.group()):

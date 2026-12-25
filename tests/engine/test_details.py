@@ -13,13 +13,14 @@ from factualreport.details import SCHEMA_FILE, schema
 from ntnrt.cli.main import main
 from ntnrt.core.excerpt import shorten
 from ntnrt.nlp import clean_report
-from ntnrt.nlp.clean_report import DetailsLostError, clean_text
+from ntnrt.nlp.clean_report import KINDS, DetailsLostError, clean_text
 
 pytestmark = pytest.mark.integration
 
 STORIES = yaml.safe_load(
     (Path(__file__).parents[2] / "data/narratives/narratives.yaml").read_text(encoding="utf-8")
 )
+ALL = dict.fromkeys(KINDS, "separate")
 TEXT = (
     "Officer Daniel Marsh, badge 4471, stopped me. Marsh is a thug and a liar. My friend Jamal Price filmed it. "
     "Call me at 937-555-0142."
@@ -32,7 +33,7 @@ def engine():
 
 
 def _details(text):
-    clean = clean_text(text, keep_details=True)
+    clean = clean_text(text, ALL, keep_details=True)
     return clean.labelled, Details.from_result("r1", clean.details)
 
 
@@ -47,15 +48,17 @@ def _all_output(report):
     return re.sub(generated, "", output)
 
 
+@pytest.mark.parametrize("choice", ["separate", ALL], ids=["usual", "all"])
 @pytest.mark.parametrize("story", STORIES, ids=lambda s: s["id"])
-def test_report_and_details_give_the_narrative_back_and_the_report_alone_does_not(engine, story):
-    report = engine.run(story["text"], Options(details="separate"))
+def test_report_and_details_give_the_narrative_back_and_the_report_alone_does_not(engine, story, choice):
+    options = Options(details=choice)
+    report = engine.run(story["text"], options)
     assert report.details.restore(report.source) == unicodedata.normalize("NFC", story["text"])
 
     printed = _all_output(report)
     joined = report.details.join(report.text)
     for detail in report.details.details:
-        if detail.kind == "sentence" or detail.label == "Reporter":
+        if options.detail_choices.get(detail.kind) != "separate" or detail.label == "Reporter":
             continue
         for said in detail.said:
             assert not re.search(rf"(?<!\w){re.escape(said)}(?!\w)", printed), detail.label
@@ -68,8 +71,8 @@ def test_what_a_detail_says(engine):
     assert [d.model_dump(exclude_none=True) for d in report.details.details] == [
         {"label": "Officer 1", "kind": "person", "said": ["Daniel Marsh", "Marsh"], "title": "Officer"},
         {"label": "Person 2", "kind": "person", "said": ["Jamal Price"]},
-        {"label": "[Badge 1]", "kind": "number", "said": ["4471"], "number_kind": "badge"},
-        {"label": "[Phone 1]", "kind": "number", "said": ["937-555-0142"], "number_kind": "phone"},
+        {"label": "[Badge 1]", "kind": "number", "said": ["4471"], "type": "badge"},
+        {"label": "[Phone 1]", "kind": "number", "said": ["937-555-0142"], "type": "phone"},
     ]
     assert report.details.report_id == report.record.request_id
     # Never what somebody is accused of
@@ -78,20 +81,120 @@ def test_what_a_detail_says(engine):
 
 def test_inline_and_drop_make_no_details(engine):
     assert Options() == Options(details="inline") and Options().clean_report is False
-    assert Options(clean_report=True) == Options(details="drop")
+    assert Options(clean_report=True) == Options(details={"number": "drop", "person": "drop"})
     assert Options(details="separate").clean_report is True
 
     inline = engine.run(TEXT)
     assert inline.details is None and "Marsh" in inline.text
+
+    names_only = engine.run("Officer Marsh hit me on Elm Street.", Options(clean_report=True))
+    assert names_only.details is None and "Officer 1 hit me on Elm Street" in names_only.text
 
     drop, separate = (engine.run(TEXT, Options(details=d)) for d in ("drop", "separate"))
     assert drop.details is None and drop.result.details is None
     assert drop.text == separate.text
 
 
-def test_an_unknown_choice_is_an_error():
+@pytest.mark.parametrize(("arguments", "problem"), [
+    (["--details", "separate"], "needs --details-file"),
+    (["--details", "drop", "--details-file", "d.json"], "no details to write"),
+    (["--clean-report", "--details-file", "d.json"], "no details to write"),
+    (["--details", "person=hide"], "person=hide"),
+])
+def test_the_command_line_never_loses_details_silently(tmp_path, monkeypatch, capsys, arguments, problem):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["ntnrt", "transform", TEXT, *arguments])
+    assert main() == 1
+    assert problem in capsys.readouterr().err and not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("wrong", ["hidden", "person", "person=hidden", {"people": "drop"}, "separate,person=drop"])
+def test_an_unknown_choice_is_an_error(wrong):
     with pytest.raises(ValueError, match="details"):
-        Options(details="hidden")
+        Options(details=wrong)
+
+
+def test_a_choice_for_each_kind(engine):
+    text = "Officer Marsh, badge 4471, hit me at Lakeside Hospital on March 3, 2025."
+    options = Options(details={"date": "separate", "person": "drop"})
+    assert options == Options(details=" person=drop, date=separate ") and hash(options)
+    assert options.details == "person=drop,date=separate"
+
+    report = engine.run(text, options)
+    assert "Officer 1, badge 4471, hit me at Lakeside Hospital on [Date 1]." in report.text
+    # What was dropped is in no part; what stayed is listed
+    assert "Marsh" not in report.details.to_json() + _all_output(report)
+    assert [d.label for d in report.details.details] == ["[Badge 1]", "Hospital 1", "[Date 1]"]
+    assert report.details.restore(report.source) == text.replace("Officer Marsh", "Officer 1")
+
+
+def test_a_list_without_any_change_to_the_report(engine):
+    only_listed = engine.run(TEXT, Options(details=dict.fromkeys(KINDS, "inline")))
+    assert only_listed.text == engine.run(TEXT).text
+    assert only_listed.details.details[0].said == ["Daniel Marsh", "Marsh"]
+    assert only_listed.details.restore(only_listed.source) == TEXT
+
+
+KIND_EXAMPLES = [
+    ("A man they call Big Red pushed me.", "A man they call Person 1 pushed me."),
+    ("The tall blond officer with a snake tattoo pushed me.", "The [Description 1] officer with [Description 2] pushed me."),
+    ("He was a tall man, about 45 years old.", "He was a [Description 1] man, about [Description 2]."),
+    ("My 14-year-old son was there.", "My [Description 1] son was there."),
+    ("My account name is lenaruiz88.", "My account name is [Account 1]."),
+    ("It happened at 118 Elm Street in Dayton, OH 45402.", "It happened at Place 1 in Place 2."),
+    ("We moved to Springfield, Illinois. Springfield is cold.", "We moved to Place 1. Place 1 is cold."),
+    ("I was in Rosie's Diner.", "I was in Restaurant 1."),
+    ("I went to Miami Valley Hospital.", "I went to Hospital 1."),
+    ("St. Mary's Hospital and Mount Sinai Hospital refused.", "Hospital 1 and Hospital 2 refused."),
+    ("An officer of the Dayton Police Department came.", "An officer of Police department 1 came."),
+    ("He teaches at Roosevelt High School.", "He teaches at School 1."),
+    ("I work for Brightwell Logistics. Brightwell lied.", "I work for Company 1. Company 1 lied."),
+    ("I was at Walmart.", "I was at Company 1."),
+    ("On March 3, 2025 he hit me. March 3 was cold.", "On [Date 1] he hit me. [Date 1] was cold."),
+    ("At 9:15 PM and at 9:15 p.m. he came.", "At [Time 1] and at [Time 1] he came."),
+    ("Last Tuesday he left. In May he may come.", "Last [Weekday 1] he left. In [Date 1] he may come."),
+    ("He drove a red 2019 Ford Mustang. The Mustang left.", "He drove Vehicle 1. Vehicle 1 left."),
+    ("My case number is 25-00817.", "My case number is [Case 1]."),
+    ("I pay Honda Finance for my Honda.", "I pay Company 1 for my Vehicle 1."),
+    ("M & T Bank and U.S. Bank called. See page 2.", "Bank 1 and Bank 2 called. See page 2."),
+    # What stands before a title or a name is no part of the name
+    ("At 9:15 PM Officer Marsh hit me.", "At [Time 1] Officer 1 hit me."),
+    ("At 9 PM Daniel Marsh hit me.", "At [Time 1] Person 1 hit me."),
+    ("In 2025 Officer Marsh hit me.", "In [Date 1] Officer 1 hit me."),
+    ("At Walmart Officer Marsh hit me.", "At Company 1 Officer 1 hit me."),
+    ("In Dayton Officer Marsh hit me.", "In Place 1 Officer 1 hit me."),
+    ("In Dayton, Ohio Daniel Marsh hit me.", "In Place 1 Person 1 hit me."),
+    ("From his Honda Officer Marsh waved.", "From his Vehicle 1 Officer 1 waved."),
+    # People, and words that name nothing in particular
+    ("Paul Street hit me. Officer Daniel Church left.", "Person 1 hit me. Officer 2 left."),
+    ("The Emergency Department called Human Resources.", "The Emergency Department called Human Resources."),
+    ("I called the Police. Lincoln said no to a Lincoln.", None),
+]
+
+
+@pytest.mark.parametrize(("text", "labelled"), KIND_EXAMPLES)
+def test_every_kind(text, labelled):
+    clean, details = _details(text)
+    assert details.restore(clean) == text
+    if labelled:
+        assert clean == labelled
+
+
+def test_the_timeline_keeps_the_days_between_dates(engine):
+    text = "On March 3, 2025 at 9:15 PM Officer Marsh hit me. On March 7th I called him. On 3/9/2025 he came back."
+    report = engine.run(text, Options(details=ALL))
+    assert re.findall("DAY [0-9]+", report.text) == re.findall("DAY [0-9]+", engine.run(text).text) != []
+    assert "[[Date 1], [Time 1]]" in report.text
+    assert not re.search(r"\b(?:19|20)\d\d\b|March|April", report.text)
+
+
+@pytest.mark.parametrize("text", [
+    "Dates 12/31/2024, 1/1/2025, 2025-01-02 and July 2025.", "Since 2019, since 1987, in March.", "At 11:59 PM, 12 AM, 12:01 am, noon.",
+    "At 9:15, 21:15, 0930 hours and 25:99.", "On February 29, 2024 and 2/30/2024.", "From Monday to Sunday, on Mondays.",
+])
+def test_dates_come_back_exactly(text):
+    clean, details = _details(text)
+    assert details.restore(clean) == text
 
 
 def test_no_name_reaches_the_log(engine, capfd, monkeypatch):
@@ -112,6 +215,8 @@ def test_no_name_reaches_the_log(engine, capfd, monkeypatch):
     ("text", "labelled"),
     [
         # The same number has the same label, also in another spelling
+        # The narrator's own words in brackets
+        ("Hospital 1 is not Mercy Hospital.", "Hospital 1 is not Hospital 2."),
         ("Badge 4471 came. Badge 4471 left. Badge 9912 stayed.", "Badge [Badge 1] came. Badge [Badge 1] left. Badge [Badge 2] stayed."),
         ("Call 937-555-0142 or (937) 555-0142.", "Call [Phone 1] or [Phone 1]."),
         # The narrator's own labels are somebody else
@@ -159,6 +264,10 @@ def test_join(engine):
     _, details = _details("Officer Daniel Marsh, badge 4471, met Kim Hale. Marsh left.")
     assert details.join("Officer 1 hit Person 2. Officers 1 and 3 left. Badge [Badge 1].") == (
         "Officer Daniel Marsh hit Kim Hale. Officers 1 and 3 left. Badge 4471."
+    )
+    _, places = _details("The Mill Road Clinic is near Elm Street. I hit nobody.")
+    assert places.join("I was at Clinic 1, near Place 1. Clinic 1 was closed. Clinic 12 too.") == (
+        "I was at the Mill Road Clinic, near Elm Street. The Mill Road Clinic was closed. Clinic 12 too."
     )
     assert details.join("Officers 1 and 2 spoke. Sergeant 1 left. Officer 7 and [Badge 2] did not.") == (
         "Officers Daniel Marsh and Kim Hale spoke. Sergeant Daniel Marsh left. Officer 7 and [Badge 2] did not."

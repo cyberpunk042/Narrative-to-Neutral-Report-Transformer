@@ -249,3 +249,12 @@ def test_web_api(path, mode):
 def test_a_word_that_stays_although_it_is_a_name_here_is_listed():
     assert clean_text("Officer Black hit me. I am Black.").unsure == ["Black"]
     assert clean_text("Officer Lee Rose came. Rose, stop!").unsure == ["Rose"]
+
+
+@pytest.mark.parametrize(("text", "labelled"), [
+    ("At 9:15 PM Officer Marsh hit me.", "At 9:15 PM Officer 1 hit me."),
+    ("At Walmart Officer Marsh hit me.", "At Walmart Officer 1 hit me."),
+    ("In Dayton, Ohio Daniel Marsh hit me.", "In Dayton, Ohio Person 1 hit me."),
+])
+def test_what_stands_before_a_name_stays(text, labelled):
+    assert clean_text(text).labelled == labelled

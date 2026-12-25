@@ -70,12 +70,66 @@
                             <option value="base">Base</option>
                         </select>
                     </div>
-                    <div class="mode-selector" title="Replace names, badge numbers and other identifiers, for example &quot;Officer 1&quot;. Automatic: it can miss some.">
-                        <label class="select-label" for="cleanReportSelect">Strip names</label>
-                        <select id="cleanReportSelect">
-                            <option value="off">Off</option>
-                            <option value="on">On</option>
+                    <div class="mode-selector" title="Who, where and which number. Separate: the report has labels like &quot;Officer 1&quot;, and you can save who they are as a file of its own. Remove: labels only, nobody can bring the names back. Automatic: it can miss some.">
+                        <label class="select-label" for="detailsSelect">Names and places</label>
+                        <select id="detailsSelect">
+                            <option value="inline">Keep</option>
+                            <option value="separate">Separate</option>
+                            <option value="drop">Remove</option>
+                            <option value="names">Remove names and numbers only</option>
+                            <option value="custom">Choose for each kind…</option>
                         </select>
+                    </div>
+                    <div class="mode-selector detail-kinds hidden" id="detailKinds">
+                        <label class="select-label">People
+                            <select data-kind="person">
+                                <option value="inline">Keep</option>
+                                <option value="separate">Separate</option>
+                                <option value="drop">Remove</option>
+                            </select>
+                        </label>
+                        <label class="select-label">Numbers
+                            <select data-kind="number">
+                                <option value="inline">Keep</option>
+                                <option value="separate">Separate</option>
+                                <option value="drop">Remove</option>
+                            </select>
+                        </label>
+                        <label class="select-label">Organizations
+                            <select data-kind="organization">
+                                <option value="inline">Keep</option>
+                                <option value="separate">Separate</option>
+                                <option value="drop">Remove</option>
+                            </select>
+                        </label>
+                        <label class="select-label">Places
+                            <select data-kind="place">
+                                <option value="inline">Keep</option>
+                                <option value="separate">Separate</option>
+                                <option value="drop">Remove</option>
+                            </select>
+                        </label>
+                        <label class="select-label">Dates
+                            <select data-kind="date">
+                                <option value="inline">Keep</option>
+                                <option value="separate">Separate</option>
+                                <option value="drop">Remove</option>
+                            </select>
+                        </label>
+                        <label class="select-label">Vehicles
+                            <select data-kind="vehicle">
+                                <option value="inline">Keep</option>
+                                <option value="separate">Separate</option>
+                                <option value="drop">Remove</option>
+                            </select>
+                        </label>
+                        <label class="select-label">Descriptions
+                            <select data-kind="description">
+                                <option value="inline">Keep</option>
+                                <option value="separate">Separate</option>
+                                <option value="drop">Remove</option>
+                            </select>
+                        </label>
                     </div>
                     <label class="toggle-option" title="Skip prose rendering for faster output">
                         <input type="checkbox" id="fastModeToggle">
@@ -234,6 +288,10 @@
                             </svg>
                             <span>Neutral Output</span>
                         </div>
+                        <button class="copy-btn hidden" id="saveDetailsBtn" onclick="event.stopPropagation(); saveDetails();"
+                            title="Save who the labels stand for as a file. It is a list of names: keep it apart from the report">
+                            <span>Save details</span>
+                        </button>
                         <button class="copy-btn" id="copyOutputBtn" onclick="event.stopPropagation(); copyOutput();"
                             title="Copy to clipboard">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"

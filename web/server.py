@@ -39,12 +39,13 @@ HISTORY_DIR.mkdir(exist_ok=True)
 engine = Engine()
 
 
-def make_report(text, mode, clean_report, use_llm, ai_review_provider,
+def make_report(text, mode, clean_report, use_llm, ai_review_provider, details=None,
                request_id=None, selection=None, profile=None):
     """Make a report with the choices from the page. Prose is the page's name for the full report."""
     return engine.run(text, Options(
         mode=mode if mode in ('structured', 'raw') else 'report',
         clean_report=clean_report,
+        details=details or 'inline',
         rephrase=bool(use_llm),
         ai_review=ai_review_provider or 'off',
         **({'selection': selection} if selection else {}),
@@ -78,6 +79,7 @@ def transform():
     use_llm = data.get('use_llm', False)
     mode = data.get('mode', 'prose')  # prose, structured, raw
     clean_report = bool(data.get('clean_report', False))
+    details = data.get('details')      # None: everything stays, unless clean_report says otherwise
     no_prose = data.get('no_prose', False)  # Fast mode - skip prose rendering
     ai_review = bool(data.get('ai_review', False))
     ai_review_provider = data.get('ai_review_provider') or 'auto'
@@ -89,7 +91,7 @@ def transform():
 
     try:
         try:
-            report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider,
+            report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider, details,
                                  selection=selection, profile=profile)
         except ValueError as e:
             # An unknown choice is the caller's error, not a server fault
@@ -207,7 +209,7 @@ def transform():
                 'pipeline': MODES.get(mode, 'default'),
                 'mode': mode,
                 'no_prose': no_prose,
-                'clean_report': clean_report,
+                'clean_report': report.record.options['clean_report'],
                 'llm_mode': use_llm,
                 'llm_available': rephrasing_available(),
                 'ai_review': ai_review,
@@ -222,6 +224,8 @@ def transform():
             'diff_data': structured.diff_data.model_dump() if structured.diff_data else None,
             # How the report was made
             'record': report.record.as_dict(),
+            # Who the labels stand for. The page keeps it out of the history
+            'details': report.details.model_dump(exclude_none=True) if report.details else None,
         }
         
         return jsonify(output)
@@ -314,6 +318,7 @@ def transform_stream():
     use_llm = data.get('use_llm', False)
     mode = data.get('mode', 'prose')
     clean_report = bool(data.get('clean_report', False))
+    details = data.get('details')      # None: everything stays, unless clean_report says otherwise
     no_prose = data.get('no_prose', False)
     ai_review = bool(data.get('ai_review', False))
     ai_review_provider = data.get('ai_review_provider') or 'auto'
@@ -373,7 +378,7 @@ def transform_stream():
                 })
                 
                 try:
-                    report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider,
+                    report = make_report(text, mode, clean_report, use_llm, ai_review and ai_review_provider, details,
                                          request_id=request_id, selection=selection, profile=profile)
                 except ValueError as e:
                     # An unknown choice is the caller's error, not a server fault
@@ -520,7 +525,7 @@ def transform_stream():
                     'output_length': len(result.rendered_text or ''),
                     'pipeline': mode,
                     'no_prose': no_prose,
-                    'clean_report': clean_report,
+                    'clean_report': report.record.options['clean_report'],
                     'llm_mode': use_llm,
                     'llm_available': rephrasing_available(),
                     'ai_review': ai_review,
@@ -533,6 +538,8 @@ def transform_stream():
                 'diff_data': structured.diff_data.model_dump() if structured.diff_data else None,
                 # How the report was made
                 'record': report.record.as_dict(),
+                # Who the labels stand for. The page keeps it out of the history
+                'details': report.details.model_dump(exclude_none=True) if report.details else None,
             }
             
             # Build extracted identifiers by type
@@ -587,6 +594,7 @@ def save_history():
     if filepath is None:
         return jsonify({'error': 'Missing or invalid id'}), 400
     
+    data.pop('details', None)  # A list of names never goes into the history
     with open(filepath, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2)
     

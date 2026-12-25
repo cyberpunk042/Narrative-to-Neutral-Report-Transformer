@@ -3,7 +3,7 @@
   "x-details-version": "1.0",
   "$defs": {
     "Detail": {
-      "description": "One person or number, and the label that stands for it.",
+      "description": "One person, number, place or other detail, and the label that stands for it.",
       "properties": {
         "label": {
           "description": "As printed in the report: \"Officer 1\", \"[Badge 1]\"",
@@ -11,7 +11,7 @@
           "type": "string"
         },
         "kind": {
-          "description": "person, number, or sentence (one in another language, which the report leaves out). Later versions can add more",
+          "description": "person, number, organization, place, date, vehicle, description, or sentence (one in another language, which the report leaves out). Later versions can add more",
           "title": "Kind",
           "type": "string"
         },
@@ -36,7 +36,7 @@
           "description": "People: the title the narrator gave them",
           "title": "Title"
         },
-        "number_kind": {
+        "type": {
           "anyOf": [
             {
               "type": "string"
@@ -46,8 +46,8 @@
             }
           ],
           "default": null,
-          "description": "Numbers: badge, phone, plate, case and others",
-          "title": "Number Kind"
+          "description": "All but people: badge, phone, hospital, street, time, age and others",
+          "title": "Type"
         }
       },
       "required": [
