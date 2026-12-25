@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **Active.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 3 are built: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Complete.** Approved by the project owner on 2026-12-24 ("Approve and start step 1"), with the recommendations of [11](#11-decisions). Steps 1 to 4 are built and measured: [14](#14-results). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Asked for** | By the project owner on 2026-12-24, quoted in [1](#1-purpose) |
 | **Created** | 2026-12-24 |
 | **Stage** | NTNRT finds and separates the details. The Engine hands them over and can join them again. The Platform decides what to do with them |
@@ -399,6 +399,56 @@ A further 20 invented stories were written to break the rules. They did:
 - ITEMS DISCOVERED lists wrong things ("arm"). Older than this milestone.
 - A narrative all in capitals is still read badly.
 - **The recorded AI replies no longer fit** 24 of the 26 test drafts, because the wording changed. One test stays red until they are recorded again.
+
+### Step 4: measured on new text (2026-12-25)
+
+**Method.** A language model that has never seen NTNRT's code, rules or test data wrote
+27 first-person complaints (80–250 words), each with a ground-truth block saying what
+it put in: people, numbers and their kinds, organizations, places, dates, vehicles,
+nicknames and descriptions, and the accusing words it aimed at somebody. The Engine ran
+over them with every kind separate (`scripts/eval_details_step4.py`, dataset
+`data/eval/step4/blind_narratives.json`). The writer is `gpu-oracle` at temperature 0.9;
+`--write` asks it for a fresh set. Nothing below was used while the rules were written.
+
+| Goal (§9) | Measured on the 27 new narratives |
+|---|---|
+| Report + details = the narrative | **27/27 exact** |
+| Named people replaced, on new text (goal ≥ 95%) | **49/50 = 98.0%** ✓ |
+| Details with a wrong kind, on new text (goal ≤ 5%) | **0/70 = 0%** ✓ |
+| Accusing words in the details (goal 0) | **0** ✓ |
+| One form under two labels / one label for two people | **0 / 0** ✓ |
+| Time per report (goal ≤ 10% more) | **+43%** over a report with no clean part ✗ |
+| Identifier numbers kept apart | **70/98**; 28 left in the report ✗ |
+
+**What the two misses are.**
+
+- *The one missed name* is "Library Supervisor Daniel Marsh". "Library" is on the list
+  of words that are never a person, so the whole title-and-name phrase is rejected and
+  the name stays in the report. A title whose first word is such a word ("School
+  Principal Ada Lin") would be missed the same way. The grammar model does see "Daniel
+  Marsh" as a person; the name finder does not ask it for a bare name under a title.
+- *The 28 numbers* are case, reference, staff and order numbers whose kind word is far
+  from the value ("My complaint reference number with the Oakbridge Public Library
+  system is OL-2023-0447"). The number patterns need the kind word next to the value,
+  so these stay in the report. Phones, plates, badges and house numbers next to their
+  kind word are all caught.
+- *The time* is the clean machinery itself: a report with names kept apart takes about
+  43% longer than one with no clean part at all, on these texts (about 1,000 characters
+  each; the 26 test stories, at half the length, show +29%). The §9 goal of 10% is not
+  met. Step 2's "+2.7%" was measured against the rules of the time, not against a report
+  with no clean part; against a no-clean report the overhead was always this large.
+
+**A latent fault, found here and not user-facing.** Calling `clean_text` directly with
+the default choices (people and numbers dropped) *and* `keep_details=True` raises
+`DetailsLostError` when a house number sits inside a kept place ("412 Chestnut
+Street"): the number is pulled out of the address, but its detail is never listed, so
+the round trip cannot restore it. The Engine never makes this call — dropping a kind
+means keeping no details — so no report a caller can ask for hits it. It is recorded
+here because a direct caller of `ntnrt.nlp.clean_report.clean_text` would.
+
+**What this does not settle.** The writer was one model, told to include every kind;
+real narrators do not. 98% on named people is a goal met on one writer's text, not a
+promise. The two misses above are faults to fix in the rules, which is separate work.
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 
