@@ -74,3 +74,12 @@ def test_a_person_under_place_and_a_word_nobody_listed_are_seen(monkeypatch):
 def test_a_nickname_that_stays_is_seen():
     truth = 'person: Sheila — agent\nperson: Dan Marsh — driver; "Marsh"\nnickname/description: "Dolly" — a nurse'
     assert script._truth_short_names(truth, "Sheila, Marsh and Dolly.") == ["Dolly", "Sheila"]
+
+
+def test_accusations_are_read_however_the_writer_heads_them():
+    assert script._truth_accusations('accusation: "He lied" — him') == ["He lied"]
+    assert script._truth_accusations('accusations: "He lied" — him; "a thief" — her') == ["He lied", "a thief"]
+
+
+def test_an_incident_is_no_id():
+    assert script._truth_numbers("number: WS-24-0221 — incident report number, narrator's") == {"ws-24-0221": "number"}

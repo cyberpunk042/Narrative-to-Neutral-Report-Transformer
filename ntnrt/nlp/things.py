@@ -61,6 +61,7 @@ _ORGANIZATIONS = {
         r"Inc\.?|LLC|Ltd\.?|Corp\.?|Corporation|Company|Logistics|Industries|Services|Solutions|Holdings|Systems|"
         r"Enterprises|Partners|Motors|Insurance|Airlines|Properties|Management|Realty|Apartments|Construction|"
         r"Security|Consulting|Technologies|Group|Associates|Finance|Financial|"
+        r"Trucking|Freight|Towing|Plumbing|Roofing|Landscaping|Electronics|Optics|Rentals|Staffing|Wireless|Telecom|"
         r"(?:(?<=Honda )|(?<=Toyota )|(?<=Volkswagen )|(?<=Ford )|(?<=Motor ))Credit"
     ),
     "Branch": r"(?:branch|location)",
@@ -104,10 +105,11 @@ _ADDRESS = re.compile(
 )
 _AREA_NAME = re.compile(rf"\b(?:[Tt]he[ ])?(?P<name>{_CAP}(?:[ ]{_CAP}){{0,2}})[ ](?P<what>{_AREA})(?!\w)")
 _ROUTE = re.compile(r"\b(?:Interstate|Route|Highway|I)[ -]\d{1,4}\b")
-_CORNER = re.compile(rf"\b(?:corner|intersection|junction) of (?P<name>{_CAP}(?:[ ]{_CAP})?[ ](?:and|&)[ ]{_CAP}(?:[ ](?:{_STREET}))?)")
+_NUMBERED = r"\d{1,3}(?:st|nd|rd|th)"
+_CORNER = re.compile(rf"\b(?:corner|intersection|junction) of (?P<name>(?:{_CAP}(?:[ ]{_CAP})?|{_NUMBERED})[ ](?:and|&)[ ](?:{_CAP}|{_NUMBERED})(?:[ ](?:{_STREET}))?)")
 _PLACE_NAME = re.compile(rf"\b(?P<name>{_CAP}(?:[ ]{_CAP}){{0,2}})(?P<state>,[ ](?:[A-Z][a-z]+(?:[ ][A-Z][a-z]+)?|[A-Z]{{2}})\b(?:[ ]\d{{5}}(?:-\d{{4}})?\b)?)?")
 
-_COLOR = r"black|white|red|blue|green|gr[ae]y|silver|gold|golden|brown|tan|beige|yellow|orange|purple|maroon|dark|light|navy"
+COLOR = r"black|white|red|blue|green|gr[ae]y|silver|gold|golden|brown|tan|beige|yellow|orange|purple|maroon|dark|light|navy"
 MAKE = (
     r"Acura|Audi|BMW|Buick|Cadillac|Chevrolet|Chevy|Chrysler|Dodge|Fiat|Ford|GMC|Honda|Hyundai|Infiniti|Jaguar|Jeep|Kia|"
     r"Land Rover|Range Rover|Lexus|Lincoln|Mazda|Mercedes(?:-Benz)?|Mercury|Mini Cooper|Mitsubishi|Nissan|Peugeot|Pontiac|"
@@ -115,7 +117,7 @@ MAKE = (
 )
 _BODY = r"sedan|SUV|pickup(?: truck)?|truck|van|minivan|car|coupe|hatchback|motorcycle|motorbike|wagon|convertible"
 _VEHICLE = re.compile(
-    rf"\b(?P<article>(?:an?|the|A|An|The)[ ])?(?P<look>(?:(?:{_COLOR})[ ]){{0,2}}(?:(?:19|20)\d\d[ ])?(?:(?:{_COLOR})[ ]){{0,2}})"
+    rf"\b(?P<article>(?:an?|the|A|An|The)[ ])?(?P<look>(?:(?:{COLOR})[ ]){{0,2}}(?:(?:19|20)\d\d[ ])?(?:(?:{COLOR})[ ]){{0,2}})"
     rf"(?:(?P<make>{MAKE})(?P<model>(?:[ ](?:[A-Z][\w-]*|\d{{3}}\w*)){{0,2}})(?P<body>[ ](?:{_BODY}))?|(?P<plain>{_BODY}))\b"
 )
 
@@ -161,7 +163,7 @@ _DESCRIPTIONS = [
     ("age", re.compile(r"\bin (?:his|her|their) (?:early |mid |late |mid-)?(?:\d0s|twenties|thirties|forties|fifties|sixties|seventies)\b")),
     ("height", re.compile(r"\b\d['’′][ ]?\d{1,2}(?:[\"”″]|(?=\W))|\b\d (?:feet|foot|ft)(?: \d{1,2}(?: inches| in\b)?)?(?: tall)?\b")),
     ("looks", re.compile(rf"\b(?:{_LOOKS})(?:(?:, | and |, and | )(?:{_LOOKS}))*(?= (?:police |security )?(?:{_WHO})\b)")),
-    ("looks", re.compile(rf"\b(?<=with )(?:(?:an?|his|her|their) )?(?:[\w-]+,? ){{0,3}}?(?:{_FEATURE})\b(?: on (?:his|her|their|the) (?:\w+ )?\w+)?")),
+    ("looks", re.compile(rf"\b(?<=with )(?!my |our |your )(?:(?:an?|his|her|their) )?(?:[\w-]+,? ){{0,3}}?(?:{_FEATURE})\b(?! (?:closed|shut|open|wide)\b)(?: on (?:his|her|their|the) (?:\w+ )?\w+)?")),
     ("clothes", re.compile(rf"\b(?<=wearing )(?:an? )?(?:[\w-]+ ){{0,3}}?(?:{_CLOTHES})\b(?: and (?:an? )?(?:[\w-]+ ){{0,2}}?(?:{_CLOTHES})\b)?")),
 ]
 
@@ -281,6 +283,9 @@ def _one_by_one(pattern: re.Pattern[str], text: str) -> Iterator[re.Match[str]]:
 
 def _without_generic_start(text: str, start: int, end: int, *, numbered: bool = False) -> int | None:
     """"At Roosevelt High" is Roosevelt; "The Emergency" is nothing in particular."""
+    if owner := re.match(r"([A-Z][\w'’-]+)(?: [A-Z][\w'’.-]+)+ (?:of|for|and) (?=[A-Z])", text[start:end]):
+        if owner[1].lower() in FIRST_NAMES and owner.group().split()[-2].lower() not in _GENERIC and not is_place_name(owner[1]):
+            start += owner.end()  # "Sal Moretti of Moretti & Sons Plumbing"
     words = list(re.finditer(r"\S+", text[start:end]))
     while words and not text.startswith(" &", start + words[0].end()) and (words[0].group().lower().rstrip(".") in _GENERIC - {"north", "south", "east", "west", "new", "old", "st"}
                      or (len(words) > 1 and starts_sentence(text, start + words[0].start()) and _only_starts(words[0].group()))):
@@ -302,6 +307,8 @@ def _is_a_person(doc: Doc, start: int, match: re.Match[str]) -> bool:
     if _TITLE_BEFORE.search(text[:start]):
         return True
     words = text[start : match.end()].split()
+    if len(words) > 2 and words[-3].lower() in {"manager", "supervisor", "coordinator", "assistant", "technician"} and words[-2].lower() in FIRST_NAMES:
+        return True  # "Maintenance Manager Gerald Pike"
     if len(words) != 2 or words[0].lower() not in FIRST_NAMES or words[1].lower() not in SURNAMES:
         return False
     return judge_like_a_place(doc, start, match.end()) is not Verdict.OTHER
@@ -411,6 +418,9 @@ def _add_known_again(text: str, found: list[Thing], add: Callable[..., None], *,
             for match in re.finditer(rf"\b{article}(?i:{re.escape(word)})\b(?!['’]?[a-z])", text):
                 if thing.kind == PLACE and is_english(word) and starts_sentence(text, match.start()) and not verb_after(text, match.end()):
                     continue
+                before = re.search(r"([A-Z][\w'’-]+) $", text[: match.start()])
+                if thing.kind == ORGANIZATION and before and before[1].lower() in FIRST_NAMES:
+                    continue  # "Sal Moretti" is no part of "Moretti & Sons"
                 if any(c.isupper() for c in match.group().removeprefix("The ")):
                     add(*match.span(), thing.kind, thing.type, thing.key, thing.noun, thing.tail)
 

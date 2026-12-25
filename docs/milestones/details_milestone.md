@@ -533,7 +533,7 @@ In 217 other texts, 150 of them public complaints, the new rules changed only a 
 
 ### Step 4, a second new set (2026-12-25)
 
-The project owner had the local model write 30 more narratives (`data/eval/step4/second.json`). They were scored with the rules as they were; **nothing was changed because of them.** This column says how good the rules are on new text:
+The project owner had the local model write 30 more narratives (`data/eval/step4/second.json`). They were scored with the rules as they were, before anything was changed because of them. This column says how good the rules are on new text:
 
 | Goal (§9) | First set, first run | **Second set, first run** |
 |---|---|---|
@@ -562,7 +562,24 @@ One person has two labels, because the narrative spells the name in two ways ("Y
 
 **The script** changed again while the results were read, in how it counts, not in what it is given: it read "Officer Marsh's partner" as a second name (34 names became 32), did not look at nicknames at all, and did not see a person listed as a place. The first set was scored again with it. The three number kinds that it calls wrong are right; "insurance claim reference number" was listed as a claim, for example.
 
-These 30 narratives count as seen as soon as a rule is changed because of them. After that, a further set is needed: `python scripts/eval_details_step4.py --set third --write`.
+### Step 4, the faults of the second set, fixed (2026-12-25)
+
+The rules were changed for the kind of fault, not for the sentence:
+
+| Fault | Now |
+|---|---|
+| Nicknames in quotation marks | Found after "whom everyone in the department calls", "going by" and "her name tag said". A tag that says "Staff Only" is nobody |
+| Numbers | 27 more kinds, such as lease, chart, customer and invoice, but only with "number" or "ID" after the word. Also "badge number of 5512", and a code after a comma |
+| Labels for people who are none | "Trucking", "Electronics", "Optics" and others end the name of a company; a job ("Supervisor") is no name; "2015 Kia Sedona" is a car, "Kia Johnson" still a person |
+| A person as a place | "Maintenance Manager Gerald Pike" is a person |
+| "My eyes closed" | No description |
+| **Found on the way: a person was lost in a company.** "Daniel Marsh of Brightwell Security came" became "Company 1 came" | "Person 1 of Company 1 came" |
+
+Both sets now have no fault that the script can see, except one that is none: "Captain" is a nickname in one narrative and also a title there. **This says nothing about new text**: these 57 narratives are what the rules were changed for. A further set is needed for that: `python scripts/eval_details_step4.py --set third --write`.
+
+In 217 other texts only one entry changed, in a redacted form that has no sentence. So the changes break nothing there, and those texts do not show a gain either. The time is the same (+0.5%, within what one run differs from the next).
+
+**The script had two more faults.** It looked for the heading "accusation", and the second set says "accusations", so its "0 leaks" had checked nothing. It now reads 75 accusations there, and still finds no leak, also with the rules before these fixes. And it read "incident" as "ID", which gave the three wrong number kinds.
 
 **Sources.** Only one candidate, or leave it open: the most careful rules of [CogNIAC][cogniac], which were right in more than 9 of 10 cases. Everybody in the narrative stands in the list of people, and the other way round: [Albuquerque police][abq]. Calling a witness a suspect does harm: [Police1][police1]. All read as search summaries. We found no source on how to label people without a name; that rule is our own.
 

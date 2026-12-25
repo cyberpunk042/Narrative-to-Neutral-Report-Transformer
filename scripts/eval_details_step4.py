@@ -156,12 +156,13 @@ def _truth_numbers(truth: str) -> dict[str, str]:
         m = re.match(r"number:\s*([\w-]+)\s*—\s*([a-z/ ]+?) number", line, re.IGNORECASE)
         if m:
             val, kind = m.group(1).lower(), m.group(2).strip()
-            out[val] = next((k for w, k in KIND_WORDS.items() if w in kind), "number")
+            out[val] = next((k for w, k in KIND_WORDS.items() if re.search(rf"\b{re.escape(w)}\b", kind)), "number")
     return out
 
 
 def _truth_accusations(truth: str) -> list[str]:
-    return re.findall(r'accusation:\s*"([^"]+)"', truth)
+    lines = re.findall(r"^accusations?:.*$", truth, re.MULTILINE)
+    return [said for line in lines for said in re.findall(r'"([^"]+)"', line)]
 
 
 def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
@@ -228,13 +229,13 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
             # A specific member of the family is correct, not wrong.
             case_family = {"case", "reference", "citation", "complaint", "hotline", "statement",
                            "grievance", "incident", "ticket", "chargeback", "intake", "filing",
-                           "order", "confirmation", "tracking", "log"}
+                           "order", "confirmation", "tracking", "log", "claim", "report"}
             # want == "number" means the writer used a kind word the canonical list
             # does not know ("order confirmation", "tracking", "fleet"); the engine's
             # specific kind is then correct, not wrong.
             ok = got == want or want == "number" or (want in {"case", "reference"} and got in case_family) \
                 or ("license" in want and "license" in got) \
-                or (want == "employee" and got in {"employee", "staff", "id"})
+                or (want in {"employee", "staff"} and got in {"employee", "staff", "id"})
             kinds_wrong += not ok
         # 3. Accusing words never stand in the details
         for accusation in _truth_accusations(truth):
