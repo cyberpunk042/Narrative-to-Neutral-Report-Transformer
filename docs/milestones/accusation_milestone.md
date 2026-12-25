@@ -8,7 +8,7 @@
 | **Builds on** | [Two judges](two_judges.md) · [Two judges again](two_judges_again.md) · [Quality milestone](quality_milestone.md) |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §4 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [14 Step 1](#14-step-1-does-it-grow) · [15 Step 2](#15-step-2-built)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [14 Step 1](#14-step-1-does-it-grow) · [15 Step 2](#15-step-2-built) · [16 Step 3](#16-step-3-measured-on-new-text)
 
 ---
 
@@ -308,6 +308,17 @@ On the 26 sample stories of this project, which are about police, work and housi
 
 - The first table was made while NTNRT gave no report at all, because two imports were missing. The script printed "missed 100%" for the rules alone, which gave it away. Now the script stops when NTNRT gives no report.
 - The first version needed 5.7 ms for 220 words. It now needs 1.3 ms for the same sums, and a test compares both ways.
+
+## 16. Step 3: measured on new text
+
+**Fixed before anybody read:**
+
+- **A: 240 new complaints** ([`sample3.json`](../../data/judging/sample3.json)). All 2,901 that were read before are left out.
+- **B: all 134 invented stories** of `data/eval/step4/` ([`stories.json`](../../data/judging/stories.json)), about the police, work, housing and more. No accusation rule and no weight was made from them. The author of the rules has seen them before, when names and labels were tested.
+- **First judge:** as in both tests before, the AI that writes NTNRT. **Second judge:** a fresh AI model of **another kind** than the one that made the marks the table learned from. It is a smaller model, and knows nothing about NTNRT. Both get the same instruction; for B only its first line is changed.
+- **Order:** the marks of the first judge are committed before those of the second are opened. NTNRT runs after that, once for each code: `618e938` (with the table) and `f6f9b66` (before it).
+- **What decides:** the goals of section 8 for A. For B, the table **stays on** if it finds accusations that the rules miss, and if at most half of all entries are useless, or no larger share than with the rules alone. Otherwise it is switched off.
+- **If a goal of A is missed,** the milestone is not reached, and the project owner decides whether the table stays.
 
 [linear]: https://arxiv.org/abs/2211.02563
 [linear2]: https://arxiv.org/pdf/2306.07111
