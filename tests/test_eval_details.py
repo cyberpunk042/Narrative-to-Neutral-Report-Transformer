@@ -58,3 +58,19 @@ def test_a_name_that_stays_in_one_place_is_seen(monkeypatch):
 def test_a_company_under_person_is_seen(monkeypatch):
     found = _measure(monkeypatch, "Person 1 left.", [_person("Person 1", "HomeNest"), _person("Person 2", "Denver")])
     assert found["wrong_kinds"] == ["a: HomeNest is no person", "a: Denver is no person"]
+
+
+def test_somebody_s_partner_is_not_a_second_name():
+    assert script._truth_people("person: Dan Marsh — officer\nperson: Officer Marsh's partner — unnamed") == ["Dan Marsh"]
+
+
+def test_a_person_under_place_and_a_word_nobody_listed_are_seen(monkeypatch):
+    place = {"label": "Place 1", "kind": "place", "said": ["Manager Angela Moss"]}
+    found = _measure(monkeypatch, "Person 1 left.", [place, _person("Person 1", "Supervisor")])
+    assert found["wrong_kinds"] == ["a: Manager Angela Moss is no place"]
+    assert found["people_the_writer_did_not_list"] == ["a: Supervisor"]
+
+
+def test_a_nickname_that_stays_is_seen():
+    truth = 'person: Sheila — agent\nperson: Dan Marsh — driver; "Marsh"\nnickname/description: "Dolly" — a nurse'
+    assert script._truth_short_names(truth, "Sheila, Marsh and Dolly.") == ["Dolly", "Sheila"]
