@@ -382,3 +382,43 @@ def test_more_kinds_of_numbers(text, labelled):
 ])
 def test_who_and_what_is_a_person(text, labelled):
     assert clean_text(text, ALL_KINDS, keep_details=True).labelled == labelled
+
+
+def _people(text):
+    details = clean_text(text, {"person": "separate"}, keep_details=True).details
+    return [set(d.said) for d in details.details]
+
+
+@pytest.mark.parametrize(("text", "said"), [
+    ('A classmate who goes by "Sparks," whose real name is Angela Drew, left.', {"Sparks", "Angela Drew"}),
+    ('A guy who goes by "HonestTom" and whose real name appears to be Tom Whitfield left.', {"HonestTom", "Tom Whitfield"}),
+    ('The seller goes by "DragonSlayer99" but his real name is listed on the receipt as Kevin Marsh.', {"DragonSlayer99", "Kevin Marsh"}),
+    ('A man who goes by "Thunder" according to a name sticker — real name is Carl Biesiek.', {"Thunder", "Carl Biesiek"}),
+    ('A man who goes by "Ravi" admitted it. Ravi\'s full name is Rajiv Mehta.', {"Ravi", "Rajiv Mehta"}),
+    ('A guy who the super calls "Tiny," short for Antoine Wilcox.', {"Tiny", "Antoine Wilcox"}),
+    ('A woman who goes by "Doc" (not actually a doctor), is named Shirley Tanaka.', {"Doc", "Shirley Tanaka"}),
+    ('A man who goes by "The Drum," has been playing music. His name is Gregory Holt.', {"Drum", "Gregory Holt"}),
+    ("Floyd Atcherson dumps debris. He's a man who goes by \"Dumps\" here.", {"Floyd Atcherson", "Dumps"}),
+    ('My wife, Anna Smith, a.k.a. "Annie", left.', {"Anna Smith", "Annie"}),
+    ('Officer Dwayne "Tank" Morris left. Tank and Morris are one.', {'Dwayne "Tank" Morris', "Tank", "Morris"}),
+])
+def test_a_name_and_its_nickname_are_one_person(text, said):
+    assert _people(text) == [said]
+
+
+@pytest.mark.parametrize("text", [
+    'Robert Gill lives here. His brother, a man who goes by "Hammer," showed up.',
+    'A woman who goes by "Sparks," and her brother, named Dan Marsh, left.',
+    'A woman who goes by "Sparks" because of her brother, named Dan Marsh, left.',
+    'The brother of Carl Biesiek, who goes by "Thunder", left.',
+    'Carl Biesiek\'s friend, who goes by "Thunder", left.',
+    'A man who goes by "Spike" hit a guard whose real name is Dan Marsh.',
+    'A man who goes by "Spike" hit a guard. His name is Dan Marsh.',
+    'A guard hit a man who goes by "Tiny." His name is Dan Marsh.',
+    'A man who goes by "Spike" lied. His real name is not Dan Marsh.',
+    'A man who goes by "Tank" left. Her name is Ann Marsh.',
+    'Floyd Atcherson hit a guard. He\'s a man who goes by "Dumps".',
+])
+def test_two_people_stay_two(text):
+    """One label for two people is the worse mistake: one gets the acts of the other."""
+    assert len(_people(text)) == 2

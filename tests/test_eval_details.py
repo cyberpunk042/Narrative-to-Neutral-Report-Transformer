@@ -94,3 +94,8 @@ def test_numbers_are_read_in_both_layouts():
 def test_a_line_that_cannot_be_read_is_listed():
     truth = "number: badge 4471 of Marsh\nnumber: none\naccusations: He lied\nnumber: 5512 — badge number"
     assert script._unread(truth) == ["number: badge 4471 of Marsh", "accusations: He lied"]
+
+
+def test_a_name_joined_with_a_nickname_is_listed(monkeypatch):
+    found = _measure(monkeypatch, "Person 1 left.", [_person("Person 1", "Angela Moss", "Moss", "Sparks")])
+    assert found["names_joined_with_a_nickname"] == ["a: Person 1 is ['Angela Moss', 'Moss', 'Sparks']"]

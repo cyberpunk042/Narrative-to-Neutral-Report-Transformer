@@ -191,6 +191,7 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
     details_checked = 0
     details_wrong: list[str] = []
     people_unlisted: list[str] = []
+    joined: list[str] = []
     nums_total = nums_found = 0
     kinds_checked = kinds_wrong = 0
     leaks: list[str] = []
@@ -264,6 +265,9 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
                 continue
             labels += 1
             who = {n for n in names for s in d.said if n.split()[-1] in re.findall(r"[\w'’-]+", s)}
+            longest = set(max(d.said, key=len).split())
+            if any(not longest & set(s.split()) for s in d.said):
+                joined.append(f"{item['id']}: {d.label} is {list(d.said)}")
             if len(who) > 1:
                 two_people.append(f"{item['id']}: {d.label} is {sorted(who)}")
             for name in who:
@@ -296,6 +300,7 @@ def measure(dataset: list[dict[str, str]]) -> dict[str, Any]:
     report["wrong_kinds"] = details_wrong
     report["people_the_writer_did_not_list"] = people_unlisted  # To be read: some are no people
     report["labels_for_people"] = labels
+    report["names_joined_with_a_nickname"] = joined  # To be read: is it one person each time?
     report["one_label_two_people"] = two_people
     report["one_person_two_labels"] = two_labels
     return report
