@@ -117,3 +117,34 @@ def test_auth_unknown_key_refused(tmp_path: Path) -> None:
     file = _write(tmp_path, '[auth]\nenabled = true\ntoken = "x"\npassphrase = "y"\n')
     with pytest.raises(ConfigError, match=r"unknown setting \[auth\].passphrase"):
         load_config(file)
+
+
+# -- telemetry (B8e) ---------------------------------------------------------------------
+
+
+def test_telemetry_defaults_off(tmp_path: Path) -> None:
+    config = load_config(tmp_path / "missing.toml")
+    assert config.telemetry.endpoint == ""
+    assert config.telemetry.interval_seconds == 15
+
+
+def test_telemetry_section_reads(tmp_path: Path) -> None:
+    file = _write(
+        tmp_path,
+        '[telemetry]\nendpoint = "http://localhost:4318"\ninterval_seconds = 30\n',
+    )
+    config = load_config(file)
+    assert config.telemetry.endpoint == "http://localhost:4318"
+    assert config.telemetry.interval_seconds == 30
+
+
+def test_telemetry_bad_interval_refused(tmp_path: Path) -> None:
+    file = _write(tmp_path, "[telemetry]\ninterval_seconds = 0\n")
+    with pytest.raises(ConfigError, match="interval_seconds must be at least 1"):
+        load_config(file)
+
+
+def test_telemetry_unknown_key_refused(tmp_path: Path) -> None:
+    file = _write(tmp_path, '[telemetry]\nsampling = 1.0\n')
+    with pytest.raises(ConfigError, match=r"unknown setting \[telemetry\].sampling"):
+        load_config(file)

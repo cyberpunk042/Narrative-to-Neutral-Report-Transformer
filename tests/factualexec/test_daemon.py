@@ -13,7 +13,14 @@ from pathlib import Path
 import pytest
 
 import factualexec.daemon as daemon_mod
-from factualexec.config import AuthConfig, Config, LLMConfig, QueueConfig, StoreConfig
+from factualexec.config import (
+    AuthConfig,
+    Config,
+    LLMConfig,
+    QueueConfig,
+    StoreConfig,
+    TelemetryConfig,
+)
 from factualexec.daemon import Daemon
 from factualexec.store import JobStore
 
@@ -38,6 +45,7 @@ def config(tmp_path: Path) -> Config:
         llm=LLMConfig(),
         store=StoreConfig(data_dir=str(tmp_path)),
         auth=AuthConfig(),
+        telemetry=TelemetryConfig(),
     )
 
 

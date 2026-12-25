@@ -115,6 +115,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=8000)
     p.set_defaults(handler=_cmd_web)
 
+    p = sub.add_parser("telemetry", help="export the event log to an OTLP endpoint once")
+    p.set_defaults(handler=_cmd_telemetry)
+
     return parser
 
 
@@ -475,6 +478,18 @@ def _cmd_web(args: argparse.Namespace) -> int:
     from factualexec.web import run_web
 
     return run_web(args.config, host=args.host, port=args.port)
+
+
+def _cmd_telemetry(args: argparse.Namespace) -> int:
+    from factualexec.telemetry import export_once
+
+    config, store, _ = _open(args.config)
+    result = export_once(store, config)
+    if result.pushed:
+        print(f"exported {result.spans} span(s) and {result.metrics} metric point(s)")
+        return 0
+    print(f"telemetry: export failed — {result.error}", file=sys.stderr)
+    return 1
 
 
 if __name__ == "__main__":  # pragma: no cover

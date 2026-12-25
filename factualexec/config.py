@@ -72,6 +72,22 @@ class AuthConfig:
 
 
 @dataclass(frozen=True)
+class TelemetryConfig:
+    """OpenTelemetry export of the event log (SDD-001 §7, §11).
+
+    Off unless an ``endpoint`` is set, so a platform that says nothing about
+    telemetry behaves exactly as before and needs no collector. When on, the
+    daemon pushes the event log's spans and queue metrics to an OTLP/HTTP
+    endpoint (typically an OTel Collector on ``localhost:4318``) every
+    ``interval_seconds``. Export is best-effort: a dead collector is never an
+    error that disturbs the platform.
+    """
+
+    endpoint: str = ""
+    interval_seconds: int = 15
+
+
+@dataclass(frozen=True)
 class Config:
     """The whole settings file."""
 
@@ -79,6 +95,7 @@ class Config:
     llm: LLMConfig
     store: StoreConfig
     auth: AuthConfig
+    telemetry: TelemetryConfig
 
     @property
     def data_path(self) -> Path:
@@ -94,6 +111,7 @@ _SECTIONS: dict[str, dict[str, tuple[type, ...]]] = {
     "llm": {"provider": (str,), "model": (str,), "temperature": (int, float)},
     "store": {"data_dir": (str,), "report_retention_days": (int,)},
     "auth": {"enabled": (bool,), "token": (str,)},
+    "telemetry": {"endpoint": (str,), "interval_seconds": (int,)},
 }
 
 
@@ -143,6 +161,7 @@ def load_config(path: str | Path | None = None) -> Config:
     llm = LLMConfig(**_fields(_as_section(data, "llm"), "llm"))
     store = StoreConfig(**_fields(_as_section(data, "store"), "store"))
     auth = AuthConfig(**_fields(_as_section(data, "auth"), "auth"))
+    telemetry = TelemetryConfig(**_fields(_as_section(data, "telemetry"), "telemetry"))
 
     if llm.provider not in PROVIDERS:
         raise ConfigError(f"[llm].provider must be one of {', '.join(PROVIDERS)}, not '{llm.provider}'")
@@ -156,7 +175,11 @@ def load_config(path: str | Path | None = None) -> Config:
         raise ConfigError("[store].report_retention_days cannot be negative")
     if auth.enabled and not auth.token:
         raise ConfigError("[auth].token is required when [auth].enabled is true")
-    return Config(queue=queue, llm=llm, store=store, auth=auth)
+    if telemetry.interval_seconds < 1:
+        raise ConfigError(
+            f"[telemetry].interval_seconds must be at least 1, got {telemetry.interval_seconds}"
+        )
+    return Config(queue=queue, llm=llm, store=store, auth=auth, telemetry=telemetry)
 
 
 def _as_section(data: dict[str, Any], name: str) -> dict[str, Any]:

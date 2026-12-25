@@ -216,4 +216,18 @@ def worker_loop(
             state.jobs_failed += 1
         else:
             state.jobs_run += 1
+        # Telemetry is best-effort and never blocks a job: a dead collector is
+        # skipped, not retried here (the daemon's export loop owns retries).
+        if config.telemetry.endpoint:
+            _export_quietly(store, config)
     return state
+
+
+def _export_quietly(store: JobStore, config: Config) -> None:
+    """One telemetry pass, swallowing every error: telemetry must not disturb."""
+    try:
+        from factualexec.telemetry import export_once
+
+        export_once(store, config)
+    except Exception:
+        pass

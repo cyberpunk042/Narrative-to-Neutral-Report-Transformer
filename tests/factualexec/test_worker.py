@@ -15,7 +15,14 @@ from pathlib import Path
 import pytest
 
 import factualexec.worker as worker_mod
-from factualexec.config import AuthConfig, Config, LLMConfig, QueueConfig, StoreConfig
+from factualexec.config import (
+    AuthConfig,
+    Config,
+    LLMConfig,
+    QueueConfig,
+    StoreConfig,
+    TelemetryConfig,
+)
 from factualexec.queue import QueuedJob
 from factualexec.store import JobStore
 from factualexec.worker import make_progress_writer, run_job
@@ -56,6 +63,7 @@ def config(tmp_path: Path) -> Config:
         llm=LLMConfig(),
         store=StoreConfig(data_dir=str(tmp_path)),
         auth=AuthConfig(),
+        telemetry=TelemetryConfig(),
     )
 
 
