@@ -51,7 +51,7 @@ class StoreConfig:
     """Where jobs, events and reports live."""
 
     data_dir: str = "~/.local/share/fr"
-    report_retention_days: int = 30  # events never expire
+    report_retention_days: int = 30  # for `fr gc`: reports and narratives. Events never expire
 
 
 @dataclass(frozen=True)

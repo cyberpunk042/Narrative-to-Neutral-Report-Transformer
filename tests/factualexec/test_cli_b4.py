@@ -97,8 +97,38 @@ def test_gc_removes_old_reports(env: Path, capsys) -> None:
     assert fresh.exists()  # the fresh report stays
 
 
-def test_gc_never_touches_inputs(env: Path) -> None:
-    """gc removes *.json reports, never the .input.txt payloads of live jobs."""
+def test_gc_deletes_the_narratives_of_ended_jobs_only(env: Path, capsys) -> None:
+    """A narrative goes with its report. One that still waits or runs stays, however old."""
+    import sqlite3
+
+    from factualexec.store import JobStore
+
+    data = load_config(env).data_path
+    store = JobStore(data)
+    ids = {}
+    for status in ("done", "refused", "failed", "cancelled", "running", "queued", "fresh"):
+        main(["--config", str(env), "submit", f"I walked home. ({status})"])
+        ids[status] = capsys.readouterr().out.split()[-1]
+        if status != "queued":
+            store.set_status(ids[status], "done" if status == "fresh" else status)
+    with sqlite3.connect(data / "jobs.sqlite") as conn:
+        old = "2020-01-01T00:00:00.000+00:00"
+        conn.execute("UPDATE jobs SET created_at = ?, updated_at = ?", (old, old))
+        conn.execute("UPDATE jobs SET finished_at = ? WHERE finished_at IS NOT NULL AND job_id != ?",
+                     (old, ids["fresh"]))
+    conn.close()
+    events = len(store.events(ids["done"]))
+
+    assert main(["--config", str(env), "gc"]) == 0
+    assert "and 4 narrative(s)" in capsys.readouterr().out
+    left = {status for status, job in ids.items() if (data / "reports" / f"{job}.input.txt").exists()}
+    assert left == {"running", "queued", "fresh"}
+    assert len(store.events(ids["done"])) == events
+    store.close()
+
+
+def test_gc_keeps_a_narrative_without_a_job_and_says_so(env: Path, capsys) -> None:
+    """gc does not guess about a file the store knows nothing of."""
     import os
     import time
 
@@ -111,7 +141,8 @@ def test_gc_never_touches_inputs(env: Path) -> None:
     os.utime(payload, (ancient, ancient))
 
     main(["--config", str(env), "gc", "--days", "30"])
-    assert payload.exists()  # payloads are not report files
+    assert payload.exists()
+    assert "kept 1 narrative(s) that belong to no job" in capsys.readouterr().out
 
 
 def test_config_set_turns_the_access_gate_on(env: Path, capsys) -> None:

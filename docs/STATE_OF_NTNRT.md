@@ -798,7 +798,7 @@ pip install -e ".[dev]"
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-25: **2931 passed, 20 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check. Nine tests of the Platform need a running Redis server, and one only runs to write new expected texts.
+Result on 2026-12-25: **2933 passed, 25 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check. Fourteen tests of the Platform need a running Redis server, and one only runs to write new expected texts.
 
 ```bash
 python -m stress_tests.runner
