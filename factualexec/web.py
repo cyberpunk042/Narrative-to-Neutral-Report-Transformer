@@ -41,21 +41,25 @@ def _sse(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
 
-def _authorized(config: Config, request: Any) -> bool:
+def _authorized(config: Config, request: Any, sessions: Any = None) -> bool:
     """Is this request allowed to change state?
 
     Auth off (the default): every request is allowed, so a platform that says
     nothing about auth behaves exactly as before. Auth on: the request must
-    carry ``Authorization: Bearer <token>`` matching ``[auth].token``. The
-    comparison is ``secrets.compare_digest`` so a wrong token cannot be probed
-    a byte at a time; the token is never logged or returned.
+    carry ``Authorization: Bearer <token>`` that is either the bootstrap token
+    (``[auth].token``) or a live IdP session (SDD-001 §11). The comparison is
+    ``secrets.compare_digest`` so a wrong token cannot be probed a byte at a
+    time; tokens are never logged or returned.
     """
     if not config.auth.enabled:
         return True
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
         return False
-    return secrets.compare_digest(header[len("Bearer "):], config.auth.token)
+    presented = header[len("Bearer "):]
+    if secrets.compare_digest(presented, config.auth.token):
+        return True
+    return sessions is not None and sessions.valid(presented)
 
 
 # The page is served from here, so there is no cross-origin access and CORS
@@ -112,7 +116,9 @@ _HTML = """<!doctype html>
   <input id="token" type="password" placeholder="API token" style="font:inherit; flex:1;
          background:Canvas; color:CanvasText; border:1px solid color-mix(in srgb, CanvasText 30%, transparent);
          border-radius:4px; padding:6px;">
-  <span class="muted">required to submit</span>
+  <button id="login" type="button" style="font:inherit; background:Canvas; color:CanvasText;
+         border:1px solid color-mix(in srgb, CanvasText 30%, transparent); border-radius:4px; padding:6px 10px; cursor:pointer;">Sign in</button>
+  <span class="muted" id="auth-note">required to submit</span>
 </div>
 <form id="submit">
   <textarea id="text" rows="3" placeholder="Paste a narrative…"></textarea>
@@ -218,16 +224,39 @@ async function tick() {
   catch (e) { /* the daemon may be restarting; try again next tick */ }
 }
 
+// IdP sign-in: exchange the bootstrap token for a session (SDD-001 §11).
+// The session is kept in memory for the page's life; submitting presents it.
+let sessionToken = null;
+document.getElementById("login").addEventListener("click", async () => {
+  const note = $("auth-note");
+  note.textContent = "signing in…";
+  try {
+    const r = await fetch("/api/auth", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ token: $("token").value }),
+    });
+    const body = await r.json();
+    if (r.ok) {
+      sessionToken = body.session;
+      note.textContent = "signed in (session for " + body.ttl + "s)";
+    } else {
+      note.textContent = "sign-in failed: " + (body.error || r.status);
+    }
+  } catch (e) { note.textContent = "sign-in failed: " + e; }
+});
+
 document.getElementById("submit").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const note = document.getElementById("submit-note");
   const text = document.getElementById("text").value;
   const mode = document.getElementById("mode").value;
   note.textContent = "submitting…";
+  // Present the session when we have one, else the raw token the user typed.
+  const credential = sessionToken || $("token").value;
   try {
     const r = await fetch("/api/jobs", {
       method: "POST", headers: {"Content-Type": "application/json",
-        ...( $("token").value ? {"Authorization": "Bearer " + $("token").value} : {})},
+        ...(credential ? {"Authorization": "Bearer " + credential} : {})},
       body: JSON.stringify({ text, mode }),
     });
     const body = await r.json();
@@ -255,6 +284,9 @@ def create_app(config_path: str | None = None) -> Any:
     config: Config = load_config(config_path)
     store = JobStore(config.store.data_dir)
     queue = RedisQueue(config.queue.redis_url)
+    from factualexec.sessions import SessionStore
+
+    sessions = SessionStore(queue, config.auth.session_ttl)
     app = Flask(__name__)
 
     def _job_dict(job: Job) -> dict[str, Any]:
@@ -340,7 +372,7 @@ def create_app(config_path: str | None = None) -> Any:
         from factualexec.submit import submit
         from factualreport.checks import MAX_CHARACTERS, why_not
 
-        if not _authorized(config, request):
+        if not _authorized(config, request, sessions):
             return jsonify({"error": "unauthorized"}), 401
 
         data = request.get_json(silent=True) or {}
@@ -362,6 +394,42 @@ def create_app(config_path: str | None = None) -> Any:
         }
         job_id = submit(store, queue, config, text, options, submitted_by="web")
         return jsonify({"job_id": job_id, "status": "queued"}), 202
+
+    @app.route("/api/auth", methods=["POST"])
+    def auth() -> Any:
+        """Exchange the bootstrap token for an IdP session (SDD-001 §11).
+
+        Body: {"token": ***} — the static ``[auth].token``. Returns a session
+        token to present as ``Authorization: Bearer <session>`` until its TTL.
+        This is a state-CHANGING route in the sense that it mints a credential,
+        but it changes no platform state (no job, no event): the guard test
+        counts it separately. When sessions are off (``session_ttl = 0``) or
+        auth is off, this returns 404/400 rather than minting anything.
+        """
+        if not config.auth.enabled:
+            return jsonify({"error": "auth is not enabled"}), 400
+        if not sessions.enabled:
+            return jsonify({"error": "sessions are disabled"}), 400
+        data = request.get_json(silent=True) or {}
+        presented = data.get("token", "")
+        if not isinstance(presented, str) or not secrets.compare_digest(
+            presented, config.auth.token
+        ):
+            return jsonify({"error": "unauthorized"}), 401
+        session = sessions.issue()
+        if session is None:
+            return jsonify({"error": "could not issue a session (cache plane down?)"}), 503
+        return jsonify({"session": session, "ttl": config.auth.session_ttl}), 201
+
+    @app.route("/api/auth", methods=["DELETE"])
+    def logout() -> Any:
+        """Revoke the presented session early (logout). Best-effort."""
+        if not config.auth.enabled or not sessions.enabled:
+            return jsonify({"error": "sessions are disabled"}), 400
+        header = request.headers.get("Authorization", "")
+        if header.startswith("Bearer "):
+            sessions.revoke(header[len("Bearer "):])
+        return jsonify({"ok": True}), 200
 
     def close() -> None:
         store.close()

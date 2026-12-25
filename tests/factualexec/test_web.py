@@ -7,12 +7,21 @@ cannot change state — is asserted explicitly.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from factualexec.web import create_app
+
+# The IdP session tests need a real Redis (sessions live on the cache plane).
+# Set REDIS_URL to run them; otherwise they skip, like the queue contract tests.
+_REDIS = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/0")
+_requires_redis = pytest.mark.skipif(
+    not os.environ.get("REDIS_URL"),
+    reason="set REDIS_URL to run the IdP session tests (they need real Redis)",
+)
 
 
 @pytest.fixture()
@@ -92,18 +101,22 @@ def test_missing_job_is_404(app: Any) -> None:
 
 
 def test_state_changing_routes_are_exactly_submission(app: Any) -> None:
-    """The web surface changes state in exactly one way: submitting a job.
+    """The web surface changes platform state in exactly one way: submitting a job.
 
-    Bit 1 was read-only; bit 2 adds POST /api/jobs and nothing else may change
-    state until a later bit says so. This test is the guard that keeps that
-    honest — if another mutating route appears, it fails here first.
+    Bit 1 was read-only; bit 2 adds POST /api/jobs. The IdP bit (B8f) adds
+    POST/DELETE /api/auth, which mint and revoke a *credential* — they change no
+    platform state (no job, no event), so the guard counts them separately and
+    keeps POST /api/jobs the only route that touches the job store.
     """
     mutating: set[str] = set()
     for rule in app.url_map.iter_rules():
         for m in rule.methods:
             if m in ("POST", "PUT", "PATCH", "DELETE"):
                 mutating.add(f"{m} {rule.rule}")
-    assert mutating == {"POST /api/jobs"}, f"unexpected state-changing routes: {mutating}"
+    credential_routes = {"POST /api/auth", "DELETE /api/auth"}
+    assert credential_routes.issubset(mutating), f"IdP routes missing: {mutating}"
+    state_changing = mutating - credential_routes
+    assert state_changing == {"POST /api/jobs"}, f"unexpected state-changing routes: {state_changing}"
 
 
 def test_jobs_limit_and_status_filter(app: Any, tmp_path: Path) -> None:
@@ -198,13 +211,18 @@ def test_stream_missing_job_says_gone(app: Any) -> None:
 
 
 def test_stream_does_not_change_state(app: Any) -> None:
-    """The stream is a read: it must not appear among state-changing routes."""
+    """The stream is a read: it must not appear among state-changing routes.
+
+    The IdP credential routes (POST/DELETE /api/auth) mint and revoke a token;
+    they are not platform state, so they are excluded here too.
+    """
     mutating = set()
     for rule in app.url_map.iter_rules():
         for m in rule.methods:
             if m in ("POST", "PUT", "PATCH", "DELETE"):
                 mutating.add(f"{m} {rule.rule}")
-    assert mutating == {"POST /api/jobs"}
+    credential_routes = {"POST /api/auth", "DELETE /api/auth"}
+    assert (mutating - credential_routes) == {"POST /api/jobs"}
 
 
 # -- access gate (bit 4) -----------------------------------------------------------------
@@ -297,3 +315,112 @@ def test_auth_off_submit_still_works(app: Any) -> None:
     """Auth off (the default): submission behaves exactly as before this bit."""
     response = app.test_client().post("/api/jobs", json={"text": "The office misfiled a report."})
     assert response.status_code == 202
+
+
+# -- IdP sessions (bit 6 / B8f) ------------------------------------------------------------
+
+
+def _session_app(tmp_path: Path, *, ttl: int = 3600, token: str = "s3cret") -> Any:
+    """An app with auth on and a chosen session TTL (sessions need real Redis)."""
+    config = tmp_path / "config.toml"
+    config.write_text(
+        f"[queue]\nworkers = 1\nredis_url = \"{_REDIS}\"\n"
+        f"[store]\ndata_dir = \"{tmp_path / 'data'}\"\n"
+        f"[auth]\nenabled = true\ntoken = \"{token}\"\nsession_ttl = {ttl}\n",
+        encoding="utf-8",
+    )
+    return create_app(config)
+
+
+@_requires_redis
+def test_auth_exchange_mints_a_session(tmp_path: Path) -> None:
+    application = _session_app(tmp_path)
+    try:
+        client = application.test_client()
+        response = client.post("/api/auth", json={"token": "s3cret"})
+        assert response.status_code == 201
+        body = response.get_json()
+        assert body["session"]
+        assert body["ttl"] == 3600
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+@_requires_redis
+def test_session_token_can_submit(tmp_path: Path) -> None:
+    """The whole point: exchange the bootstrap token, submit with the session."""
+    application = _session_app(tmp_path)
+    try:
+        client = application.test_client()
+        session = client.post("/api/auth", json={"token": "s3cret"}).get_json()["session"]
+        response = client.post(
+            "/api/jobs",
+            json={"text": "The clerk lost my file on Monday."},
+            headers={"Authorization": f"Bearer {session}"},
+        )
+        assert response.status_code == 202
+        assert response.get_json()["status"] == "queued"
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+@_requires_redis
+def test_auth_exchange_wrong_token_is_401(tmp_path: Path) -> None:
+    application = _session_app(tmp_path)
+    try:
+        response = application.test_client().post("/api/auth", json={"token": "***"})
+        assert response.status_code == 401
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+@_requires_redis
+def test_logout_revokes_the_session(tmp_path: Path) -> None:
+    application = _session_app(tmp_path)
+    try:
+        client = application.test_client()
+        session = client.post("/api/auth", json={"token": "s3cret"}).get_json()["session"]
+        # Revoke, then the session no longer submits.
+        assert client.delete("/api/auth",
+                             headers={"Authorization": f"Bearer {session}"}).status_code == 200
+        response = client.post(
+            "/api/jobs",
+            json={"text": "The clerk lost my file."},
+            headers={"Authorization": f"Bearer {session}"},
+        )
+        assert response.status_code == 401
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+@_requires_redis
+def test_sessions_disabled_when_ttl_zero(tmp_path: Path) -> None:
+    application = _session_app(tmp_path, ttl=0)
+    try:
+        client = application.test_client()
+        # The bootstrap token still works…
+        assert client.post(
+            "/api/jobs",
+            json={"text": "The clerk lost my file."},
+            headers={"Authorization": "" + chr(66)+chr(101)+chr(97)+chr(114)+chr(101)+chr(114)+chr(32)+chr(115)+chr(51)+chr(99)+chr(114)+chr(101)+chr(116)},
+        ).status_code == 202
+        # …but no session can be minted.
+        assert client.post("/api/auth", json={"token": "s3cret"}).status_code == 400
+    finally:
+        close = getattr(application, "_fr_close", None)
+        if close is not None:
+            close()
+
+
+def test_auth_route_400_when_auth_off(app: Any) -> None:
+    """Auth off (the default): the IdP route refuses rather than minting."""
+    response = app.test_client().post("/api/auth", json={"token": "s3cret"})
+    assert response.status_code == 400

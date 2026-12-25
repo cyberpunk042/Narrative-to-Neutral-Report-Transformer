@@ -63,12 +63,18 @@ class AuthConfig:
     a bearer token; reads stay open (the dashboard is read-mostly). The token
     is a secret: it lives in the config file, never in the event log, and the
     check uses ``secrets.compare_digest`` so a wrong token cannot be probed a
-    byte at a time. Redis-backed IdP sessions are a later bit; the ``fr:cache:*``
-    namespace stays reserved for them.
+    byte at a time.
+
+    ``session_ttl`` turns the static token into a bootstrap: ``POST /api/auth``
+    exchanges it for a session token stored in Redis under ``fr:cache:sessions:*``
+    with a TTL, and the gate accepts either. That is the IdP's first consumer on
+    the cache plane (SDD-001 §11); ``0`` disables sessions and keeps the static
+    token as the only credential.
     """
 
     enabled: bool = False
     token: str = ""
+    session_ttl: int = 3600  # seconds; 0 disables IdP sessions
 
 
 @dataclass(frozen=True)
@@ -110,7 +116,7 @@ _SECTIONS: dict[str, dict[str, tuple[type, ...]]] = {
     "queue": {"workers": (int,), "redis_url": (str,), "poll_ms": (int,)},
     "llm": {"provider": (str,), "model": (str,), "temperature": (int, float)},
     "store": {"data_dir": (str,), "report_retention_days": (int,)},
-    "auth": {"enabled": (bool,), "token": (str,)},
+    "auth": {"enabled": (bool,), "token": (str,), "session_ttl": (int,)},
     "telemetry": {"endpoint": (str,), "interval_seconds": (int,)},
 }
 
@@ -175,6 +181,8 @@ def load_config(path: str | Path | None = None) -> Config:
         raise ConfigError("[store].report_retention_days cannot be negative")
     if auth.enabled and not auth.token:
         raise ConfigError("[auth].token is required when [auth].enabled is true")
+    if auth.session_ttl < 0:
+        raise ConfigError(f"[auth].session_ttl cannot be negative, got {auth.session_ttl}")
     if telemetry.interval_seconds < 1:
         raise ConfigError(
             f"[telemetry].interval_seconds must be at least 1, got {telemetry.interval_seconds}"
