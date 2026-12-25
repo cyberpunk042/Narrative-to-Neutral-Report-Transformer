@@ -11,6 +11,13 @@ jobs:
     name: Lint & Test (Python 3.11)
     runs-on: ubuntu-latest
 
+    # The platform's queue and session tests skip without a real Redis
+    services:
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,14 +38,15 @@ jobs:
           python -c "import en_core_web_sm"
 
       - name: Lint (ruff)
-        run: ruff check ntnrt/ factualreport/ tests/
+        run: ruff check ntnrt/ factualreport/ factualexec/ tests/
 
       - name: Type check (mypy)
-        run: mypy ntnrt/ factualreport/
+        run: mypy ntnrt/ factualreport/ factualexec/
 
       - name: Test (pytest)
         env:
           NTNRT_REQUIRE_NLP_MODEL: "1"
+          REDIS_URL: redis://127.0.0.1:6379/0
         run: pytest tests/ -v --tb=short
 
       - name: Stress suite
