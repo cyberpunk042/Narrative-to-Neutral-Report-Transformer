@@ -420,8 +420,11 @@ def create_app(config_path: str | None = None) -> Any:
         options = {
             "mode": data.get("mode", "report"),
             "selection": data.get("selection", "strict"),
-            "ai_review": data.get("ai_review", "off"),
         }
+        # Only an explicit ai_review goes into the request; without it the worker
+        # applies the daemon's [llm] config as the default (SDD-001 decision 4).
+        if data.get("ai_review") is not None:
+            options["ai_review"] = data["ai_review"]
         job_id = submit(store, queue, config, text, options, submitted_by="web")
         return jsonify({"job_id": job_id, "status": "queued"}), 202
 

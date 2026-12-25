@@ -71,7 +71,7 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="how the batch file is laid out (default: auto)")
     p.add_argument("--mode", default="report", help="report | structured | raw")
     p.add_argument("--selection", default="strict")
-    p.add_argument("--ai-review", default="off", help="off | auto | claude | openai | ollama")
+    p.add_argument("--ai-review", default=None, help="off | auto | claude | openai | ollama (default: the daemon's [llm] config)")
     p.add_argument("--wait", action="store_true", help="block until the job finishes")
     p.set_defaults(handler=_cmd_submit)
 
@@ -142,8 +142,11 @@ def _cmd_submit(args: argparse.Namespace) -> int:
     options = {
         "mode": args.mode,
         "selection": args.selection,
-        "ai_review": args.ai_review,
     }
+    # Only an explicit --ai-review goes into the request; without it the worker
+    # applies the daemon's [llm] config as the default (SDD-001 decision 4).
+    if args.ai_review is not None:
+        options["ai_review"] = args.ai_review
 
     if args.batch:
         return _cmd_submit_batch(args, config, store, queue, options)
