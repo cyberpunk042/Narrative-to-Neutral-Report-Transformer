@@ -407,6 +407,11 @@ def _default_config_path() -> Path | None:
 
 def _coerce(value: str, expected: tuple[type, ...], key: str) -> Any:
     """Parse a CLI value into the type the setting expects."""
+    if bool in expected:
+        if value.lower() in ("true", "false"):
+            return value.lower() == "true"
+        print(f"config set: {key} needs true or false, got {value!r}", file=sys.stderr)
+        return _BAD
     if int in expected and float not in expected:
         try:
             return int(value)
@@ -469,8 +474,15 @@ def _cmd_gc(args: argparse.Namespace) -> int:
 
 
 def _cmd_tui(args: argparse.Namespace) -> int:
-    from factualexec.tui import run_tui
-
+    try:
+        from factualexec.tui import run_tui
+    except ModuleNotFoundError as e:
+        if e.name not in ("curses", "_curses"):
+            raise
+        # Python on Windows comes without curses
+        print("tui: not available here, this Python has no curses. Use `fr status`, "
+              "`fr watch` or `fr web`.", file=sys.stderr)
+        return 2
     return run_tui(args.config)
 
 

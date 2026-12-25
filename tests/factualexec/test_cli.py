@@ -22,7 +22,7 @@ def env(tmp_path: Path, monkeypatch) -> Path:
     config = tmp_path / "config.toml"
     config.write_text(
         f"[queue]\nworkers = 1\nredis_url = \"redis://127.0.0.1:1/0\"\n"
-        f"[store]\ndata_dir = \"{data}\"\n",
+        f"[store]\ndata_dir = \"{data.as_posix()}\"\n",
         encoding="utf-8",
     )
     return config

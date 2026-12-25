@@ -14,7 +14,7 @@ def env(tmp_path: Path) -> Path:
     data = tmp_path / "data"
     config = tmp_path / "config.toml"
     config.write_text(
-        f"[queue]\nworkers = 1\n[store]\ndata_dir = \"{data}\"\n",
+        f"[queue]\nworkers = 1\n[store]\ndata_dir = \"{data.as_posix()}\"\n",
         encoding="utf-8",
     )
     return config

@@ -82,7 +82,7 @@ Sequenced delivery targets. The current focus is Milestone 3.
 | [`milestones/road_to_pre_alpha.md`](milestones/road_to_pre_alpha.md) | Master roadmap to pre-alpha |
 | [`milestones/engine_milestone.md`](milestones/engine_milestone.md) | FactualReport Engine, the layer around NTNRT: scope, design, plan, decisions (complete) |
 | [`milestones/engine_milestone_2.md`](milestones/engine_milestone_2.md) | FactualReport Engine 2, honest limits (complete) |
-| [`milestones/quality_milestone.md`](milestones/quality_milestone.md) | Report quality, accusations first (active) |
+| [`milestones/quality_milestone.md`](milestones/quality_milestone.md) | **Closed, two of its goals missed:** report quality, accusations first |
 | [`milestones/two_judges.md`](milestones/two_judges.md) | How the quality milestone is measured: sample, instruction, scoring (fixed in advance), and the result |
 | [`milestones/two_judges_again.md`](milestones/two_judges_again.md) | The same test on a second sample: the accusation rules added since then change nothing on new text |
 | [`milestones/accusation_milestone.md`](milestones/accusation_milestone.md) | **Done:** a small table of word weights, learned once from an AI's marks, lists more accusations under PLEASE CHECK. On new text 17% are missed instead of 31% |

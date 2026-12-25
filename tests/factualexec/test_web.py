@@ -20,7 +20,7 @@ def app(tmp_path: Path) -> Any:
     config = tmp_path / "config.toml"
     config.write_text(
         f"[queue]\nworkers = 1\nredis_url = \"redis://127.0.0.1:1/0\"\n"
-        f"[store]\ndata_dir = \"{tmp_path / 'data'}\"\n",
+        f"[store]\ndata_dir = \"{(tmp_path / 'data').as_posix()}\"\n",
         encoding="utf-8",
     )
     application = create_app(config)
@@ -215,7 +215,7 @@ def _auth_app(tmp_path: Path, token: str = "s3cret") -> Any:
     config = tmp_path / "config.toml"
     config.write_text(
         f"[queue]\nworkers = 1\nredis_url = \"redis://127.0.0.1:1/0\"\n"
-        f"[store]\ndata_dir = \"{tmp_path / 'data'}\"\n"
+        f"[store]\ndata_dir = \"{(tmp_path / 'data').as_posix()}\"\n"
         f"[auth]\nenabled = true\ntoken = \"{token}\"\n",
         encoding="utf-8",
     )

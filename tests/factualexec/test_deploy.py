@@ -8,11 +8,24 @@ overwrites an existing config or unit), not a live install — installing touche
 
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 UNIT = REPO / "deploy" / "fr-platform.service"
 INSTALL = REPO / "scripts" / "install_platform.sh"
+
+
+def _bash() -> str:
+    """On Windows, `bash` can be the empty WSL starter. The one that comes with git works."""
+    if os.name == "nt":
+        git = shutil.which("git")
+        for folder in Path(git).parents if git else ():
+            if (folder / "bin" / "bash.exe").exists():
+                return str(folder / "bin" / "bash.exe")
+    return "bash"
 
 
 def test_unit_exists_and_has_required_sections() -> None:
@@ -36,7 +49,11 @@ def test_unit_has_hardening() -> None:
 
 def test_install_script_exists_and_is_executable() -> None:
     assert INSTALL.exists(), "scripts/install_platform.sh is missing"
-    assert INSTALL.stat().st_mode & 0o111, "install script is not executable"
+    if os.name == "nt":  # Windows has no such flag, git keeps it
+        entry = subprocess.run(["git", "ls-files", "-s", str(INSTALL)], cwd=REPO, capture_output=True, text=True)
+        assert entry.stdout.startswith("100755"), "install script is not executable"
+    else:
+        assert INSTALL.stat().st_mode & 0o111, "install script is not executable"
 
 
 def test_install_script_is_dry_run_by_default() -> None:
@@ -59,7 +76,5 @@ def test_install_script_never_overwrites_config_or_unit() -> None:
 
 
 def test_install_script_syntax_is_valid() -> None:
-    import subprocess
-
-    done = subprocess.run(["bash", "-n", str(INSTALL)], capture_output=True, text=True)
+    done = subprocess.run([_bash(), "-n", INSTALL.as_posix()], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr

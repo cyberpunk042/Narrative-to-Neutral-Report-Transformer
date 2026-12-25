@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | **All four steps are done, two goals are missed** ([step 4](#step-4-two-judges-result)). Whether it is closed is the project owner's decision. Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
+| **Status** | **Closed on 2026-12-25 with two goals missed** ([closing](#closing-2026-12-25)). All four steps are done. Approved by the project owner on 2026-12-24, with the four recommendations of [11](#11-decisions) ("Approve and start step 1"). [Lifecycle](../PROJECT_GOVERNANCE_AND_PLANNING.md#7-document-lifecycle) |
 | **Progress** | 4 of 4: results of [step 1](#step-1-whose-words-result), [step 2](#step-2-no-silence-result), [step 3](#step-3-one-honest-list-result) and [step 4](#step-4-two-judges-result) |
 | **Asked for** | "Write quality milestone" (project owner, 2026-12-24) |
 | **Created** | 2026-12-24 |
@@ -256,6 +256,18 @@ Counted over 886 texts: 637 real narratives and the project's own test stories.
 - **The definition is clear enough:** the judges agree well, so the reason to abandon in [10](#10-reasons-to-abandon-it) does not apply.
 - **Longer word lists are not the way.** Half of what is missed has no accusing word in it.
 - **Measured again on 2026-12-25** with a new sample, after more words and idioms were added: 39%, the same with and without them ([two judges again](two_judges_again.md)).
+
+### Closing (2026-12-25)
+
+The project owner closed this milestone after the [accusation milestone](accusation_milestone.md), which took up its open question with another method. Both goals stay missed:
+
+| | Goal | At the end of step 4 | Today, on other new text |
+|---|---|---|---|
+| Accusations neither marked nor listed | 15% or less | 40% | **24%** (64 of 265, range 19 to 30%). **Missed** |
+| Entries under PLEASE CHECK that accuse nobody | at most 33% | 43% | **45%** (87 of 195). **Missed** |
+
+- **The accusation milestone reached its own goals, which are not these.** It counts the passages that both judges marked (17% missed, goal 20%), and allows half of the entries to be useless.
+- **One decision is still open:** about 10% of real sentences are in no section except the narrative ([step 3](#step-3-one-honest-list-result)). It belongs to a later milestone about events.
 
 ## 7. Ethical considerations
 

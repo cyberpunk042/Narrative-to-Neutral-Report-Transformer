@@ -1,6 +1,6 @@
 # The State of NTNRT
 
-> **Date:** 2026-12-24 · **Version:** 0.4.0 (Pre-Alpha)
+> **Date:** 2026-12-25 · **Version:** 0.5.0 (Pre-Alpha)
 > This page says what NTNRT really does today, how that was checked, and what is still wrong.
 > It is a point-in-time audit. Where an older document disagrees with it, trust this page, and trust the tests over both.
 
@@ -29,7 +29,7 @@ It was also breaking its most important promise. It could turn a **denial** into
 | Does it install and run? | Yes, once the spaCy model is installed. The README now includes that step. |
 | Can it state something the narrator did not say? | **Yes.** On real narratives, between 1 and 6 of every 100 event lines were wrong (5.12, 5.14, 5.15). It depends on a statistical parser. |
 | Does it find every event? | **No.** On real narratives it misses about 1 act in 3 (5.15), in police stories too (5.19). |
-| Is the output fully neutral? | **No.** In new real bank complaints, about 4 accusations in 10 pass through without a warning (5.21). |
+| Is the output fully neutral? | **No.** In new real bank complaints, about 1 accusation in 4 passes through without a warning (5.21). |
 | Is it safe to file without review? | **No.** A person must compare the report with the original narrative. |
 
 ## 2. What NTNRT promises
@@ -785,7 +785,7 @@ The suite now checks only the observed events and the neutralized narrative.
 In this order, because each step protects the next:
 
 1. **Protect real narratives.** Use the clean report (5.11) for any real narrative that will be shared.
-2. **Find accusations in another way than word lists** (5.21), and test complaints about work or housing.
+2. **Test real complaints about work or housing** (6.6). Finding accusations in another way than word lists is done (5.21).
 3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little, and a larger model costs too much (5.16).
 
 ## 9. Reproduce every number here
@@ -798,7 +798,7 @@ pip install -e ".[dev]"
 NTNRT_REQUIRE_NLP_MODEL=1 pytest tests/
 ```
 
-Result on 2026-12-24: **2168 passed, 11 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check.
+Result on 2026-12-25: **2931 passed, 20 skipped**. Eight of the skipped tests cover sections or legacy behaviour that no longer exists, and two golden cases define no diagnostics to check. Nine tests of the Platform need a running Redis server, and one only runs to write new expected texts.
 
 ```bash
 python -m stress_tests.runner

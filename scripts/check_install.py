@@ -3,7 +3,7 @@ Does an installed package work? Run it in an environment that holds nothing else
 
     python -I scripts/check_install.py README.md [v0.4.0]
 
-It runs the Python example of the README, as written, and the command line.
+It runs the Python example of the README, as written, and the command lines.
 -I keeps the program files next to this script from being taken for the package.
 """
 
@@ -41,6 +41,8 @@ def main(readme: str, tag: str | None = None) -> None:
     assert output(ntnrt_command, "--version").strip() == f"ntnrt {ntnrt.__version__}"
     result = json.loads(output(ntnrt_command, "transform", "Maybe he hit the door.", "--format", "result"))
     assert result["record"]["versions"]["ntnrt"] == ntnrt.__version__
+    # The Platform is in the same package. Without a Redis server only its help can be tried
+    assert "submit" in output(str(Path(sysconfig.get_path("scripts")) / "fr"), "--help")
     print(f"ntnrt {ntnrt.__version__} works on {sys.platform}, Python {sys.version.split()[0]}")
 
 
