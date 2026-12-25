@@ -8,7 +8,7 @@
 | **Builds on** | [Quality milestone](quality_milestone.md), whose open decision it takes up · [Accusation milestone](accusation_milestone.md), whose method it reuses |
 | **Bound by** | [`SCOPE_AND_ETHICS.md`](../SCOPE_AND_ETHICS.md), above all §4 |
 
-**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [Step 1: result](#step-1-nothing-is-silent-result)
+**Contents:** [1 Purpose](#1-purpose) · [2 Where we start](#2-where-we-start) · [3 The idea](#3-the-idea) · [4 The trial](#4-the-trial) · [5 Other ways](#5-other-ways-and-why-not) · [6 Scope](#6-scope) · [7 Plan](#7-plan) · [8 Done means](#8-what-done-means) · [9 Ethics](#9-ethical-considerations) · [10 Risks](#10-risks) · [11 Reasons to stop](#11-reasons-to-stop) · [12 Decisions](#12-decisions) · [13 Sources](#13-sources) · [Step 1: result](#step-1-nothing-is-silent-result) · [Step 2](#step-2-does-it-grow)
 
 ---
 
@@ -253,6 +253,22 @@ The web sources were read as search summaries, not in full.
 - **It finds no new event.** The share of acts in neither event list is still 31%.
 - **47 acts are still not pointed out,** because another act of the same sentence is listed. So the note could not simply go, as planned. It now says exactly this: "Every other sentence is in another section. Of a sentence that tells several acts, some may still be missing there."
 - **The list is complete, but harder to use:** only 1 sentence in 6 tells of a missing act. Pointing at those is the job of steps 2 to 4.
+
+---
+
+## Step 2: does it grow?
+
+**Started on 2026-12-25** ("Start step 2"). **Fixed before any AI read a new narrative:**
+
+- **960 new narratives** ([`events_learn.json`](../../data/judging/events_learn.json)), drawn at random: 720 of 142,003 unread bank complaints and 240 of 687 unread aviation reports. The 3,276 that were read earlier are left out ([list](../../data/judging/read_before_events.txt)).
+- **What an act is** stands in the [instruction](../../data/judging/events_instruction.html). It follows the four old lists: past acts and occurrences, but no speech, thoughts, states, denials, wishes or verdicts. The open question of section 10 is answered: "I noticed" does not count. The reader marks one verb for each act.
+- **The readers:** the same model that marked the accusations for teaching. Eight separate readers take 120 narratives each, because acts are frequent. Their marks are used as they are.
+- **The method is that of the trial** ([`event_table.py`](../../scripts/event_table.py)), with three corrections made before the reading:
+  - The trial looked at a word that is no verb only if it was a missing act. That gave 6 acts away. Now only verbs are looked at, and these acts count as not found.
+  - All 210 narratives count, also the 11 in which no act was written down.
+  - Three random divisions instead of two.
+- **Where it starts:** without the new narratives the script finds **34.3%** of the missing acts at 1 entry per report (34.5, 34.9 and 33.5%). The trial said 36%.
+- **The figure that decides:** missing acts found at 1.0 entry per report, all 960 new narratives in the lessons, the mean of three divisions. **45% or more: go. Less: stop.** There is no second attempt with small changes ([decision 5](#12-decisions)).
 
 [litbank]: https://aclanthology.org/P19-1353/
 [openie]: https://nlp.stanford.edu/~angeli/papers/2015-acl-openie.pdf
