@@ -786,7 +786,7 @@ In this order, because each step protects the next:
 
 1. **Protect real narratives.** Use the clean report (5.11) for any real narrative that will be shared.
 2. **Test real complaints about work or housing** (6.6). Finding accusations in another way than word lists is done (5.21).
-3. **Decide how to find the events that are still missing** (5.15, 6.3). More rules bring little, and a larger model costs too much (5.16).
+3. **Decide how to find the events that are still missing** (5.15, 6.3). The [events milestone](milestones/events_milestone.md) proposes a way: point at them instead of guessing. More rules bring little, and a larger model costs too much (5.16).
 
 ## 9. Reproduce every number here
 

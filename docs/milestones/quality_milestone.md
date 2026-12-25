@@ -267,7 +267,7 @@ The project owner closed this milestone after the [accusation milestone](accusat
 | Entries under PLEASE CHECK that accuse nobody | at most 33% | 43% | **45%** (87 of 195). **Missed** |
 
 - **The accusation milestone reached its own goals, which are not these.** It counts the passages that both judges marked (17% missed, goal 20%), and allows half of the entries to be useless.
-- **One decision is still open:** about 10% of real sentences are in no section except the narrative ([step 3](#step-3-one-honest-list-result)). It belongs to a later milestone about events.
+- **One decision is still open:** about 10% of real sentences are in no section except the narrative ([step 3](#step-3-one-honest-list-result)). The [events milestone](events_milestone.md) takes it up.
 
 ## 7. Ethical considerations
 
