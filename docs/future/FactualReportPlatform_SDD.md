@@ -216,9 +216,9 @@ never a silent default (same posture as `Options`).
 
 ## 10. IaC (deployment layer)
 
-- **v1**: systemd unit (`fr-platform.service`, `After=redis.service`) + an
-  install script that places the unit, creates the store dir, and enables
-  loopback Redis. Same discipline as the sovereign-os installed-box pattern:
+- **v1**: two systemd units (`fr-platform.service` for `fr serve`,
+  `fr-web.service` for `fr web`), a user of their own, and an install script
+  that also updates (0.10.1). Same discipline as the sovereign-os installed-box pattern:
   idempotent, inspect-first, no whole-file surprises.
 - **Later, only if needed**: Ansible for fleet, Terraform for cloud. Named
   here so the CLI's "build, manage, update" story has a home, not built now.

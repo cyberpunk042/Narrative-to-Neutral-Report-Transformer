@@ -9,6 +9,23 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** Reports are the same as in 0.10.0. This version makes the platform fit for a server.
+
+### Added
+
+- **Platform: `scripts/install_platform.sh` installs `fr web` too,** as the service `fr-web`, and writes a token for the API into new settings. Run it again to update. Your settings and your changes to the services stay.
+
+### Changed
+
+- **Platform: the services run as the user `factualreport`,** no longer as root. They can write only their own folder, nobody else can read it, and they cannot reach other computers. If an AI model or a telemetry collector elsewhere is in use, that has to be allowed: see the README.
+- **Platform: `fr web` runs on waitress** instead of Flask's development server, and writes no line for each request any more. Each line held the number of a job. It needs the package `waitress`, which comes with `ntnrt[web]`.
+
+### Fixed
+
+- **Platform: the service `fr-platform` never started.** Its file called `fr serve --config`, but `fr` wants `--config` first. If you installed it from an earlier version, remove `/etc/systemd/system/fr-platform.service`: it would win over the new one.
+
 ## [0.10.0] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.** Printed reports are the same as in 0.9.0. The JSON has two new fields, and long texts with labels now get their report.

@@ -431,3 +431,38 @@ def test_auth_route_400_when_auth_off(app: Any) -> None:
     """Auth off (the default): the IdP route refuses rather than minting."""
     response = app.test_client().post("/api/auth", json={"token": "s3cret"})
     assert response.status_code == 400
+
+
+def test_fr_web_writes_no_access_log(tmp_path: Path) -> None:
+    """A job's number is in the address, and `fr web` runs under a server made for it."""
+    import socket
+    import subprocess
+    import sys
+    import time
+    import urllib.request
+
+    config = tmp_path / "config.toml"
+    config.write_text(f'[store]\ndata_dir = "{(tmp_path / "data").as_posix()}"\n')
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    with subprocess.Popen(
+        [sys.executable, "-m", "factualexec.cli", "--config", str(config), "web", "--port", str(port)],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    ) as server:
+        try:
+            for _ in range(100):
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/jobs?job_secret", timeout=5) as answer:
+                        assert answer.status == 200
+                    break
+                except OSError:
+                    assert server.poll() is None, server.stdout and server.stdout.read()
+                    time.sleep(0.2)
+            else:
+                raise AssertionError("fr web does not answer")
+        finally:
+            server.terminate()
+        assert server.stdout
+        said = server.stdout.read()
+    assert "job_secret" not in said and "development server" not in said

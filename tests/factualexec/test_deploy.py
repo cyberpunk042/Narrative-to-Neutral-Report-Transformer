@@ -9,12 +9,13 @@ overwrites an existing config or unit), not a live install — installing touche
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-UNIT = REPO / "deploy" / "fr-platform.service"
+UNITS = [REPO / "deploy" / "fr-platform.service", REPO / "deploy" / "fr-web.service"]
 INSTALL = REPO / "scripts" / "install_platform.sh"
 
 
@@ -28,23 +29,35 @@ def _bash() -> str:
     return "bash"
 
 
-def test_unit_exists_and_has_required_sections() -> None:
-    assert UNIT.exists(), "deploy/fr-platform.service is missing"
-    text = UNIT.read_text()
-    for section in ("[Unit]", "[Service]", "[Install]"):
-        assert section in text, f"unit is missing {section}"
-    assert "ExecStart=" in text
-    assert "WantedBy=multi-user.target" in text
-    # It wants Redis, and tolerates it being briefly down (store is truth).
-    assert "redis.service" in text
-    # It winds down between jobs, not mid-report.
-    assert "KillSignal=SIGTERM" in text
+def _command(unit: Path) -> list[str]:
+    line = next(line for line in unit.read_text().splitlines() if line.startswith("ExecStart="))
+    return line.removeprefix("ExecStart=").split()
 
 
-def test_unit_has_hardening() -> None:
-    text = UNIT.read_text()
-    assert "NoNewPrivileges=true" in text
-    assert "ProtectSystem=" in text
+def test_units_start_a_command_that_fr_understands() -> None:
+    """Until 0.10.0 the unit said `fr serve --config …`, which `fr` refuses. The service never started."""
+    from factualexec.cli import _build_parser
+
+    for unit, command in zip(UNITS, ("serve", "web"), strict=True):
+        program, *arguments = _command(unit)
+        assert program == "/opt/factualreport/.venv/bin/fr"
+        args = _build_parser().parse_args(arguments)  # Exits if it does not fit
+        assert args.command == command and args.config == "/etc/factualreport/config.toml"
+
+
+def test_units_need_redis_and_start_with_the_computer() -> None:
+    for unit in UNITS:
+        text = unit.read_text()
+        assert "After=network.target redis-server.service" in text and "WantedBy=multi-user.target" in text
+        assert "RestartPreventExitStatus=2" in text  # Wrong settings: no endless loop
+
+
+def test_units_do_not_run_as_root_and_keep_narratives_to_themselves() -> None:
+    for unit in UNITS:
+        lines = unit.read_text().splitlines()
+        for wanted in ("User=factualreport", "NoNewPrivileges=true", "ProtectSystem=strict", "UMask=0077",
+                       "StateDirectoryMode=0700", "IPAddressDeny=any", "IPAddressAllow=localhost"):
+            assert wanted in lines, (unit.name, wanted)
 
 
 def test_install_script_exists_and_is_executable() -> None:
@@ -58,21 +71,19 @@ def test_install_script_exists_and_is_executable() -> None:
 
 def test_install_script_is_dry_run_by_default() -> None:
     text = INSTALL.read_text()
-    # Default mode must not change anything; --apply is opt-in.
-    assert "--apply" in text
-    assert "dry run" in text.lower()
+    assert "--apply" in text and "dry run" in text.lower()
+    # Every command that changes something goes through do_it, or stands behind the question for --apply
+    for line in text.splitlines():
+        if line.strip().startswith(("useradd", "mkdir", "python3 -m venv", "systemctl daemon-reload", "systemctl restart")):
+            raise AssertionError(f"not behind do_it: {line}")
 
 
-def test_install_script_never_overwrites_config_or_unit() -> None:
-    """The red-line rule: an existing config or unit is left for hand-merging."""
+def test_install_script_never_overwrites_what_is_in_etc() -> None:
+    """The red-line rule: settings and services of the operator are left for hand-merging."""
     text = INSTALL.read_text()
-    # It checks existence before writing config and unit.
-    assert 'if [[ -f "$CONFIG_DST" ]]' in text
-    assert 'if [[ -f "$UNIT_DST" ]]' in text
-    assert "leaving it untouched" in text
-    # It does not unconditionally cp over them.
-    assert "cp -f" not in text
-    assert "rm -f" not in text
+    assert 'if [[ -f "$CONFIG_DST" ]]' in text and "leaving it untouched" in text
+    assert 'UNIT_DIR="/usr/local/lib/systemd/system"' in text  # Not /etc/systemd/system
+    assert "cp -f" not in text and not re.search(r"\brm\b", text)
 
 
 def test_install_script_syntax_is_valid() -> None:

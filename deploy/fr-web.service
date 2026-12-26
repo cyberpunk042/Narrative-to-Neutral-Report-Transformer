@@ -1,0 +1,46 @@
+[Unit]
+Description=FactualReport Platform API and page (this computer only)
+# It hands jobs to the daemon through Redis and reads the reports from its store.
+After=network.target redis-server.service redis.service fr-platform.service
+Wants=redis-server.service
+
+[Service]
+User=factualreport
+Group=factualreport
+# To change something here, use `systemctl edit fr-web`: an update replaces this file.
+ExecStart=/opt/factualreport/.venv/bin/fr --config /etc/factualreport/config.toml web --port 8732
+Restart=always
+RestartSec=3
+# 2: the settings are wrong. Trying again would not help
+RestartPreventExitStatus=2
+TimeoutStopSec=10
+
+# Only its own folder can be written, and only by it: narratives and names are in there.
+StateDirectory=factualreport
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+NoNewPrivileges=true
+CapabilityBoundingSet=
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target
