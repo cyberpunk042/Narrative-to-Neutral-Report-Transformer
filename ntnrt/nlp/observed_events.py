@@ -221,7 +221,7 @@ def prepare(text: str) -> tuple[Doc, Callable[[int], int]]:
 def observed_events(
     text: str, names: list[str], past_tense: Callable[[str], str], unclear: list[str] | None = None,
     told: list[Token] | None = None, hedges: dict[tuple[str, int], str] | None = None,
-    sources: dict[str, str] | None = None,
+    sources: dict[str, str] | None = None, places: dict[str, list[int]] | None = None,
 ) -> list[str]:
     """
     Every event the narrator asserts, as "actor did something.", in the order told.
@@ -231,6 +231,7 @@ def observed_events(
         told: Receives the verb of every event in either list
         hedges: Words to mark as the narrator's claim: see `ntnrt.render.neutral.hedged_words`
         sources: Receives, for every event in either list, the sentence that tells it, verbatim
+        places: Receives, for every event in either list, where in ``text`` its verb stands, each time it is told
     """
     doc, position = prepare(text)
     # "XXXX" stands for anybody
@@ -254,6 +255,8 @@ def observed_events(
                 events.append(_state(token, referents, past_tense))
                 if sources is not None:
                     sources.setdefault(events[-1], verbatim)
+                if places is not None:
+                    places.setdefault(events[-1], []).append(position(token.idx))
                 if told is not None:
                     told.append(token)
             except UnclearError:
@@ -265,6 +268,8 @@ def observed_events(
                     unclear.append(sentence)
                     if sources is not None:
                         sources.setdefault(sentence, verbatim)
+                    if places is not None:
+                        places.setdefault(sentence, []).append(position(token.idx))
                     if told is not None and ('"' in sentence or sentence.startswith(_NO_PERSON)):
                         told.append(token)
                 except UnclearError:

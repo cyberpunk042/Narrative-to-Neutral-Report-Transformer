@@ -132,7 +132,7 @@ def format_structured_output_v2(
         Formatted plain text report
     """
     sel = selection_result
-    lines = Page()
+    lines = Page(segment.id for segment in segments or [])
 
     # Build lookups
     entity_lookup = {e.id: e for e in entities} if entities else {}
@@ -150,8 +150,7 @@ def format_structured_output_v2(
     if atomic_statements:
         for stmt in atomic_statements:
             epistemic = getattr(stmt, 'epistemic_type', 'unknown')
-            text = getattr(stmt, 'text', str(stmt))
-            statements_by_epistemic[epistemic].append(text)
+            statements_by_epistemic[epistemic].append(stmt)
 
     # =========================================================================
     # HEADER
@@ -172,7 +171,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 2: REFERENCE DATA
     # =========================================================================
-    _render_reference_data(lines, identifiers, entities)
+    _render_reference_data(lines, identifiers, entities, segments)
 
     # =========================================================================
     # ACCOUNT SUMMARY HEADER (V1 compatibility)
@@ -283,9 +282,9 @@ def format_structured_output_v2(
     # =========================================================================
     _render_original_wording(lines, segments)
     _render_to_check(lines, segments)
-    _render_not_analyzed(lines, getattr(metadata, "set_aside", None) or [])
+    _render_not_analyzed(lines, getattr(metadata, "set_aside", None) or [], segments or [])
 
-    without_event = Page()
+    without_event = Page(lines.numbers)
     _render_without_event(without_event, sel, events or [], denied_segments, told, reserved, segments or [], lines)
     lines[place:place] = without_event
     lines.sections[section_place:section_place] = without_event.sections
@@ -347,7 +346,9 @@ def _render_parties(lines: Page, sel: "SelectionResult", entity_lookup: dict[str
     lines.append("")
 
 
-def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[Any] | None = None) -> None:
+def _render_reference_data(
+    lines: Page, identifiers: list[Any], entities: list[Any] | None = None, segments: list[Any] | None = None
+) -> None:
     """Render REFERENCE DATA section with V1-style sub-structure."""
     if not identifiers:
         return
@@ -367,6 +368,11 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
     if not ident_by_type:
         return
 
+    def origin(value: str) -> list[str]:
+        """Where the narrator says it. Only the first time was noted, so look for the others."""
+        said = re.compile(rf"(?<![\w:]){re.escape(value)}(?!\w)", re.IGNORECASE)
+        return [i.source_segment_id for i in identifiers if i.value == value] + [s.id for s in segments or [] if said.search(s.text)]
+
     lines.section("reference_data", "REFERENCE DATA")
 
     # INCIDENT DATETIME sub-section
@@ -376,24 +382,24 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
         # Which of several dates is "the incident" is not ours to decide
         lines.append("  DATES AND TIMES (as stated by Reporter):")
         for value in _deduplicate(sorted(dates, key=_date_vagueness)):
-            lines.item(value, f"    Date: {value}", group="date")
+            lines.item(value, f"    Date: {value}", group="date", origin=origin(value))
         for value in _deduplicate(times):
-            lines.item(value, f"    Time: {value}", group="time")
+            lines.item(value, f"    Time: {value}", group="time", origin=origin(value))
         lines.append("")
 
     # INCIDENT LOCATION sub-section
     locations = ident_by_type.get('location', [])
     if locations:
-        lines.item(locations[0], f"  INCIDENT LOCATION: {locations[0]}", group="location")
+        lines.item(locations[0], f"  INCIDENT LOCATION: {locations[0]}", group="location", origin=origin(locations[0]))
         if len(locations) > 1:
             lines.append("  SECONDARY LOCATIONS:")
             for loc in locations[1:]:
-                lines.item(loc, f"    • {loc}", group="location")
+                lines.item(loc, f"    • {loc}", group="location", origin=origin(loc))
         lines.append("")
 
     # OFFICER IDENTIFICATION sub-section (V7 FIX: Link badges to names)
     officer_titles = ['officer', 'sergeant', 'detective', 'captain', 'lieutenant', 'deputy']
-    officers: list[tuple[str, str | None]] = []
+    officers: list[tuple[str, str | None, list[str]]] = []
     linked_badges = set()
 
     # Build officer list from entities (with linked badges)
@@ -405,10 +411,10 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
             if label and (not is_unnamed(entity) or getattr(entity, "badge_number", None)) and (is_officer or any(t in label.lower() for t in officer_titles)):
                 badge = getattr(entity, 'badge_number', None)
                 if badge:
-                    officers.append((label, f"Badge #{badge}"))
+                    officers.append((label, f"Badge #{badge}", [*entity.named_in, *origin(str(badge))]))
                     linked_badges.add(str(badge))
                 else:
-                    officers.append((label, None))
+                    officers.append((label, None, entity.named_in))
 
     # Add any unlinked badges from identifiers
     badges = ident_by_type.get('badge_number', [])
@@ -416,11 +422,14 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
 
     if officers or unlinked_badges:
         lines.append("  OFFICER IDENTIFICATION:")
-        for label, badge_note in officers:
+        for label, badge_note, places in officers:
             shown = f"    • {label} ({badge_note})" if badge_note else f"    • {label}"
-            lines.item(label, shown, group="officer", note=badge_note)
+            lines.item(label, shown, group="officer", note=badge_note, origin=places)
         for badge in unlinked_badges:
-            lines.item(str(badge), f"    • Badge #{badge} (whose is not certain)", group="badge", note="whose is not certain")
+            lines.item(
+                str(badge), f"    • Badge #{badge} (whose is not certain)", group="badge", note="whose is not certain",
+                origin=origin(str(badge)),
+            )
         lines.append("")
 
     # Other identifiers (vehicle, employee ID, etc.)
@@ -435,12 +444,12 @@ def _render_reference_data(lines: Page, identifiers: list[Any], entities: list[A
                 label = ident_type.replace('_', ' ').title()
                 lines.append(f"    {label}: {', '.join(values)}")
                 for value in values:
-                    lines.note(value, group=ident_type)
+                    lines.note(value, group=ident_type, origin=origin(value))
         for kind, values in others.items():
             label = kind if kind == 'ID' else f"{kind.capitalize()} number"
             lines.append(f"    {label}: {', '.join(values)}")
             for value in values:
-                lines.note(value, group='other', note=label)
+                lines.note(value, group='other', note=label, origin=origin(value))
         lines.append("")
 
     # If we didn't add any sub-sections, add a blank line
@@ -479,12 +488,14 @@ def _render_observed_events(
     unclear: list[str] = []
     told: list[Any] = []
     sources: dict[str, str] = {}
+    origins: dict[str, list[str]] = {}
     strict_sentences = get_strict_event_sentences(
         segments=segments or [],
         entities=entities,
         unclear=unclear,
         told=told,
         sources=sources,
+        origins=origins,
     )
 
     def said(line: str) -> str | None:
@@ -498,7 +509,7 @@ def _render_observed_events(
         lines.append("")
 
         for line in strict_sentences:
-            lines.item(line, sentence=said(line))
+            lines.item(line, sentence=said(line), origin=origins.get(line, []))
     else:
         lines.append("  (No event could be stated as actor + action + object; see the sections below.)")
 
@@ -509,7 +520,7 @@ def _render_observed_events(
         lines.append("ℹ️ Reporter's own word is in quotation marks where the narrative does not settle who or what is meant.")
         lines.append("")
         for line in unclear:
-            lines.item(line, sentence=said(line))
+            lines.item(line, sentence=said(line), origin=origins.get(line, []))
         lines.append("")
 
     return told
@@ -538,6 +549,7 @@ def _render_original_wording(lines: Page, segments: list[Any] | None) -> None:
             body.append(f'  • "{was}" → {now}')
             items.append({
                 "text": was, "replacement": change.replacement_text or None, "sentence": " ".join(segment.text.split()),
+                "origin": [segment.id],
             })
         body.append(f"      Reporter's sentence: {' '.join(segment.text.split())}")
         body.append("")
@@ -557,18 +569,18 @@ def _render_to_check(lines: Page, segments: list[Any] | None) -> None:
 
     A word that comes back is printed once, with its first sentence. The data has every use.
     """
-    found = [(doubt, " ".join(segment.text.split())) for segment in segments or [] for doubt in getattr(segment, 'doubts', [])]
+    found = [(doubt, " ".join(segment.text.split()), segment.id) for segment in segments or [] for doubt in getattr(segment, 'doubts', [])]
     if not found:
         return
-    uses = Counter((doubt.text.lower(), doubt.kind) for doubt, _ in found)
+    uses = Counter((doubt.text.lower(), doubt.kind) for doubt, *_ in found)
 
     lines.section("please_check", TO_CHECK_HEADER)
     lines.append("ℹ️ The narrative below leaves these words as written. Others may be missing here.")
     lines.append("")
     shown: set[tuple[str, str]] = set()
     last = None
-    for doubt, sentence in found:
-        lines.note(doubt.text, note=doubt.kind, sentence=sentence)
+    for doubt, sentence, segment_id in found:
+        lines.note(doubt.text, note=doubt.kind, sentence=sentence, origin=[segment_id])
         key = (doubt.text.lower(), doubt.kind)
         if key in shown:
             continue
@@ -582,7 +594,7 @@ def _render_to_check(lines: Page, segments: list[Any] | None) -> None:
     lines += [f"      Reporter's sentence: {last}", ""]
 
 
-def _render_not_analyzed(lines: Page, set_aside: list[Any]) -> None:
+def _render_not_analyzed(lines: Page, set_aside: list[Any], segments: list[Any]) -> None:
     """Sentences in another language. Nobody should think the report covers them."""
     if not set_aside:
         return
@@ -591,7 +603,8 @@ def _render_not_analyzed(lines: Page, set_aside: list[Any]) -> None:
     lines.append("")
     for sentence in set_aside:
         text = sentence.placeholder + sentence.ending
-        lines.item(text, f"  • {text} [{sentence.language}]", note=sentence.language)
+        lines.item(text, f"  • {text} [{sentence.language}]", note=sentence.language,
+                   origin=[s.id for s in segments if sentence.placeholder in s.text])
     lines.append("")
 
 
@@ -622,12 +635,12 @@ def _render_denials(
             if not stmt or stmt.segment_id in shown:
                 continue
             shown.add(stmt.segment_id)
-            sentences.append(" ".join(segment_text.get(stmt.segment_id, stmt.text).split()))
+            sentences.append((" ".join(segment_text.get(stmt.segment_id, stmt.text).split()), [stmt.segment_id]))
         if sentences:
             body.append(f"  {title}:")
-            body.extend(f"    • {sentence}" for sentence in sentences)
-            items += [{"text": sentence, "group": title.lower().replace(" ", "_"), "certainty": "denied"}
-                      for sentence in sentences]
+            body.extend(f"    • {sentence}" for sentence, _ in sentences)
+            items += [{"text": sentence, "group": title.lower().replace(" ", "_"), "certainty": "denied", "origin": origin}
+                      for sentence, origin in sentences]
             body.append("")
 
     if body:
@@ -699,7 +712,7 @@ def _render_follow_up_events(
             if text and not text.endswith('.'):
                 text += '.'
 
-            lines.item(text)
+            lines.item(text, origin=event.source_spans)
 
     lines.append("")
 
@@ -718,7 +731,7 @@ def _render_source_derived(lines: Page, sel: "SelectionResult", event_lookup: di
     for event in found:
         if event.description in whole:
             whole.remove(event.description)
-            lines.item(event.description, f"  • {quoted(event.description)}", certainty=event.certainty)
+            lines.item(event.description, f"  • {quoted(event.description)}", certainty=event.certainty, origin=event.source_spans)
 
     lines.append("")
 
@@ -782,19 +795,19 @@ def _render_without_event(
         and not event.is_follow_up and not event.is_source_derived  # These have sections of their own
     ]
 
-    found = [(event.description, code) for event, code in [*excerpts, *unresolved]]
+    found = [(event.description, event.source_spans, code) for event, code in [*excerpts, *unresolved]]
     with_event = {span for event in events for span in event.source_spans}
     followed_up = {span for event in events if event.id in sel.follow_up_events for span in event.source_spans}
     silent = [
-        (segment.text, "not_listed" if segment.id in with_event else "no_event" if _has_verb(segment.text) else "no_verb")
-        for segment in _not_shown(segments, told, [*(item for item, _ in found), *_shown_words(page)])
+        (segment.text, [segment.id], "not_listed" if segment.id in with_event else "no_event" if _has_verb(segment.text) else "no_verb")
+        for segment in _not_shown(segments, told, [*(item for item, *_ in found), *_shown_words(page)])
         if segment.id not in followed_up  # Listed there in other words
     ]
-    silent.sort(key=lambda pair: ("not_listed", "no_event", "no_verb").index(pair[1]))
+    silent.sort(key=lambda pair: ("not_listed", "no_event", "no_verb").index(pair[2]))
 
     by_reason: dict[str, list[str]] = {}
     printed: set[str] = set()
-    for text, code in [*found, *silent]:
+    for text, _, code in [*found, *silent]:
         words = " ".join(text.split())
         if words not in printed:
             printed.add(words)
@@ -804,12 +817,12 @@ def _render_without_event(
 
     if excerpts or silent:
         lines.section("excerpts", WITHOUT_EVENT_HEADER)
-        for text, code in [*((event.description, code) for event, code in excerpts), *silent]:
-            lines.note(text, note=_why_no_event(code))
+        for text, origin, code in [*((event.description, event.source_spans, code) for event, code in excerpts), *silent]:
+            lines.note(text, note=_why_no_event(code), origin=origin)
     if unresolved or silent:
         lines.data_section("unresolved_events", WITHOUT_EVENT_HEADER, printed=not (excerpts or silent))
-        for text, code in [*((event.description, code) for event, code in unresolved), *silent]:
-            lines.note(text, note=_code_as_note(code))
+        for text, origin, code in [*((event.description, event.source_spans, code) for event, code in unresolved), *silent]:
+            lines.note(text, note=_code_as_note(code), origin=origin)
 
     lines.append("ℹ️ NTNRT did not find a clear event in these sentences. They may contain one. Please read them.")
     lines.append("ℹ️ Every other sentence is in another section. Of a sentence that tells several acts, some may")
@@ -896,8 +909,8 @@ def _render_reporter_descriptions(lines: Page, statements_by_epistemic: dict[str
     lines.append("⚠️ These are the reporter's subjective characterizations, not camera-friendly facts:")
     lines.append("")
 
-    for text in characterizations:
-        lines.item(text)
+    for stmt in characterizations:
+        lines.item(stmt.text, origin=[stmt.segment_id])
 
     lines.append("")
 
@@ -915,6 +928,10 @@ def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities:
     if metadata and hasattr(metadata, 'speech_acts') and metadata.speech_acts:
         for sa in metadata.speech_acts:
             speech_act_lookup[sa.id] = sa
+    segment_of = {span.id: span.segment_id for span in getattr(metadata, 'spans', None) or []}
+
+    def origin(quote: Any) -> list[str]:
+        return [segment_of.get(quote.source_span_id, quote.source_span_id)]
 
     # A speaker is only shown as resolved if the narrative names them. Pronouns
     # and roles stay visible but go to SPEAKER UNRESOLVED: choosing a name here
@@ -927,7 +944,7 @@ def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities:
     # Collect and dedupe resolved quotes
     seen_content = set()
     resolved_quotes = []
-    unresolved_quotes = []  # (content, reason)
+    unresolved_quotes = []  # (content, reason, segments)
 
     if sel.preserved_quotes:
         for quote_id in sel.preserved_quotes:
@@ -950,21 +967,21 @@ def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities:
                 if speaker.lower() in UNNAMED_SPEAKERS or len(speaker) < 2 or speaker[0].islower():
                     # "The next day a man said": the day is no speaker
                     known = speaker.lower() in UNNAMED_SPEAKERS or speaker.lower().split()[-1] in PERSON_NOUNS
-                    unresolved_quotes.append((content, f'speaker given only as "{speaker}"' if known else "no_speaker_attribution"))
+                    unresolved_quotes.append((content, f'speaker given only as "{speaker}"' if known else "no_speaker_attribution", origin(quote)))
                     continue
 
-                resolved_quotes.append((speaker, verb, content))
+                resolved_quotes.append((speaker, verb, content, origin(quote)))
 
     if resolved_quotes:
         lines.section("quotes", "PRESERVED QUOTES (SPEAKER RESOLVED)")
 
-        for speaker, verb, content in resolved_quotes:
+        for speaker, verb, content, places in resolved_quotes:
             # V7.4: Normalize verbs to past tense
             if verb == 'say':
                 verb = 'said'
             elif verb == 'ask':
                 verb = 'asked'
-            lines.item(content, f"  • {speaker} {verb}: {content}", speaker=speaker, note=verb)
+            lines.item(content, f"  • {speaker} {verb}: {content}", speaker=speaker, note=verb, origin=places)
 
         lines.append("")
 
@@ -977,16 +994,16 @@ def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities:
         if content_key in seen_content:
             continue
         seen_content.add(content_key)
-        unresolved_quotes.append((content, reason))
+        unresolved_quotes.append((content, reason, origin(quote)))
 
     if unresolved_quotes:
         lines.section("quotes_unresolved", "QUOTES (SPEAKER UNRESOLVED)")
         lines.append("  ⚠️ The narrative does not name who said these:")
         lines.append("")
 
-        for content, reason in unresolved_quotes:
+        for content, reason, places in unresolved_quotes:
             given = f" ({reason})" if " " in reason else ""  # The others are codes: nobody is named
-            lines.item(content, f'  • "{content}"{given}', note=reason)
+            lines.item(content, f'  • "{content}"{given}', note=reason, origin=places)
 
         lines.append("")
 
@@ -1016,7 +1033,7 @@ def _render_reported_claims(
         return set()
 
     shown: list[str] = []
-    seen_sentences: set[str] = set()
+    seen_sentences: dict[str, dict[str, Any]] = {}  # And its item
     body: list[str] = []
     items: list[dict[str, Any]] = []
     for event in events:
@@ -1038,11 +1055,12 @@ def _render_reported_claims(
         key = " ".join(words.lower().split())
         if key in seen_sentences:
             shown.append(event.id)
+            seen_sentences[key]["origin"] += event.source_spans
             continue  # several fragments of one sentence: list it once
-        seen_sentences.add(key)
         shown.append(event.id)
         body.append(f"    • {_shorten(words)}")
-        items.append({"text": words, "certainty": event.certainty})
+        items.append({"text": words, "certainty": event.certainty, "origin": [*event.source_spans]})
+        seen_sentences[key] = items[-1]
 
     if body:
         lines.section("reported_claims", "REPORTED CLAIMS (as told to Reporter)")
@@ -1088,6 +1106,7 @@ def _render_reservations(
     The narrator's own words, because a rewritten sentence cannot carry the reservation.
     """
     groups: dict[str, dict[str, Any]] = {name: {} for name in _RESERVATIONS}
+    origins: dict[tuple[str, str], list[str]] = defaultdict(list)
     elsewhere = {item.text.rstrip(".") for section in lines.sections
                  if section.id in {"denials", "reported_claims"} for item in section.items}
     elsewhere |= {" ".join(event.description.split()).rstrip(".") for event in events or [] if event.id in sel.source_derived_events}
@@ -1113,6 +1132,7 @@ def _render_reservations(
         text = whole if 0 < len(whole) <= _SHORT else event.description
         if " ".join(text.split()).rstrip(".") not in elsewhere:
             groups[event.certainty].setdefault(text, event)
+            origins[event.certainty, text] += event.source_spans
     texts: set[str] = set()
     for name, found in groups.items():
         # One sentence can hold two verbs: it stands under the first heading only.
@@ -1141,6 +1161,7 @@ def _render_reservations(
             lines.item(
                 text, f"    • {quoted(_shorten(text))}" + (f' ("{cue}")' if cue else ""),
                 certainty=name, note=cue, sentence=sentence if sentence.rstrip(".") != text.rstrip(".") else None,
+                origin=origins[name, text],
             )
         lines.append("")
     return texts
@@ -1213,6 +1234,7 @@ def _render_timeline(
                 neutral, f"  │  {time_info}{_shorten(neutral)}",
                 group=f"day_{day_offset}", when=", ".join(when) or None,
                 sentence=" ".join(source.text.split()) if source and neutral != desc else None,
+                origin=event.source_spans if event else [],
             )
 
         lines.append("  │")
@@ -1310,7 +1332,7 @@ def _render_items_discovered(lines: Page, metadata: Any) -> None:
     lines.append("")
 
     # Group by category
-    categories: dict[str, list[str]] = {}
+    categories: dict[str, list[Any]] = {}
     for item in discovered_items:
         cat = getattr(item, 'category', 'other')
         if cat not in categories:
@@ -1333,9 +1355,9 @@ def _render_items_discovered(lines: Page, metadata: Any) -> None:
         for item in items:
             desc = getattr(item, 'description', str(item))
             if cat == 'unspecified_substances':
-                lines.item(desc, f'    • "{desc}" — term is ambiguous', group=cat, note="term is ambiguous")
+                lines.item(desc, f'    • "{desc}" — term is ambiguous', group=cat, note="term is ambiguous", origin=item.segment_ids)
             else:
-                lines.item(desc, f"    • {desc}", group=cat)
+                lines.item(desc, f"    • {desc}", group=cat, origin=item.segment_ids)
         lines.append("")
 
     lines.append("")
@@ -1377,7 +1399,7 @@ def _render_self_reported_v2(lines: Page, sel: "SelectionResult", statement_look
                 if key in seen:
                     continue
                 seen.add(key)
-                lines.item(text)
+                lines.item(text, origin=[stmt.segment_id])
 
         lines.append("")
 
@@ -1393,7 +1415,7 @@ def _render_legal_allegations(lines: Page, sel: "SelectionResult", statement_loo
 
     claims = [stmt for stmt_id in sel.legal_allegations if (stmt := statement_lookup.get(stmt_id))]
     for text in _without_parts([stmt.text for stmt in claims if _is_meaningful_text(stmt.text, stmt)]):
-        lines.item(text)
+        lines.item(text, origin=[stmt.segment_id for stmt in claims if stmt.text == text])
 
     lines.append("")
 
@@ -1411,7 +1433,7 @@ def _render_inferences(lines: Page, sel: "SelectionResult", statement_lookup: di
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.item(text)
+            lines.item(text, origin=[stmt.segment_id])
 
     lines.append("")
 
@@ -1429,7 +1451,7 @@ def _render_interpretations(lines: Page, sel: "SelectionResult", statement_looku
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.item(text)
+            lines.item(text, origin=[stmt.segment_id])
 
     lines.append("")
 
@@ -1447,7 +1469,7 @@ def _render_contested(lines: Page, sel: "SelectionResult", statement_lookup: dic
         stmt = statement_lookup.get(stmt_id)
         if stmt:
             text = getattr(stmt, 'text', str(stmt))
-            lines.item(text)
+            lines.item(text, origin=[stmt.segment_id])
 
     lines.append("")
 
@@ -1471,7 +1493,7 @@ def _render_medical_findings_v2(lines: Page, sel: "SelectionResult", statement_l
             clean_text = re.sub(r'-- reporter [^-]+ --', '', text).strip()
             clean_text = re.sub(r'  +', ' ', clean_text)
             if clean_text:
-                lines.item(clean_text)
+                lines.item(clean_text, origin=[stmt.segment_id])
 
     lines.append("")
 
@@ -1479,6 +1501,9 @@ def _render_medical_findings_v2(lines: Page, sel: "SelectionResult", statement_l
 def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render ADMINISTRATIVE ACTIONS section."""
     actions = [stmt for stmt_id in sel.admin_actions if (stmt := statement_lookup.get(stmt_id))]
+    origins: dict[str, list[str]] = defaultdict(list)
+    for stmt in actions:
+        origins[re.sub(r"\s+(?=[.!?]$)", "", stmt.text)].append(stmt.segment_id)
     texts = _without_parts([
         re.sub(r"\s+(?=[.!?]$)", "", stmt.text) for stmt in actions
         # "to file a formal complaint" is only a part of what was done
@@ -1492,7 +1517,7 @@ def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup:
     lines.append("")
 
     for text in texts:
-        lines.item(text, f"  • {quoted(text)}")
+        lines.item(text, f"  • {quoted(text)}", origin=origins[text])
 
     lines.append("")
 
@@ -1558,7 +1583,7 @@ def _party(lines: Page, entity: Any, group: str) -> None:
     if getattr(entity, 'is_witness', False):
         role = "; ".join(filter(None, [role, "witness, according to Reporter"]))
     line = f"    • {entity.label} ({role})" if role else f"    • {entity.label}"
-    lines.item(entity.label or "", line, group=group, note=role or None)
+    lines.item(entity.label or "", line, group=group, note=role or None, origin=entity.named_in)
 
 
 def _deduplicate(items: list[str]) -> list[str]:

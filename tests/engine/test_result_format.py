@@ -12,6 +12,7 @@ from factualreport.ai import review
 from factualreport.ai.review import ReviewResult
 from factualreport.result import SCHEMA_FILE, schema
 from ntnrt.ir.schema_v0_1 import ReportItem, ReportSection
+from ntnrt.nlp.quotes import straighten_quotes
 from ntnrt.render.page import SECTIONS, Page, edit_sections
 from ntnrt.render.structured_v2 import _shorten
 
@@ -92,6 +93,83 @@ def test_an_event_says_which_sentence_tells_it(engine):
         assert item.sentence is None or item.sentence in " ".join(text.split())
     grabbed = next(i for i in items if "grabbed" in i.text)
     assert grabbed.sentence == "On March 3 2024 Officer Hanson brutally grabbed my arm."
+
+
+def _said_in(report, section_id):
+    said = report.data.sentences
+    return {i.text: [said[n - 1] for n in i.said_in or []] for s in report.data.sections if s.id == section_id for i in s.items}
+
+
+# These print the narrator's own words
+VERBATIM = {
+    "denials", "reported_claims", "reservations", "excerpts", "unresolved_events", "source_derived", "quotes", "quotes_unresolved",
+    "administrative_actions", "please_check", "not_analyzed", "original_wording", "descriptions", "inferences",
+}
+
+
+@pytest.mark.parametrize("options", [Options(), Options(details="separate")], ids=["names", "labels"])
+def test_every_line_says_which_sentences_it_comes_from(engine, options):
+    def plain(words):
+        return " ".join(words.split()).strip(' ."“”')
+
+    checked = 0
+    for narrative in yaml.safe_load((ROOT / "data/narratives/narratives.yaml").read_text(encoding="utf-8")):
+        report = engine.run(narrative["text"], options)
+        assert " ".join(report.data.sentences) == straighten_quotes(" ".join(report.source.split()))
+        for section in report.data.sections:
+            for item in section.items:
+                if section.id == "narrative" or item.text == "Reporter":
+                    assert item.said_in is None
+                    continue
+                assert item.said_in, (narrative["id"], section.id, item.text)
+                assert item.said_in == sorted(set(item.said_in))
+                source = " ".join(report.data.sentences[n - 1] for n in item.said_in)
+                if section.id in VERBATIM:
+                    assert plain(item.text) in source, (narrative["id"], section.id, item.text, source)
+                if item.sentence:
+                    assert any(plain(report.data.sentences[n - 1]) in item.sentence or plain(item.sentence) in report.data.sentences[n - 1]
+                               for n in item.said_in), (section.id, item.text, item.sentence, source)
+                checked += 1
+    assert checked > 500
+
+
+def test_a_person_comes_from_the_sentences_that_name_them(engine):
+    people = _said_in(engine.run(
+        "Daniel Marsh came in. He shouted at me. My friend Laura Marsh filmed it. I called the Marsh Police Department. "
+        "Later Daniel left. Marsh owes me money. A tall customer saw the whole thing."
+    ), "parties")
+    daniel = next(v for k, v in people.items() if "Daniel" in k)
+    laura = next(v for k, v in people.items() if "Laura" in k)
+    # Whom "he" stands for is our reading. "Marsh" alone can be either of them
+    assert daniel == ["Daniel Marsh came in.", "Later Daniel left.", "Marsh owes me money."]
+    assert laura == ["My friend Laura Marsh filmed it.", "Marsh owes me money."]
+    assert people["a customer"] == ["A tall customer saw the whole thing."]
+    assert people["Reporter"] == []
+
+
+def test_what_is_told_twice_comes_from_two_sentences(engine):
+    report = engine.run(
+        "Officer Hanson grabbed my arm on March 3. I called at 10:15 PM. My lawyer called at 5 PM. "
+        "Officer Hanson grabbed my arm. On March 3 I went home."
+    )
+    assert _said_in(report, "observed_events")["Officer Hanson grabbed Reporter's arm."] == [
+        "Officer Hanson grabbed my arm on March 3.", "Officer Hanson grabbed my arm.",
+    ]
+    data = _said_in(report, "reference_data")
+    assert data["March 3"] == ["Officer Hanson grabbed my arm on March 3.", "On March 3 I went home."]
+    assert data["5 PM"] == ["My lawyer called at 5 PM."]
+
+
+def test_a_sentence_in_another_language_keeps_the_numbers_right(engine):
+    report = engine.run("He grabbed my arm. El oficial me empujó contra la pared y me gritó. Then Officer Hanson kicked my door.")
+    assert [len(s) > 1 for s in report.data.sentences] == [True] * 3
+    foreign = _said_in(report, "not_analyzed")
+    assert list(foreign.values()) == [["El oficial me empujó contra la pared y me gritó."]]
+    assert ["Then Officer Hanson kicked my door."] in _said_in(report, "observed_events").values()
+
+
+def test_no_report_means_no_sentences(engine):
+    assert engine.run("").data.sentences is None
 
 
 def test_a_clean_report_stays_clean_as_data(engine):

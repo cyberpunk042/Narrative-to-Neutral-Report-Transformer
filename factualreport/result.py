@@ -28,7 +28,7 @@ from ntnrt.render.page import SECTIONS
 if TYPE_CHECKING:
     from factualreport.report import Report
 
-FORMAT_VERSION = "1.5"
+FORMAT_VERSION = "1.6"
 SCHEMA_FILE = Path(__file__).parent / "schema" / f"result-{FORMAT_VERSION}.json"
 
 
@@ -51,6 +51,10 @@ class Item(BaseModel):
         "intended (wanted, tried or unable to), denied, asked or unclear. "
         "It names the wording, not how likely it is. Missing means that no reservation was recognized, "
         "NOT that the narrator is certain. Later versions can add values"
+    ))
+    said_in: list[int] | None = Field(None, description=(
+        "Where the narrator says it: numbers of `sentences` of the result, counted from 1. For a person: where they are "
+        "named, not every \"he\". Missing for the Reporter, for the narrative, and in results from before format 1.6"
     ))
 
     @model_serializer(mode="wrap")
@@ -127,6 +131,11 @@ class Result(BaseModel):
         description="The report made by the rules, as data. Only sections with content. Empty in raw mode. "
         "If a model reworded the report, that wording is only in `text`: see `record.writing_models`"
     )
+    sentences: list[str] | None = Field(None, description=(
+        "Everything the narrator wrote, sentence by sentence and in order. Verbatim, but with straight "
+        "quotation marks and without line breaks. In a clean "
+        "report, with the labels. `said_in` refers to it. Missing: made before format 1.6, or no report was made"
+    ))
     changes: list[Change] | None = Field(None, description=(
         "Every place where the neutral narrative has other words than the narrator, in order. Capitals and "
         "punctuation alone do not count. Missing: made before format 1.5, or no report was made"
@@ -143,6 +152,7 @@ class Result(BaseModel):
             status=report.status,
             text=report.text,
             sections=[Section.model_validate(s.model_dump()) for s in report.result.sections],
+            sentences=[" ".join(s.text.split()) for s in report.result.segments] if report.text else None,
             changes=_changes(report),
             diagnostics=[Diagnostic(level=d.level.value, code=d.code, message=d.message) for d in report.diagnostics],
             record=RunRecord.model_validate(report.record.as_dict()),

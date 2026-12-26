@@ -26,9 +26,11 @@ from ntnrt.ir.schema_v0_1 import Entity, Identifier, SemanticSpan, UncertaintyMa
 from ntnrt.nlp.backends.spacy_backend import get_entity_extractor
 from ntnrt.nlp.interfaces import EntityExtractor, EntityExtractResult
 from ntnrt.nlp.people import owner_of_badge, settle
+from ntnrt.nlp.proper_names import FIRST_NAMES
 from ntnrt.nlp.referents import POLICE_NOUNS, are_two_people, introduced_as
 from ntnrt.nlp.relations import find_relations
-from ntnrt.nlp.things import not_people
+from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.things import find_named, not_people
 
 PASS_NAME = "p32_extract_entities"
 log = get_pass_logger(PASS_NAME)
@@ -375,6 +377,53 @@ def _attach_mentions(entities: list[Entity], ctx: TransformContext) -> None:
                 owner.mentions.append(mention)
 
 
+_STANDS_FOR_SOMEBODY = {"he", "him", "his", "she", "her", "hers", "they", "them", "their", "who", "whom", "whose"}
+
+
+def _find_where_named(entities: list[Entity], ctx: TransformContext) -> None:
+    """
+    The sentences that name each person, or that say "the guard".
+
+    A "he" does not count: whom it stands for is our reading, not the narrator's word. Nobody
+    names the Reporter: every "I" does. "Marsh" alone counts for both people called Marsh.
+    """
+    places = [find_named(get_nlp()(segment.text)) for segment in ctx.segments]
+    for entity in entities:
+        if not entity.label or entity.role == EntityRole.REPORTER:
+            continue
+        entity.named_in = [
+            segment.id for number, segment in enumerate(ctx.segments)
+            if any(
+                match.group(1).lower() not in _STANDS_FOR_SOMEBODY
+                and ctx.people.at(number, match.start()) == entity.label
+                for match in re.finditer(r"([\w-]+(?:['’](?!s\b|d\b|ll\b)[\w-]+)*)", segment.text)
+            ) or _is_named(entity.label, segment.text, [(p.start, p.end) for p in places[number]])
+        ]
+
+
+def _is_named(label: str, sentence: str, places: list[tuple[int, int]]) -> bool:
+    """Whether a part of this name stands there, and not as a part of a place or of somebody else's name."""
+    if label[0].islower() and " " in label or label.startswith("Reporter's "):
+        return False  # "The guard"
+    titles = rf"(?:{_TITLE_WORDS}|mr|mrs|ms|miss)\.?"
+    names = [w for w in label.split() if len(w) > 1 and w[0].isalpha() and not re.fullmatch(titles, w, re.IGNORECASE)]
+    names = names or label.split()[-1:]
+    for name in dict.fromkeys(names):
+        for match in re.finditer(rf"(?<!\w){re.escape(name)}(?!\w)", sentence):
+            if any(start < match.end() and match.start() < end for start, end in places):
+                continue
+            before, after = sentence[: match.start()].split(), re.match(r"[ ]([^\W\d_][\w'’-]*)", sentence[match.end():])
+            previous = before[-1] if before else ""
+            if name == names[-1]:
+                # "Laura Marsh" is not Daniel Marsh, nor is "Mrs. Webb" Mr. Webb
+                if previous not in names and previous.lower() in FIRST_NAMES or are_two_people(f"{previous} {name}", label):
+                    continue
+            elif after and after.group(1)[0].isupper() and re.sub(r"['’]s$", "", after.group(1)) not in names:
+                continue
+            return True
+    return False
+
+
 @dataclass
 class MentionLocation:
     """Temporary storage for mention location before span ID resolution."""
@@ -465,6 +514,7 @@ def extract_entities(ctx: TransformContext) -> TransformContext:
     settle(ctx)
     _add_people_without_a_name(entities, ctx.people, source_text)
     _attach_mentions(entities, ctx)
+    _find_where_named(entities, ctx)
     _link_badges_to_owners(ctx, entities, source_text)
     _mark_open_pronouns(ctx)
 

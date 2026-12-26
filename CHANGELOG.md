@@ -9,7 +9,13 @@ Two numbers matter:
 
 ## [Unreleased]
 
-**Reports of short texts are the same as in 0.9.0.**
+## [0.10.0] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** Printed reports are the same as in 0.9.0. The JSON has two new fields, and long texts with labels now get their report.
+
+### Added
+
+- **Every line says which sentences it comes from.** In the JSON, `said_in` of an item holds the numbers of the sentences, and the new `sentences` holds all sentences in order. A date or a person can come from several. Only the Reporter and the narrative as a whole have no source. The result format is now **1.6**; the printed report did not change.
 
 ### Fixed
 

@@ -21,7 +21,9 @@ Logic migrated from V1 structured.py lines 828-1031.
 """
 
 import re
-from dataclasses import dataclass
+from bisect import bisect_right
+from dataclasses import dataclass, field
+from itertools import accumulate
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
@@ -39,6 +41,7 @@ class ItemDiscovered:
     context: str = ""  # The sentence where it was discovered
     confidence: float = 0.8
     needs_clarification: bool = False  # True for vague substance terms
+    segment_ids: list[str] = field(default_factory=list)  # Where the narrator says so
 
 
 # Patterns that indicate discovery/seizure of items (V1 lines 835-839)
@@ -113,19 +116,23 @@ def extract_items(ctx: TransformContext) -> TransformContext:
     Adds items to ctx.discovered_items (new field).
     """
     # Build full text from atomic statements
-    all_text_parts = []
+    all_text_parts: list[str] = []
+    origins: list[list[str]] = []  # The segments of each part
 
     if ctx.atomic_statements:
         for stmt in ctx.atomic_statements:
             text = getattr(stmt, 'text', str(stmt))
             all_text_parts.append(text)
+            origins.append([stmt.segment_id])
 
     if ctx.events:
         for event in ctx.events:
             if event.description:
                 all_text_parts.append(event.description)
+                origins.append(event.source_spans)
 
     full_text = ' '.join(all_text_parts)
+    ends = list(accumulate(len(part) + 1 for part in all_text_parts))
 
     if not full_text.strip():
         log.debug("no_text", message="No text to extract items from")
@@ -144,6 +151,7 @@ def extract_items(ctx: TransformContext) -> TransformContext:
     }
 
     item_contexts: dict[str, str] = {}  # item -> context sentence
+    item_segments: dict[str, dict[str, None]] = {}
     item_counter = 0
 
     for pattern in DISCOVERY_PATTERNS:
@@ -159,7 +167,7 @@ def extract_items(ctx: TransformContext) -> TransformContext:
             item_list = re.split(r',\s*(?:and\s+)?|\s+and\s+', items_text)
 
             for item in item_list:
-                item = item.strip().lower()
+                item = said = item.strip().lower()
 
                 # Skip empty or too short
                 if not item or len(item) < 2:
@@ -193,6 +201,11 @@ def extract_items(ctx: TransformContext) -> TransformContext:
                 if category:
                     discovered_sets[category][item] = None
                     item_contexts[item] = context
+                    start = full_text.lower().find(said, match.start(1))
+                    first, last = (bisect_right(ends, at) for at in (start, start + len(said) - 1))
+                    item_segments.setdefault(item, {}).update(
+                        dict.fromkeys(segment_id for part in origins[first : last + 1] for segment_id in part)
+                    )
 
     # Create ItemDiscovered objects
     discovered_items: list[ItemDiscovered] = []
@@ -207,6 +220,7 @@ def extract_items(ctx: TransformContext) -> TransformContext:
                 context=item_contexts.get(item_desc, ""),
                 confidence=0.85 if category != 'other' else 0.6,
                 needs_clarification=(category == 'unspecified_substances'),
+                segment_ids=list(item_segments.get(item_desc, {})),
             ))
 
     # Store in context (using a new field or extending existing)

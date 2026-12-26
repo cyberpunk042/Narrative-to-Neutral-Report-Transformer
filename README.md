@@ -27,7 +27,7 @@ NTNRT is not a reporting platform, a complaint submission system, a verification
 
 ## Status
 
-**Version:** `0.9.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
+**Version:** `0.10.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
 
 NTNRT currently ships:
 
@@ -52,7 +52,7 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 NTNRT requires **Python ≥ 3.11**. One command installs it, the English language model included:
 
 ```bash
-pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.9.0/ntnrt-0.9.0-py3-none-any.whl
+pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.10.0/ntnrt-0.10.0-py3-none-any.whl
 ```
 
 It is not on PyPI, which accepts no package that brings its language model along.
@@ -116,11 +116,13 @@ ntnrt transform path/to/narrative.txt
 echo "..." | ntnrt transform -
 ```
 
-Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.5.json):
+Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.6.json):
 
 ```bash
 ntnrt transform "..." --format result
 ```
+
+Every line says where it comes from: `said_in` holds the numbers of its sentences in `sentences`, counted from 1. So a reader can compare a line with what the narrator wrote. Only the Reporter and the narrative as a whole have none. For a person, it is where they are named, not every "he".
 
 An item can have a `certainty`: how the narrator puts it, such as `uncertain` ("maybe he hit me") or `believed` ("I think he hit me"). It names the wording, not how likely the event is. **No `certainty` does not mean that the narrator is certain**, only that no reservation was recognized.
 

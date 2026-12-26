@@ -47,10 +47,10 @@ _HOW_MANY = {"several", "many", "few", "other", "another"}
 _VAGUE = {"reporter", "witness", "witnesses", "a witness", "the witness", "the witnesses", "one witness"}
 
 
-def find_witnesses(doc: Doc, names: list[str]) -> list[str]:
-    """Names, or descriptions ("a customer"), in the order told."""
+def find_witnesses(doc: Doc, names: list[str]) -> dict[str, list[int]]:
+    """Names, or descriptions ("a customer"), in the order told, and where they stand. A "he" has no place."""
     referents = ReferentTracker(names)
-    found: list[str] = []
+    found: dict[str, list[int]] = {}
     previous = None
     for sent in doc.sents:
         if previous is not None:
@@ -63,8 +63,8 @@ def find_witnesses(doc: Doc, names: list[str]) -> list[str]:
                 except UnclearError:
                     continue
                 if label.lower() not in _VAGUE:
-                    found.append(label)
-    return list(dict.fromkeys(found))
+                    found.setdefault(label, []).extend([person.idx] if person.pos_ != "PRON" else [])
+    return found
 
 
 def _label(person: Token, referents: ReferentTracker) -> str:
