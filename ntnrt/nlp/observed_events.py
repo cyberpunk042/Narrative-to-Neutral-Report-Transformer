@@ -95,7 +95,7 @@ _APPROXIMATE = {"almost", "nearly", "about", "approximately", "around", "roughly
 _WITH_ACTION = {"start", "begin", "continue", "stop", "refuse", "proceed", "finish", "help"}
 
 # "I ordered him to leave": the order is an act; what he then did is not told
-_ORDERS = {"order", "command", "direct"}
+_ORDERS = {"order", "command", "direct", "instruct", "tell", "ask"}
 # Where someone "responded to": a call that was answered in person, not in words
 _SCENES = {
     "scene", "location", "address", "area", "intersection", "block", "street", "corner", "house",
@@ -209,11 +209,15 @@ def _hides_wrongdoing(verb: Token) -> bool:
                and c.lower_ not in {"me", "him", "her", "us", "them"} for c in covered)
 
 
+def as_parsed(text: str) -> str:
+    """The words as the parser gets them. Whoever looks for a sentence in its document must look for these."""
+    return _READ_AS_VERB.sub(r"\1-\2", _YEAR_WITHOUT_COMMA.sub(r"\1,", spell_out_badges(text)))
+
+
 def prepare(text: str) -> tuple[Doc, Callable[[int], int]]:
     """The narrative as the parser reads it best, and where a position in it stands in ``text``."""
     commas = [m.end() for m in _YEAR_WITHOUT_COMMA.finditer(text)]
-    ready = _READ_AS_VERB.sub(r"\1-\2", _YEAR_WITHOUT_COMMA.sub(r"\1,", spell_out_badges(text)))
-    return get_nlp()(ready), lambda position: position - sum(
+    return get_nlp()(as_parsed(text)), lambda position: position - sum(
         comma + number < position for number, comma in enumerate(commas)
     )
 
@@ -301,7 +305,7 @@ def is_told(excerpt: str, told: list[Token]) -> bool:
 
     "To call the branch" is, when "tried to call the branch" was listed.
     """
-    excerpt = excerpt.strip(" .,;")
+    excerpt = as_parsed(excerpt).strip(" .,;")
     if not told or not excerpt:
         return False
     doc = told[0].doc
@@ -318,6 +322,22 @@ def is_told(excerpt: str, told: list[Token]) -> bool:
         elif not any(t.dep_ == "xcomp" and t.head.i in listed for t in span):
             return False
     return bool(found)
+
+
+def verbs_not_told(start: int, end: int, told: list[Token]) -> list[str]:
+    """
+    The past verbs between two positions of the narrative that are not among the listed events.
+
+    "I messaged him and he called me names": "called", when only the message was listed. What somebody
+    was, thought or is described by ("a man named Cole") is no act that could be missing.
+    """
+    listed = {token.i for token in told}
+    span = told[0].doc.char_span(start, end, alignment_mode="expand") if told else None
+    return [
+        t.lower_ for t in span or []
+        if t.pos_ == "VERB" and _is_past(t) and t.i not in listed
+        and t.lemma_.lower() not in _STATES | _THOUGHTS and t.dep_ not in {"amod", "acl"}
+    ]
 
 
 # -- which clauses count -----------------------------------------------------
@@ -374,7 +394,7 @@ def is_told_event(verb: Token) -> bool:
         return False
     # "seen by a doctor", "admitted to hospital"
     treated = lemma in {"see", "admit"} and passive_auxiliaries(verb)
-    seen = treated or _is_own_attempt(verb) or _went_to_scene(verb) or _let_go(verb) or _ordered(verb) is not None
+    seen = treated or _is_own_attempt(verb) or _went_to_scene(verb) or _let_go(verb) or _ordered(verb) is not None or _ordered_a_thing(verb)
     if lemma in _NOT_OBSERVED and not seen:
         return False
     # The narrator's own admissions stay: "I lied to the officer"
@@ -450,7 +470,19 @@ def _ordered(verb: Token) -> Token | None:
     whom = direct_object(verb)
     if whom is None or whom.lower_ == "it" or not (whom.pos_ == "PRON" or _is_person(whom)):
         return None  # "I ordered a card to replace it"
-    return next((c for c in verb.rights if c.dep_ == "xcomp" and any(a.tag_ == "TO" for a in c.children)), None)
+    what = next((c for c in verb.rights if c.dep_ == "xcomp" and any(a.tag_ == "TO" for a in c.children)), None)
+    if what is None or verb.lemma_.lower() not in {"tell", "ask"}:
+        return what
+    # In words that may be a judgment, or no order: "told me to 'back off'", "asked me to be honest"
+    told = {t.lemma_.lower() for t in what.subtree}
+    plain = not any(t.is_quote or is_quoted(t) for t in what.subtree) and "why" not in told
+    return what if plain and what.lemma_.lower() not in _STATES - {"keep", "work", "stay"} | _THOUGHTS else None
+
+
+def _ordered_a_thing(verb: Token) -> bool:
+    """"I ordered a cake", "she ordered a CT scan": no words, but an act."""
+    thing = direct_object(verb)
+    return verb.lemma_.lower() == "order" and thing is not None and thing.pos_ in {"NOUN", "PROPN"} and not _is_person(thing)
 
 
 def _is_reporter(verb: Token) -> bool:
@@ -579,6 +611,8 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         raise UnclearError  # The bank "M & I"
     if actor.split()[0].lower() in {"when", "while", "after", "as", "if"}:
         raise UnclearError  # "When the switch was pressed fire indication extinguished"
+    if " but " in actor or "own" in rest and "the" in rest and rest[rest.index("own") - 1] == "the":
+        raise UnclearError  # "A coworker overheard, but Cook told Grizzly to mind his own business"
     if actor.lstrip("Tthe ").startswith("."):
         raise UnclearError  # "... .an attorney"
     sentence = " ".join([actor, *words, *rest])
@@ -984,7 +1018,9 @@ def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
             left = {t.i for c in child.subtree if c.dep_ == "conj" and c.tag_ == "VBD" for t in c.subtree}
             parts.append(_words([t for t in core_tokens(child) if t.i not in left], referents))
         elif child == _ordered(verb):
-            parts.append(_words(core_tokens(child), referents))
+            # "asked me to step out and got loud": getting loud was not asked
+            left = {t.i for c in child.subtree if c.dep_ == "conj" and c.tag_ in {"VBD", "VBN"} for t in c.subtree}
+            parts.append(_words([t for t in core_tokens(child) if t.i not in left], referents))
         elif child.dep_ in {"ccomp", "advcl", "xcomp"} and _let_go(verb) and child.lower_ == "go":
             parts.append(_words(core_tokens(child), referents))
         elif word == "with" and any(c.lower_ in _POSSESSIVES for p in child.children

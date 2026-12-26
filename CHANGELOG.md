@@ -9,6 +9,26 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** The list SENTENCES WITHOUT A LISTED EVENT is shorter and more honest. The result format is the same.
+
+In our 177 test narratives, 907 sentences stood in that list. 189 of them now have a better place. But 87 others are new in it, because the reports had hidden something. So it has 805 now.
+
+### Fixed
+
+- **An act was missing without a word if another act of its sentence was listed.** "I messaged him and he called me names" gave only the message. The sentence is now listed with the reason "one act of it is listed, but it tells more".
+- **Sentences whose acts were all listed stood in the list all the same,** when they had a date with a year or a badge number.
+- **What a person said is a claim, also without an act in it:** "Officer Nguyen said my headlight was out" stands under REPORTED CLAIMS.
+
+### Changed
+
+- **"She told me to sign a warning" and "I asked him to stop" are listed as events,** like "he ordered me to leave" before. A request in quotation marks, or one that may be a judgment ("told me to be honest"), is not.
+- **"I ordered a cake" is an event.**
+- **"I want a refund" stands under SAID WITH A RESERVATION,** as a wish.
+- **"My case number is AB-12" is not repeated in the list,** if REFERENCE DATA gives the same number for the same sentence.
+- The list now says that a listed act can lack a detail, such as its reason ("stopped me for a broken tail light").
+
 ## [0.12.0] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.** The sections of a report are cleaner. The result format is the same.

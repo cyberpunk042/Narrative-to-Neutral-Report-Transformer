@@ -33,7 +33,7 @@ def _events(result) -> tuple[list[str], list[str]]:
     ("He asked who was responding to the scene.", []),
     # An order is an act; what followed is not told
     ("I ordered Mr. Reed to leave the store.", ["Reporter ordered Mr. Reed to leave the store."]),
-    ("I ordered a new card to replace it.", []),
+    ("I ordered a new card to replace it.", ["Reporter ordered a new card."]),
     # Both were seen
     ("I saw a guard reach into his coat and pull out a knife.",
      ["A guard reached into the coat.", "A guard pulled out a knife."]),

@@ -284,7 +284,7 @@ def taken_back(actor: str | None, following: str) -> str | None:
 
 _TELLS = {
     "say", "tell", "ask", "admit", "claim", "allege", "state", "remark", "reply", "answer", "explain", "insist",
-    "warn", "mention", "confess", "report",
+    "warn", "mention", "confess", "report", "confirm", "agree", "promise",
 }
 
 
@@ -303,6 +303,7 @@ def _told_by_another(doc: Doc) -> list[Token]:
     return [
         verb for verb in doc
         if verb.lemma_.lower() in _TELLS and verb.pos_ == "VERB" and not is_quoted(verb)
+        and not any(c.tag_ == "MD" for c in verb.children)  # "She can confirm it": she did not yet
         # "I went there and Dr. Youssef told me": whom it is told to cannot be the one who tells
         and (not _is_narrator(verb) or any(c.lower_ in {"me", "us"} and c.dep_ in {"dobj", "dative"} for c in verb.children))
         and any(
