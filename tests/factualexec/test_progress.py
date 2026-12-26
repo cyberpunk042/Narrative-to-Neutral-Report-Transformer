@@ -23,6 +23,14 @@ from factualexec.progress import (
 )
 from factualexec.store import JobStore
 
+NOW = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def stopped_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """However long a test takes to write its jobs, no time passes for them."""
+    monkeypatch.setattr("factualexec.progress._now", lambda: NOW)
+
 
 @pytest.fixture()
 def store(tmp_path) -> JobStore:
@@ -64,7 +72,7 @@ def _run(store: JobStore, job_id: str, length: int | None, done: int = 0, total:
     if done:
         store.append_event(job_id, "stage", {"stage": "s", "index": done, "total": total,
                                              "elapsed_ms": length // 10 if took_ms is None and length else took_ms or 1})
-    moment = (datetime.now(UTC) - timedelta(milliseconds=ago_ms)).isoformat()
+    moment = (NOW - timedelta(milliseconds=ago_ms)).isoformat()
     with store._write() as conn:  # noqa: SLF001
         conn.execute("UPDATE jobs SET started_at = ? WHERE job_id = ?", (moment, job_id))
         conn.execute("UPDATE events SET at = ? WHERE job_id = ?", (moment, job_id))
@@ -142,14 +150,14 @@ def test_a_longer_text_takes_longer(store: JobStore) -> None:
     _learn(store, "old", 1000, 100, 200, 50)
     _run(store, "short", 1000)
     _run(store, "long", 50_000)
-    assert _of(store, "short").remaining_ms == pytest.approx(300, abs=60)
-    assert _of(store, "long").remaining_ms == pytest.approx(15_000, abs=60)
+    assert _of(store, "short").remaining_ms == pytest.approx(300, abs=1)
+    assert _of(store, "long").remaining_ms == pytest.approx(15_000, abs=1)
 
 
 def test_remaining_counts_down_within_a_stage_and_never_below_zero(store: JobStore) -> None:
     _learn(store, "old", 1000, 100, 200, 50)
     _run(store, "job_1", 100_000, done=1, ago_ms=5_000)  # The second stage takes 20 seconds
-    assert _of(store, "job_1").remaining_ms == pytest.approx(15_000, abs=100)
+    assert _of(store, "job_1").remaining_ms == pytest.approx(15_000, abs=1)
     _run(store, "job_2", 1000, done=1, ago_ms=5_000)
     assert _of(store, "job_2").remaining_ms == 0
     _run(store, "job_3", 1000, done=2)
@@ -160,17 +168,17 @@ def test_a_job_that_goes_slower_than_the_pace_is_given_more_time(store: JobStore
     _learn(store, "old", 1000, 500, 500, 0)
     _run(store, "as_usual", 10_000, done=1, took_ms=5_000)
     _run(store, "slowed", 10_000, done=1, took_ms=10_000)
-    assert _of(store, "as_usual").remaining_ms == pytest.approx(5_000, abs=60)
+    assert _of(store, "as_usual").remaining_ms == pytest.approx(5_000, abs=1)
     assert 8_000 < (_of(store, "slowed").remaining_ms or 0) < 10_000
     _make(store, "next", 1000)
-    assert _of(store, "next", workers=2).wait_ms == pytest.approx(5_000, abs=60)
+    assert _of(store, "next", workers=2).wait_ms == pytest.approx(5_000, abs=1)
 
 
 def test_a_stage_that_is_overdue_raises_the_estimate(store: JobStore) -> None:
     _learn(store, "old", 1000, 100, 100, 100, 0)
     _run(store, "job_1", 10_000, total=3, ago_ms=1_000)  # On time: the first stage takes one second
     _run(store, "job_2", 10_000, total=3, ago_ms=3_000)
-    assert _of(store, "job_1").remaining_ms == pytest.approx(2_000, abs=60)
+    assert _of(store, "job_1").remaining_ms == pytest.approx(2_000, abs=1)
     assert (_of(store, "job_2").remaining_ms or 0) > 4_000
 
 
@@ -211,11 +219,11 @@ def test_the_wait_counts_what_runs_and_what_stands_ahead(store: JobStore) -> Non
     _make(store, "first", 20_000)
     _make(store, "second", 1000)
     assert _of(store, "first").position == 1
-    assert _of(store, "first").wait_ms == pytest.approx(30_000, abs=100)
-    assert _of(store, "second").wait_ms == pytest.approx(37_000, abs=100)
+    assert _of(store, "first").wait_ms == pytest.approx(30_000, abs=1)
+    assert _of(store, "second").wait_ms == pytest.approx(37_000, abs=1)
     # With a second worker the first starts at once, and the second after it
     assert _of(store, "first", workers=2).wait_ms == 0
-    assert _of(store, "second", workers=2).wait_ms == pytest.approx(7_000, abs=100)
+    assert _of(store, "second", workers=2).wait_ms == pytest.approx(7_000, abs=1)
 
 
 def test_the_wait_is_not_told_behind_a_job_of_unknown_length(store: JobStore) -> None:

@@ -73,6 +73,11 @@ def wall_ms(job: Job) -> float | None:
     return max(0.0, (end - start).total_seconds() * 1000)
 
 
+def _now() -> datetime:
+    """A function of its own, so that a test can stop the clock."""
+    return datetime.now(UTC)
+
+
 def text_length(job: Job) -> int | None:
     """How many characters the job's text has. None for a job from before 0.11.1."""
     length = job.metadata.get("_text_length")
@@ -161,7 +166,7 @@ def _left_ms(pace: Pace, job: Job, events: list[Event]) -> _Left | None:
 
 def _since_ms(moment: str | None) -> float:
     try:
-        return max(0.0, (datetime.now(UTC) - datetime.fromisoformat(moment or "")).total_seconds() * 1000)
+        return max(0.0, (_now() - datetime.fromisoformat(moment or "")).total_seconds() * 1000)
     except ValueError:
         return 0.0
 
@@ -249,7 +254,7 @@ def _elapsed_ms(job: Job) -> int | None:
         start = datetime.fromisoformat(job.started_at)
     except ValueError:
         return None
-    end = datetime.fromisoformat(job.finished_at) if job.finished_at else datetime.now(UTC)
+    end = datetime.fromisoformat(job.finished_at) if job.finished_at else _now()
     return max(0, int((end - start).total_seconds() * 1000))
 
 
