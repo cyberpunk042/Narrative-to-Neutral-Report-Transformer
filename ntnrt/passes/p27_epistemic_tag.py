@@ -40,11 +40,18 @@ STATE_ACUTE_PATTERNS = [
     r'\bmy\s+(fear|terror)\b',
 ]
 
+_BODY = (r'(?:arms?|wrists?|hands?|fingers?|thumbs?|elbows?|shoulders?|collarbones?|legs?|knees?|ankles?|foot|feet|toes?|hips?'
+         r'|heads?|face|cheeks?|lips?|nose|chin|jaw|tooth|teeth|eyes?|eyebrows?|ears?|forehead|scalp|neck|throat|back|spine'
+         r'|chest|ribs?|skin|bones?)')
+
 # V5: Self-reported INJURY (physical after-effects)
 STATE_INJURY_PATTERNS = [
     r'\bwrists?\s+were\s+(bleeding|bruised)\b',
     r'\bbruised\b',
-    r'\b(bleeding|cuts?|abrasions?|sprained?|broken)\b',
+    r'\b(bleeding|abrasions?|sprained?)\b',
+    # Only of a body: "a broken taillight" and "cut the overtime budget" are no injuries
+    rf'\b(?:cuts?|broken?|broke|fractured?)\b(?:\s+\w+){{0,3}}?\s+{_BODY}\b',
+    rf'\b{_BODY}\s+(?:\w+\s+){{0,3}}?(?:cut|broken?|fractured?)\b',
     r'\bi\s+have\s+(permanent|chronic)\s+(scars?|injuries?)\b',
     r'\b(injuries?|wounds?)\s+(to|on)\s+my\b',
     r'\bi\s+was\s+in\s+pain\b',

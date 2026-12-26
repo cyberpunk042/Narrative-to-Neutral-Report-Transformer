@@ -9,6 +9,27 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** The sections of a report are cleaner. The result format is the same.
+
+### Fixed
+
+- **A sentence stood in full under two, three or four headings.** It now stands in full under one. In our 177 test narratives, 71 reports repeated 90 whole sentences; now none does. A quotation, or a clause that has a section of its own, can still stand beside its sentence.
+  - What somebody told Reporter stands under REPORTED CLAIMS, also if Reporter denies something in the same sentence. All other denials stand under DENIALS only.
+  - A complaint with a case number stands under ADMINISTRATIVE ACTIONS only.
+  - A later act that FOLLOW-UP ACTIONS or ADMINISTRATIVE ACTIONS tells with more detail is no longer listed under OBSERVED EVENTS too.
+- **Sentences whose main act was missing.** "He hammered on my door because he said I owe more" counted as shown if only its last clause was. It is now listed under SENTENCES WITHOUT A LISTED EVENT.
+- **Broken things were injuries.** "He said I had a broken taillight" and "he needed to cut the budget" stood under SELF-REPORTED STATE (INJURY). A cut or a break now counts only of a part of the body.
+- **ITEMS DISCOVERED listed scraps** such as "it" and "arm". It now needs a search in the story.
+- **"Dr. Hall lied, and the case worker confirmed it" was a medical finding.** Now the doctor or nurse must be the one who examined, diagnosed or confirmed.
+- **REPORTED CLAIMS held sentences that nobody told Reporter,** such as "I want this reported" and "He asked me what I saw".
+
+### Changed
+
+- **A wish or a question is shown whole** under SAID WITH A RESERVATION: "I want his account banned" instead of "his account banned".
+- A section with nothing left to show is left out.
+
 ## [0.11.1] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.** Reports are the same as in 0.11.0. This version makes the platform's time estimates right.

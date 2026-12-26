@@ -33,7 +33,7 @@ def _list(report):
 
 def test_each_sentence_is_printed_once_and_in_full(engine):
     many = " ".join(
-        f"I was released at {n} o'clock and I was not charged by the office on the other side of the town."
+        f"The clerks at window {n} lied to me about the office on the other side of the town."
         for n in range(1, 16)
     )
     report = engine.run(many)
