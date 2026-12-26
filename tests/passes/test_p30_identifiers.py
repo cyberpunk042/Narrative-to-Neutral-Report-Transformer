@@ -2,6 +2,8 @@
 Unit tests for p30_extract_identifiers pass.
 """
 
+import json
+
 import pytest
 
 from ntnrt.core.context import TransformContext, TransformRequest
@@ -222,3 +224,54 @@ def test_the_report_names_the_kind_of_number(details):
     assert f"    Case number: {case}\n" in report
     assert f"    Employee Id: {employee}\n" in report
     assert [line for line in report.splitlines() if "Date:" in line] == ["    Date: March 5th"]
+
+
+PHONES = [
+    ("I called him at 937-555-0142.", "937-555-0142"),
+    ("His cell is (614) 555-0289.", "(614) 555-0289"),
+    ("Call the office at +1 614 555 0100.", "+1 614 555 0100"),
+    ("My number is 07700 900123.", "07700 900123"),
+    ("The office is at 614-555-0289 ext. 204.", "614-555-0289 ext. 204"),
+    ("The hotline is 1-800-FLOWERS.", "1-800-FLOWERS"),
+    ("He texted me from 6145550289 on Monday.", "6145550289"),
+    ("I called Dr. Chen's desk at 555-0142.", "555-0142"),
+    ("My number, 555-0142, was on the form.", "555-0142"),
+]
+
+
+@pytest.mark.parametrize(("text", "number"), PHONES)
+def test_phone_numbers_are_listed_and_replaced(text, number):
+    from factualreport import Engine, Options
+
+    assert f"    Phone number: {number}\n" in Engine().run(text).text
+    report = Engine().run(text, Options(details="separate")).text
+    assert "    Phone number: [Phone 1]\n" in report and number not in report
+
+
+@pytest.mark.parametrize("text", [
+    "I called 911 and then 311.",
+    "They texted me the tracking number 9400111899 on Monday.",
+    "I called about order 555-1234 twice.",
+    "I called and my case number is 555-1234.",
+    "My account number is 1234567890, I called twice.",
+    "I called at 9:30 and paid 1234567890 dollars.",
+    "I called him from 200 3000 Elm Street.",
+    "He called me during the school year 2023-2024.",
+    "He called the store on 12-14-2023.",
+])
+def test_other_numbers_are_no_phone_numbers(text):
+    from ntnrt.nlp.clean_report import find_numbers
+
+    assert "phone" not in {kind for _, _, kind in find_numbers(text)}
+
+
+@pytest.mark.parametrize("details", ["inline", "separate"])
+def test_one_phone_number_in_two_ways_is_listed_once(details):
+    from factualreport import Engine, Options
+
+    text = "I called 937-555-0142. He hung up. I tried +1 (937) 555-0142 again. The office is at 614-555-0100."
+    result = Engine().run(text, Options(details=details))
+    first, other = ("937-555-0142", "614-555-0100") if details == "inline" else ("[Phone 1]", "[Phone 2]")
+    assert f"    Phone number: {first}, {other}\n" in result.text
+    items = [i for s in json.loads(result.to_json())["sections"] if s["id"] == "reference_data" for i in s["items"]]
+    assert [(i["text"], i["said_in"]) for i in items if i["note"] == "Phone number"] == [(first, [1, 3]), (other, [4])]

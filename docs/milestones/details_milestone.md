@@ -620,7 +620,7 @@ The first fault is old. "One person with two labels: 0" in the tables above only
 
 These numbers come from seen text. One pair of the second set stays apart: the buyer "TechDeal99", and "a young man who said his name was Curtis Blake". That this is one person, only the reader can decide. In "Sweet pea", the word "pea" stays in the report. The other faults in the table above are open.
 
-**Numbers in the wrong place, found while reading a whole report.** "Dates and times" listed case and employee numbers, and "Vehicle Plate" listed nearly every code. The report now uses the number reader of this milestone. It lists each number as what the narrator calls it, and nothing inside such a number can be a date, a time, a place or a plate. Private numbers (phone, account, social security) are not listed.
+**Numbers in the wrong place, found while reading a whole report.** "Dates and times" listed case and employee numbers, and "Vehicle Plate" listed nearly every code. The report now uses the number reader of this milestone. It lists each number as what the narrator calls it, and nothing inside such a number can be a date, a time, a place or a plate. Private numbers (phone, account, social security) are not listed. (Since 0.11.0 phone numbers are, at the operator's wish. They stood in the narrative anyway.)
 
 | In the 86 stories of the three sets | Before | Now |
 |---|---|---|

@@ -162,6 +162,7 @@ class Identifier(BaseModel):
     type: IdentifierType = Field(..., description="The type of identifier")
     value: str = Field(..., description="The extracted value")
     label: str | None = Field(None, description="What the narrator calls it, for the type 'other' ('case', 'order')")
+    same: str | None = Field(None, description="Equal for two ways to write one phone number")
     original_text: str = Field(..., description="Original text as it appeared")
     start_char: int = Field(..., description="Start position in segment")
     end_char: int = Field(..., description="End position in segment")

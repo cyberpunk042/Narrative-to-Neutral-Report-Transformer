@@ -11,6 +11,7 @@ be preserved exactly as stated in the original narrative.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -20,7 +21,7 @@ from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
 from ntnrt.ir.enums import IdentifierType
 from ntnrt.ir.schema_v0_1 import Identifier
-from ntnrt.nlp.clean_report import find_numbers
+from ntnrt.nlp.clean_report import find_numbers, same_number
 from ntnrt.nlp.relations import find_relations
 from ntnrt.nlp.spacy_loader import get_nlp, text_of
 from ntnrt.nlp.things import COLOR, MAKE
@@ -123,9 +124,9 @@ _TYPE_OF_NUMBER = {
     "plate": IdentifierType.VEHICLE_PLATE, "badge": IdentifierType.BADGE_NUMBER,
     "employee": IdentifierType.EMPLOYEE_ID, "staff": IdentifierType.EMPLOYEE_ID, "personnel": IdentifierType.EMPLOYEE_ID,
 }
-# Ways to reach or to harm somebody. Not listed, and still no date, plate or place
+# Not listed, and still no date, plate or place. The narrative has them
 _NOT_LISTED = {
-    "email", "web address", "phone", "extension", "birth date", "house number", "apartment", "hotline",
+    "email", "web address", "extension", "birth date", "house number", "apartment", "hotline",
     "social security", "account", "passport", "medical record", "card", "number", "unit",
 }
 
@@ -330,6 +331,7 @@ def extract_identifiers(ctx: TransformContext) -> TransformContext:
     id_counter = 0
 
     # V4: Create full-document spaCy doc for cross-segment person detection
+    phones = ctx.request.phones
     nlp = get_nlp()
     full_text = " ".join(seg.text for seg in ctx.segments)
     full_doc = nlp(full_text)
@@ -337,8 +339,11 @@ def extract_identifiers(ctx: TransformContext) -> TransformContext:
     for segment in ctx.segments:
         # Extract via regex patterns
         numbers = find_numbers(segment.text)
+        if phones:  # In a report with labels, only the clean report knows which numbers are phone numbers
+            known = [(*m.span(), "phone") for m in re.finditer(rf"\b(?:{'|'.join(phones)})\b", segment.text)]
+            numbers = sorted([n for n in numbers if not any(n[0] < e and s < n[1] for s, e, _ in known)] + known)
         regex_ids = _extract_regex_identifiers(segment.text, segment.id, numbers)
-        regex_ids.extend(_typed_numbers(segment.text, segment.id, numbers, regex_ids))
+        regex_ids.extend(_typed_numbers(segment.text, segment.id, numbers, regex_ids, phones))
         identifiers.extend(regex_ids)
         id_counter += len(regex_ids)
 
@@ -400,7 +405,7 @@ def _is_in_a_number(start: int, end: int, numbers: list[tuple[int, int, str]]) -
 
 
 def _typed_numbers(
-    text: str, segment_id: str, numbers: list[tuple[int, int, str]], known: list[Identifier],
+    text: str, segment_id: str, numbers: list[tuple[int, int, str]], known: list[Identifier], phones: Mapping[str, str],
 ) -> list[Identifier]:
     """Every number that the narrator introduces ("my case number is OL-2023-0447"), as what it is."""
     said = {(i.type, i.value) for i in known}
@@ -414,6 +419,7 @@ def _typed_numbers(
             type=id_type,
             value=text[start:end],
             label=kind if id_type == IdentifierType.OTHER else None,
+            same=phones.get(text[start:end]) or same_number(kind, text[start:end]) if kind == "phone" else None,
             original_text=text[start:end],
             start_char=start,
             end_char=end,

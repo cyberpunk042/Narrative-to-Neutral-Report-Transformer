@@ -445,11 +445,16 @@ def _render_reference_data(
                 lines.append(f"    {label}: {', '.join(values)}")
                 for value in values:
                     lines.note(value, group=ident_type, origin=origin(value))
-        for kind, values in others.items():
+        same = {i.value: getattr(i, 'same', None) or i.value for i in identifiers}
+        for kind, spellings in others.items():
+            # One phone number can be written in several ways. The first is shown
+            first = {same[value]: value for value in reversed(spellings)}
+            values = sorted(first.values(), key=spellings.index)
             label = kind if kind == 'ID' else f"{kind.capitalize()} number"
             lines.append(f"    {label}: {', '.join(values)}")
             for value in values:
-                lines.note(value, group='other', note=label, origin=origin(value))
+                places = [place for way in spellings if same[way] == same[value] for place in origin(way)]
+                lines.note(value, group='other', note=label, origin=places)
         lines.append("")
 
     # If we didn't add any sub-sections, add a blank line
