@@ -27,7 +27,7 @@ NTNRT is not a reporting platform, a complaint submission system, a verification
 
 ## Status
 
-**Version:** `0.10.0` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
+**Version:** `0.10.1` ([changes](CHANGELOG.md)) · **Maturity:** Pre-Alpha (PyPI classifier *Development Status :: 2 - Pre-Alpha*)
 
 NTNRT currently ships:
 
@@ -52,7 +52,7 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 NTNRT requires **Python ≥ 3.11**. One command installs it, the English language model included:
 
 ```bash
-pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.10.0/ntnrt-0.10.0-py3-none-any.whl
+pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.10.1/ntnrt-0.10.1-py3-none-any.whl
 ```
 
 It is not on PyPI, which accepts no package that brings its language model along.
@@ -262,6 +262,30 @@ The pipeline is a sequence of small, named **passes** (`p00_normalize` → `p90_
 - Intermediate Representation contract: [`docs/IR_SPEC_v0_1.md`](docs/IR_SPEC_v0_1.md)
 - Output schema (YAML): [`docs/schema/ntnrt_output_schema_v0.1.yaml`](docs/schema/ntnrt_output_schema_v0.1.yaml)
 - Pipeline pass sources: [`ntnrt/passes/`](ntnrt/passes/)
+
+---
+
+## Run it as a service
+
+`fr serve` works through a queue of narratives, and `fr web` offers it to programs on the same computer, over [`/api/v1`](factualexec/schema/api-1.2.json). On Ubuntu 24.04, one script installs both as systemd services, under a user of their own. Other systems with systemd should work, but have not been tried. It needs `python3-venv` and `redis-server`.
+
+```bash
+scripts/install_platform.sh              # only says what it would do
+```
+
+```bash
+sudo scripts/install_platform.sh --apply
+```
+
+```bash
+sudo systemctl enable --now redis-server fr-platform fr-web
+```
+
+To update, check out the new version and run the script again. It keeps your settings in `/etc/factualreport/config.toml`. Change the services with `systemctl edit`, not in their files.
+
+- **The services cannot reach other computers,** so no narrative leaves this one. If an AI model elsewhere shall work on reports, allow it: `sudo systemctl edit fr-platform`, and there `[Service]` and `IPAddressDeny=`.
+- **Run `fr` as the same user:** `sudo -u factualreport /opt/factualreport/.venv/bin/fr --config /etc/factualreport/config.toml status`. As root it would leave files that the services cannot open.
+- **It is not for the internet.** The web app for people is a [project of its own](https://github.com/cyberpunk042/factualreport-platform), with a guide for the whole server.
 
 ---
 

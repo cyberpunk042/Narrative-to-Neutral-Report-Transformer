@@ -16,13 +16,14 @@ Run it with::
 
     fr web [--config path] [--port 8000]
 
-Stdlib + Flask only; Flask is already a dev/web dependency of the project.
+Flask, served by waitress: both come with the `web` extra.
 """
 
 from __future__ import annotations
 
 import json
 import secrets
+import sys
 from dataclasses import asdict
 from typing import Any
 
@@ -34,6 +35,9 @@ try:
     from flask import Flask, Response, jsonify, request
 except ImportError as e:  # pragma: no cover - dependency guard
     raise ImportError("The platform web surface needs Flask: pip install flask") from e
+
+
+THREADS = 16
 
 
 def _sse(payload: dict[str, Any]) -> str:
@@ -498,10 +502,17 @@ def create_app(config_path: str | None = None) -> Any:
 
 def run_web(config_path: str | None = None, host: str = "127.0.0.1", port: int = 8000) -> int:
     """Entry point for ``fr web``. Blocks until interrupted."""
-    app = create_app(config_path)
-    print(f"FactualReport Platform on http://{host}:{port}")
     try:
-        app.run(host=host, port=port, debug=False)
+        import waitress
+    except ImportError:
+        print("web: needs waitress: pip install waitress", file=sys.stderr)
+        return 2
+
+    app = create_app(config_path)
+    print(f"FactualReport Platform on http://{host}:{port}", flush=True)
+    try:
+        # No access log: a job's number is in the address. Whoever watches a job holds a thread
+        waitress.serve(app, host=host, port=port, threads=THREADS, ident=None, _quiet=True)
     finally:
         close = getattr(app, "_fr_close", None)
         if close is not None:

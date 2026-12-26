@@ -135,7 +135,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     config, _, _ = _open(args.config)
     daemon = Daemon(config)
     daemon.install_signal_handlers()
-    print(f" serving on {config.queue.redis_url} with {config.queue.workers} worker(s)")
+    print(f" serving on {config.queue.redis_url} with {config.queue.workers} worker(s)", flush=True)
     daemon.run()
     print(" stopped")
     return 0

@@ -1,101 +1,127 @@
 #!/usr/bin/env bash
 #
-# Install the FactualReport Platform daemon on this box (IaC v1, SDD-001 §10).
+# Install or update the FactualReport Platform on this computer: the daemon (`fr serve`) and its
+# API (`fr web`), as two systemd services under a user of their own. Tried on Ubuntu 24.04; others
+# with systemd and Python 3.11 or later should work.
 #
-# Idempotent and inspect-first: it reports what it will change, and only with
-# --apply does it touch the system. It never replaces a config or a unit that
-# already exists — it says so and leaves it for you to merge (the red-line rule
-# for config and schedulers).
+# Without --apply it only says what it would do. It never replaces a file in /etc: your settings
+# and your changes to the services (`systemctl edit`) stay.
 #
-# Usage:
 #   scripts/install_platform.sh            # dry run: print the plan
-#   scripts/install_platform.sh --apply    # do it (needs sudo for /opt, /etc, systemd)
+#   sudo scripts/install_platform.sh --apply
+#
+# To update: get the new version (`git fetch --tags && git checkout v…`) and run it again.
 #
 set -euo pipefail
+umask 022  # The services must be able to read the program
 
 APPLY=0
-[[ "${1:-}" == "--apply" ]] && APPLY=1
+case "${1:-}" in
+  "") ;;
+  --apply) APPLY=1 ;;
+  *) echo "usage: $0 [--apply]" >&2; exit 2 ;;
+esac
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OPT_DIR="/opt/factualreport"
-ETC_DIR="/etc/factualreport"
-UNIT_SRC="$REPO_ROOT/deploy/fr-platform.service"
-UNIT_DST="/etc/systemd/system/fr-platform.service"
-CONFIG_DST="$ETC_DIR/config.toml"
-VENV="$OPT_DIR/.venv"
+ACCOUNT="factualreport"
+VENV="/opt/factualreport/.venv"
+CONFIG_DST="/etc/factualreport/config.toml"
+UNIT_DIR="/usr/local/lib/systemd/system"  # Files in /etc/systemd/system win over these
+UNITS=(fr-platform.service fr-web.service)
 
-say()  { printf '%s\n' "$*"; }
-do_it() { if [[ $APPLY -eq 1 ]]; then "$@"; else say "  [dry run] $*"; fi; }
+say()   { printf '%s\n' "$*"; }
+do_it() { if [[ $APPLY -eq 1 ]]; then "$@"; else say "           [dry run] $*"; fi; }
 
-say "== FactualReport Platform install =="
-say "repo:    $REPO_ROOT"
-say "mode:    $([[ $APPLY -eq 1 ]] && echo APPLY || echo 'dry run (pass --apply to change anything)')"
+say "== FactualReport Platform =="
+say "from:      $REPO_ROOT"
+say "mode:      $([[ $APPLY -eq 1 ]] && echo APPLY || echo 'dry run (pass --apply to change anything)')"
 say ""
 
-# 1. The unit file must exist in the repo.
-if [[ ! -f "$UNIT_SRC" ]]; then
-  say "ERROR: missing $UNIT_SRC"; exit 1
+# 1. What it needs. It installs no system package: that is yours to decide.
+missing=()
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null || missing+=("Python 3.11 or later")
+python3 -c 'import ensurepip' 2>/dev/null || missing+=("python3-venv")
+command -v redis-server >/dev/null || missing+=("redis-server")
+command -v systemctl >/dev/null || missing+=("systemd")
+if (( ${#missing[@]} )); then
+  say "ERROR: missing: $(IFS=,; echo "${missing[*]}")" >&2
+  say "       On Debian and Ubuntu: apt install python3-venv redis-server" >&2
+  exit 1
+fi
+if [[ $APPLY -eq 1 && $EUID -ne 0 ]]; then
+  say "ERROR: --apply needs root: sudo $0 --apply" >&2; exit 1
 fi
 
-# 2. /opt/factualreport + venv.
-if [[ -d "$OPT_DIR" ]]; then
-  say "opt:     $OPT_DIR already exists — leaving it (merge by hand if needed)"
+# 2. A user that can do nothing but run this.
+if id "$ACCOUNT" >/dev/null 2>&1; then
+  say "user:      $ACCOUNT is there"
 else
-  say "opt:     will create $OPT_DIR and a venv there"
-  do_it mkdir -p "$OPT_DIR"
+  say "user:      will create $ACCOUNT, without a login"
+  do_it useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$ACCOUNT"
+fi
+
+# 3. The program. It belongs to root, so the services cannot change it.
+say "program:   will install this version into $VENV"
+if [[ ! -x "$VENV/bin/pip" ]]; then
+  do_it mkdir -p "$(dirname "$VENV")"
   do_it python3 -m venv "$VENV"
 fi
-if [[ -x "$VENV/bin/fr" ]]; then
-  say "fr:      $VENV/bin/fr present"
-else
-  say "fr:      will install the package into the venv"
-  do_it "$VENV/bin/pip" install --upgrade "$REPO_ROOT"
-fi
+do_it "$VENV/bin/pip" install --quiet --disable-pip-version-check "$REPO_ROOT[web]"
 
-# 3. Config. Never overwrite an existing one.
+# 4. The settings. Never replace them.
 if [[ -f "$CONFIG_DST" ]]; then
-  say "config:  $CONFIG_DST already exists — leaving it untouched"
+  say "settings:  $CONFIG_DST already exists — leaving it untouched"
 else
-  say "config:  will write a starter $CONFIG_DST"
-  do_it mkdir -p "$ETC_DIR"
-  do_it tee "$CONFIG_DST" >/dev/null <<'EOF'
+  say "settings:  will write $CONFIG_DST, with a new token for the API"
+  if [[ $APPLY -eq 1 ]]; then
+    install -d -m 0750 -o root -g "$ACCOUNT" "$(dirname "$CONFIG_DST")"
+    install -m 0640 -o root -g "$ACCOUNT" /dev/null "$CONFIG_DST"
+    cat > "$CONFIG_DST" <<EOF
 [queue]
-workers = 2
+workers = 2          # reports made at the same time
 redis_url = "redis://127.0.0.1:6379/0"
-poll_ms = 2000
 
 [llm]
-provider = "off"
+provider = "off"     # no AI model works on a report
 
 [store]
 data_dir = "/var/lib/factualreport"
 report_retention_days = 30
+delete_automatically = false   # true: reports, names and texts go after that many days
+
+[auth]
+enabled = true       # other people on this computer cannot read reports
+token = "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
 EOF
-  do_it mkdir -p /var/lib/factualreport
+  fi
 fi
 
-# 4. The systemd unit. Never overwrite an existing one.
-if [[ -f "$UNIT_DST" ]]; then
-  say "unit:    $UNIT_DST already exists — leaving it untouched"
-else
-  say "unit:    will install $UNIT_DST"
-  do_it cp "$UNIT_SRC" "$UNIT_DST"
-  do_it systemctl daemon-reload
-fi
+# 5. The services. Ours stand apart from yours.
+for unit in "${UNITS[@]}"; do
+  if [[ -f "/etc/systemd/system/$unit" ]]; then
+    say "service:   /etc/systemd/system/$unit already exists — leaving it untouched. It wins over"
+    say "           the new one: compare it with $UNIT_DIR/$unit, then remove it"
+  fi
+  say "service:   will install $UNIT_DIR/$unit"
+  do_it install -D -m 0644 "$REPO_ROOT/deploy/$unit" "$UNIT_DIR/$unit"
+done
+do_it systemctl daemon-reload
 
-# 5. Redis: report, do not install (the operator chooses how Redis is run).
-if command -v redis-server >/dev/null 2>&1; then
-  say "redis:   redis-server is installed"
-else
-  say "redis:   redis-server NOT found — install it (the queue needs it; the"
-  say "         daemon still accepts jobs and rebuilds the queue when it returns)"
-fi
+# 6. After an update, the running services need the new program.
+for unit in "${UNITS[@]}"; do
+  if systemctl is-active --quiet "$unit" 2>/dev/null; then
+    say "restart:   $unit"
+    do_it systemctl restart "$unit"
+  fi
+done
 
 say ""
 if [[ $APPLY -eq 1 ]]; then
-  say "Installed. To start it:"
-  say "  sudo systemctl enable --now fr-platform.service"
-  say "  journalctl -u fr-platform.service -f"
+  say "Installed: ntnrt $("$VENV/bin/python" -c 'import ntnrt; print(ntnrt.__version__)')"
+  say "Start it, now and after every boot:"
+  say "  sudo systemctl enable --now redis-server ${UNITS[*]}"
+  say "Watch it:"
+  say "  journalctl -u fr-platform -u fr-web -f"
 else
-  say "Dry run complete. Re-run with --apply to make these changes."
+  say "Nothing was changed. Run it again with --apply to do this."
 fi
