@@ -52,7 +52,7 @@ Roadmap to first alpha is tracked in [`docs/milestones/road_to_pre_alpha.md`](do
 NTNRT requires **Python ≥ 3.11**. One command installs it, the English language model included:
 
 ```bash
-pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.12.0/ntnrt-0.12.0-py3-none-any.whl
+pip install https://github.com/cyberpunk042/Narrative-to-Neutral-Report-Transformer/releases/download/v0.13.0/ntnrt-0.13.0-py3-none-any.whl
 ```
 
 It is not on PyPI, which accepts no package that brings its language model along.

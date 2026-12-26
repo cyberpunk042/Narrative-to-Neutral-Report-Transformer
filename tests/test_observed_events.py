@@ -256,6 +256,7 @@ def test_harder_sentences_that_state_nothing(text):
     ("I helped carry the box and opened the door.",
      ["Reporter helped carry the box.", "Reporter opened the door."]),
     ("The company took my car by mistake it was awful.", ["The company took Reporter's car by mistake."]),
+    ("The officer instructed me to stop.", ["The officer instructed Reporter to stop."]),
     ("The rescue squad arrived at the jet.", ["The rescue squad arrived at the jet."]),
     ("Previously the case I opened was closed.", ["Reporter opened the case.", "The case was closed."]),
 ])
@@ -273,7 +274,7 @@ def test_refused_to_carry_it_and_left_are_two_acts():
 
 @pytest.mark.parametrize("text", [
     "I called for the checklist.",
-    "The officer instructed me to stop.",
+    "The officer instructed me.",
     "It is reporting on my credit report which I have disputed.",
     "The company used unfair practices.",
 ])

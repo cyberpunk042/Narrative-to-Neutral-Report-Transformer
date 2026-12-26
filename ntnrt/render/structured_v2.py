@@ -10,13 +10,14 @@ This is what the renderer SHOULD look like after Stage 3 completion.
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from ntnrt.core.excerpt import shorten
 from ntnrt.ir.enums import EntityRole
 from ntnrt.ir.schema_v0_1 import ReportSection
-from ntnrt.nlp.factuality import is_a_claim, is_mainly_told, is_told_by_narrator
-from ntnrt.nlp.observed_events import is_told
+from ntnrt.nlp.factuality import is_a_claim, is_mainly_told, is_quoted, is_told_by_narrator
+from ntnrt.nlp.observed_events import as_parsed, is_told, verbs_not_told
 from ntnrt.nlp.referents import PERSON_NOUNS
 from ntnrt.nlp.spacy_loader import get_nlp
 from ntnrt.render.neutral import in_neutral_words, quoted, with_hedges
@@ -203,12 +204,14 @@ def format_structured_output_v2(
     # =========================================================================
     # V10: SECTION 3.6: REPORTED CLAIMS (as told to Reporter)
     # =========================================================================
-    reported_claim_ids = _render_reported_claims(lines, events, denied_segments, told)
+    medical = {stmt.segment_id for stmt_id in sel.medical_findings if (stmt := statement_lookup.get(stmt_id))}
+    reported_claim_ids = _render_reported_claims(lines, events or [], denied_segments, told, [
+        segment for segment in segments or [] if segment.id not in medical])
 
     # =========================================================================
     # SECTION 3.7: SAID WITH A RESERVATION
     # =========================================================================
-    reserved = _render_reservations(lines, sel, events, denied_segments, told, reported_claim_ids)
+    reserved = _render_reservations(lines, sel, events, denied_segments, told, reported_claim_ids, segments or [])
 
     # =========================================================================
     # SECTION 4: FOLLOW-UP ACTIONS
@@ -703,7 +706,7 @@ def _render_denials(
             if not stmt or stmt.segment_id in shown:
                 continue
             words = segment_text.get(stmt.segment_id, "")
-            if _plain(words) in claims and is_mainly_told(get_nlp()(words)):
+            if _plain(words) in claims and is_mainly_told(get_nlp()(words)) or _is_said_by_a_person(words):
                 continue  # "He said it was delivered, but it was not": REPORTED CLAIMS has the whole sentence
             shown.add(stmt.segment_id)
             sentences.append((" ".join(segment_text.get(stmt.segment_id, stmt.text).split()), [stmt.segment_id]))
@@ -837,6 +840,7 @@ _WHY_NO_EVENT = {
     "no_event": "NTNRT saw no event in it",
     "no_verb": "has no verb",
     "not_listed": "NTNRT was not sure enough to list its event",
+    "partly_listed": "one act of it is listed, but it tells more",
 }
 _NAMES_NOBODY = {"he", "she", "they", "it", "his", "her", "their", "its", "him", "them"}
 
@@ -890,8 +894,14 @@ def _render_without_event(
         (segment.text, [segment.id], "not_listed" if segment.id in with_event else "no_event" if _has_verb(segment.text) else "no_verb")
         for segment in _not_shown(segments, told, [*(item for item, *_ in found), *_shown_words(page)], _shown_words(page, only="reservations"))
         if segment.id not in followed_up  # Listed there in other words
+        and not _is_only_a_number(segment, page)
     ]
-    silent.sort(key=lambda pair: ("not_listed", "no_event", "no_verb").index(pair[2]))
+    known = [_plain(words) for words, *_ in [*found, *silent]]
+    silent += [
+        (segment.text, [segment.id], "partly_listed") for segment in _partly_shown(segments, told, page)
+        if segment.id not in followed_up and not any(_plain(segment.text) in words for words in known)
+    ]
+    silent.sort(key=lambda pair: ("partly_listed", "not_listed", "no_event", "no_verb").index(pair[2]))
 
     by_reason: dict[str, list[str]] = {}
     printed: set[str] = set()
@@ -912,9 +922,9 @@ def _render_without_event(
         for text, origin, code in [*((event.description, event.source_spans, code) for event, code in unresolved), *silent]:
             lines.note(text, note=_code_as_note(code), origin=origin)
 
-    lines.append("ℹ️ NTNRT did not find a clear event in these sentences. They may contain one. Please read them.")
-    lines.append("ℹ️ Every other sentence is in another section. Of a sentence that tells several acts, some may")
-    lines.append("   still be missing there. Compare the report with the narrative at its end.")
+    lines.append("ℹ️ NTNRT did not find a clear event in these sentences, or not all of them. Please read them.")
+    lines.append("ℹ️ Every other sentence is in another section. Of a long sentence, some may still be missing")
+    lines.append("   there: a detail such as the reason, or another act. Compare the report with the narrative at its end.")
     lines.append(f"ℹ️ Sentences: {len(printed)}. In Reporter's own words, by reason:")
     lines.append("")
     for reason, sentences in by_reason.items():
@@ -940,6 +950,34 @@ def _shown_words(page: Page, only: str = "") -> list[str]:
     ]
 
 
+def _places(segments: list[Any], told: list[Any]) -> Iterable[tuple[Any, int, int]]:
+    """Every sentence with its position in the document of the listed events; -1 if it is not in it."""
+    text = told[0].doc.text if told else ""
+    at = 0
+    for segment in segments:
+        sentence = as_parsed(segment.text)
+        start = text.find(sentence, at)
+        if start >= 0:
+            at = start + len(sentence)
+        yield segment, start, start + len(sentence) if start >= 0 else -1
+
+
+def _partly_shown(segments: list[Any], told: list[Any], page: Page) -> list[Any]:
+    """The sentences of which one act is listed while another stands in no section, in order."""
+    words: dict[int, set[str]] = {}
+    for section in page.sections:
+        if section.id not in _NO_PLACE:
+            for item in section.items:
+                for number in item.said_in or ():
+                    words.setdefault(number, set()).update(re.findall(r"\w+", f"{item.text} {item.note or ''}".lower()))
+    listed = {token.idx for token in told}
+    return [
+        segment for segment, start, end in _places(segments, told)
+        if start >= 0 and any(start <= index < end for index in listed)
+        and set(verbs_not_told(start, end, told)) - words.get(page.numbers.get(segment.id, 0), set())
+    ]
+
+
 def _not_shown(segments: list[Any], told: list[Any], shown: list[str], clauses: list[str]) -> list[Any]:
     """
     The sentences of which no act is listed and that no section quotes, in order.
@@ -948,17 +986,12 @@ def _not_shown(segments: list[Any], told: list[Any], shown: list[str], clauses: 
     "He hammered on my door because I pay late" is not told by "I pay late".
     """
     listed = {token.idx for token in told}
-    text = told[0].doc.text if told else ""
     quoted_words = {words for words in map(_plain, shown) if words.strip()}
     mere = {_plain(clause) for clause in clauses}
     left = []
-    at = 0
-    for segment in segments:
-        start = text.find(segment.text, at)
-        if start >= 0:
-            at = start + len(segment.text)
-            if any(start <= index < at for index in listed):
-                continue
+    for segment, start, end in _places(segments, told):
+        if any(start <= index < end for index in listed):
+            continue
         words = _plain(segment.text)
         if words.strip() and not any(
             words in quote or quote in words and (quote.count(" ") > 3 and quote not in mere or 2 * len(quote) > len(words))
@@ -966,6 +999,20 @@ def _not_shown(segments: list[Any], told: list[Any], shown: list[str], clauses: 
         ):
             left.append(segment)
     return left
+
+
+# "My order reference is", "Our case number with them was"
+_GIVES_A_NUMBER = re.compile(r"(?:my|our|the|this) (?:[a-z]+ ){0,3}(?:number|reference|id|confirmation) (?:is|was) (?:number )?", re.IGNORECASE)
+
+
+def _is_only_a_number(segment: Any, page: Page) -> bool:
+    """"My case number is AB-12." REFERENCE DATA says all of it: "Case number: AB-12"."""
+    text = " ".join(segment.text.split()).rstrip(".")
+    start = _GIVES_A_NUMBER.match(text)
+    return start is not None and any(
+        item.note and item.text.casefold() == text[start.end():].casefold() and page.numbers.get(segment.id) in (item.said_in or ())
+        for section in page.sections if section.id == "reference_data" for item in section.items
+    )
 
 
 def _has_verb(text: str) -> bool:
@@ -1111,11 +1158,25 @@ def _claim(event: Any, told: list[Any]) -> str | None:
     return None if is_told(words, told) else words
 
 
+def _is_said_by_a_person(text: str) -> bool:
+    """"Officer Nguyen said my headlight was out": a claim, although no act is in it. Not "the sign says"."""
+    doc = get_nlp()(text)
+    if not is_mainly_told(doc) or not is_a_claim(doc):
+        return False
+    verb = next(token for token in doc if token.dep_ == "ROOT")
+    who = next((c for c in verb.children if c.dep_ == "nsubj"), None)
+    # All in quotation marks: it stands under the quotes
+    told = [c for c in verb.children if c.dep_ == "ccomp" and not all(is_quoted(t) or t.is_punct for t in c.subtree)]
+    return who is not None and bool(told) and (
+        who.lower_ in {"he", "she", "they"} or who.pos_ == "PROPN" or who.lemma_.lower() in PERSON_NOUNS)
+
+
 def _render_reported_claims(
     lines: Page,
     events: list[Any],
     denied_segments: set[str],
     told: list[Any],
+    segments: list[Any],
 ) -> set[str]:
     """Render REPORTED CLAIMS (as told to Reporter) and return the event IDs shown.
 
@@ -1132,12 +1193,8 @@ def _render_reported_claims(
     contain a speech verb with a named actor. Complement fragments ("that I
     had shouted at her") have no speaker of their own and stay quarantined.
     """
-    if not events:
-        return set()
-
     shown: list[str] = []
     seen_sentences: dict[str, dict[str, Any]] = {}  # And its item
-    body: list[str] = []
     items: list[dict[str, Any]] = []
     for event in events:
         if _is_shown_denial(event, denied_segments):
@@ -1151,16 +1208,28 @@ def _render_reported_claims(
             seen_sentences[key]["origin"] += event.source_spans
             continue  # several fragments of one sentence: list it once
         shown.append(event.id)
-        body.append(f"    • {_shorten(words)}")
         items.append({"text": words, "certainty": event.certainty, "origin": [*event.source_spans]})
         seen_sentences[key] = items[-1]
 
-    if body:
+    for segment in segments:
+        words = " ".join(segment.text.split())
+        if segment.id in denied_segments or any(segment.id in item["origin"] for item in items):
+            continue
+        if _is_shown(lines, words, [segment.id]) or not _is_said_by_a_person(words):
+            continue
+        items.append({"text": words, "certainty": "reported", "origin": [segment.id]})
+        # A clause of it needs no line of its own under SAID WITH A RESERVATION
+        shown += [event.id for event in events if segment.id in event.source_spans
+                  and event.factuality == "reported" and event.certainty != "believed"]
+    place = {segment.id: number for number, segment in enumerate(segments)}
+    items.sort(key=lambda item: min((place.get(origin, 0) for origin in item["origin"]), default=0))
+
+    if items:
         lines.section("reported_claims", "REPORTED CLAIMS (as told to Reporter)")
         lines.append("ℹ️ What other people told the Reporter, in the Reporter's words. Not verified.")
         lines.append("")
         lines.append("  AS TOLD:")
-        lines.extend(body)
+        lines.extend(f"    • {_shorten(item['text'])}" for item in items)
         for item in items:
             lines.note(**item)
         lines.append("")
@@ -1185,6 +1254,17 @@ _CONTACT = re.compile(r"(?:you|they|anyone|anybody) (?:can|may) (?:reach|contact
 _WORTH_SHOWING = {"uncertain", "believed", "reported"}  # Their deciding word helps a reader
 
 
+def _is_wish(text: str) -> bool:
+    """"I want a refund". What somebody wanted then is part of the story: "I wanted to leave"."""
+    doc = get_nlp()(text)
+    return any(
+        verb.dep_ == "ROOT" and verb.lemma_.lower() in {"want", "need", "demand", "request"} and verb.tag_ in {"VBP", "VBG"}
+        and any(c.dep_ == "nsubj" and c.lower_ in {"i", "we"} for c in verb.children)
+        and not any(c.dep_ == "neg" or c.lower_ in {"was", "were"} for c in verb.children)
+        for verb in doc
+    )
+
+
 def _render_reservations(
     lines: Page,
     sel: "SelectionResult",
@@ -1192,6 +1272,7 @@ def _render_reservations(
     denied_segments: set[str],
     told: list[Any],
     shown_reported: set[str],
+    segments: list[Any],
 ) -> set[str]:
     """
     What the narrator does not simply state, each once and with how it was put. Returns the texts.
@@ -1227,6 +1308,13 @@ def _render_reservations(
         if " ".join(text.split()).rstrip(".") not in elsewhere:
             groups[event.certainty].setdefault(text, event)
             origins[event.certainty, text] += event.source_spans
+    for segment in segments:
+        # "I want compensation" has no act in it, but it is as much a wish as "I want him removed"
+        text = " ".join(segment.text.split()).rstrip(".")
+        if segment.id not in denied_segments and text not in elsewhere and _is_wish(text):
+            wish = SimpleNamespace(source_spans=[segment.id], factuality_cue=None, source_sentence=None)
+            groups["intended"].setdefault(text, wish)
+            origins["intended", text] = [segment.id]
     texts: set[str] = set()
     for name, found in groups.items():
         # One sentence can hold two verbs: it stands under the first heading only.

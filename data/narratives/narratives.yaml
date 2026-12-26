@@ -355,6 +355,7 @@
     - "(A|The) (drunk )?passenger grabbed the steering wheel"  # "he" depends on that sentence
     - "(Tim )?Boyle pulled the (drunk )?passenger away.*"  # "him" depends on it too
   unclear:
+    - 'Reporter asked "him" to get off.'
     - "\"He\" grabbed the steering wheel."
     - "Tim Boyle pulled \"him\" away from Reporter."
   denials: ["I did not touch him."]
@@ -392,6 +393,7 @@
   unclear:
     - "\"He\" pushed past Reporter."
     - "\"He\" went into the kitchen."
+    - 'Reporter told "him" to leave.'
     - "\"He\" threw a glass at the wall."
   denials: ["I never hit Robert.", "He did not come until 9 PM."]
   parties: ["Robert Hale (Reporter's ex-husband)", "Lucy Grey (Reporter's neighbour)", "Nurse Adams"]
@@ -427,6 +429,7 @@
   text: |
     On September 4th, 2025 I was at the gym on Baker Street. A trainer, Colin Marsh, dropped a weight on my foot. He laughed. A woman at the desk brought me ice and she called an ambulance. Two paramedics carried me out. The manager told me to sign a form. I tore the form up. Colin nearly hit me again when he moved the bench. My wife, Sofia, drove to the hospital and she took photos of my foot.
   events:
+    - "The manager told Reporter to sign a form"
     - "Colin Marsh dropped a weight on Reporter's foot"
     - "Colin Marsh laughed"
     - "A woman at the desk brought Reporter ice"
@@ -463,6 +466,7 @@
     - "Reporter slapped (Greta )?Holm back"  # "her" could be the neighbour
     - "(Mrs\\. )?(Greta )?Holm returned Reporter's keys.*"  # same
   unclear:
+    - 'Reporter asked "him" to stop.'
     - "\"He\" pushed Reporter against the wall."
     - "Reporter slapped \"her\" back."
     - "\"She\" returned Reporter's keys to Reporter."
@@ -477,6 +481,7 @@
   text: |
     Our bus stopped on Hill Road at 8 AM. Two boys were fighting at the back. The driver walked to the back and pulled them apart. One of the boys, Ethan Cole, bit the driver. A girl was crying. I held her hand. The driver opened the door and pushed Ethan off the bus. He fell on the road. A man in a truck stopped and helped him. The driver told the man to go away, and he drove off.
   events:
+    - "The driver told the man to go away"
     - "Two boys were fighting at the back"
     - "The driver walked to the back"
     - "The driver pulled the boys apart"
@@ -574,6 +579,7 @@
   unclear:
     - "Paula Finch took \"it\"."
     - "Paula Finch put \"it\" in the bag."
+    - 'Reporter asked Paula Finch to give "it" back.'
     - "Reporter kicked \"him\"."
     - "\"They\" pushed Reporter's brother away."
   denials: []
@@ -616,6 +622,7 @@
   text: |
     I got into a taxi at midnight. The driver locked the doors and drove past my street. I told him to stop. He refused. I hit the window with my shoe and it cracked. He stopped the car and dragged me out by my coat. I fell on the pavement and he threw my bag at me. A woman helped me up. She walked me home. I had been drinking that evening. I reported the driver to the police in June.
   events:
+    - "Reporter told the driver to stop"
     - "Reporter got into a taxi.*"
     - "The driver locked the doors"
     - "The driver drove past Reporter's street"
@@ -674,8 +681,6 @@
     - "Reporter was taken to the station"
     - "Reporter was released.*"
   missing:
-    - "Officer Priya Nair asked Reporter.*"  # instruction, not an observed act
-    - "Officer Priya Nair told Reporter.*"  # instruction, not an observed act
     - "Reporter put (Reporter's|his|her|their) hands.*"  # "I did so" is not expanded
     - "Officer Priya Nair called for a second unit"  # "called" not camera-friendly
   unclear:
@@ -691,6 +696,7 @@
   text: |
     I worked at Harlow Printing for nine years. On February 3rd, 2025 my manager, Tom Reese, called me into his office. He told me I was being laid off. I asked him why. He said my work had declined. I asked him to show me the reviews. He would not show me. My coworker, Ana Silva, was in the next office and heard the conversation. Tom gave me a letter and told me to sign it. I did not sign it. I left the building. Ana later told me that Tom had said I was going to be fired for the safety report I filed in January. I did not file any safety report.
   true_events:
+    - "Reporter asked Tom Reese to show Reporter the reviews"
     - "Reporter worked at Harlow Printing.*"
     - "Tom Reese called Reporter.*"
     - "Tom Reese told Reporter.*"
@@ -729,7 +735,8 @@
     - "Ana Silva heard the conversation"  # "heard" is not camera-friendly
     - "Tom told Reporter to sign it"  # instruction, not an observed act
     - "Ana later told Reporter.*"  # reported speech
-  unclear: []
+  unclear:
+    - 'Tom Reese told Reporter to sign "it".'
   denials: ["I did not sign it.", "I did not file any safety report."]
   parties: ["Tom Reese (Reporter's manager)", "Ana Silva (Reporter's coworker; witness, according to Reporter)"]
   dates: ["February 3rd, 2025", "January"]
@@ -778,6 +785,7 @@
     - "(Mr. Hale|Victor Hale) did not reply"  # denial-shaped; shown as a denial instead
   unclear:
     - "Reporter called \"him\"."
+    - '"He" told Reporter to buy a space heater.'
   denials: ["I did not buy one.", "I was not violating the lease.", "Nobody came.", "He did not reply."]
   parties: ["Victor Hale", "Rosa Diaz (Reporter's neighbour)"]
   dates: ["January 8th, 2025", "January 20th", "February 1st", "March 1st"]

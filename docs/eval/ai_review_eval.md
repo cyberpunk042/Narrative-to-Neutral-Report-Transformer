@@ -4,10 +4,10 @@
 - Reviewer: gpu-oracle via http://127.0.0.1:8083/v1
 - Completion applied: 0/26
 - Mean content preservation (applied): 0.000
-- Judgment/certainty language: 37 before -> 37 after
+- Judgment/certainty language: 36 before -> 36 after
 - Content-preservation failures (<0.90): 0
 - Fact-fidelity problems: 0
-- Mean pipeline latency: 16.99s
+- Mean pipeline latency: 16.89s
 
 ## Per narrative
 
@@ -28,7 +28,7 @@
 | borrowed_car | 405 | no | 1.000 | 4->4 |
 | bus_driver | 413 | no | 1.000 | 2->2 |
 | late_return | 408 | no | 1.000 | 2->2 |
-| pharmacy | 391 | no | 1.000 | 5->5 |
+| pharmacy | 391 | no | 1.000 | 4->4 |
 | gym | 394 | no | 1.000 | 0->0 |
 | eviction | 424 | no | 1.000 | 0->0 |
 | school_bus | 381 | no | 1.000 | 0->0 |
