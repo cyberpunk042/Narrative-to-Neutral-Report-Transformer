@@ -1,6 +1,6 @@
 # The State of NTNRT
 
-> **Date:** 2026-12-26 · **Version:** 0.10.1 (Pre-Alpha)
+> **Date:** 2026-12-26 · **Version:** 0.11.0 (Pre-Alpha)
 > This page says what NTNRT really does today, how that was checked, and what is still wrong.
 > It is a point-in-time audit. Where an older document disagrees with it, trust this page, and trust the tests over both.
 

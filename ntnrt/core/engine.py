@@ -114,7 +114,7 @@ class Engine:
                 request.detail_choices or (NAMES_AND_NUMBERS if request.clean_report else {}),
                 keep_details=request.keep_details,
             )
-            result = self._run(replace(request, text=clean.text), pipeline_id)
+            result = self._run(replace(request, text=clean.text, phones=clean.phones), pipeline_id)
             return clean.finish(result)
         except Exception as e:
             # Never fall back to a report with the names in it

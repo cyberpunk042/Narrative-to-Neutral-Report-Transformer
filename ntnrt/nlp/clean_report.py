@@ -286,6 +286,7 @@ class CleanText:
     details: SeparatedDetails | None = field(repr=False)  # What was taken out, if asked for
     replaced: list[str]                      # The kinds that were replaced, in words
     _find: Callable[[str], _Changes]         # The stand-ins in any text, and their labels
+    phones: dict[str, str] = field(default_factory=dict)  # Stand-ins for phone numbers, and their labels
 
     def finish(self, result: TransformResult) -> TransformResult:
         """Turn stand-ins into labels in every part of the result."""
@@ -376,6 +377,7 @@ def clean_text(text: str, choices: Mapping[str, str] = NAMES_AND_NUMBERS, *, kee
     labelled = _apply(stand_in, last_step)
     if _is_left(labelled, wanted, people, labels):
         raise StandInLeftError
+    phones = {d.label for d in found if d.type == "phone"}
     kept = [w for w in dict.fromkeys(unsure) if re.search(rf"\b{re.escape(w)}\b", labelled)] if "person" in replaced else []
 
     details = None
@@ -394,6 +396,7 @@ def clean_text(text: str, choices: Mapping[str, str] = NAMES_AND_NUMBERS, *, kee
     return CleanText(
         text=stand_in, labelled=labelled, unsure=kept, left_out=len(foreign), details=details,
         replaced=[word for k in KINDS if k in replaced for word in _CALLED[k]], _find=changes_to_labels,
+        phones={e.stand_in: e.labels[0] for e in wanted if e.kind == "number" and e.labels[0] in phones},
     )
 
 
@@ -1105,12 +1108,19 @@ _KINDS_OF_NUMBER = (
 _ON = r"(?:[^.\n]|(?<=\bSt)\.|(?<=\bDr)\.|(?<=\bM[rst])\.|(?<=\bMrs)\.)"
 # "Badge or vest number", "appointment slip number"
 _WIDER = r"(?:[ ](?:or|and)[ ][a-z]+|[ ](?:slip|form|card|sheet|record|file|receipt|confirmation|reference))?"
+# "614-555-0289 ext. 204" is one number
+_EXTENSION = r"(?:,?[ ](?i:extension|ext\.?|x)[ ]?#?\d{1,6})?"
+_BY_PHONE = (
+    r"(?:tele)?phoned?|cell|mobile|fax|call(?:ed|ing|s)?|text(?:ed|ing|s)?|dial(?:l?ed|l?ing|s)?|rang|reach(?:ed)?|contact(?:ed)?|"
+    r"line|hotline|helpline|voicemail|(?:my|your|his|her|their|our|the)[ ](?:[a-z]+[ ])?number"
+)
 # What kind of number each pattern finds. None: the narrator's own word for it, "badge"
 _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
     ("email", re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")),
     ("web address", re.compile(r"(?:https?://|www\.)\S+[\w/]")),
-    ("phone", re.compile(r"(?<![\w-])(?:\+?\d{1,2}[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]?\d{3}[ .-]\d{4}\b")),
-    ("phone", re.compile(r"(?<![\w-])(?:\+|0)\d(?:[ .-]?\d){7,13}\b")),
+    ("phone", re.compile(rf"(?<![\w-])(?:\+?\d{{1,2}}[ .-]?)?(?:\(\d{{3}}\)|\d{{3}})[ ./-]?\d{{3}}[ .-]\d{{4}}{_EXTENSION}\b")),
+    ("phone", re.compile(rf"(?<![\w-])(?:\+|0)\d(?:[ .-]?\d){{7,13}}{_EXTENSION}\b")),
+    ("phone", re.compile(r"(?<![\w-])1-8\d\d-(?=[\d-]*[A-Z])[A-Z\d-]{6,10}\b")),  # "1-800-FLOWERS"
     ("extension", re.compile(r"\b(?i:extension|ext\.?)[ ](?P<value>\d{2,6})\b")),
     ("social security", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
     ("plate", re.compile(
@@ -1157,6 +1167,12 @@ _NUMBERS: list[tuple[str | None, re.Pattern[str]]] = [
         r"\b(?i:user ?name|account name|screen name|login|handle)(?:[ ](?i:is|was)|:)[ ]@?(?P<value>\w[\w.-]+\w)"
     )),
     ("badge", re.compile(rf"\b(?i:{_TITLE})\.?[ ](?:{_WORD}[ ]){{1,2}}\(#?(?P<value>\d{{3,8}})\)")),
+    # "He texted me from 6145550289", "the desk at 555-0142": only a call says that this is a phone number
+    ("phone", re.compile(
+        rf"\b(?i:{_BY_PHONE})\b"
+        rf"(?:(?:(?!\b(?i:{_KINDS}|{_KINDS_OF_NUMBER})[ ](?i:{_NUMBER_WORD})\b){_ON}){{0,60}}?(?:[ ](?i:at|on|is|was|from)|(?i:number)|[,:(]))?"
+        rf"[ ]?[(]?(?P<value>1?\d{{3}}[ .-]?\d{{7}}|\d{{3}}[.-]\d{{4}}{_EXTENSION})\b(?![-/]?\d|{_AMOUNT})"
+    )),
     ("number", re.compile(r"\b(?i:number|no\.)[ ]#?(?P<value>\d{5,})\b")),
     ("birth date", re.compile(
         r"\b(?i:date of birth|dob|born on)(?:[ ](?i:is|was)|:)?[ ](?P<value>[\d/-]{6,10}|[A-Z][a-z]+ \d{1,2}(?:, \d{4})?)"
@@ -1182,6 +1198,14 @@ def _is_an_amount(match: re.Match[str]) -> bool:
     if not groups["is"] and groups["kind"].lower() not in _OFTEN_ORDINARY:
         return False
     return re.match(_AMOUNT, match.string[match.end():]) is not None
+
+
+def same_number(kind: str, number: str) -> str:
+    """Equal for two ways to write one number: "(614) 555-0289" and "+1 614 555 0289"."""
+    if kind == "phone":
+        digits = re.sub(r"[^\w]", "", re.sub(r"(?i),?[ ](?:extension|ext\.?|x)[ ]?#?", "x", number)).lower()
+        return re.sub(r"^1(?=[2-9]\w{9})", "", digits)
+    return re.sub(r"[\s().-]", "", number).lower() if kind == "plate" else number.lower()
 
 
 def find_numbers(text: str) -> list[tuple[int, int, str]]:
@@ -1237,7 +1261,7 @@ def _label_numbers(found: list[tuple[str, str, str]], narrative: str) -> tuple[d
     kind_of: dict[str, str] = {}
     seen: Counter[str] = Counter()
     for stand_in, kind, number in found:
-        key = (kind, re.sub(r"[\s().-]", "", number).lower() if kind in {"phone", "plate"} else number.lower())
+        key = (kind, same_number(kind, number))
         if key not in same:
             while key not in same or same[key] in narrative:  # The narrator can write "[Badge 1]" too
                 seen[kind] += 1

@@ -68,6 +68,7 @@ class TransformRequest:
     detail_choices: dict[str, str] | None = None
     # Also return what was found, in TransformResult.details
     keep_details: bool = False
+    phones: dict[str, str] = field(default_factory=dict)  # Set by the clean report: stand-ins for phone numbers, and their labels
     # Which rules to use. None: the profile the engine was set up with
     profile: str | None = None
 

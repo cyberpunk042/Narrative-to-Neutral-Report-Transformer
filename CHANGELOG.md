@@ -9,6 +9,20 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.**
+
+### Added
+
+- **Phone numbers stand under REFERENCE DATA:** `Phone number: 614-555-0289`, or `[Phone 1]` if numbers are replaced. The same number in two ways of writing is listed once. They were left out as private, but the narrative in the same report always had them. Account and social security numbers are still not listed.
+
+### Fixed
+
+- **Some phone numbers were not replaced by labels:** ten digits in a row (`6145550289`), seven digits (`555-0142`), `614/555-0289` and `1-800-FLOWERS`. The first two count as phone numbers only if the sentence says so, as in "he texted me from" or "I called the desk at".
+- **An extension belongs to its phone number.** "614-555-0289 ext. 204" is now one label instead of two.
+- "[Phone 1] and Dr" was listed as a place.
+
 ## [0.10.1] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.** Reports are the same as in 0.10.0. This version makes the platform fit for a server.
