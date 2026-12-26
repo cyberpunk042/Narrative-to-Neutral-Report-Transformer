@@ -23,11 +23,16 @@ class ConfigError(ValueError):
     """The settings file says something the platform does not understand."""
 
 
+POOLS = ("auto", "processes", "threads")
+
+
 @dataclass(frozen=True)
 class QueueConfig:
     """The queue section. ``workers`` is decided by the operator (decision 2)."""
 
     workers: int = 2
+    # "processes", "threads", or "auto": threads on a Python that runs without its lock, else processes
+    pool: str = "auto"
     redis_url: str = "redis://127.0.0.1:6379/0"
     # How long a worker blocks on the queue before re-checking, milliseconds.
     poll_ms: int = 2000
@@ -115,7 +120,7 @@ class Config:
 # would have to be parsed, and parsing annotations is how settings files start
 # to lie about what they accept.
 _SECTIONS: dict[str, dict[str, tuple[type, ...]]] = {
-    "queue": {"workers": (int,), "redis_url": (str,), "poll_ms": (int,)},
+    "queue": {"workers": (int,), "pool": (str,), "redis_url": (str,), "poll_ms": (int,)},
     "llm": {"provider": (str,), "model": (str,), "temperature": (int, float)},
     "store": {"data_dir": (str,), "report_retention_days": (int,),
               "delete_automatically": (bool,)},
@@ -178,6 +183,8 @@ def load_config(path: str | Path | None = None) -> Config:
         raise ConfigError(f"[llm].temperature must be between 0.0 and 2.0, got {llm.temperature}")
     if queue.workers < 1:
         raise ConfigError(f"[queue].workers must be at least 1, got {queue.workers}")
+    if queue.pool not in POOLS:
+        raise ConfigError(f"[queue].pool must be one of {', '.join(POOLS)}, got {queue.pool!r}")
     if queue.poll_ms < 0:
         raise ConfigError(f"[queue].poll_ms cannot be negative, got {queue.poll_ms}")
     if store.report_retention_days < 0:

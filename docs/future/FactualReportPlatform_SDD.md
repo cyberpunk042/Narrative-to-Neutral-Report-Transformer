@@ -96,6 +96,10 @@ the Engine's existing contract, surfaced, not an error.
   with the memory-per-worker caveat.
 - Workers are **processes**, not threads: spaCy memory is per-process and the
   Engine already refuses to share state between requests.
+- **As built (0.15.0):** until then they were threads, against this line. Now they
+  are processes, or threads on a free-threaded Python without its lock (operator,
+  2026-12-26: "we can use both threads and processes depending on the need"). The
+  installer writes the number of cores less one. Numbers: `docs/PERFORMANCE.md`.
 
 ## 6. Progress model (the operator's ask, made concrete)
 

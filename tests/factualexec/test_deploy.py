@@ -89,3 +89,17 @@ def test_install_script_never_overwrites_what_is_in_etc() -> None:
 def test_install_script_syntax_is_valid() -> None:
     done = subprocess.run([_bash(), "-n", INSTALL.as_posix()], capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
+
+
+def test_the_lock_is_only_named_to_a_python_that_knows_it() -> None:
+    """An ordinary Python does not start with PYTHON_GIL=0."""
+    deploy = REPO / "deploy"
+    assert "Environment=PYTHON_GIL=0" in (deploy / "without-lock.conf").read_text()
+    assert "\nEnvironment=" not in (deploy / "no-choice.conf").read_text()
+    text = INSTALL.read_text()
+    assert "if unlocked; then\n  lock fr-platform.service without-lock.conf" in text
+
+
+def test_install_script_changes_over_only_at_the_end() -> None:
+    text = INSTALL.read_text()
+    assert text.index('"$NEW/bin/python" -W ignore -c') < text.index('mv -T "$VENV.new" "$VENV"')

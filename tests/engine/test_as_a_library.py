@@ -4,6 +4,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -29,6 +30,7 @@ def test_a_missing_language_model_stops_the_program_at_once(monkeypatch):
         raise OSError(f"Can't find model {name!r}")
 
     monkeypatch.setattr(spacy_loader, "_nlp", None)
+    monkeypatch.setattr(spacy_loader, "_own", threading.local())
     monkeypatch.setattr(spacy_loader, "_load", missing)
     with pytest.raises(RuntimeError, match="python -m spacy download en_core_web_sm"):
         Engine()
@@ -41,6 +43,7 @@ def test_the_command_line_says_it_without_a_traceback(monkeypatch, capsys):
         raise OSError
 
     monkeypatch.setattr(spacy_loader, "_nlp", None)
+    monkeypatch.setattr(spacy_loader, "_own", threading.local())
     monkeypatch.setattr(spacy_loader, "_load", missing)
     monkeypatch.setattr(sys, "argv", ["ntnrt", "transform", "He left."])
     assert main() == 1

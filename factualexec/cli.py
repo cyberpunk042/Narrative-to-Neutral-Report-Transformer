@@ -135,7 +135,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     config, _, _ = _open(args.config)
     daemon = Daemon(config)
     daemon.install_signal_handlers()
-    print(f" serving on {config.queue.redis_url} with {config.queue.workers} worker(s)", flush=True)
+    print(f" serving on {config.queue.redis_url} with {config.queue.workers} worker(s), as {daemon.pool}", flush=True)
     daemon.run()
     print(" stopped")
     return 0
@@ -377,6 +377,7 @@ def _cmd_config_get(args: argparse.Namespace) -> int:
         return 0
     # Print the effective config as TOML-ish lines.
     print(f"queue.workers = {config.queue.workers}")
+    print(f"queue.pool = {config.queue.pool}")
     print(f"queue.redis_url = {config.queue.redis_url}")
     print(f"queue.poll_ms = {config.queue.poll_ms}")
     print(f"llm.provider = {config.llm.provider}")

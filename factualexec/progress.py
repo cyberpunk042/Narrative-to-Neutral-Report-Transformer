@@ -140,8 +140,9 @@ class _Left:
 def _left_ms(pace: Pace, job: Job, events: list[Event]) -> _Left | None:
     """What a running job still needs. None if it cannot be told.
 
-    The workers share one process, so two jobs at once slow each other down
-    (measured: 2.5 times). A job's own log shows how fast it really goes.
+    Two jobs at once can slow each other down: a little if each worker is a
+    process, much if they are threads of an ordinary Python. A job's own log
+    shows how fast it really goes.
     """
     length = text_length(job)
     stages = stage_events(events)

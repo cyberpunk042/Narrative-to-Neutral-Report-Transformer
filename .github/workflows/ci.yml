@@ -52,6 +52,59 @@ jobs:
       - name: Stress suite
         run: python -m stress_tests.runner
 
+  python-3-14:
+    name: Test (Python 3.14)
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install, language model included
+        run: |
+          for wait in 10 30 60; do
+            pip install -e '.[dev]' && break
+            sleep $wait
+          done
+          python -c "import en_core_web_sm"
+      - name: Test (pytest)
+        env:
+          NTNRT_REQUIRE_NLP_MODEL: "1"
+          REDIS_URL: redis://127.0.0.1:6379/0
+        run: pytest tests/ -q --tb=short --no-cov
+
+  server:
+    name: Install on a server (Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # As the guide says it, with the real services behind all their locks
+      - name: Install and start
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-venv redis-server
+          sudo scripts/install_platform.sh --python 3.14 --apply
+          sudo systemctl enable --now redis-server fr-platform fr-web
+      - name: Make a report, update, and make another
+        run: |
+          fr() { sudo -u factualreport /opt/factualreport/.venv/bin/fr --config /etc/factualreport/config.toml "$@"; }
+          fr submit --wait "Officer Greg Hanson grabbed my arm on Monday." | tee first.txt
+          grep -qx done first.txt
+          systemctl status fr-platform --no-pager
+          sudo scripts/install_platform.sh --apply
+          fr submit --wait "Officer Greg Hanson grabbed my arm on Monday." | tee second.txt
+          grep -qx done second.txt
+          systemctl is-active fr-platform fr-web
+          test "$(readlink /opt/factualreport/.venv)" = /opt/factualreport/venv-b
+      - name: What the services said
+        if: always()
+        run: journalctl -u fr-platform -u fr-web --no-pager
+
   windows:
     name: Windows (Python 3.13)
     runs-on: windows-latest
