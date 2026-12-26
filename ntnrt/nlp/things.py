@@ -14,9 +14,10 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import cached_property
 from itertools import count, product
 from typing import TYPE_CHECKING
 
@@ -30,10 +31,11 @@ from ntnrt.nlp.proper_names import (
     is_place_here,
     is_place_name,
     judge_like_a_place,
+    just_before,
     starts_sentence,
     verb_after,
 )
-from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.spacy_loader import get_nlp, text_of
 
 if TYPE_CHECKING:
     from spacy.tokens import Doc
@@ -206,7 +208,7 @@ def _overlaps(start: int, end: int, others: list[Thing]) -> bool:
 
 def find_named(doc: Doc) -> list[Thing]:
     """Organizations and places whose own words say so. No part of them is a person's name."""
-    text = doc.text
+    text = text_of(doc)
     found: list[Thing] = []
 
     def add(start: int, end: int, kind: str, type_: str, name: str, noun: str, tail: str = "") -> None:
@@ -255,7 +257,7 @@ def find_named(doc: Doc) -> list[Thing]:
         add(match.start(), match.start() + len(company), ORGANIZATION, "company", match["name"], "Company", "Company")
     for match in _ADDRESS.finditer(text):
         name = _without_generic_start(text, match.start("name"), match.end("name") - 1, numbered=True)
-        if name is None or _is_a_person(doc, name, match) or (match["house"] is None and re.search(r"\b(?:St|Dr)\.? $", text[:name])):
+        if name is None or _is_a_person(doc, name, match) or (match["house"] is None and re.search(r"\b(?:St|Dr)\.? $", just_before(text, name))):
             continue
         start = match.start() if name == match.start("name") else name
         add(start, match.end(), PLACE, "address" if match["house"] and start == match.start() else "street",
@@ -328,8 +330,8 @@ def _only_starts(word: str) -> bool:
 
 def _is_a_person(doc: Doc, start: int, match: re.Match[str]) -> bool:
     """"Officer Daniel Church" and "Paul Street hit me" are people."""
-    text = doc.text
-    if _TITLE_BEFORE.search(text[:start]):
+    text = text_of(doc)
+    if _TITLE_BEFORE.search(just_before(text, start)):
         return True
     words = text[start : match.end()].split()
     if len(words) > 2 and words[-3].lower() in {"manager", "supervisor", "coordinator", "assistant", "technician"} and words[-2].lower() in FIRST_NAMES:
@@ -341,7 +343,7 @@ def _is_a_person(doc: Doc, start: int, match: re.Match[str]) -> bool:
 
 def find_things(doc: Doc, named: list[Thing], names: list[tuple[int, int]]) -> list[Thing]:
     """Everything else, outside the ``named`` ones and the ``names`` of people."""
-    text = doc.text
+    text = text_of(doc)
     found = list(named)
 
     def add(start: int, end: int, kind: str, type_: str, key: str, noun: str, tail: str = "") -> None:
@@ -368,7 +370,7 @@ def find_things(doc: Doc, named: list[Thing], names: list[tuple[int, int]]) -> l
     # "In Dayton Officer Marsh left": neither his title nor his name is a part of the place or the car
     without_names = text
     for start, end in names:
-        title = _TITLE_BEFORE.search(text[:start])
+        title = _TITLE_BEFORE.search(text, max(0, start - 200), start)  # Its place in the whole text counts
         start = title.start() if title else start
         without_names = without_names[:start] + "x" * (end - start) + without_names[end:]
     for match in _VEHICLE.finditer(without_names):
@@ -401,7 +403,7 @@ def find_things(doc: Doc, named: list[Thing], names: list[tuple[int, int]]) -> l
 
 def _add_place(doc: Doc, match: re.Match[str], add: Callable[..., None]) -> None:
     """Cities, states and countries, from the list of places and from what stands around them."""
-    text = doc.text
+    text = text_of(doc)
     state = match["state"]
     start, end = match.span("name")
     words = list(re.finditer(r"\S+", match["name"]))
@@ -413,7 +415,7 @@ def _add_place(doc: Doc, match: re.Match[str], add: Callable[..., None]) -> None
     if not words:
         return
     start += words[0].start()
-    if _TITLE_BEFORE.search(text[:start]):
+    if _TITLE_BEFORE.search(just_before(text, start)):
         return
     state = re.sub(r" [\d-]+$", "", state[2:]) if state else ""
     region = bool(state) and (is_place_name(state) or state.isupper())
@@ -501,16 +503,37 @@ class Labels:
     """How to find the stand-ins in any text of the result."""
 
     words: dict[str, str]            # Stand-in word -> label
-    patterns: list[re.Pattern[str]]
+    tails: dict[str, set[str]]       # Stand-in word -> what was put after it, such as "Street". Descriptions have none
     dates: dict[str, str]            # What a date or time says -> label
     parts: dict[str, str] = field(default_factory=dict)  # Month and year of the stand-ins: a date can come in pieces
+
+    @cached_property
+    def _pattern(self) -> re.Pattern[str]:
+        """All stand-ins in one search. The longest come first: "Denver" is also the start of "Denverton"."""
+        def longest_first(words: Iterable[str]) -> list[str]:
+            return [re.escape(w) for w in sorted(words, key=lambda w: (-len(w), w))]
+
+        names = "|".join(
+            word + (rf"(?:(?:{'|'.join(tails)})(?!\w))?" if (tails := longest_first(self.tails[word])) else "")
+            for word in longest_first(self.tails)
+        )
+        looks = "|".join(longest_first(w for w in self.words if w not in self.tails))
+        return re.compile(
+            rf"\b(?:(?:an?|the)\s+)?(?P<name>{names or '(?!)'})"
+            rf"|(?:\ba (?=(?:{looks or '(?!)'}) look))?\b(?P<look>{looks or '(?!)'})(?: look)?\b", re.IGNORECASE
+        )
+
+    @cached_property
+    def _word(self) -> re.Pattern[str]:
+        return re.compile("|".join(re.escape(w) for w in sorted(self.words, key=len, reverse=True)))
 
     def changes(self, text: str) -> Iterator[tuple[int, int, str]]:
         lower = text.lower()
         if any(word in lower for word in self.words):
-            for pattern in self.patterns:
-                for match in pattern.finditer(text):
-                    yield *match.span(), self.words[match["word"].lower()]
+            for match in self._pattern.finditer(text):
+                word = self._word.match((match["name"] or match["look"]).lower())
+                assert word is not None  # noqa: S101 - it is one of them
+                yield *match.span(), self.words[word.group()]
         if not self.dates:
             return
         for match in _DATE.finditer(text):
@@ -551,7 +574,7 @@ def assign(things: list[Thing], text: str, narrative: str, replaced: set[str]) -
     # "March 3" is the same day as "March 3, 2025", if the text has no other March 3
     whole = [t.key for t in things if t.type == "date" and not t.key.startswith("(0,")]
     same_day = {f"(0,{k.split(',', 1)[1]}": k for k in whole if len({o for o in whole if o.split(",", 1)[1] == k.split(",", 1)[1]}) == 1}
-    result = Labels({}, [], {})
+    result = Labels({}, {}, {})
     for thing in things:
         same = (thing.kind + thing.noun, same_day.get(thing.key, thing.key))
         close = "]" if thing.noun.startswith("[") else ""
@@ -580,11 +603,10 @@ def assign(things: list[Thing], text: str, narrative: str, replaced: set[str]) -
         if thing.kind == DESCRIPTION:
             after = re.search(r"\b(?:with|wearing) $", text[: thing.start])
             thing.stand_in = f"a {word} look" if after else word
-            result.patterns.append(re.compile(rf"(?:\ba (?={word} look))?\b(?P<word>{word})(?: look)?\b", re.IGNORECASE))
             continue
         tail = f" {thing.tail}" if thing.tail else ""
         thing.stand_in = f"{article.group() if article else ''}{word}{tail}"
-        result.patterns.append(re.compile(rf"\b(?:(?:an?|the)\s+)?(?P<word>{word})(?:{re.escape(tail)}(?!\w))?", re.IGNORECASE))
+        result.tails.setdefault(word.lower(), set()).update({tail} - {""})
     return result
 
 

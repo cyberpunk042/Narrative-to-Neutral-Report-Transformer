@@ -29,7 +29,7 @@ from ntnrt.nlp.phrases import (
     noun_phrase,
 )
 from ntnrt.nlp.referents import PERSON_NOUNS, PLURAL_POLICE, ReferentTracker, role_word
-from ntnrt.nlp.spacy_loader import get_nlp, spell_out_badges
+from ntnrt.nlp.spacy_loader import get_nlp, spell_out_badges, text_of
 from ntnrt.nlp.voice import passive_agent, passive_auxiliaries, subject
 
 if TYPE_CHECKING:
@@ -280,7 +280,7 @@ def _find_hedged(doc: Doc, hedges: dict[tuple[str, int], str]) -> dict[int, str]
     """The same hedges by token."""
     used: Counter[str] = Counter()
     found = {}
-    for match in re.finditer(r"[\w'’-]+", doc.text) if hedges else ():
+    for match in re.finditer(r"[\w'’-]+", text_of(doc)) if hedges else ():
         word = match[0].lower()
         hedge = hedges.get((word, used[word]))
         span = doc.char_span(*match.span(), alignment_mode="expand") if hedge else None
@@ -301,7 +301,7 @@ def is_told(excerpt: str, told: list[Token]) -> bool:
         return False
     doc = told[0].doc
     listed = {t.i for t in told}
-    found = [m.start() for m in re.finditer(re.escape(excerpt), doc.text)]
+    found = [m.start() for m in re.finditer(re.escape(excerpt), text_of(doc))]
     for start in found:
         span = doc.char_span(start, start + len(excerpt), alignment_mode="expand")
         if span is None:

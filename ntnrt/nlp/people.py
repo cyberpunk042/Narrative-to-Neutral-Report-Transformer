@@ -107,12 +107,16 @@ def owner_of_badge(badge: str, text: str, names: list[str], people: People | Non
     """
     number = rf"{re.escape(badge)}(?!\w)"
     title = r"(?:[A-Z][a-z]+\.?[ ])?"
+    # Only what stands around the number: to search a long text once for each name takes long
+    around = "\n\n".join(
+        text[max(0, m.start() - 200) : m.end() + 200] for m in re.finditer(re.escape(badge), text, re.IGNORECASE)
+    )
     owners = {
         name for name in names for words in {name, name.split()[-1]}
         if re.search(
             rf"\b{re.escape(words)}(?:['’]s)?[ ]?,?[ ]?\(?(?:{_BADGE}|#[ ]?){number}"
             rf"|\b{_BADGE}{number},?[ ](?:(?:is|was|belongs to|belonged to)[ ])?{title}(?:\w+[ ])?{re.escape(words)}\b",
-            text, re.IGNORECASE if words == name else 0,
+            around, re.IGNORECASE if words == name else 0,
         )
     }
     if not owners and people:

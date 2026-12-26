@@ -51,13 +51,14 @@ from ntnrt.nlp.proper_names import (
     judge,
     judge_known,
     judge_like_a_place,
+    just_before,
     may_be_a_name,
     starts_sentence,
     uses_many_capitals,
 )
 from ntnrt.nlp.referents import FEMALE_FIRST_NAMES, MALE_FIRST_NAMES, introduced_as
 from ntnrt.nlp.relations import LOWER, RELATIONS, UPPER, find_relations
-from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.spacy_loader import get_nlp, text_of
 from ntnrt.nlp.things import COLOR, MAKE, WHO, Labels, Thing, assign, find_named, find_things
 
 if TYPE_CHECKING:
@@ -284,11 +285,11 @@ class CleanText:
     left_out: int                            # Sentences in another language
     details: SeparatedDetails | None = field(repr=False)  # What was taken out, if asked for
     replaced: list[str]                      # The kinds that were replaced, in words
-    _label: Callable[[str], str]
+    _find: Callable[[str], _Changes]         # The stand-ins in any text, and their labels
 
     def finish(self, result: TransformResult) -> TransformResult:
         """Turn stand-ins into labels in every part of the result."""
-        finished = _relabel(result, self._label, self.text)
+        finished = _relabel(result, self._find, self.text)
         finished.cleaned_input = self.labelled
         finished.details = self.details and _with_owners(self.details, finished.entities)
         if not self.replaced:
@@ -371,9 +372,6 @@ def clean_text(text: str, choices: Mapping[str, str] = NAMES_AND_NUMBERS, *, kee
         {e.stand_in: e.labels[0] for e in wanted if e.kind == "number"}, labels,
     )
 
-    def label(words: str) -> str:
-        return _apply(words, changes_to_labels(words))
-
     last_step = changes_to_labels(stand_in)
     labelled = _apply(stand_in, last_step)
     if _is_left(labelled, wanted, people, labels):
@@ -395,7 +393,7 @@ def clean_text(text: str, choices: Mapping[str, str] = NAMES_AND_NUMBERS, *, kee
         details = _without_dropped(found, mentions, {k for k in KINDS if choices.get(k) == "drop"})
     return CleanText(
         text=stand_in, labelled=labelled, unsure=kept, left_out=len(foreign), details=details,
-        replaced=[word for k in KINDS if k in replaced for word in _CALLED[k]], _label=label,
+        replaced=[word for k in KINDS if k in replaced for word in _CALLED[k]], _find=changes_to_labels,
     )
 
 
@@ -504,7 +502,9 @@ def _name_changes(
     for name_start, name_end in spans:
         words = _words(text[name_start:name_end])
         # "Hanson4e" in a scanned text: what is glued to a name goes with it
-        start = name_start - len(re.search(r"\w*\Z", text[:name_start]).group())  # type: ignore[union-attr]
+        start = name_start
+        while start and (text[start - 1].isalnum() or text[start - 1] == "_"):
+            start -= 1
         end = name_end + len(re.match(r"\w*", text[name_end:]).group())  # type: ignore[union-attr]
         if result and start < result[-1][1]:
             continue  # Two names in one garbled word: it has a label already
@@ -549,7 +549,7 @@ def _words(name: str) -> list[str]:
 
 def _find_names(doc: Doc, named: list[Thing]) -> tuple[list[_Mention], list[str]]:
     """Every name, and the words that stay although they could be one."""
-    text = doc.text
+    text = text_of(doc)
     found: list[_Mention] = []
 
     def add(start: int, end: int, title: str | None = None, *, narrator: bool = False) -> None:
@@ -676,7 +676,7 @@ def _name_parts(doc: Doc, start: int, end: int, *, titled: bool = False) -> Iter
         yield start, end
         return
     part: list[re.Match[str]] = []
-    for word in [*re.compile(r"\S+").finditer(doc.text, start, end), None]:
+    for word in [*re.compile(r"\S+").finditer(text_of(doc), start, end), None]:
         lower = word.group().lower() if word else ""
         if word and (lower in FIRST_NAMES or not is_english(lower) or ((part or titled) and lower in SURNAMES)):
             part.append(word)
@@ -747,7 +747,7 @@ def _trim(
         phrase = after.group().lower() if after else ""  # "Officer Park" and "Officer Daniel Park" are no parks
     if _NOT_A_PERSON & set(re.findall(r"\w+", phrase)):
         return None
-    if re.search(r"\bSt\.? $", text[:start]):
+    if re.search(r"\bSt\.? $", just_before(text, start)):
         return None
     # "marcus johnson" in a text without capitals
     lower_names = set(text[start:end].split()) if text[start:end].islower() else set()
@@ -822,7 +822,7 @@ def _join_nicknames(doc: Doc, people: list[_Person], mentions: list[_Mention]) -
     Only where the narrator says so. Two labels for one person are a smaller mistake than
     one label for two, so everything unclear stays apart.
     """
-    text = doc.text
+    text = text_of(doc)
     introduced = {m.start("name") for pattern in _NICKNAMES for m in pattern.finditer(text)}
     ordered = sorted(mentions, key=lambda m: m.start)
 
@@ -934,7 +934,7 @@ def _all_mentions(
     doc: Doc, mentions: list[_Mention], owners: dict[str, list[_Person]], unsure: list[str], named: list[Thing]
 ) -> list[tuple[int, int]]:
     """Every place that names someone, also where only the first pass knew the name."""
-    text = doc.text
+    text = text_of(doc)
     spans = [(m.start, m.end) for m in mentions]
     known = "|".join(re.escape(w) for w in sorted(owners, key=len, reverse=True))
 
@@ -948,7 +948,7 @@ def _all_mentions(
         word = text[start:end].lower()
         if (
             text[start:end] in nicknames and capitals_say_something and not starts_sentence(text, start)
-            and re.search(r"[a-z,;] $", text[:start]) and not re.match(rf"[ ][{UPPER}]", text[end:])
+            and re.search(r"[a-z,;] $", just_before(text, start)) and not re.match(rf"[ ][{UPPER}]", text[end:])
         ):
             return False  # "And Brick is his attack dog", after "everyone calls him Brick"
         if not (word in MONTHS or is_place_name(word) or is_english(word)) or _title_before(text, start):
@@ -984,16 +984,16 @@ def _all_mentions(
 
 def _is_a_block(text: str, start: int, end: int) -> bool:
     """"600 Block, Pine Avenue"."""
-    return text[start:end] == "Block" and re.search(r"\d $", text[:start]) is not None
+    return text[start:end] == "Block" and re.search(r"\d $", just_before(text, start)) is not None
 
 
 def _in_a_longer_name(text: str, start: int) -> bool:
-    before = re.search(rf"\b([{UPPER}]\w+) $", text[:start])
+    before = re.search(rf"\b([{UPPER}]\w+) $", just_before(text, start))
     return before is not None and before.group(1).lower() not in _NEVER_A_NAME | {"if", "so", "while", "later", "that", "once"}
 
 
 def _title_before(text: str, start: int) -> str | None:
-    before = re.search(rf"\b({_TITLE}){_DOT}[ ]$", text[:start], re.IGNORECASE)
+    before = re.search(rf"\b({_TITLE}){_DOT}[ ]$", just_before(text, start), re.IGNORECASE)
     return before.group(1).lower() if before else None
 
 
@@ -1255,18 +1255,30 @@ def _label_numbers(found: list[tuple[str, str, str]], narrative: str) -> tuple[d
 # The result
 # =============================================================================
 
-def _relabel(result: TransformResult, label: Callable[[str], str], text: str) -> TransformResult:
+def _relabel(result: TransformResult, find: Callable[[str], _Changes], text: str) -> TransformResult:
     segments = {s.id: s.text for s in result.segments}
 
     known: dict[str, str] = {}  # The result repeats most of its strings
 
     def labelled(words: str) -> str:
         if words not in known:
-            known[words] = label(words)
+            known[words] = _apply(words, find(words))
         return known[words]
 
-    def moved(source: str, offset: int) -> int:
-        return len(labelled(source[:offset]))
+    steps: dict[str, _Changes] = {}
+
+    def moved(source: str, offset: int, *, is_end: bool) -> int:
+        """Where a position stands afterwards. One inside a name moves to the edge of its label."""
+        if source not in steps:
+            steps[source] = find(source)
+        shift = 0
+        for start, end, new in steps[source]:
+            if offset <= start:
+                break
+            if offset < end:
+                return start + shift + (len(new) if is_end else 0)
+            shift += len(new) - (end - start)
+        return offset + shift
 
     def visit(value: Any, source: str) -> Any:
         if value is None or isinstance(value, (Enum, int, float)):
@@ -1294,7 +1306,7 @@ def _relabel(result: TransformResult, label: Callable[[str], str], text: str) ->
             if old is None or isinstance(old, (bool, float, Enum)):
                 continue
             if name in {"start_char", "end_char", "start_offset", "end_offset"} and isinstance(old, int):
-                changes[name] = moved(positions, old)
+                changes[name] = moved(positions, old, is_end=name.startswith("end"))
             else:
                 changes[name] = visit(old, inner)
         if isinstance(value, BaseModel):

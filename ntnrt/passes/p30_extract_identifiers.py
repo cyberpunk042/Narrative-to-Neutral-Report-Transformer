@@ -22,7 +22,7 @@ from ntnrt.ir.enums import IdentifierType
 from ntnrt.ir.schema_v0_1 import Identifier
 from ntnrt.nlp.clean_report import find_numbers
 from ntnrt.nlp.relations import find_relations
-from ntnrt.nlp.spacy_loader import get_nlp
+from ntnrt.nlp.spacy_loader import get_nlp, text_of
 from ntnrt.nlp.things import COLOR, MAKE
 
 PASS_NAME = "p30_extract_identifiers"
@@ -276,7 +276,7 @@ def _looks_like_person_name(text: str, doc: Doc) -> bool:
 
         # "Jamal", after "my friend Jamal Price"
         if len(words) == 1 and any(
-            text_lower in relation.name.lower().split() for relation in find_relations(doc.text)
+            text_lower in relation.name.lower().split() for relation in find_relations(text_of(doc))
         ):
             return True
 
