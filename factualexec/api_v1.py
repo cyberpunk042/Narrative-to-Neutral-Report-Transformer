@@ -2,7 +2,7 @@
 
 The FactualReport web app is a separate program in a separate repository
 (SDD-003). This is the only way it reaches the daemon: it never opens the store
-or Redis. ``factualexec/schema/api-1.1.json`` (OpenAPI) is the promise.
+or Redis. ``factualexec/schema/api-1.2.json`` (OpenAPI) is the promise.
 
 Rules for a change, as for the result format:
 
@@ -24,12 +24,13 @@ from typing import Any
 from flask import Blueprint, Response, jsonify, request
 
 from factualexec.config import Config
+from factualexec.deletion import delete_job
 from factualexec.progress import progress, progress_dict
 from factualexec.queue import RedisQueue
 from factualexec.store import Event, Job, JobStore
 from factualexec.submit import details_path, submit
 
-API_VERSION = "1.1"
+API_VERSION = "1.2"
 SCHEMA_FILE = Path(__file__).parent / "schema" / f"api-{API_VERSION}.json"
 
 # What a caller may choose. The rest of ``Options`` is the operator's.
@@ -43,6 +44,7 @@ _TOLD = {
     "status": ("status",),
     "stage": ("stage", "index", "total", "elapsed_ms"),
     "llm": ("step", "provider", "model", "outcome"),
+    "deleted": (),
 }
 
 
@@ -89,7 +91,9 @@ def blueprint(
     @api.route("/health")
     def health() -> Any:
         return jsonify({"api_version": API_VERSION, "redis": queue.healthy(),
-                        "queued": store.count_queued()})
+                        "queued": store.count_queued(),
+                        "deletes_after_days": config.store.report_retention_days
+                        if config.store.delete_automatically else None})
 
     @api.route("/jobs", methods=["POST"])
     def create() -> Any:
@@ -119,6 +123,18 @@ def blueprint(
         if job is None:
             return _error(404, "no_job", "There is no such job")
         return jsonify(_public(store, job))
+
+    @api.route("/jobs/<job_id>", methods=["DELETE"])
+    def delete(job_id: str) -> Any:
+        """Delete the narrative, the report and the names. A job that has not ended is cancelled.
+
+        The job and its log stay. Its report and text then answer 410. Twice is no error.
+        """
+        job = store.get_job(job_id)
+        if job is None:
+            return _error(404, "no_job", "There is no such job")
+        delete_job(store, reports_dir, job)
+        return show(job_id)
 
     @api.route("/jobs/<job_id>/events")
     def events(job_id: str) -> Any:

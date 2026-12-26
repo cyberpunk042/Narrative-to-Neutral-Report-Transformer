@@ -51,7 +51,8 @@ class StoreConfig:
     """Where jobs, events and reports live."""
 
     data_dir: str = "~/.local/share/fr"
-    report_retention_days: int = 30  # for `fr gc`: reports and narratives. Events never expire
+    report_retention_days: int = 30  # reports, lists of names and narratives. Events never expire
+    delete_automatically: bool = False  # True: `fr serve` deletes them after that time. False: only `fr gc` does
 
 
 @dataclass(frozen=True)
@@ -116,7 +117,8 @@ class Config:
 _SECTIONS: dict[str, dict[str, tuple[type, ...]]] = {
     "queue": {"workers": (int,), "redis_url": (str,), "poll_ms": (int,)},
     "llm": {"provider": (str,), "model": (str,), "temperature": (int, float)},
-    "store": {"data_dir": (str,), "report_retention_days": (int,)},
+    "store": {"data_dir": (str,), "report_retention_days": (int,),
+              "delete_automatically": (bool,)},
     "auth": {"enabled": (bool,), "token": (str,), "session_ttl": (int,)},
     "telemetry": {"endpoint": (str,), "interval_seconds": (int,)},
 }
@@ -180,6 +182,9 @@ def load_config(path: str | Path | None = None) -> Config:
         raise ConfigError(f"[queue].poll_ms cannot be negative, got {queue.poll_ms}")
     if store.report_retention_days < 0:
         raise ConfigError("[store].report_retention_days cannot be negative")
+    if store.delete_automatically and store.report_retention_days < 1:
+        raise ConfigError("[store].report_retention_days must be at least 1 with delete_automatically, "
+                          "or nobody could read a report")
     if auth.enabled and not auth.token:
         raise ConfigError("[auth].token is required when [auth].enabled is true")
     if auth.session_ttl < 0:
