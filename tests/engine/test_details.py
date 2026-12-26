@@ -12,7 +12,7 @@ from factualreport import Details, Engine, Options
 from factualreport.details import SCHEMA_FILE, schema
 from ntnrt.cli.main import main
 from ntnrt.core.excerpt import shorten
-from ntnrt.nlp import clean_report
+from ntnrt.nlp import clean_report, things
 from ntnrt.nlp.clean_report import KINDS, DetailsLostError, clean_text
 
 pytestmark = pytest.mark.integration
@@ -333,6 +333,51 @@ def test_details_of_another_report_are_refused():
 
 def test_the_schema_file_fits_the_code():
     assert json.loads(SCHEMA_FILE.read_text(encoding="utf-8")) == schema()
+
+
+CITIES = [
+    "Boise", "Tulsa", "Fresno", "Omaha", "Tampa", "Toledo", "Memphis", "Tucson", "Raleigh", "Dayton", "Milwaukee",
+    "Albuquerque", "Sacramento", "Pittsburgh", "Cincinnati", "Orlando", "Buffalo", "Anchorage", "Spokane", "Honolulu",
+    "Indianapolis", "Louisville", "Baltimore",
+]
+
+
+def test_more_places_and_companies_than_there_are_invented_names(engine):
+    """After ten cities the invented names get longer: "Denver", then "Denverton"."""
+    streets = ["Birch", "Walnut", "Chestnut", "Spruce", "Willow", "Aspen", "Laurel", "Dogwood", "Hazel", "Locust", "Sequoia", "Redwood"]
+    text = " ".join(
+        [f"On Monday I drove to {city}. The office in {city} was closed." for city in CITIES]
+        + [f"I walked down {street} Street. I called {street} Plumbing Inc. and nobody answered." for street in streets]
+    )
+    labelled, details = _details(text)
+    assert details.restore(labelled) == text
+    said = {word for d in details.details for word in d.said}
+    assert set(CITIES) <= said and {f"{s} Street" for s in streets} <= said
+
+    report = engine.run(text, Options(details=ALL))
+    assert report.result.status.value == "success"
+    printed = _all_output(report)
+    assert not [name for name in [*CITIES, *streets] if name in printed]
+    assert not [
+        name for name in things._CITY_NAMES + things._STREET_NAMES + things._ORGANIZATION_NAMES if name in printed
+    ]
+
+
+def test_a_city_far_into_the_text_gets_its_label():
+    """The place of a title is counted from the start of the narrative, not from the words before the name."""
+    start = "I waited there for a long time and nobody came to the door to help me. " * 6
+    text = f"{start}I live in Tulsa. Later I saw Officer Daniel Marsh, and again in Omaha."
+    labelled, details = _details(text)
+    assert "Tulsa" not in labelled and "Omaha" not in labelled and "Marsh" not in labelled
+    assert details.restore(labelled) == text
+
+
+def test_positions_follow_the_labels(engine):
+    """Every sentence still stands where the result says it does."""
+    result = engine.run(TEXT, Options(details="separate")).result
+    assert len(result.segments) > 2
+    for segment in result.segments:
+        assert result.cleaned_input[segment.start_char : segment.end_char] == segment.text
 
 
 def test_details_that_would_not_fit_are_never_returned(engine, monkeypatch):

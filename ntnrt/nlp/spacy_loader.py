@@ -24,6 +24,14 @@ _parses: ContextVar[OrderedDict[str, Any] | None] = ContextVar("ntnrt_parses", d
 _parts: ContextVar[dict[str, Any] | None] = ContextVar("ntnrt_parses_without_entities", default=None)
 
 
+def text_of(doc: "spacy.tokens.Doc") -> str:
+    """``doc.text``. spaCy puts it together again on every use, which takes long for a long text."""
+    text = doc.user_data.get("text")
+    if text is None:
+        text = doc.user_data["text"] = doc.text
+    return str(text)
+
+
 @contextmanager
 def remember_parses() -> Iterator[OrderedDict[str, Any]]:
     """Parse each text once inside this block, and keep no narrative after it."""

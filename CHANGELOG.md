@@ -9,6 +9,16 @@ Two numbers matter:
 
 ## [Unreleased]
 
+**Reports of short texts are the same as in 0.9.0.**
+
+### Fixed
+
+- **Long texts with labels often ended without a report** (`CLEAN_REPORT_FAILED`), from about ten different cities or organizations on. No name got out: the Engine noticed that the labels and the names file would not give the narrative back, and stopped. The invented names it works with were extended after the tenth ("Denver", then "Denverton"), and the first was also found inside the second.
+
+### Changed
+
+- **Long texts take less time,** most of all with labels: 20,000 characters take about 9 seconds instead of 34. Several steps read the whole text again for every name, act and badge number.
+
 ## [0.9.0] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.** Reports are the same as in 0.8.0.
