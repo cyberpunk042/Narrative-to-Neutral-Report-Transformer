@@ -9,7 +9,9 @@ Two numbers matter:
 
 ## [Unreleased]
 
-**Reports of short texts are the same as in 0.9.0.**
+## [0.10.0] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** Printed reports are the same as in 0.9.0. The JSON has two new fields, and long texts with labels now get their report.
 
 ### Added
 

@@ -349,18 +349,18 @@
     }
   ],
   "record": {
-    "request_id": "51f62bf4-93de-458e-89dc-b9c80bae2929",
-    "made_at": "2026-12-26T00:42:33.307566+00:00",
+    "request_id": "203f67bf-dd29-4b54-b5aa-9f53b3d9fa2a",
+    "made_at": "2026-12-26T00:50:56.605231+00:00",
     "versions": {
-      "engine": "0.9.0",
-      "ntnrt": "0.9.0",
+      "engine": "0.10.0",
+      "ntnrt": "0.10.0",
       "rules": "2.0",
       "result_format": "1.6",
       "spacy": "3.8.21",
       "language_model": "en_core_web_sm 3.8.0",
       "pipeline": "1"
     },
-    "code": "sha256:38779bbb58de4486556f3506a4446c95aaf59a60b6b67a6b86da5fb499cdec6e",
+    "code": "sha256:062c7f3d30a25d7b9114a51461a22e0e94083245d90e1cb0ec977a932caca1be",
     "rules": {
       "profile": "law_enforcement",
       "fingerprint": "sha256:5c39d253217c6daaccd88e1dea8d87c8a1a3efd5d8cca6020dbd2751d09b1358"
