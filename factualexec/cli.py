@@ -268,7 +268,7 @@ def _cmd_status(args: argparse.Namespace) -> int:
         # The progress model (SDD-001 §6.1): position, ETA, stage timing.
         from factualexec.progress import format_progress, progress
 
-        p = progress(store, job, store.events(job.job_id))
+        p = progress(store, job, store.events(job.job_id), config.queue.workers)
         line = format_progress(p)
         if line != "no progress yet":
             print(f"  {line}")
@@ -300,7 +300,7 @@ def _cmd_watch(args: argparse.Namespace) -> int:
             last_seq = event.seq
             _print_event(event)
         # The progress model line, redrawn in place as the job moves.
-        line = format_progress(progress(store, job, store.events(args.job_id)))
+        line = format_progress(progress(store, job, store.events(args.job_id), config.queue.workers))
         if line != last_line:
             print(f"  {line}")
             last_line = line

@@ -9,6 +9,19 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** Reports are the same as in 0.11.0. This version makes the platform's time estimates right.
+
+### Fixed
+
+- **Platform: the time a report still needs was shown as almost nothing,** because the steps still to come were counted as zero. It now follows from the length of the text and the pace of the last ten reports, and is corrected by how fast the report goes so far.
+- **Platform: the time in the queue** counts the reports that are running, the length of the reports ahead, and the number of workers. Before, it was the average time of a report times the place in the queue.
+
+### Changed
+
+- **Platform: the daemon keeps the number of characters of each text with its job.** After an update it gives no estimate until one report was made.
+
 ## [0.11.0] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.**

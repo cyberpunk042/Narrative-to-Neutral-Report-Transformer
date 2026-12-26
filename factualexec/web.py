@@ -338,7 +338,7 @@ def create_app(config_path: str | None = None) -> Any:
         """The progress model (SDD-001 §6.1) for one job, over its own log."""
         from factualexec.progress import progress, progress_dict
 
-        p = progress(store, job, store.events(job.job_id))
+        p = progress(store, job, store.events(job.job_id), config.queue.workers)
         return progress_dict(p)
 
     def _event_dict(event: Event) -> dict[str, Any]:
@@ -358,14 +358,15 @@ def create_app(config_path: str | None = None) -> Any:
         limit = min(int(request.args.get("limit", 50)), 500)
         status = request.args.get("status")
         rows = store.list_jobs(limit=limit, status=status)
-        # One drain-rate estimate shared by the whole listing, not one per job.
-        from factualexec.progress import estimate_wait_ms, progress, progress_dict
+        # One estimate shared by the whole listing, not one per job.
+        from factualexec.progress import estimate, progress, progress_dict
 
-        wait = estimate_wait_ms(store)
+        estimates = estimate(store, config.queue.workers)
         out = []
         for job in rows:
             data = _job_dict(job)
-            data["progress"] = progress_dict(progress(store, job, store.events(job.job_id), wait))
+            data["progress"] = progress_dict(
+                progress(store, job, store.events(job.job_id), config.queue.workers, estimates))
             out.append(data)
         return jsonify({"jobs": out})
 

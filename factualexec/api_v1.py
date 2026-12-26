@@ -59,14 +59,14 @@ def _error(status: int, code: str, message: str) -> tuple[Response, int]:
     return jsonify({"error": {"code": code, "message": message}}), status
 
 
-def _public(store: JobStore, job: Job) -> dict[str, Any]:
+def _public(store: JobStore, job: Job, workers: int) -> dict[str, Any]:
     """A job without file paths, internal metadata or error texts."""
     return {
         "job_id": job.job_id,
         "status": job.status,
         "created_at": job.created_at,
         "finished_at": job.finished_at,
-        "progress": progress_dict(progress(store, job, store.events(job.job_id))),
+        "progress": progress_dict(progress(store, job, store.events(job.job_id), workers)),
     }
 
 
@@ -122,7 +122,7 @@ def blueprint(
         job = store.get_job(job_id)
         if job is None:
             return _error(404, "no_job", "There is no such job")
-        return jsonify(_public(store, job))
+        return jsonify(_public(store, job, config.queue.workers))
 
     @api.route("/jobs/<job_id>", methods=["DELETE"])
     def delete(job_id: str) -> Any:

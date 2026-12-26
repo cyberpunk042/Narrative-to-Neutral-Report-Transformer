@@ -63,7 +63,7 @@ def submit(
         request_id=request_id,
         text_fingerprint=fingerprint(text.encode("utf-8")),
         options=options,
-        metadata={"_payload_path": str(payload)},
+        metadata={"_payload_path": str(payload), "_text_length": len(text)},  # The length: for estimates
         submitted_by=submitted_by,
     )
     try:
