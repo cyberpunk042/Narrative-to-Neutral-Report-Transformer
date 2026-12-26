@@ -9,6 +9,31 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-26
+
+**The server makes several times as many reports.** The reports themselves are the same, word for word. On 4 cores, the way it is installed now makes about 690 reports of ordinary length a minute; before, more workers made it slower ([the numbers](docs/PERFORMANCE.md)).
+
+**After an update, look at `workers` in `/etc/factualreport/config.toml`.** The installer never changes your settings. The best number is your cores less one.
+
+### Added
+
+- **`install_platform.sh --python 3.14`** gives the program a Python of its own, fetched with uv. It is about half as fast again as 3.11. `--python 3.14t` takes the free-threaded one: half the memory, but a longer installation.
+- **`[queue].pool`:** `"processes"`, `"threads"` or `"auto"`, which takes what suits the Python.
+- `scripts/bench_workers.py` measures your own computer.
+- Python 3.14 is tested with every change, and so is the installation on a server.
+
+### Changed
+
+- **Each worker is a process of its own.** They were threads, and Python lets only one thread compute at a time. On a free-threaded Python they are still threads, each with its own language model.
+- **The installer makes the new version beside the running one** and changes over at the end. If something fails, nothing has changed, and the version before stays on the disk. In new settings it writes a number of workers that suits the computer, not 2.
+- A worker loads its language model at the start, so the first report does not wait for it.
+
+### Fixed
+
+- **A worker that crashes no longer takes the daemon with it.** A new one takes its place.
+- **A text that crashes its worker again and again** is given up after three times. It went back to the queue forever.
+- The event log was opened and closed for each of the more than 30 entries of a report. That took about a quarter of the time.
+
 ## [0.14.0] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.** Listed events keep more of what the narrator said about them. The result format is the same, but the lines of events are longer: a program that compares them word for word will see differences.

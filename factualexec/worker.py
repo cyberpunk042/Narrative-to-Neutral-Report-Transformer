@@ -1,8 +1,8 @@
 """The worker: pulls jobs from the queue, runs the Engine, records everything.
 
-SDD-001 §5–§7. One worker is one process running one job at a time — spaCy's
-memory is per-process and the Engine refuses to share state between requests,
-so concurrency is process count (``[queue].workers``), not threads.
+SDD-001 §5–§7. One worker makes one report at a time, with an Engine and a
+language model of its own, so concurrency is ``[queue].workers``. Whether a
+worker is a process or a thread is the daemon's choice (``daemon.pool_of``).
 
 The worker is the only place that touches all three: the queue (pull/ack), the
 store (status + event log), and the Engine (run). It reports progress through
@@ -97,6 +97,10 @@ def run_job(
     started = time.monotonic()
     status = "failed"
     try:
+        if _starts(store, job.job_id) >= MAX_STARTS:
+            store.set_status(job.job_id, "failed",
+                             error=f"The worker was stopped {MAX_STARTS} times while it made this report")
+            return status
         store.set_status(job.job_id, "running", started=True)
         # Lazy: loading the Engine and the language model happens here, once
         # per worker process, not at import.
@@ -160,18 +164,32 @@ def run_job(
     return status
 
 
+# A text that kills its worker comes back to the queue. Without an end it would kill one after the other
+MAX_STARTS = 3
+
+
+def _starts(store: JobStore, job_id: str) -> int:
+    """How often a worker has begun this job."""
+    return sum(e.kind == "status" and e.data.get("status") == "running" for e in store.events(job_id))
+
+
 # -- per-worker Engine, loaded once -------------------------------------------------
 
 _ENGINES: dict[str, Any] = {}
 
 
 def _engine_for(worker_id: str) -> Any:
-    """One Engine per worker process, built on first use."""
+    """One Engine per worker, built on first use."""
     if worker_id not in _ENGINES:
         from factualreport import Engine
 
         _ENGINES[worker_id] = Engine()
     return _ENGINES[worker_id]
+
+
+def prepare(worker_id: str) -> None:
+    """Load the language model now, so that the first report does not wait for it."""
+    _engine_for(worker_id)
 
 
 def _options_for(snapshot: dict[str, Any], config: Config | None = None) -> Any:

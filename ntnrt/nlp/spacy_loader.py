@@ -7,6 +7,8 @@ point of configuration.
 """
 
 import re
+import sys
+import threading
 from collections import OrderedDict
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -103,6 +105,16 @@ class _RememberingLanguage:
 # Lazy-loaded spaCy model
 _nlp: _RememberingLanguage | None = None
 
+# spaCy's caches rely on Python's lock. Where Python runs without it, each thread has its own model
+_own = threading.local()
+_loading = threading.Lock()
+
+
+def _without_lock() -> bool:
+    """Do threads really run at the same moment? Only sure once spaCy is loaded: that can turn the lock on."""
+    import spacy  # noqa: F401
+    return not getattr(sys, "_is_gil_enabled", lambda: True)()
+
 # Default model name
 DEFAULT_MODEL = "en_core_web_sm"
 
@@ -142,7 +154,8 @@ def get_nlp(model_name: str = DEFAULT_MODEL) -> _RememberingLanguage:
     Get or load the shared spaCy model.
 
     This function lazy-loads the spaCy model on first call and
-    returns the cached instance on subsequent calls.
+    returns the cached instance on subsequent calls. On a free-threaded
+    Python without its lock, each thread gets an instance of its own.
 
     Args:
         model_name: The spaCy model to load (default: en_core_web_sm)
@@ -155,16 +168,26 @@ def get_nlp(model_name: str = DEFAULT_MODEL) -> _RememberingLanguage:
     """
     global _nlp
 
-    if _nlp is None:
+    if _nlp is not None:
+        return _nlp
+    mine: _RememberingLanguage | None = getattr(_own, "nlp", None)
+    if mine is not None:
+        return mine
+    with _loading:
+        if _nlp is not None:  # Another thread was first
+            return _nlp
         try:
-            _nlp = _RememberingLanguage(_load(model_name))
+            nlp = _RememberingLanguage(_load(model_name))
         except OSError:
             raise RuntimeError(
                 f"The language model '{model_name}' is missing, so no narrative can be read. "
                 f"Install it with: python -m spacy download {model_name}"
             )
-
-    return _nlp
+        if _without_lock():
+            _own.nlp = nlp
+        else:
+            _nlp = nlp
+    return nlp
 
 
 def reset_nlp() -> None:
@@ -175,3 +198,4 @@ def reset_nlp() -> None:
     """
     global _nlp
     _nlp = None
+    _own.nlp = None

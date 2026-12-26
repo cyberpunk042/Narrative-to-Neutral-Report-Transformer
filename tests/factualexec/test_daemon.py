@@ -41,7 +41,7 @@ class FakeQueue:
 @pytest.fixture()
 def config(tmp_path: Path) -> Config:
     return Config(
-        queue=QueueConfig(workers=2, redis_url="redis://unused", poll_ms=0),
+        queue=QueueConfig(workers=2, redis_url="redis://unused", poll_ms=0, pool="threads"),
         llm=LLMConfig(),
         store=StoreConfig(data_dir=str(tmp_path)),
         auth=AuthConfig(),
@@ -90,6 +90,7 @@ def test_run_starts_workers_and_stops(config: Config, tmp_path: Path, monkeypatc
         return daemon_mod.WorkerState(worker_id=worker_id)
 
     monkeypatch.setattr(daemon_mod, "worker_loop", fake_worker_loop)
+    monkeypatch.setattr(daemon_mod, "prepare", lambda worker_id: None)
 
     def stop_soon() -> None:
         import time

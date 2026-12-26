@@ -11,9 +11,9 @@ Conventions this module keeps:
   trail is what it is because nothing can edit it after the fact. One exception:
   an error text can hold words of the narrative, so ``forget`` cuts it down to
   the kind of error when a job's report is deleted.
-- **One connection per writer.** SQLite allows one writer at a time; the store
-  opens its own connection per call through a small lock rather than sharing a
-  connection across threads (the daemon may run several).
+- **One connection writes.** SQLite allows one writer at a time. The threads of
+  a process take turns on it through a small lock, and each process has its own
+  (the daemon's workers are processes). Every read opens a connection of its own.
 - **No schema surprises.** ``PRAGMA user_version`` gates migrations; a database
   from a newer platform is refused, never half-read.
 """
@@ -107,6 +107,9 @@ class JobStore:
             self.path = root / "jobs.sqlite"
         self._lock = threading.Lock()
         self._shared: sqlite3.Connection | None = None
+        # Kept open: whoever closes the last connection makes SQLite put its log away, and a report has
+        # more than 30 log entries. ``_lock`` lets one thread at a time use it.
+        self._writer: sqlite3.Connection | None = None
         if str(self.path) == ":memory:":
             # One shared connection carries an in-memory database; every other
             # store opens and closes its own.
@@ -116,7 +119,7 @@ class JobStore:
     # -- connections ------------------------------------------------------------
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, timeout=30.0)
+        conn = sqlite3.connect(self.path, timeout=30.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA journal_mode = WAL")
@@ -127,7 +130,9 @@ class JobStore:
     @contextmanager
     def _write(self) -> Iterator[sqlite3.Connection]:
         with self._lock:
-            conn = self._shared or self._connect()
+            conn = self._shared or self._writer
+            if conn is None:
+                conn = self._writer = self._connect()
             try:
                 yield conn
                 conn.commit()
@@ -407,9 +412,10 @@ class JobStore:
 
     def close(self) -> None:
         with self._lock:
-            if self._shared is not None:
-                self._shared.close()
-                self._shared = None
+            for conn in (self._shared, self._writer):
+                if conn is not None:
+                    conn.close()
+            self._shared = self._writer = None
 
 
 _ALL_STATUSES = {"queued", "accepted", "running", "done", "refused", "failed", "cancelled"}
