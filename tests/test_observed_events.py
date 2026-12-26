@@ -85,7 +85,7 @@ def test_one_candidate_is_named(text, expected):
      ["Dr. Stone photographed the bruise."]),
     ("One of the boys, Marcus Johnson, bit the driver.", ["Marcus Johnson bit the driver."]),
     ("My roommate Marcus Johnson borrowed my car.", ["Marcus Johnson borrowed Reporter's car."]),
-    ("On June 1st, 2025 a tall passenger kicked the door.", ["A tall passenger kicked the door."]),
+    ("On June 1st, 2025 a tall passenger kicked the door.", ["A tall passenger kicked the door on June 1st, 2025."]),
     ("A drunk passenger kicked the door.", ["A passenger kicked the door."]),
     ("I called 911 to report a fight.", ["Reporter called 911."]),
     ("Officer Smith forced me to sit down.", []),
@@ -316,4 +316,4 @@ def test_going_somewhere_without_a_subject():
 
 
 def test_the_controller_is_a_person():
-    assert unclear("The controller cleared us for takeoff.") == ['The controller cleared "us".']
+    assert unclear("The controller cleared us for takeoff.") == ['The controller cleared "us" for takeoff.']
