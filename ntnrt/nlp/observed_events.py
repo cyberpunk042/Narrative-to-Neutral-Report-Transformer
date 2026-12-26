@@ -2,7 +2,8 @@
 Observed events: what the narrator says somebody visibly did, one clause at a time.
 
 A sentence is built from the clause itself: the actor, the verb in the tense it
-was told in, whom or what it was done to, and where. Whatever cannot be stated
+was told in, whom or what it was done to, where, and the details that can be kept
+whole: when, with what, for what, without what. Whatever cannot be stated
 without a guess is left out. The narrative always has the full wording.
 
 Left out on purpose:
@@ -172,6 +173,11 @@ _PLACE_ADVERBS = {
 _NOT_A_PLACE = {
     "as", "because", "despite", "like", "without", "during", "until", "till", "since",
     "for", "due", "except", "besides", "regarding", "per", "whilst",
+}
+_MONTHS = {"jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"}
+_WHERE_OR_WITH_WHAT = {
+    "in", "on", "at", "near", "from", "to", "into", "onto", "inside", "outside", "behind", "across", "through", "toward",
+    "towards", "with", "via", "under",
 }
 _JUDGED_MANNER = {"force", "reason", "purpose", "anger", "rage", "violence", "cruelty", "malice",
                   "hatred", "justification", "consent", "aggression", "contempt", "pain", "panic"}
@@ -541,12 +547,13 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
     who = subject(verb)
     passive = passive_auxiliaries(verb)
     agent = passive_agent(verb)
+    kept: set[int] = set()  # What the line holds already
 
     if who is None and referents.verbatim and _lacks_subject(verb):
-        rest = _rest(verb, referents, skip=set())
+        rest = _rest(verb, referents, skip=set(), kept=kept)
         if len(rest) < 2 or rest[-1].strip(".,") in _DANGLING:
             raise UnclearError
-        return " ".join([_NO_PERSON, _past(verb, past_tense), *rest]).rstrip(".") + "."
+        return " ".join([_NO_PERSON, _past(verb, past_tense), *rest, *_details(verb, referents, kept, "")]).rstrip(".") + "."
     before = _object_before(verb)
     if who is None or _is_misread(verb) or (before is None and _object_is_elsewhere(verb)):
         raise UnclearError
@@ -559,7 +566,7 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         if who.pos_ != "PROPN" and done_to.split()[0] in {"A", "An", "The", "This", "One", "Some", "Another", "All", "Both"}:
             done_to = done_to[0].lower() + done_to[1:]
         words = [_past(verb, past_tense), done_to]
-        rest = _rest(verb, referents, skip={verb.i})
+        rest = _rest(verb, referents, skip={verb.i}, kept=kept)
     else:
         if verb.dep_ == "conj" and who.lower_ in {"which", "that"}:
             raise UnclearError  # "I drove to a branch which was far away and completed the form"
@@ -568,7 +575,7 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         actor = {'"him"': '"he"', '"her"': '"she"', '"them"': '"they"', '"us"': '"we"'}.get(actor, actor)
         several = who.tag_ in {"NNS", "NNPS"} or actor in {'"they"', '"we"'}
         words = [_verb_phrase(verb, passive, past_tense, actor, several=several)]
-        rest = _rest(verb, referents, skip=set())
+        rest = _rest(verb, referents, skip=set(), kept=kept)
         if before is not None:
             if who.lower_ == "it" or _head_is_generic(before):
                 raise UnclearError
@@ -620,6 +627,8 @@ def _state(verb: Token, referents: ReferentTracker, past_tense: Callable[[str], 
         raise UnclearError  # "The passenger spoke to the passenger": one of them is somebody else
     if {'"they"', '"them"'} <= set(sentence.split()):
         raise UnclearError  # Two unknown groups
+    if details := _details(verb, referents, kept, actor):
+        sentence = " ".join([sentence.rstrip(","), *details])
     start = 2 if sentence[0] == '"' else 1
     return sentence[:start].upper() + sentence[start:].rstrip(".") + "."
 
@@ -970,7 +979,8 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
                 words.append(hedge)
             if words and words[-1].lower() == "a" and role_word(token) != token.text:
                 words[-1] += "n"
-            if token.pos_ == "PROPN" and referents.person_at(token):
+            firm = token.i + 2 < len(token.doc) and token.nbor(1).text in {"'s", "’s"} and token.nbor(2).pos_ == "PROPN"
+            if token.pos_ == "PROPN" and not firm and referents.person_at(token):  # "Mike's Pizza" is no person
                 # "Mr. Hale" is Victor Hale. The words before it belong to the name
                 name = [token.text]
                 for before in reversed(token.doc[:token.i]):
@@ -987,8 +997,111 @@ def _words(tokens: list[Token], referents: ReferentTracker) -> list[str]:
     return words
 
 
-def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
-    """What completes the verb: object, particle, place. Nothing about when or how."""
+def _phrase(token: Token) -> list[Token]:
+    """The phrase with the name it gives: "a rep named Derek Hinton", which `core_tokens` cuts to "a rep"."""
+    tokens = {t.i: t for t in core_tokens(token)}
+    for noun in [*tokens.values()]:
+        for said in noun.children:
+            if said.dep_ != "acl" or said.lower_ not in {"named", "called"} or noun.pos_ != "NOUN" or is_quoted(noun):
+                continue
+            name = next((c for c in said.children if c.dep_ in {"oprd", "dobj", "attr"} and c.pos_ == "PROPN"), None)
+            if name is not None and not is_quoted(name) and name.nbor(-1).text not in {'"', "“"}:
+                full = [t for t in name.lefts if t.dep_ in {"compound", "flat", "nmod"}]
+                tokens |= {t.i: t for t in [said, *full, name]}
+                if name.i + 2 < len(name.doc) and name.nbor(1).text == "," and name.i + 2 in tokens:
+                    tokens[name.i + 1] = name.nbor(1)  # "a clerk named Ann Lee, employee number 5"
+    return sorted(tokens.values(), key=lambda t: t.i)
+
+
+def _is_point_in_time(child: Token) -> bool:
+    """"On March 3rd", "at 9 PM". Not "the next morning": a line of a list does not say after what."""
+    words = {t.lower_ for t in child.subtree}
+    noun = child if child.dep_ == "npadvmod" else next((c for c in child.children if c.dep_ == "pobj"), None)
+    if noun is None or noun.ent_type_ not in {"DATE", "TIME"} or words & {
+        "next", "later", "ago", "same", "last", "after", "before", "that", "this", "number", "reference",
+    }:
+        return False
+    clock = bool(words & {"am", "pm", "a.m.", "p.m.", "noon", "midnight"}) or any(re.fullmatch(r"\d+:\d\d", w) for w in words)
+    return clock or bool(words & _CALENDAR) or any(t.lower_[:3] in _MONTHS and t.ent_type_ == "DATE" for t in child.subtree)
+
+
+def _detail_tokens(child: Token) -> list[Token]:
+    """
+    The words of a detail. Not who acts next: the parser reads "at 4 PM, the manager, Greg Latham, fired me" as one time.
+    """
+    aside = {
+        t.i for c in child.subtree if c.dep_ == "appos" and not any(t.like_num or any(map(str.isdigit, t.text)) for t in c.subtree)
+        for t in c.subtree
+    }
+    tokens = [t for t in _phrase(child) if t.i not in aside]
+    while tokens and tokens[0].pos_ == "ADV" and tokens[0].lower_ not in _APPROXIMATE:
+        tokens = tokens[1:]  # "Finally on April 16th"
+    while tokens and (tokens[-1].is_punct or tokens[-1].is_space):
+        tokens = tokens[:-1]
+    return tokens
+
+
+def _is_whole(child: Token, tokens: list[Token]) -> bool:
+    """Nothing of it is left out. "For a violation I did not commit" is not "for a violation"."""
+    held = {t.i for t in tokens}
+    return all(t.i in held or t.is_punct or t.is_space for t in child.subtree)
+
+
+def _is_detail(verb: Token, child: Token, tokens: list[Token]) -> bool:
+    """When, where, with what, for what or without what: said of this verb, and without a judgment."""
+    if child.dep_ == "npadvmod" or child.dep_ == "prep" and _is_point_in_time(child):
+        return _is_point_in_time(child)
+    noun = next((c for c in child.children if c.dep_ in {"pobj", "pcomp"}), None)
+    if child.dep_ != "prep" or noun is None or noun.pos_ == "PRON" or noun.ent_type_ in {"DATE", "TIME"}:
+        return False
+    if any(
+        t.lemma_.lower() in _JUDGED_MANNER | _JUDGED_RESULTS and not (t.lower_ == "pain" and any(True for _ in t.lefts))
+        or _is_judgment(t.lower_) or is_accusing(t.lower_, "verb") or is_accusing(t.lower_, "check-verb")
+        or is_accusing(t.lower_, "person") or t.lower_ in {"alleged", "allegedly", "properly", "supposed", "substandard", "no"} or is_quoted(t)
+        for t in child.subtree if t.i in {x.i for x in tokens}
+    ):
+        return False
+    if any(
+        c.lower_ == "with" and any(t.lower_ in _POSSESSIVES for t in c.subtree) for c in verb.rights if c.i <= child.i
+    ):
+        return False  # "with his hand on his gun": a posture, and whose is not certain. Nor did he come "on his gun"
+    if child.lower_ in {"for", "without"}:
+        return _is_whole(child, tokens) and not any(t.text in {'"', "“", "”"} for t in child.subtree)
+    return noun.dep_ == "pobj" and child.lower_ in _WHERE_OR_WITH_WHAT
+
+
+def _details(verb: Token, referents: ReferentTracker, kept: set[int], actor: str) -> list[str]:
+    """
+    What the narrator adds to the act, as written: "on May 3rd, 2025", "without asking", "with chest pain".
+
+    Only what hangs on this very verb. A detail that cannot be stated whole and without a guess is left out;
+    the event is true without it.
+    """
+    words: list[str] = []
+    for child in [*verb.rights, *verb.lefts]:
+        tokens = _detail_tokens(child)
+        if child.i in kept or not tokens or not _is_detail(verb, child, tokens):
+            continue
+        after = tokens[-1].i + 1
+        if after < verb.sent.end and verb.doc[after].tag_ in {"VBD", "VBZ", "VBP", "MD"}:
+            continue  # "for $350 and the buyer sent": the buyer belongs to what follows
+        try:
+            detail = _words(tokens, referents)
+        except UnclearError:
+            continue
+        said = " ".join(detail).rstrip(".,;:—- ")
+        if len(detail) < 2 or '"' in said or said.split()[-1] in _DANGLING or set(detail) & {"it", "itself"}:
+            continue
+        if actor and re.search(rf"\b{re.escape(actor.lower())}\b", said.lower()) and actor != "Reporter":
+            continue
+        if child.i < verb.i and tokens[0].pos_ != "PROPN":
+            said = said[0].lower() + said[1:]
+        words.append(said)
+    return words
+
+
+def _rest(verb: Token, referents: ReferentTracker, skip: set[int], kept: set[int]) -> list[str]:
+    """What completes the verb: object, particle, place. `kept` receives the parts taken. Nothing about when or how."""
     done_to = direct_object(verb)
     parts: list[list[str]] = []
     placed = False
@@ -1002,14 +1115,14 @@ def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
             if child.pos_ == "PRON" and not _is_share(child):
                 parts.append([_pronoun(child, referents)])
             else:
-                parts.append([*_about(child), *_words(core_tokens(child), referents)])
+                parts.append([*_about(child), *_words(_phrase(child), referents)])
         elif child.dep_ == "prt":
             parts.append(_words([child], referents))
             for noun in (p for p in child.children if p.dep_ == "pobj"):
                 parts.append(_words(core_tokens(noun), referents))  # "turned in both keys"
             place = next((p for p in child.children if p.dep_ == "prep"), None)
             if place is not None and not placed:
-                parts.append(_words(core_tokens(place), referents))
+                parts.append(_words(_phrase(place), referents))
                 placed = True
         elif child.dep_ == "advmod" and word in _PLACE_ADVERBS:
             parts.append(_words(core_tokens(child), referents))
@@ -1028,8 +1141,9 @@ def _rest(verb: Token, referents: ReferentTracker, skip: set[int]) -> list[str]:
             placed = True  # "with their hands on their weapons": a posture, not a place
         elif child.dep_ in {"prep", "dative"} and not placed and _is_place(child, done_to is None):
             try:
-                parts.append(_words(core_tokens(child), referents))
+                parts.append(_words(_phrase(child), referents))
                 placed = True
+                kept.add(child.i)
             except UnclearError:
                 if done_to is None:
                     raise

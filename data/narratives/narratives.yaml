@@ -48,7 +48,7 @@
     - "[Aa] police car pulled (Reporter over|over Reporter|over)"
   events:
     - "[Aa] police car pulled (Reporter over|over Reporter)"
-    - "Reporter was driving home on Route 9"
+    - "Reporter was driving home on Route 9 on June 12th, 2025, at 4:15 PM"
     - "(Officer )?(Dana )?Reyes walked up to Reporter's window"
     - "Reporter gave ((Officer )?(Dana )?Reyes )?Reporter's license.*"
     - "(Officer )?(Dana )?Reyes went back.*"
@@ -236,7 +236,7 @@
     - "Laura (called|asked).*"
     - "(Constable )?Reid said.*"
   events:
-    - "Reporter (had been getting|got) messages from Derek Shaw"
+    - "Reporter (had been getting|got) messages from Derek Shaw since July 2025"
     - "Reporter blocked (Derek )?Shaw"
     - "(Derek )?Shaw made a new account"
     - "(Derek )?Shaw sent Reporter forty messages.*"
@@ -453,7 +453,7 @@
     - "(Mrs\\. )?(Greta )?Holm sent Reporter a letter.*"
     - "(Mrs\\. )?(Greta )?Holm gave Reporter three days.*"
     - "Reporter packed Reporter's books"
-    - "(Holm's|The) son broke the lock"
+    - "(Holm's|The) son broke the lock on May 5th"
     - "(Holm's|The) son carried Reporter's chairs.*"
     - "A neighbour filmed (Holm's|the) son"
     - "(Holm's|The) son pushed Reporter against the wall"
@@ -593,7 +593,7 @@
   text: |
     My father lives at Willow House. On Tuesday I visited him and found him on the floor. A carer, Dawn Pratt, was sitting in the hallway with her phone. I lifted him into the bed. Dawn came in and shouted at me. She grabbed the blanket from my hands. I almost pushed her. The manager, Mr. Neil Ash, called a doctor. He examined my father and cleaned the wound. They moved my father to another room. Nobody has explained how he fell.
   events:
-    - "Reporter visited Reporter's father"
+    - "Reporter visited Reporter's father on Tuesday"
     - "Dawn Pratt was sitting in the hallway.*"
     - "Reporter lifted Reporter's father into the bed"
     - "Dawn Pratt came in"
@@ -634,7 +634,7 @@
     - "The driver threw Reporter's bag at Reporter"
     - "A woman helped Reporter up"
     - "The woman walked Reporter home"
-    - "Reporter reported the driver to the police"
+    - "Reporter reported the driver to the police in June"
   missing:
     - "The window cracked"
   unclear: []
@@ -749,7 +749,7 @@
     I rent an apartment at 42 Birch Road from Mr. Victor Hale. On January 8th, 2025 the heater broke. I called Mr. Hale and he said he would send someone. Nobody came. I called him again on January 20th. He told me to buy a space heater. I did not buy one. The apartment got cold. My neighbour, Rosa Diaz, saw the technician's van drive past and leave. I sent Mr. Hale an email on February 1st. He did not reply. I stopped paying rent on March 1st. Mr. Hale said I was violating the lease. I was not violating the lease.
   true_events:
     - "Reporter rent(s|ed) an apartment.*"
-    - "The heater broke"
+    - "The heater broke on January 8th, 2025"
     - "Reporter called (Mr. Hale|Victor Hale)"
     - "(Mr. Hale|Victor Hale) said.*"
     - "Nobody came"
@@ -763,7 +763,7 @@
     - "(Mr. Hale|Victor Hale) said.*"
   events:
     - "Reporter rent(s|ed) an apartment.*"
-    - "The heater broke"
+    - "The heater broke on January 8th, 2025"
     - "Reporter called (Mr. Hale|Victor Hale)"
     - "(Mr. Hale|Victor Hale) said.*"
     - "Nobody came"
@@ -784,7 +784,7 @@
     - "Rosa Diaz saw the technician's van.*"  # "saw" is not camera-friendly
     - "(Mr. Hale|Victor Hale) did not reply"  # denial-shaped; shown as a denial instead
   unclear:
-    - "Reporter called \"him\"."
+    - "Reporter called \"him\" on January 20th."
     - '"He" told Reporter to buy a space heater.'
   denials: ["I did not buy one.", "I was not violating the lease.", "Nobody came.", "He did not reply."]
   parties: ["Victor Hale", "Rosa Diaz (Reporter's neighbour)"]

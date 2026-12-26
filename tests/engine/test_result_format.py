@@ -69,7 +69,7 @@ def test_the_data_says_what_the_report_says(engine):
 def test_observed_events_are_neutral_and_not_hearsay(engine):
     """NTNRT's working data lists "He said I pushed him" and "brutally grabbed" as observed."""
     observed = texts(engine.run(TEXT), "observed_events")
-    assert "Officer Greg Hanson grabbed Reporter's arm." in observed
+    assert "Officer Greg Hanson grabbed Reporter's arm on March 3, 2024." in observed
     assert not [t for t in observed if "pushed" in t or "brutally" in t or "stole" in t]
 
 
@@ -150,11 +150,13 @@ def test_a_person_comes_from_the_sentences_that_name_them(engine):
 def test_what_is_told_twice_comes_from_two_sentences(engine):
     report = engine.run(
         "Officer Hanson grabbed my arm on March 3. I called at 10:15 PM. My lawyer called at 5 PM. "
-        "Officer Hanson grabbed my arm. On March 3 I went home."
+        "Officer Hanson kicked my door. On March 3 I went home. Then Officer Hanson kicked my door."
     )
-    assert _said_in(report, "observed_events")["Officer Hanson grabbed Reporter's arm."] == [
-        "Officer Hanson grabbed my arm on March 3.", "Officer Hanson grabbed my arm.",
+    events = _said_in(report, "observed_events")
+    assert events["Officer Hanson kicked Reporter's door."] == [
+        "Officer Hanson kicked my door.", "Then Officer Hanson kicked my door.",
     ]
+    assert events["Officer Hanson grabbed Reporter's arm on March 3."] == ["Officer Hanson grabbed my arm on March 3."]
     data = _said_in(report, "reference_data")
     assert data["March 3"] == ["Officer Hanson grabbed my arm on March 3.", "On March 3 I went home."]
     assert data["5 PM"] == ["My lawyer called at 5 PM."]

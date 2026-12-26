@@ -9,6 +9,23 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** Listed events keep more of what the narrator said about them. The result format is the same, but the lines of events are longer: a program that compares them word for word will see differences.
+
+In our 177 test narratives, the events had lost 592 details. Now it is 344. Of 949 event lines, 207 are more complete.
+
+### Changed
+
+- **An event keeps when, where, with what, for what and without what it happened,** as written: "Officer Priya Nair stopped Reporter for a broken tail light on March 14th, 2025", "Kevin Marsh borrowed Reporter's car without asking on May 3rd, 2025", "Reporter was admitted to Lakeside Hospital on October 2nd, 2025 with chest pain".
+- **It keeps the name that is given:** "Reporter spoke with a rep named Darryl Jones", not "with a rep".
+- **A detail stays out if keeping it would need a guess:** a time that depends on another event ("the next morning"), a judgment ("for no reason"), an accusation, a quotation, an unclear "his", or words that would have to be cut ("for a violation I did not commit"). A date belongs only to the act it stands with.
+- An act told once with a date and once without gives two lines. NTNRT cannot know that it is the same one.
+
+### Fixed
+
+- **"Mike's Pizza" became "Mike Petrosky's Pizza"** if a Mike Petrosky was in the story.
+
 ## [0.13.0] - 2026-12-26
 
 **Still pre-alpha: a person must compare every report with the original narrative.** The list SENTENCES WITHOUT A LISTED EVENT is shorter and more honest. The result format is the same.
