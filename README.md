@@ -116,11 +116,13 @@ ntnrt transform path/to/narrative.txt
 echo "..." | ntnrt transform -
 ```
 
-Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.5.json):
+Get the report as JSON for another program. The format is stable and has a [schema](factualreport/schema/result-1.6.json):
 
 ```bash
 ntnrt transform "..." --format result
 ```
+
+Every line says where it comes from: `said_in` holds the numbers of its sentences in `sentences`, counted from 1. So a reader can compare a line with what the narrator wrote. Only the Reporter and the narrative as a whole have none. For a person, it is where they are named, not every "he".
 
 An item can have a `certainty`: how the narrator puts it, such as `uncertain` ("maybe he hit me") or `believed` ("I think he hit me"). It names the wording, not how likely the event is. **No `certainty` does not mean that the narrator is certain**, only that no reservation was recognized.
 

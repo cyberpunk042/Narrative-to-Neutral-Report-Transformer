@@ -1,6 +1,8 @@
 """Sentences for the OBSERVED EVENTS section. See ntnrt/nlp/observed_events.py."""
 
 import re
+from bisect import bisect_right
+from itertools import accumulate
 from typing import Any
 
 from ntnrt.nlp.accusing_words import without_person_labels
@@ -211,6 +213,7 @@ def get_strict_event_sentences(
     unclear: list[str] | None = None,
     told: list[Any] | None = None,
     sources: dict[str, str] | None = None,
+    origins: dict[str, list[str]] | None = None,
 ) -> list[str]:
     """
     The sentences of the OBSERVED EVENTS section, in the order they were told.
@@ -219,14 +222,17 @@ def get_strict_event_sentences(
         unclear: Receives the events whose actor or object the narrative leaves open
         told: Receives the verb of every listed event, for `is_told`
         sources: Receives the narrator's sentence behind every line, verbatim
+        origins: Receives the IDs of the segments that tell every line
     """
     if not segments:
         return []
 
-    full_text = ' '.join(s.text for s in segments if getattr(s, 'text', None))
+    with_text = [s for s in segments if getattr(s, 'text', None)]
+    full_text = ' '.join(s.text for s in with_text)
     names = [e.label for e in entities or [] if getattr(e, 'label', None)]
     said: dict[str, str] = {}
-    combined = observed_events(full_text, names, conjugate_past_tense, unclear, told, hedged_words(segments), said)
+    places: dict[str, list[int]] = {}
+    combined = observed_events(full_text, names, conjugate_past_tense, unclear, told, hedged_words(segments), said, places)
 
     # These sentences are built from the original text, so the policy rule that turns
     # "cop" into "officer" in the narrative has not seen them. Nor have those for labels.
@@ -235,6 +241,10 @@ def get_strict_event_sentences(
     if sources is not None:
         for line, sentence in said.items():
             sources.setdefault(_neutral_labels(line), sentence)
+    if origins is not None:
+        ends = list(accumulate(len(s.text) + 1 for s in with_text))
+        for line, positions in places.items():
+            origins.setdefault(_neutral_labels(line), []).extend(with_text[bisect_right(ends, p)].id for p in positions)
     return [_neutral_labels(s) for s in combined]
 
 

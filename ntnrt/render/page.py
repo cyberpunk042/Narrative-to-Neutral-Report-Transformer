@@ -7,7 +7,7 @@ can never be told something else than the person who reads the report.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from ntnrt.ir.schema_v0_1 import ReportItem, ReportSection
@@ -60,9 +60,10 @@ _END = "═"
 class Page(list[str]):
     """The lines of a report, and its sections as data."""
 
-    def __init__(self) -> None:
+    def __init__(self, segment_ids: Iterable[str] = ()) -> None:
         super().__init__()
         self.sections: list[ReportSection] = []
+        self.numbers = {segment_id: number for number, segment_id in enumerate(segment_ids, 1)}
 
     def section(self, section_id: str, title: str) -> None:
         """Start a section."""
@@ -83,9 +84,14 @@ class Page(list[str]):
         self.append(_BULLET + text if line is None else line)
         self.note(text, **fields)
 
-    def note(self, text: str, **fields: Any) -> None:
-        """Note an item as data only: its lines are written separately, or cut short."""
-        self.sections[-1].items.append(ReportItem(text=text, **fields))
+    def note(self, text: str, origin: Iterable[str] = (), **fields: Any) -> None:
+        """
+        Note an item as data only: its lines are written separately, or cut short.
+
+        `origin`: the IDs of the segments it comes from.
+        """
+        said_in = sorted({self.numbers[segment_id] for segment_id in origin if segment_id in self.numbers})
+        self.sections[-1].items.append(ReportItem(text=text, said_in=said_in or None, **fields))
 
 
 def edit_sections(sections: list[ReportSection], edit: Callable[[str], str]) -> None:

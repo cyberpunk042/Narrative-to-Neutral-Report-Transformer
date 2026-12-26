@@ -11,6 +11,10 @@ Two numbers matter:
 
 **Reports of short texts are the same as in 0.9.0.**
 
+### Added
+
+- **Every line says which sentences it comes from.** In the JSON, `said_in` of an item holds the numbers of the sentences, and the new `sentences` holds all sentences in order. A date or a person can come from several. Only the Reporter and the narrative as a whole have no source. The result format is now **1.6**; the printed report did not change.
+
 ### Fixed
 
 - **Long texts with labels often ended without a report** (`CLEAN_REPORT_FAILED`), from about ten different cities or organizations on. No name got out: the Engine noticed that the labels and the names file would not give the narrative back, and stopped. The invented names it works with were extended after the tenth ("Denver", then "Denverton"), and the first was also found inside the second.

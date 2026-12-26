@@ -184,6 +184,9 @@ class Entity(BaseModel):
         False, description="The narrator says that this person saw, heard or filmed what happened"
     )
     mentions: list[str] = Field(default_factory=list, description="Span IDs that reference this")
+    named_in: list[str] = Field(
+        default_factory=list, description="Segment IDs that name this person. A 'he' names nobody"
+    )
     extracted_identifiers: list[ExtractedIdentifier] | None = Field(
         None, description="Optional extracted identifiers"
     )
@@ -923,6 +926,7 @@ class ReportItem(BaseModel):
     replacement: str | None = None
     sentence: str | None = None
     certainty: str | None = None
+    said_in: list[int] | None = None  # Numbers of segments, counted from 1
 
 
 class ReportSection(BaseModel):
