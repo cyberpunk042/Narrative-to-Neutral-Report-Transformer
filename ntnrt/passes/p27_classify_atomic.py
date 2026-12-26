@@ -18,7 +18,7 @@ import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from spacy.tokens import Doc
+    from spacy.tokens import Doc, Token
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
@@ -155,12 +155,24 @@ MEDICAL_VERBS = {
 }
 
 
+def _who_does(verb: Token) -> list[Token]:
+    """The subject of a verb. "She examined and treated me": of the verb it is joined to, if it has none."""
+    found = [c for c in verb.children if c.dep_ in {"nsubj", "agent"}]
+    return _who_does(verb.head) if not found and verb.dep_ == "conj" else found
+
+
 def _is_medical_provider_content(text: str) -> bool:
     """Check if content is from a medical provider (should go to MEDICAL_FINDINGS)."""
     text_lower = text.lower()
     has_provider = any(p in text_lower for p in MEDICAL_PROVIDERS)
-    has_verb = any(v in text_lower for v in MEDICAL_VERBS)
-    return has_provider and has_verb
+    if not has_provider or not any(v in text_lower for v in MEDICAL_VERBS):
+        return False
+    # Who does it must be the provider: not "Dr. Hall lied, and my son's case worker confirmed it"
+    return any(
+        any(p.strip() in " ".join(t.lower_ for t in subject.subtree) for p in MEDICAL_PROVIDERS)
+        for verb in get_nlp()(text) if verb.lower_ in MEDICAL_VERBS
+        for subject in _who_does(verb)
+    )
 
 
 def classify_atomic(ctx: TransformContext) -> TransformContext:

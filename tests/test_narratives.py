@@ -57,7 +57,9 @@ def test_every_observed_event_is_true(reports, case):
 @for_each()
 def test_every_visible_act_is_observed(reports, case):
     """Except the known gaps. If one of those is found, take it off the list."""
-    events = section(reports[case["id"]], "OBSERVED EVENTS")
+    # What came later stands under a heading of its own, with more detail
+    events = section(reports[case["id"]], r"OBSERVED EVENTS \(STRICT") + section(
+        reports[case["id"]], r"OBSERVED EVENTS \(FOLLOW-UP")
     missing = [p for p in case["events"] if not any(matches([p], e) for e in events)]
     assert missing == case.get("missing", []), events
 

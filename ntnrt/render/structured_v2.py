@@ -9,12 +9,13 @@ This is what the renderer SHOULD look like after Stage 3 completion.
 
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from ntnrt.core.excerpt import shorten
 from ntnrt.ir.enums import EntityRole
 from ntnrt.ir.schema_v0_1 import ReportSection
-from ntnrt.nlp.factuality import is_told_by_another, is_told_by_narrator
+from ntnrt.nlp.factuality import is_a_claim, is_mainly_told, is_told_by_narrator
 from ntnrt.nlp.observed_events import is_told
 from ntnrt.nlp.referents import PERSON_NOUNS
 from ntnrt.nlp.spacy_loader import get_nlp
@@ -184,12 +185,20 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 3: OBSERVED EVENTS (STRICT)
     # =========================================================================
-    told = _render_observed_events(lines, sel, event_lookup, events, segments, atomic_statements, entities)
+    # A complaint is a follow-up and an administrative action: it stands under the second only
+    admin_actions = _admin_actions(sel, statement_lookup)
+    follow_up = [
+        (text, origin) for text, origin in _follow_up_events(sel, event_lookup, segments)
+        if not _is_told_in_full(text, origin, admin_actions)
+    ]
+    admin_actions = [(text, origin) for text, origin in admin_actions if not _is_told_in_full(text, origin, follow_up)]
+    told = _render_observed_events(
+        lines, sel, event_lookup, events, segments, atomic_statements, entities, [*follow_up, *admin_actions])
 
     # =========================================================================
     # SECTION 3.5: DENIALS
     # =========================================================================
-    denied_segments = _render_denials(lines, sel, statement_lookup, segments)
+    denied_segments = _render_denials(lines, sel, statement_lookup, segments, {_plain(claim) for event in events or [] if (claim := _claim(event, told))})
 
     # =========================================================================
     # V10: SECTION 3.6: REPORTED CLAIMS (as told to Reporter)
@@ -204,7 +213,7 @@ def format_structured_output_v2(
     # =========================================================================
     # SECTION 4: FOLLOW-UP ACTIONS
     # =========================================================================
-    _render_follow_up_events(lines, sel, event_lookup, segments)
+    _render_follow_up_events(lines, follow_up)
 
     # =========================================================================
     # V7 / Stage 3: SECTION 5: ITEMS DISCOVERED
@@ -260,7 +269,7 @@ def format_structured_output_v2(
     # =========================================================================
     # V7 / Stage 3: SECTION 19: ADMINISTRATIVE ACTIONS
     # =========================================================================
-    _render_admin_actions(lines, sel, statement_lookup)
+    _render_admin_actions(lines, admin_actions)
 
     # =========================================================================
     # SECTION 20: PRESERVED QUOTES
@@ -471,16 +480,17 @@ def _render_observed_events(
     segments: list[Any] | None = None,
     atomic_statements: list[Any] | None = None,
     entities: list[Any] | None = None,
+    in_full: Iterable[tuple[str, list[str]]] = (),
 ) -> list[Any]:
     """Render OBSERVED EVENTS (STRICT) section. Returns the verbs of the listed events.
+
+    `in_full`: what later sections say. An act that one of them tells with more detail is left to it.
 
     V7 FIX: Now uses event_generator.get_strict_event_sentences for high-quality
     event sentences with full targets (e.g., "jumped out of the car" not just "jumped").
     """
     if not sel.observed_events and not events:
         return []
-
-    lines.section("observed_events", "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)")
 
     # There is no "Context:" line. It joined the first date, the first time and every
     # officer into one encounter, and read "I was shocked" as "feeling frightened".
@@ -503,11 +513,17 @@ def _render_observed_events(
         origins=origins,
     )
 
+    in_full = list(in_full)
+    short = {line for line in strict_sentences if _is_told_in_full(line, origins.get(line, []), in_full)}
+    strict_sentences = [line for line in strict_sentences if line not in short]
+
     def said(line: str) -> str | None:
         """The narrator's sentence behind a line, unless it says the same."""
         sentence = sources.get(line, "")
         return sentence if sentence.rstrip(".") != line.rstrip(".") else None
 
+    if strict_sentences or not short:
+        lines.section("observed_events", "OBSERVED EVENTS (STRICT / CAMERA-FRIENDLY)")
     if strict_sentences:
         # Use high-quality sentences from event_generator
         lines.append("ℹ️ Fully normalized: Actor (entity/class) + action + object. No pronouns, quotes, or fragments.")
@@ -515,10 +531,10 @@ def _render_observed_events(
 
         for line in strict_sentences:
             lines.item(line, sentence=said(line), origin=origins.get(line, []))
-    else:
+    elif not short:
         lines.append("  (No event could be stated as actor + action + object; see the sections below.)")
-
-    lines.append("")
+    if strict_sentences or not short:
+        lines.append("")
 
     if unclear:
         lines.section("unclear_events", "EVENTS WITH AN UNCLEAR PERSON")
@@ -531,10 +547,56 @@ def _render_observed_events(
     return told
 
 
+_WHO = {"i", "me", "my", "mine", "reporter", "s", "the", "a", "an"}
+
+
+def _is_told_in_full(short: str, origin: Iterable[Any], in_full: Iterable[tuple[str, Iterable[Any]]]) -> bool:
+    """Does another line about the same sentence say all of this? "I" and "Reporter" are the same person."""
+    words = set(_plain(short).split()) - _WHO
+    return any(set(origin) & set(others) and words <= set(_plain(text).split()) for text, others in in_full)
+
+
 def _without_parts(texts: list[str]) -> list[str]:
     """Each text once, and no clause next to the sentence it was taken from."""
     keys = {" ".join(text.lower().split()).rstrip(".!?"): text for text in reversed(texts)}
     return [text for key, text in reversed(keys.items()) if not any(key != other and key in other for other in keys)]
+
+
+def _is_shown(page: Page, text: str, origin: Iterable[str], *, as_a_part: bool = False) -> bool:
+    """
+    Does a section show these words of these sentences already?
+
+    As a whole line, or `as_a_part` of one. A sentence that stands in full under one
+    heading is not repeated under the next: whoever reads it twice takes it for two.
+    """
+    words = _plain(text)
+    numbers = {page.numbers[segment_id] for segment_id in origin if segment_id in page.numbers}
+    return any(
+        words == (line := _plain(item.text)) or as_a_part and words in line
+        for section in page.sections if section.id not in _NO_PLACE | {"quotes", "quotes_unresolved", "items_discovered"}
+        for item in section.items if numbers & set(item.said_in or ())
+    )
+
+
+def _render_statements(
+    lines: Page, section_id: str, title: str, about: str, statements: Iterable[tuple[str, list[str]]]
+) -> None:
+    """A section of statements in the narrator's words. Only what no section before it shows in full."""
+    new = [(text, origin) for text, origin in statements if not _is_shown(lines, text, origin)]
+    whole = _without_parts([text for text, _ in new])
+    if not whole:
+        return
+    lines.section(section_id, title)
+    lines.append(about)
+    lines.append("")
+    for text in whole:
+        lines.item(text, origin=[segment_id for other, origin in new if other == text for segment_id in origin])
+    lines.append("")
+
+
+def _statements(statement_ids: list[str], statement_lookup: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    found = (statement_lookup.get(statement_id) for statement_id in statement_ids)
+    return [(statement.text, [statement.segment_id]) for statement in found if statement]
 
 
 def _render_original_wording(lines: Page, segments: list[Any] | None) -> None:
@@ -618,6 +680,7 @@ def _render_denials(
     sel: "SelectionResult",
     statement_lookup: dict[str, Any],
     segments: list[Any] | None,
+    claims: set[str],
 ) -> set[str]:
     """Render DENIALS and return the IDs of the segments it shows.
 
@@ -639,6 +702,9 @@ def _render_denials(
             stmt = statement_lookup.get(statement_id)
             if not stmt or stmt.segment_id in shown:
                 continue
+            words = segment_text.get(stmt.segment_id, "")
+            if _plain(words) in claims and is_mainly_told(get_nlp()(words)):
+                continue  # "He said it was delivered, but it was not": REPORTED CLAIMS has the whole sentence
             shown.add(stmt.segment_id)
             sentences.append((" ".join(segment_text.get(stmt.segment_id, stmt.text).split()), [stmt.segment_id]))
         if sentences:
@@ -667,19 +733,14 @@ def _is_shown_denial(event: Any, denied_segments: set[str]) -> bool:
     )
 
 
-def _render_follow_up_events(
-    lines: Page, sel: "SelectionResult", event_lookup: dict[str, Any], segments: list[Any] | None = None
-) -> None:
-    """Render FOLLOW-UP ACTIONS section.
+def _follow_up_events(
+    sel: "SelectionResult", event_lookup: dict[str, Any], segments: list[Any] | None = None
+) -> list[tuple[str, list[str]]]:
+    """The follow-up actions, and the segments of each.
 
     V7 FIX: Uses original description with pronoun replacement for complete sentences.
     """
-    if not sel.follow_up_events:
-        return
-
-    lines.section("follow_up_events", "OBSERVED EVENTS (FOLLOW-UP ACTIONS)")
-
-    import re
+    found: list[tuple[str, list[str]]] = []
     for event_id in sel.follow_up_events:
         event = event_lookup.get(event_id)
         if event:
@@ -717,8 +778,24 @@ def _render_follow_up_events(
             if text and not text.endswith('.'):
                 text += '.'
 
-            lines.item(text, origin=event.source_spans)
+            found.append((text, event.source_spans))
+    return found
 
+
+def _render_follow_up_events(lines: Page, events: list[tuple[str, list[str]]]) -> None:
+    """Render FOLLOW-UP ACTIONS section."""
+    claims = [
+        (item.text, item.said_in or []) for section in lines.sections if section.id == "reported_claims" for item in section.items
+    ]
+    events = [
+        (text, origin) for text, origin in events if not _is_shown(lines, text, origin)
+        and not _is_told_in_full(text, [lines.numbers.get(segment_id, 0) for segment_id in origin], claims)
+    ]
+    if not events:
+        return
+    lines.section("follow_up_events", "OBSERVED EVENTS (FOLLOW-UP ACTIONS)")
+    for text, origin in events:
+        lines.item(text, origin=origin)
     lines.append("")
 
 
@@ -727,11 +804,16 @@ def _render_source_derived(lines: Page, sel: "SelectionResult", event_lookup: di
     if not sel.source_derived_events:
         return
 
+    found = [
+        event for event_id in sel.source_derived_events
+        if (event := event_lookup.get(event_id)) and not _is_shown(lines, event.description, event.source_spans)
+    ]
+    if not found:
+        return
     lines.section("source_derived", SOURCE_DERIVED_HEADER)
     lines.append("ℹ️ The following statements are derived from research, comparisons, or conclusions, in Reporter's own words:")
     lines.append("")
 
-    found = [event for event_id in sel.source_derived_events if (event := event_lookup.get(event_id))]
     whole = _without_parts([event.description for event in found])
     for event in found:
         if event.description in whole:
@@ -792,6 +874,7 @@ def _render_without_event(
         and not _is_shown_denial(event, denied_segments)
         and event.description not in reserved
         and not is_told(event.description, told)
+        and not _is_shown(page, event.description, event.source_spans, as_a_part=True)
     }
     excerpts = [(left[event_id], code) for event_id, code in sel.narrative_excerpts if event_id in left]
     unresolved = [
@@ -805,7 +888,7 @@ def _render_without_event(
     followed_up = {span for event in events if event.id in sel.follow_up_events for span in event.source_spans}
     silent = [
         (segment.text, [segment.id], "not_listed" if segment.id in with_event else "no_event" if _has_verb(segment.text) else "no_verb")
-        for segment in _not_shown(segments, told, [*(item for item, *_ in found), *_shown_words(page)])
+        for segment in _not_shown(segments, told, [*(item for item, *_ in found), *_shown_words(page)], _shown_words(page, only="reservations"))
         if segment.id not in followed_up  # Listed there in other words
     ]
     silent.sort(key=lambda pair: ("not_listed", "no_event", "no_verb").index(pair[2]))
@@ -846,22 +929,28 @@ _NO_PLACE = {
 }
 
 
-def _shown_words(page: Page) -> list[str]:
-    """What the sections of the page quote from the narrative."""
+def _shown_words(page: Page, only: str = "") -> list[str]:
+    """What the sections of the page quote from the narrative, or one of them."""
     return [
-        words for section in page.sections if section.id not in _NO_PLACE
+        words for section in page.sections if section.id not in _NO_PLACE and only in ("", section.id)
         for item in section.items
         # The sentence behind an event is data only: the reader sees one act of it, not the rest
-        for words in ((item.text,) if section.id in ("observed_events", "unclear_events") else (item.text, item.sentence))
+        for words in ((item.text,) if section.id in ("observed_events", "unclear_events", "reservations") else (item.text, item.sentence))
         if words
     ]
 
 
-def _not_shown(segments: list[Any], told: list[Any], shown: list[str]) -> list[Any]:
-    """The sentences of which no act is listed and that no section quotes, in order."""
+def _not_shown(segments: list[Any], told: list[Any], shown: list[str], clauses: list[str]) -> list[Any]:
+    """
+    The sentences of which no act is listed and that no section quotes, in order.
+
+    `clauses`: those of `shown` that are a mere clause. One does not show a sentence that is much longer:
+    "He hammered on my door because I pay late" is not told by "I pay late".
+    """
     listed = {token.idx for token in told}
     text = told[0].doc.text if told else ""
     quoted_words = {words for words in map(_plain, shown) if words.strip()}
+    mere = {_plain(clause) for clause in clauses}
     left = []
     at = 0
     for segment in segments:
@@ -872,7 +961,7 @@ def _not_shown(segments: list[Any], told: list[Any], shown: list[str]) -> list[A
                 continue
         words = _plain(segment.text)
         if words.strip() and not any(
-            words in quote or quote in words and (quote.count(" ") > 3 or 2 * len(quote) > len(words))
+            words in quote or quote in words and (quote.count(" ") > 3 and quote not in mere or 2 * len(quote) > len(words))
             for quote in quoted_words  # A single word can be from anywhere
         ):
             left.append(segment)
@@ -906,18 +995,11 @@ def _code_as_note(code: str) -> str:
 
 def _render_reporter_descriptions(lines: Page, statements_by_epistemic: dict[str, Any]) -> None:
     """Render REPORTER DESCRIPTIONS section."""
-    characterizations = statements_by_epistemic.get('characterization', [])
-    if not characterizations:
-        return
-
-    lines.section("descriptions", "REPORTER DESCRIPTIONS (CHARACTERIZATIONS)")
-    lines.append("⚠️ These are the reporter's subjective characterizations, not camera-friendly facts:")
-    lines.append("")
-
-    for stmt in characterizations:
-        lines.item(stmt.text, origin=[stmt.segment_id])
-
-    lines.append("")
+    _render_statements(
+        lines, "descriptions", "REPORTER DESCRIPTIONS (CHARACTERIZATIONS)",
+        "⚠️ These are the reporter's subjective characterizations, not camera-friendly facts:",
+        [(stmt.text, [stmt.segment_id]) for stmt in statements_by_epistemic.get('characterization', [])],
+    )
 
 
 def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities: list[Any] | None = None) -> None:
@@ -1013,6 +1095,22 @@ def _render_quotes(lines: Page, sel: "SelectionResult", metadata: Any, entities:
         lines.append("")
 
 
+def _claim(event: Any, told: list[Any]) -> str | None:
+    """The sentence in which somebody told the narrator this, or None if nobody did or it is listed already."""
+    if event.factuality != "reported" or event.certainty == "believed":  # "I believe she lied": nobody told that
+        return None
+    if getattr(event, "is_follow_up", False) or getattr(event, "is_source_derived", False):
+        return None
+    # The speaker lives in the narrator's full sentence, not necessarily in
+    # the event's own words: a complement fragment ("that I had shouted at
+    # her") belongs to "Karen later told HR that I had shouted at her".
+    sentence = (getattr(event, "source_sentence", "") or "").strip()
+    words = sentence or (getattr(event, "description", "") or "").strip()
+    if not words or not is_a_claim(get_nlp()(words)):
+        return None  # no speaker anywhere, or only the narrator: stays quarantined
+    return None if is_told(words, told) else words
+
+
 def _render_reported_claims(
     lines: Page,
     events: list[Any],
@@ -1044,18 +1142,8 @@ def _render_reported_claims(
     for event in events:
         if _is_shown_denial(event, denied_segments):
             continue
-        if event.factuality != "reported" or event.certainty == "believed":  # "I believe she lied": nobody told that
-            continue
-        if getattr(event, "is_follow_up", False) or getattr(event, "is_source_derived", False):
-            continue
-        # The speaker lives in the narrator's full sentence, not necessarily in
-        # the event's own words: a complement fragment ("that I had shouted at
-        # her") belongs to "Karen later told HR that I had shouted at her".
-        sentence = (getattr(event, "source_sentence", "") or "").strip()
-        words = sentence or (getattr(event, "description", "") or "").strip()
-        if not words or not is_told_by_another(get_nlp()(words)):
-            continue  # no speaker anywhere, or only the narrator: stays quarantined
-        if is_told(words, told):
+        words = _claim(event, told)
+        if words is None or _is_shown(lines, words, event.source_spans):
             continue
         key = " ".join(words.lower().split())
         if key in seen_sentences:
@@ -1090,7 +1178,7 @@ _RESERVATIONS = {
     "asked": "ASKED",
     "unclear": "NOT CLEAR HOW IT IS MEANT",
 }
-_NEEDS_ITS_SENTENCE = re.compile(r"(?:to|who|whom|whose|which)\b", re.IGNORECASE)
+_NEEDS_ITS_SENTENCE = re.compile(r"(?:to|who|whom|whose|which|what|where|when|why|how|whether|if|this)\b", re.IGNORECASE)
 # "You can reach me at 555-0173": an offer, not an event that is only possible
 _CONTACT = re.compile(r"(?:you|they|anyone|anybody) (?:can|may) (?:reach|contact|call|email|phone) me\b"
                       r"|I (?:can|may) be (?:reached|contacted|called)\b", re.IGNORECASE)
@@ -1126,10 +1214,11 @@ def _render_reservations(
         ):
             continue
         # "who pushed me", "to open my bag" say too little without their sentence
-        # So does "that my shoulder hurt", when the narrator is the one who said it
+        # So does "that my shoulder hurt", when the narrator is the one who said it, and "I pay late" of
+        # "He hammered on my door because he said I pay late", which is no claim but an act
         own = (
             event.factuality == "reported" and event.certainty != "believed" and event.source_sentence
-            and is_told_by_narrator(get_nlp()(event.source_sentence))
+            and (is_told_by_narrator(sentence := get_nlp()(event.source_sentence)) or not is_a_claim(sentence))
         )
         whole = (own or _NEEDS_ITS_SENTENCE.match(event.description)) and event.source_sentence
         whole = " ".join((whole or "").split()).rstrip(".")
@@ -1162,10 +1251,10 @@ def _render_reservations(
             cue = event.factuality_cue if name in _WORTH_SHOWING else None
             if cue in {"that", "like"} or cue and cue.lower() in text.lower():
                 cue = None
-            sentence = " ".join((event.source_sentence or "").split())
+            behind = " ".join((event.source_sentence or "").split())
             lines.item(
                 text, f"    • {quoted(_shorten(text))}" + (f' ("{cue}")' if cue else ""),
-                certainty=name, note=cue, sentence=sentence if sentence.rstrip(".") != text.rstrip(".") else None,
+                certainty=name, note=cue, sentence=behind if behind.rstrip(".") != text.rstrip(".") else None,
                 origin=origins[name, text],
             )
         lines.append("")
@@ -1388,95 +1477,48 @@ def _render_self_reported_v2(lines: Page, sel: "SelectionResult", statement_look
         if not stmt_ids:
             continue
 
-        lines.section(f"state_{SELF_REPORTED[field_name]}", title)
-        lines.append(f"  ℹ️ {desc}")
-        lines.append("")
-
-        seen = set()  # V7.3: Dedupe within section
-        for stmt_id in stmt_ids:
-            stmt = statement_lookup.get(stmt_id)
-            if stmt:
-                text = getattr(stmt, 'text', str(stmt))
-                # V7.5: Pass stmt for NLP-based completeness detection
-                if not _is_meaningful_text(text, stmt):
-                    continue
-                key = _dedupe_key(text)
-                if key in seen:
-                    continue
-                seen.add(key)
-                lines.item(text, origin=[stmt.segment_id])
-
-        lines.append("")
+        _render_statements(lines, f"state_{SELF_REPORTED[field_name]}", title, f"  ℹ️ {desc}", [
+            (stmt.text, [stmt.segment_id]) for stmt_id in stmt_ids
+            # V7.5: Pass stmt for NLP-based completeness detection
+            if (stmt := statement_lookup.get(stmt_id)) and _is_meaningful_text(stmt.text, stmt)
+        ])
 
 
 def _render_legal_allegations(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render LEGAL ALLEGATIONS section."""
-    if not sel.legal_allegations:
-        return
-
-    lines.section("legal_allegations", "LEGAL ALLEGATIONS (Reporter's claims)")
-    lines.append("  ⚠️ These are legal claims made by the Reporter, not established facts:")
-    lines.append("")
-
     claims = [stmt for stmt_id in sel.legal_allegations if (stmt := statement_lookup.get(stmt_id))]
-    for text in _without_parts([stmt.text for stmt in claims if _is_meaningful_text(stmt.text, stmt)]):
-        lines.item(text, origin=[stmt.segment_id for stmt in claims if stmt.text == text])
-
-    lines.append("")
+    _render_statements(
+        lines, "legal_allegations", "LEGAL ALLEGATIONS (Reporter's claims)",
+        "  ⚠️ These are legal claims made by the Reporter, not established facts:",
+        [(stmt.text, [stmt.segment_id]) for stmt in claims if _is_meaningful_text(stmt.text, stmt)],
+    )
 
 
 def _render_inferences(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render REPORTER INFERENCES section."""
-    if not sel.inferences:
-        return
-
-    lines.section("inferences", "REPORTER INFERENCES")
-    lines.append("  ⚠️ These are conclusions drawn by the Reporter, not direct observations:")
-    lines.append("")
-
-    for stmt_id in sel.inferences:
-        stmt = statement_lookup.get(stmt_id)
-        if stmt:
-            text = getattr(stmt, 'text', str(stmt))
-            lines.item(text, origin=[stmt.segment_id])
-
-    lines.append("")
+    _render_statements(
+        lines, "inferences", "REPORTER INFERENCES",
+        "  ⚠️ These are conclusions drawn by the Reporter, not direct observations:",
+        _statements(sel.inferences, statement_lookup),
+    )
 
 
 def _render_interpretations(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render REPORTER INTERPRETATIONS section."""
-    if not sel.interpretations:
-        return
-
-    lines.section("interpretations", "REPORTER INTERPRETATIONS")
-    lines.append("  ⚠️ These are the Reporter's interpretations of others' mental states or intentions:")
-    lines.append("")
-
-    for stmt_id in sel.interpretations:
-        stmt = statement_lookup.get(stmt_id)
-        if stmt:
-            text = getattr(stmt, 'text', str(stmt))
-            lines.item(text, origin=[stmt.segment_id])
-
-    lines.append("")
+    _render_statements(
+        lines, "interpretations", "REPORTER INTERPRETATIONS",
+        "  ⚠️ These are the Reporter's interpretations of others' mental states or intentions:",
+        _statements(sel.interpretations, statement_lookup),
+    )
 
 
 def _render_contested(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
     """V7 / Stage 3: Render CONTESTED ALLEGATIONS section."""
-    if not sel.contested_allegations:
-        return
-
-    lines.section("contested_allegations", "CONTESTED ALLEGATIONS")
-    lines.append("  ⚠️ These claims involve conspiracy or systemic allegations requiring verification:")
-    lines.append("")
-
-    for stmt_id in sel.contested_allegations:
-        stmt = statement_lookup.get(stmt_id)
-        if stmt:
-            text = getattr(stmt, 'text', str(stmt))
-            lines.item(text, origin=[stmt.segment_id])
-
-    lines.append("")
+    _render_statements(
+        lines, "contested_allegations", "CONTESTED ALLEGATIONS",
+        "  ⚠️ These claims involve conspiracy or systemic allegations requiring verification:",
+        _statements(sel.contested_allegations, statement_lookup),
+    )
 
 
 def _render_medical_findings_v2(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
@@ -1484,12 +1526,7 @@ def _render_medical_findings_v2(lines: Page, sel: "SelectionResult", statement_l
     if not sel.medical_findings:
         return
 
-    lines.section("medical_findings", "MEDICAL FINDINGS (as reported by Reporter)")
-    lines.append("  ℹ️ Medical provider statements cited by Reporter")
-    lines.append("  Status: Cited (no medical record attached)")
-    lines.append("")
-
-    import re
+    found: list[tuple[str, str]] = []
     for stmt_id in sel.medical_findings:
         stmt = statement_lookup.get(stmt_id)
         if stmt:
@@ -1497,14 +1534,21 @@ def _render_medical_findings_v2(lines: Page, sel: "SelectionResult", statement_l
             # V7.4: Clean up attribution markers
             clean_text = re.sub(r'-- reporter [^-]+ --', '', text).strip()
             clean_text = re.sub(r'  +', ' ', clean_text)
-            if clean_text:
-                lines.item(clean_text, origin=[stmt.segment_id])
-
+            if clean_text and not _is_shown(lines, clean_text, [stmt.segment_id]):
+                found.append((clean_text, stmt.segment_id))
+    if not found:
+        return
+    lines.section("medical_findings", "MEDICAL FINDINGS (as reported by Reporter)")
+    lines.append("  ℹ️ Medical provider statements cited by Reporter")
+    lines.append("  Status: Cited (no medical record attached)")
+    lines.append("")
+    for text, segment_id in found:
+        lines.item(text, origin=[segment_id])
     lines.append("")
 
 
-def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup: dict[str, Any]) -> None:
-    """V7 / Stage 3: Render ADMINISTRATIVE ACTIONS section."""
+def _admin_actions(sel: "SelectionResult", statement_lookup: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """The administrative actions in Reporter's own words, and the segments of each."""
     actions = [stmt for stmt_id in sel.admin_actions if (stmt := statement_lookup.get(stmt_id))]
     origins: dict[str, list[str]] = defaultdict(list)
     for stmt in actions:
@@ -1514,15 +1558,21 @@ def _render_admin_actions(lines: Page, sel: "SelectionResult", statement_lookup:
         # "to file a formal complaint" is only a part of what was done
         if stmt.epistemic_type != "legal_claim_admin" or _is_meaningful_text(stmt.text, stmt)
     ])
-    if not texts:
+    return [(text, origins[text]) for text in texts]
+
+
+def _render_admin_actions(lines: Page, actions: list[tuple[str, list[str]]]) -> None:
+    """V7 / Stage 3: Render ADMINISTRATIVE ACTIONS section."""
+    actions = [(text, origin) for text, origin in actions if not _is_shown(lines, text, origin)]
+    if not actions:
         return
 
     lines.section("administrative_actions", ADMINISTRATIVE_HEADER)
     lines.append("  ℹ️ Administrative or procedural actions, in Reporter's own words:")
     lines.append("")
 
-    for text in texts:
-        lines.item(text, f"  • {quoted(text)}", origin=origins[text])
+    for text, origin in actions:
+        lines.item(text, f"  • {quoted(text)}", origin=origin)
 
     lines.append("")
 

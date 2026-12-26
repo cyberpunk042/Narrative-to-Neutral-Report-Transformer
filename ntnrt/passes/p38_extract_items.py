@@ -21,9 +21,9 @@ Logic migrated from V1 structured.py lines 828-1031.
 """
 
 import re
-from bisect import bisect_right
 from dataclasses import dataclass, field
-from itertools import accumulate
+from itertools import product
+from typing import Any
 
 from ntnrt.core.context import TransformContext
 from ntnrt.core.logging import get_pass_logger
@@ -43,6 +43,13 @@ class ItemDiscovered:
     needs_clarification: bool = False  # True for vague substance terms
     segment_ids: list[str] = field(default_factory=list)  # Where the narrator says so
 
+
+SEARCH = re.compile(r"\b(?:search(?:ed|ing|es)?|frisk(?:ed|ing)?|patt?(?:ed|ing) (?:me|him|her|us|them) down|pat-?down"
+                    r"|seized|confiscated|went through (?:my|his|her|our|their))\b", re.IGNORECASE)
+
+# "He grabbed it", "took my arm", "found him": no thing that a search brought up
+NO_ITEM = re.compile(r"(?:it|him|her|me|us|them|this|that|these|those|nothing|anything|no one|nobody|(?:the )?(?:arm|wrist|hand|"
+                     r"shoulder|leg|neck|hair|throat|collar|jacket)s?)\b", re.IGNORECASE)
 
 # Patterns that indicate discovery/seizure of items (V1 lines 835-839)
 DISCOVERY_PATTERNS = [
@@ -115,27 +122,13 @@ def extract_items(ctx: TransformContext) -> TransformContext:
 
     Adds items to ctx.discovered_items (new field).
     """
-    # Build full text from atomic statements
-    all_text_parts: list[str] = []
-    origins: list[list[str]] = []  # The segments of each part
-
-    if ctx.atomic_statements:
-        for stmt in ctx.atomic_statements:
-            text = getattr(stmt, 'text', str(stmt))
-            all_text_parts.append(text)
-            origins.append([stmt.segment_id])
-
-    if ctx.events:
-        for event in ctx.events:
-            if event.description:
-                all_text_parts.append(event.description)
-                origins.append(event.source_spans)
-
-    full_text = ' '.join(all_text_parts)
-    ends = list(accumulate(len(part) + 1 for part in all_text_parts))
-
-    if not full_text.strip():
-        log.debug("no_text", message="No text to extract items from")
+    # A list of things found needs a search. Without one, "he grabbed my arm" listed an arm.
+    searched: list[Any] = []
+    for i, segment in enumerate(ctx.segments):
+        if any(SEARCH.search(near.text) for near in ctx.segments[max(0, i - 2) : i + 1]):
+            searched.append(segment)
+    if not searched:
+        log.debug("no_search", message="Nobody searched anything")
         return ctx
 
     # Extract items by category
@@ -154,8 +147,8 @@ def extract_items(ctx: TransformContext) -> TransformContext:
     item_segments: dict[str, dict[str, None]] = {}
     item_counter = 0
 
-    for pattern in DISCOVERY_PATTERNS:
-        for match in re.finditer(pattern, full_text, re.IGNORECASE):
+    for segment, pattern in product(searched, DISCOVERY_PATTERNS):
+        for match in re.finditer(pattern, segment.text, re.IGNORECASE):
             items_text = match.group(1)
             context = match.group(0)
 
@@ -167,7 +160,7 @@ def extract_items(ctx: TransformContext) -> TransformContext:
             item_list = re.split(r',\s*(?:and\s+)?|\s+and\s+', items_text)
 
             for item in item_list:
-                item = said = item.strip().lower()
+                item = item.strip().lower()
 
                 # Skip empty or too short
                 if not item or len(item) < 2:
@@ -183,8 +176,8 @@ def extract_items(ctx: TransformContext) -> TransformContext:
 
                 # V7 FIX: Skip quote fragments and speech-like content
                 is_quote = False
-                for pattern in QUOTE_PATTERNS:
-                    if re.search(pattern, item, re.IGNORECASE):
+                for quote in QUOTE_PATTERNS:
+                    if re.search(quote, item, re.IGNORECASE):
                         is_quote = True
                         break
                 if is_quote:
@@ -196,16 +189,15 @@ def extract_items(ctx: TransformContext) -> TransformContext:
                 item = re.sub(r'^her\s+', '', item)
                 item = re.sub(r'^their\s+', '', item)
 
+                if NO_ITEM.match(item):
+                    continue
+
                 # Classify the item
                 category = _classify_item(item)
                 if category:
                     discovered_sets[category][item] = None
                     item_contexts[item] = context
-                    start = full_text.lower().find(said, match.start(1))
-                    first, last = (bisect_right(ends, at) for at in (start, start + len(said) - 1))
-                    item_segments.setdefault(item, {}).update(
-                        dict.fromkeys(segment_id for part in origins[first : last + 1] for segment_id in part)
-                    )
+                    item_segments.setdefault(item, {})[segment.id] = None
 
     # Create ItemDiscovered objects
     discovered_items: list[ItemDiscovered] = []

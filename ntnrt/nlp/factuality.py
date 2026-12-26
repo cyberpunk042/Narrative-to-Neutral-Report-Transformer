@@ -295,15 +295,51 @@ def is_told_by_another(doc: Doc) -> bool:
     "I asked him what was going on" and "proving that I reported it" do not count. Neither
     does "she won't honor what he said": it does not say what that was.
     """
-    return any(
-        verb.lemma_.lower() in _TELLS and verb.pos_ == "VERB" and not is_quoted(verb)
+    return bool(_told_by_another(doc))
+
+
+def _told_by_another(doc: Doc) -> list[Token]:
+    """The verbs with which somebody other than the narrator tells something."""
+    return [
+        verb for verb in doc
+        if verb.lemma_.lower() in _TELLS and verb.pos_ == "VERB" and not is_quoted(verb)
         # "I went there and Dr. Youssef told me": whom it is told to cannot be the one who tells
         and (not _is_narrator(verb) or any(c.lower_ in {"me", "us"} and c.dep_ in {"dobj", "dative"} for c in verb.children))
         and any(
             c.dep_ in {"ccomp", "xcomp"} or c.dep_ in {"dobj", "prep", "punct", "nsubjpass"} and c.tag_ not in _QUESTION_TAGS
             for c in verb.children
         )
-        for verb in doc
+    ]
+
+
+def is_mainly_told(doc: Doc) -> bool:
+    """"He said it was delivered, but it was not": what somebody else tells is the main thing here.
+
+    Not "Officer Smith never told me why" or "nobody has explained it": those are denials.
+    """
+    return any(
+        verb.dep_ == "ROOT" and not any(
+            c.dep_ == "neg" or c.dep_ == "nsubj" and any(t.lower_ in {"no", "nobody", "none", "neither"} for t in c.subtree)
+            for c in verb.children)
+        for verb in _told_by_another(doc)
+    )
+
+
+def is_a_claim(doc: Doc) -> bool:
+    """
+    Can the whole sentence stand as something that others told?
+
+    Not "He hit my door because he said I owe more": that he hit it is the narrator's own
+    account. Not "I want this reported" either: nobody told that.
+    """
+    return any(
+        verb.lemma_.lower() != "ask"  # "He asked me what I saw" tells nothing
+        and verb.head.lemma_.lower() not in {"want", "need"}
+        and not any(
+            clause.dep_ == "advcl" and any(c.dep_ == "mark" and c.lower_ in {"because", "since"} for c in clause.children)
+            for clause in [verb, *verb.ancestors]
+        )
+        for verb in _told_by_another(doc)
     )
 
 
