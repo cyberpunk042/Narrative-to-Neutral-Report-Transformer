@@ -157,6 +157,7 @@ def test_submit_creates_a_job(app: Any) -> None:
     detail = client.get(f"/api/jobs/{job_id}").get_json()
     assert detail["job"]["job_id"] == job_id
     assert detail["job"]["status"] == "queued"
+    assert detail["job"]["metadata"]["_text_length"] == 33  # The estimates need it
 
 
 def test_submit_rejects_empty_text(app: Any) -> None:

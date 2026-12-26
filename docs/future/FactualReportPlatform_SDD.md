@@ -110,10 +110,10 @@ fr watch <job-id>
   LLM    rephrase ✓ · review running · guard pending
 ```
 
-- **Queue position + ETA**: position from stream length; per-job duration
-  estimate from the length-based cost curve already encoded in
-  `factualreport/checks.py` (5k <1s, 80k ~14s), refined by observed
-  stage durations of completed jobs (EWMA over the event log).
+- **Queue position + ETA**: position from the order of the jobs; the time
+  from the length of the text and the box's pace per character, learned from
+  the last ten jobs that were done (`factualexec/progress.py`, as built in
+  0.11.1).
 - **NTNRT split by process**: the `ntnrt.pipelines` stages, reported one by
   one. Stage boundaries exist in the pipeline already; workers emit an event
   at each.
