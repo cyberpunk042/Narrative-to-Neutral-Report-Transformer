@@ -100,13 +100,17 @@ def test_missing_job_is_404(app: Any) -> None:
     assert response.get_json()["job"] is None
 
 
-def test_state_changing_routes_are_exactly_submission(app: Any) -> None:
-    """The web surface changes platform state in exactly one way: submitting a job.
+CHANGING = {"POST /api/jobs", "POST /api/v1/jobs", "DELETE /api/v1/jobs/<job_id>"}
+
+
+def test_state_changing_routes_are_exactly_submission_and_deletion(app: Any) -> None:
+    """The web surface changes platform state in two ways: submitting a job, and deleting what it holds.
 
     Bit 1 was read-only; bit 2 adds POST /api/jobs. The IdP bit (B8f) adds
     POST/DELETE /api/auth, which mint and revoke a *credential* — they change no
     platform state (no job, no event), so the guard counts them separately and
-    keeps submission, here and in /api/v1, the only thing that touches the job store.
+    keeps submission, here and in /api/v1, and the deletion that API 1.2 added for
+    the writer of a report the only things that touch the job store.
     """
     mutating: set[str] = set()
     for rule in app.url_map.iter_rules():
@@ -116,7 +120,7 @@ def test_state_changing_routes_are_exactly_submission(app: Any) -> None:
     credential_routes = {"POST /api/auth", "DELETE /api/auth"}
     assert credential_routes.issubset(mutating), f"IdP routes missing: {mutating}"
     state_changing = mutating - credential_routes
-    assert state_changing == {"POST /api/jobs", "POST /api/v1/jobs"}, f"unexpected state-changing routes: {state_changing}"
+    assert state_changing == CHANGING, f"unexpected state-changing routes: {state_changing}"
 
 
 def test_jobs_limit_and_status_filter(app: Any, tmp_path: Path) -> None:
@@ -222,7 +226,7 @@ def test_stream_does_not_change_state(app: Any) -> None:
             if m in ("POST", "PUT", "PATCH", "DELETE"):
                 mutating.add(f"{m} {rule.rule}")
     credential_routes = {"POST /api/auth", "DELETE /api/auth"}
-    assert (mutating - credential_routes) == {"POST /api/jobs", "POST /api/v1/jobs"}
+    assert (mutating - credential_routes) == CHANGING
 
 
 # -- access gate (bit 4) -----------------------------------------------------------------

@@ -25,7 +25,7 @@ from datetime import datetime
 from typing import Any
 
 from factualexec.config import Config
-from factualexec.store import Event, Job, JobStore
+from factualexec.store import Event, Job, JobStore, error_kind
 
 # OTLP/HTTP protobuf endpoint path, appended to the configured base URL.
 _OTLP_PATH = "/v1/traces"
@@ -83,7 +83,7 @@ def build_spans(store: JobStore, job: Job, events: list[Event]) -> list[dict[str
         },
     }
     if job.error:
-        root["attributes"]["job.error"] = job.error
+        root["attributes"]["job.error"] = error_kind(job.error)  # The message can hold words of the narrative
 
     children: list[dict[str, Any]] = []
     for event in events:

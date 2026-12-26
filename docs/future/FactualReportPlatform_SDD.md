@@ -159,6 +159,10 @@ means no collector requirement.
 **Retention**: events are kept (they are the audit trail); reports kept per
 existing `web/history` conventions; a `fr gc` command deletes reports, and
 the narratives of jobs that ended, after configurable days, never events.
+With `[store].delete_automatically = true`, `fr serve` does the same every
+hour. `fr delete <job-id>` and `DELETE /api/v1/jobs/<id>` do it at once for one
+job. One thing in the log goes too: the message of an error, because it can hold
+words of the narrative. The kind of error stays.
 
 ## 8. Headless (and why it is primary, not fallback)
 
@@ -183,6 +187,7 @@ fr history [-n]                  # recent jobs from the event log
 fr cancel <job-id>
 fr models                        # LLM availability: probe configured providers
 fr config get|set                # settings (§9.1); hot-swap for LLM keys
+fr delete <job-id>               # its report, names and narrative, now
 fr gc [--days]                   # age out old reports and narratives, never events
 ```
 
@@ -203,6 +208,7 @@ temperature = 0.2
 [store]
 data_dir = "~/.local/share/fr"
 report_retention_days = 30      # events never expire
+delete_automatically = false    # true: `fr serve` deletes after that time
 ```
 
 Settings semantics mirror the cockpit rule: an unknown value is an error,

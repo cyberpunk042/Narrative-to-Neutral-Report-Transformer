@@ -148,16 +148,13 @@ def run_job(
     except Exception as e:
         status = "failed"
         try:
-            store.set_status(job.job_id, "failed", error=f"{type(e).__name__}: {e}")
+            store.set_status(job.job_id, "failed", error=f"{type(e).__name__}: {e}",
+                             trace=traceback.format_exc(limit=8))
         except StoreError:
-            # Cancelled while it ran. That is final, and no reason to stop the worker
+            # Cancelled or deleted while it ran. That is final, and no reason to stop the worker
             (reports_dir / f"{job.job_id}.json").unlink(missing_ok=True)
             details_path(reports_dir, job.job_id).unlink(missing_ok=True)
             return "cancelled"
-        store.append_event(job.job_id, "error", {
-            "error": f"{type(e).__name__}: {e}",
-            "traceback": traceback.format_exc(limit=8),
-        })
     finally:
         queue.acknowledge(job.stream_id)
     return status

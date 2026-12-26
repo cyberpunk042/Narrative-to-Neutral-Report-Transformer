@@ -117,13 +117,14 @@ def test_gc_deletes_the_narratives_of_ended_jobs_only(env: Path, capsys) -> None
         conn.execute("UPDATE jobs SET finished_at = ? WHERE finished_at IS NOT NULL AND job_id != ?",
                      (old, ids["fresh"]))
     conn.close()
-    events = len(store.events(ids["done"]))
+    events = store.events(ids["done"])
 
     assert main(["--config", str(env), "gc"]) == 0
     assert "and 4 narrative(s)" in capsys.readouterr().out
     left = {status for status, job in ids.items() if (data / "reports" / f"{job}.input.txt").exists()}
     assert left == {"running", "queued", "fresh"}
-    assert len(store.events(ids["done"])) == events
+    assert store.events(ids["done"])[:-1] == events  # The log stays, and says that the rest is gone
+    assert store.events(ids["done"])[-1].kind == "deleted"
     store.close()
 
 

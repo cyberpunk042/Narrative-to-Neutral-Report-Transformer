@@ -8,7 +8,9 @@ from here.
 Conventions this module keeps:
 
 - **Append-only events.** ``append_event`` never updates or deletes. The audit
-  trail is what it is because nothing can edit it after the fact.
+  trail is what it is because nothing can edit it after the fact. One exception:
+  an error text can hold words of the narrative, so ``forget`` cuts it down to
+  the kind of error when a job's report is deleted.
 - **One connection per writer.** SQLite allows one writer at a time; the store
   opens its own connection per call through a small lock rather than sharing a
   connection across threads (the daemon may run several).
@@ -77,6 +79,11 @@ class Event:
     data: dict[str, Any]
 
 
+def error_kind(error: str) -> str:
+    """What went wrong, without the message: that can hold words of the narrative."""
+    return error.partition(":")[0]
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="milliseconds")
 
@@ -113,6 +120,8 @@ class JobStore:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA journal_mode = WAL")
+        # Overwrite what is replaced or moved, on every write: ``forget`` could not find old copies
+        conn.execute("PRAGMA secure_delete = ON")
         return conn
 
     @contextmanager
@@ -210,8 +219,13 @@ class JobStore:
         started: bool = False,
         report_path: str | None = None,
         error: str | None = None,
+        trace: str | None = None,
     ) -> Job:
-        """Move a job to a new status. Terminal statuses are final."""
+        """Move a job to a new status. Terminal statuses are final.
+
+        The status and its log entries are written together. So nobody can end or
+        delete the job in between, and no entry comes after that.
+        """
         current = self.get_job(job_id)
         if current is None:
             raise StoreError(f"no job {job_id}")
@@ -235,11 +249,18 @@ class JobStore:
             fields.append("error = ?")
             values.append(error)
         values.append(job_id)
+        ended = ", ".join("?" * len(_TERMINAL))
         with self._write() as conn:
-            conn.execute(
-                f"UPDATE jobs SET {', '.join(fields)} WHERE job_id = ?", values
-            )
-        self.append_event(job_id, "status", {"status": status, **({"error": error} if error else {})})
+            changed = conn.execute(
+                f"UPDATE jobs SET {', '.join(fields)} WHERE job_id = ? "
+                f"AND (status = ? OR status NOT IN ({ended}))",
+                [*values, status, *_TERMINAL],
+            ).rowcount
+            if not changed:
+                raise StoreError(f"job {job_id} has ended meanwhile; it cannot become {status}")
+            self._insert_event(conn, job_id, "status", {"status": status, **({"error": error} if error else {})})
+            if trace is not None:
+                self._insert_event(conn, job_id, "error", {"error": error, "traceback": trace})
         return self.get_job(job_id)  # type: ignore[return-value]
 
     def cancel(self, job_id: str) -> Job:
@@ -249,7 +270,42 @@ class JobStore:
             raise StoreError(f"no job {job_id}")
         if current.terminal:
             return current
-        return self.set_status(job_id, "cancelled")
+        try:
+            return self.set_status(job_id, "cancelled")
+        except StoreError:  # It ended at this very moment
+            return self.get_job(job_id)  # type: ignore[return-value]
+
+    def ended_before(self, moment: datetime) -> list[Job]:
+        """Jobs that ended before this moment and were not deleted since."""
+        with self._read() as conn:
+            rows = conn.execute(
+                "SELECT * FROM jobs WHERE finished_at < ? AND NOT EXISTS "
+                "(SELECT 1 FROM events WHERE events.job_id = jobs.job_id AND kind = 'deleted') "
+                "ORDER BY created_seq",
+                (moment.astimezone(UTC).isoformat(timespec="milliseconds"),),
+            ).fetchall()
+        return [_job_from_row(row) for row in rows]
+
+    def forget(self, job_id: str) -> None:
+        """Remove the error texts of a job whose files were deleted, and log the deletion once."""
+        job = self.get_job(job_id)
+        if job is None:
+            raise StoreError(f"no job {job_id}")
+        with self._write() as conn:
+            if job.error:
+                conn.execute("UPDATE jobs SET error = ? WHERE job_id = ?", (error_kind(job.error), job_id))
+            for seq, data in conn.execute(
+                "SELECT seq, data FROM events WHERE job_id = ? AND kind IN ('status', 'error')", (job_id,)
+            ).fetchall():
+                told = json.loads(data)
+                if told.get("error"):
+                    kept = {k: v for k, v in told.items() if k != "traceback"}
+                    kept["error"] = error_kind(told["error"])
+                    conn.execute("UPDATE events SET data = ? WHERE seq = ?", (json.dumps(kept, sort_keys=True), seq))
+            if not conn.execute("SELECT 1 FROM events WHERE job_id = ? AND kind = 'deleted'", (job_id,)).fetchone():
+                self._insert_event(conn, job_id, "deleted", {})
+        with self._read() as conn:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")  # The write-ahead file still has the old pages
 
     def list_jobs(self, limit: int = 20, status: str | None = None) -> list[Job]:
         """Recent jobs, newest first — ``fr history``."""
@@ -353,20 +409,17 @@ class JobStore:
         """One line in the job's log. Append-only: nothing edits this."""
         if self.get_job(job_id) is None:
             raise StoreError(f"no job {job_id}; events belong to jobs")
-        now = _now()
         with self._write() as conn:
-            cursor = conn.execute(
-                "INSERT INTO events (job_id, at, kind, data) VALUES (?, ?, ?, ?)",
-                (job_id, now, kind, json.dumps(data, sort_keys=True)),
-            )
-            event = Event(
-                job_id=job_id,
-                seq=int(cursor.lastrowid or 0),
-                at=now,
-                kind=kind,
-                data=data,
-            )
-        return event
+            return self._insert_event(conn, job_id, kind, data)
+
+    @staticmethod
+    def _insert_event(conn: sqlite3.Connection, job_id: str, kind: str, data: dict[str, Any]) -> Event:
+        now = _now()
+        cursor = conn.execute(
+            "INSERT INTO events (job_id, at, kind, data) VALUES (?, ?, ?, ?)",
+            (job_id, now, kind, json.dumps(data, sort_keys=True)),
+        )
+        return Event(job_id=job_id, seq=int(cursor.lastrowid or 0), at=now, kind=kind, data=data)
 
     def events(self, job_id: str, after_seq: int = 0) -> list[Event]:
         """A job's log from ``after_seq`` on — the watcher's and audit's read."""

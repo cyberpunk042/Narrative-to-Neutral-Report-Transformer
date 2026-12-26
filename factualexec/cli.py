@@ -13,11 +13,11 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from factualexec.config import Config, ConfigError, load_config
+from factualexec.deletion import delete_job, delete_old
 from factualexec.queue import RedisQueue
 from factualexec.store import JobStore
 
@@ -103,6 +103,10 @@ def _build_parser() -> argparse.ArgumentParser:
     s.add_argument("key")
     s.add_argument("value")
     s.set_defaults(handler=_cmd_config_set)
+
+    p = sub.add_parser("delete", help="delete the report, the names and the narrative of one job, now")
+    p.add_argument("job_id")
+    p.set_defaults(handler=_cmd_delete)
 
     p = sub.add_parser("gc", help="delete old reports and the narratives of jobs that ended; events never expire")
     p.add_argument("--days", type=int, default=None, help="override retention")
@@ -382,6 +386,7 @@ def _cmd_config_get(args: argparse.Namespace) -> int:
         print(f"llm.temperature = {config.llm.temperature}")
     print(f"store.data_dir = {config.store.data_dir}")
     print(f"store.report_retention_days = {config.store.report_retention_days}")
+    print(f"store.delete_automatically = {str(config.store.delete_automatically).lower()}")
     return 0
 
 
@@ -475,34 +480,36 @@ def _toml_value(value: Any) -> str:
 
 def _cmd_gc(args: argparse.Namespace) -> int:
     """
-    Delete old report files, and the narratives of jobs that ended as long ago.
+    Delete the reports, lists of names and narratives of jobs that ended long ago.
 
     A narrative that still waits or runs stays, however old it is: the worker
-    needs it. The event log is never touched, it holds no narrative.
+    needs it. The event log stays, without the words of an error.
     """
     config, store, _ = _open(args.config)
     days = args.days if args.days is not None else config.store.report_retention_days
-    reports_dir = Path(config.store.data_dir).expanduser() / "reports"
+    reports_dir = config.data_path / "reports"
     if not reports_dir.exists():
         print("nothing to collect")
         return 0
-    cutoff = time.time() - days * 86400
-    removed = 0
-    for path in reports_dir.glob("*.json"):
-        if path.stat().st_mtime < cutoff:
-            path.unlink()
-            removed += 1
-    narratives = unknown = 0
-    for path in reports_dir.glob("*.input.txt"):
-        job = store.get_job(path.name.removesuffix(".input.txt"))
-        if job is None:
-            unknown += 1
-        elif job.finished_at and datetime.fromisoformat(job.finished_at).timestamp() < cutoff:
-            path.unlink()
-            narratives += 1
-    print(f"removed {removed} report file(s) and {narratives} narrative(s) older than {days} day(s)")
-    if unknown:
-        print(f"kept {unknown} narrative(s) that belong to no job, in {reports_dir}")
+    done = delete_old(store, reports_dir, days)
+    print(f"removed {done.reports} report file(s) and {done.narratives} narrative(s) older than {days} day(s)")
+    if done.unknown:
+        print(f"kept {done.unknown} narrative(s) that belong to no job, in {reports_dir}")
+    if done.failed:
+        print(f"could not delete the files of {done.failed} job(s), in {reports_dir}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _cmd_delete(args: argparse.Namespace) -> int:
+    """Delete what one job holds, now."""
+    config, store, _ = _open(args.config)
+    job = store.get_job(args.job_id)
+    if job is None:
+        print(f"no such job: {args.job_id}", file=sys.stderr)
+        return 1
+    reports, narratives = delete_job(store, config.data_path / "reports", job)
+    print(f"{job.job_id}: removed {reports} report file(s) and {narratives} narrative(s)")
     return 0
 
 

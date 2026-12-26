@@ -9,6 +9,25 @@ Two numbers matter:
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+**Still pre-alpha: a person must compare every report with the original narrative.** Reports are the same as in 0.8.0.
+
+### Added
+
+- **Platform: delete what a job holds.** `DELETE /api/v1/jobs/<id>` and `fr delete <job-id>` delete the narrative, the report and the list of names at once. A job that has not ended is cancelled. The job's log stays, and says when that was. `/api/v1` is now at version 1.2: see [`api-1.2.json`](factualexec/schema/api-1.2.json).
+- **Platform: automatic deletion,** if you want it. With `[store].delete_automatically = true`, `fr serve` deletes what is older than `report_retention_days`, every hour. It is off by default, so an update deletes nothing. `/api/v1/health` says after how many days.
+
+### Changed
+
+- **`fr gc` and every deletion also remove the message of an error** from the database, because it can hold words of the narrative. The kind of error stays.
+
+### Fixed
+
+- **Telemetry sent the message of an error to the collector.** Now it sends only the kind of error.
+- **A cancelled job could run all the same** if it was cancelled at the very moment a worker took it.
+- **One file that cannot be deleted** no longer ends `fr gc` before the others.
+
 ## [0.8.0] - 2026-12-25
 
 **Still pre-alpha: a person must compare every report with the original narrative.**
